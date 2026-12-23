@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { cwAudio } from "@/lib/card-warriors/audio";
 import {
@@ -22,10 +22,21 @@ export function CwAdminAudioTab({ settings, onSettingsChange, onFeedback }: CwAd
   const [masterVolume, setMasterVolume] = useState(settings.audio.masterVolume);
   const [sfxVolume, setSfxVolume] = useState(settings.audio.sfxVolume);
   const [musicVolume, setMusicVolume] = useState(settings.audio.musicVolume);
+  const [slotVolumes, setSlotVolumes] = useState<Partial<Record<AudioSlot, number>>>(
+    settings.audio.slotVolumes ?? {},
+  );
   const [busySlot, setBusySlot] = useState<string | null>(null);
   const [savingVol, setSavingVol] = useState(false);
   const [activeSlotPicker, setActiveSlotPicker] = useState<AudioSlot | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
+
+  // Keep sliders synchronized whenever settings update from another admin tab or upload response
+  useEffect(() => {
+    setMasterVolume(settings.audio.masterVolume);
+    setSfxVolume(settings.audio.sfxVolume);
+    setMusicVolume(settings.audio.musicVolume);
+    setSlotVolumes(settings.audio.slotVolumes ?? {});
+  }, [settings.audio]);
 
   const handleSaveVolumes = async () => {
     setSavingVol(true);
@@ -38,6 +49,7 @@ export function CwAdminAudioTab({ settings, onSettingsChange, onFeedback }: CwAd
           masterVolume,
           sfxVolume,
           musicVolume,
+          slotVolumes,
         },
       };
       const res = await fetch("/api/admin/card-warriors/settings", {
@@ -45,14 +57,26 @@ export function CwAdminAudioTab({ settings, onSettingsChange, onFeedback }: CwAd
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ settings: nextSettings }),
       });
-      const data = (await res.json()) as { ok: boolean; settings?: CwGameSettings };
+      const data = (await res.json()) as {
+        ok: boolean;
+        settings?: CwGameSettings;
+        error?: string;
+        detail?: string;
+      };
       if (!data.ok || !data.settings) {
-        onFeedback({ msg: t("adminAudio.errSave"), isError: true });
+        onFeedback({
+          msg: data.detail
+            ? `${t("adminAudio.errSave")} (${data.detail})`
+            : t("adminAudio.errSave"),
+          isError: true,
+        });
         return;
       }
-      cwAudio.configureFromSettings(data.settings.audio);
+      cwAudio.configureFromSettings(data.settings.audio, true);
       onSettingsChange(data.settings);
       onFeedback({ msg: t("adminAudio.volumesSavedToast") });
+    } catch {
+      onFeedback({ msg: t("adminAudio.errSave"), isError: true });
     } finally {
       setSavingVol(false);
     }
@@ -70,20 +94,28 @@ export function CwAdminAudioTab({ settings, onSettingsChange, onFeedback }: CwAd
         method: "POST",
         body: form,
       });
-      const data = (await res.json()) as { ok: boolean; settings?: CwGameSettings; error?: string };
+      const data = (await res.json()) as {
+        ok: boolean;
+        settings?: CwGameSettings;
+        error?: string;
+        detail?: string;
+      };
       if (!data.ok || !data.settings) {
+        const base =
+          data.error === "audio_too_large"
+            ? t("adminAudio.errTooLarge")
+            : t("adminAudio.errUpload");
         onFeedback({
-          msg:
-            data.error === "audio_too_large"
-              ? t("adminAudio.errTooLarge")
-              : t("adminAudio.errUpload"),
+          msg: data.detail ? `${base} (${data.detail})` : base,
           isError: true,
         });
         return;
       }
-      cwAudio.configureFromSettings(data.settings.audio);
+      cwAudio.configureFromSettings(data.settings.audio, true);
       onSettingsChange(data.settings);
       onFeedback({ msg: t("adminAudio.uploadedToast", { slot: t(`adminAudio.slots.${slot}`) }) });
+    } catch {
+      onFeedback({ msg: t("adminAudio.errUpload"), isError: true });
     } finally {
       setBusySlot(null);
       setActiveSlotPicker(null);
@@ -103,7 +135,7 @@ export function CwAdminAudioTab({ settings, onSettingsChange, onFeedback }: CwAd
         onFeedback({ msg: t("adminAudio.errReset"), isError: true });
         return;
       }
-      cwAudio.configureFromSettings(data.settings.audio);
+      cwAudio.configureFromSettings(data.settings.audio, true);
       onSettingsChange(data.settings);
       onFeedback({ msg: t("adminAudio.resetToast", { slot: t(`adminAudio.slots.${slot}`) }) });
     } finally {
@@ -112,12 +144,16 @@ export function CwAdminAudioTab({ settings, onSettingsChange, onFeedback }: CwAd
   };
 
   const handlePreview = (slot: AudioSlot) => {
-    cwAudio.configureFromSettings({
-      ...settings.audio,
-      masterVolume,
-      sfxVolume,
-      musicVolume,
-    });
+    cwAudio.configureFromSettings(
+      {
+        ...settings.audio,
+        masterVolume,
+        sfxVolume,
+        musicVolume,
+        slotVolumes,
+      },
+      true,
+    );
     cwAudio.previewSlot(slot);
   };
 
@@ -126,14 +162,14 @@ export function CwAdminAudioTab({ settings, onSettingsChange, onFeedback }: CwAd
       <input
         ref={fileRef}
         type="file"
-        accept="audio/mpeg,audio/mp3,audio/ogg,audio/wav,audio/webm,audio/aac,audio/mp4,.mp3,.ogg,.wav,.m4a,.webm,.aac"
+        accept="audio/mpeg,audio/mp3,audio/ogg,audio/wav,audio/webm,audio/aac,audio/mp4,audio/flac,.mp3,.ogg,.wav,.m4a,.webm,.aac,.flac"
         onChange={(e) => {
           if (activeSlotPicker) void handleUpload(activeSlotPicker, e.target.files?.[0]);
         }}
         className="hidden"
       />
 
-      {/* Volumes */}
+      {/* Global Volumes */}
       <section className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -177,65 +213,86 @@ export function CwAdminAudioTab({ settings, onSettingsChange, onFeedback }: CwAd
         </div>
       </section>
 
-      {/* Audio Slots List */}
+      {/* Audio Slots List with Per-Sound Volume Slider */}
       <section className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {AUDIO_SLOTS.map((slot) => {
           const meta = settings.audio.slots[slot];
           const isMusic = MUSIC_SLOTS.includes(slot);
           const kb = meta ? Math.max(1, Math.round(meta.sizeBytes / 1024)) : 0;
+          const slotVol = slotVolumes[slot] ?? 1;
           return (
             <div
               key={slot}
-              className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 ${
+              className={`space-y-2.5 rounded-xl border p-3.5 ${
                 isMusic ? "border-amber-500/60 bg-amber-500/10" : "border-border bg-card"
               }`}
             >
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-xs font-black text-foreground">
-                    {t(`adminAudio.slots.${slot}`)}
-                  </span>
-                  {isMusic && (
-                    <span className="rounded bg-amber-500/25 px-1.5 py-0.5 text-[9px] font-black uppercase text-amber-600 dark:text-amber-300">
-                      {t("adminAudio.musicBadge")}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs font-black text-foreground">
+                      {t(`adminAudio.slots.${slot}`)}
                     </span>
-                  )}
+                    {isMusic && (
+                      <span className="rounded bg-amber-500/25 px-1.5 py-0.5 text-[9px] font-black uppercase text-amber-600 dark:text-amber-300">
+                        {t("adminAudio.musicBadge")}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-0.5 text-[11px] font-semibold text-muted-foreground">
+                    {meta ? t("adminAudio.statusCustom", { kb }) : t("adminAudio.statusSynth")}
+                  </div>
                 </div>
-                <div className="mt-0.5 text-[11px] font-semibold text-muted-foreground">
-                  {meta ? t("adminAudio.statusCustom", { kb }) : t("adminAudio.statusSynth")}
-                </div>
-              </div>
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => handlePreview(slot)}
-                  className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-[11px] font-bold text-foreground hover:bg-muted"
-                >
-                  {t("adminAudio.btnListen")}
-                </button>
-                <button
-                  type="button"
-                  disabled={busySlot !== null}
-                  onClick={() => {
-                    setActiveSlotPicker(slot);
-                    fileRef.current?.click();
-                  }}
-                  className="rounded-lg bg-primary px-2.5 py-1.5 text-[11px] font-black text-primary-foreground hover:opacity-90 disabled:opacity-50"
-                >
-                  {busySlot === slot ? t("loading") : t("adminAudio.btnUpload")}
-                </button>
-                {meta && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handlePreview(slot)}
+                    className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-[11px] font-bold text-foreground hover:bg-muted"
+                  >
+                    {t("adminAudio.btnListen")}
+                  </button>
                   <button
                     type="button"
                     disabled={busySlot !== null}
-                    onClick={() => void handleReset(slot)}
-                    className="rounded-lg border border-destructive/40 px-2.5 py-1.5 text-[11px] font-bold text-destructive hover:bg-destructive/10"
+                    onClick={() => {
+                      setActiveSlotPicker(slot);
+                      fileRef.current?.click();
+                    }}
+                    className="rounded-lg bg-primary px-2.5 py-1.5 text-[11px] font-black text-primary-foreground hover:opacity-90 disabled:opacity-50"
                   >
-                    {t("adminAudio.btnReset")}
+                    {busySlot === slot ? t("loading") : t("adminAudio.btnUpload")}
                   </button>
-                )}
+                  {meta && (
+                    <button
+                      type="button"
+                      disabled={busySlot !== null}
+                      onClick={() => void handleReset(slot)}
+                      className="rounded-lg border border-destructive/40 px-2.5 py-1.5 text-[11px] font-bold text-destructive hover:bg-destructive/10"
+                    >
+                      {t("adminAudio.btnReset")}
+                    </button>
+                  )}
+                </div>
               </div>
+
+              <label className="flex items-center gap-2 text-[11px] font-bold text-muted-foreground">
+                <span className="shrink-0">{t("adminAudio.slotVolumeLabel")}</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={slotVol}
+                  onChange={(e) =>
+                    setSlotVolumes((prev) => ({ ...prev, [slot]: Number(e.target.value) }))
+                  }
+                  className="flex-1 accent-primary"
+                />
+                <span className="w-10 text-right font-mono text-foreground">
+                  {`${Math.round(slotVol * 100)}%`}
+                </span>
+              </label>
             </div>
           );
         })}

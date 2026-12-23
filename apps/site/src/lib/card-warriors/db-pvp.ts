@@ -1563,8 +1563,8 @@ export async function recordSoloMatchResult(params: {
           ), 0)
         ),
         defeated_bosses = ${JSON.stringify(defeatedBosses)}::jsonb,
-        battle_xp = battle_xp + ${xpReward},
-        battle_level = GREATEST(1, 1 + FLOOR((battle_xp + ${xpReward}) / 200)::int),
+        battle_xp = COALESCE(battle_xp, 0) + ${xpReward},
+        battle_level = GREATEST(1, 1 + FLOOR((COALESCE(battle_xp, 0) + ${xpReward}) / 200)::int),
         updated_at = CURRENT_TIMESTAMP
     WHERE user_id = ${params.actor.userId}
     RETURNING ai_level_cleared

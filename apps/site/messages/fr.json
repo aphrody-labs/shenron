@@ -18463,7 +18463,7 @@
       "resetToast": "Audio par défaut restauré pour « {slot} ».",
       "errSave": "Échec de la sauvegarde des volumes.",
       "errUpload": "Fichier audio invalide ou non pris en charge.",
-      "errTooLarge": "Fichier trop volumineux (max 1,5 Mo).",
+      "errTooLarge": "Fichier trop volumineux (max 4,5 Mo).",
       "errReset": "Échec de la réinitialisation audio.",
       "slots": {
         "click": "Clic interface",
@@ -18487,7 +18487,8 @@
         "bounce": "Renvoi en main",
         "arenaBgm": "Musique d'arène (boucle)",
         "signatureR5": "Signature Suprêmatique (rareté 5)"
-      }
+      },
+      "slotVolumeLabel": "Volume"
     },
     "adminCheat": {
       "btnOpen": "Test Admin",
@@ -19007,6 +19008,14 @@
           "enemy": "Boss de Namek"
         }
       }
+    },
+    "arenaSettings": {
+      "btnLabel": "Paramètres audio et affichage",
+      "title": "Paramètres de duel",
+      "audioSection": "Volumes globaux",
+      "perSoundToggle": "Volume détaillé par effet sonore",
+      "resetBtn": "Réinitialiser",
+      "autoSaveHint": "Sauvegardé automatiquement sur cet appareil"
     }
   }
 }

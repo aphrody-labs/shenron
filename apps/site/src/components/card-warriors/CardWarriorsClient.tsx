@@ -208,8 +208,10 @@ export function CardWarriorsClient() {
   const [dismissedSaveAt, setDismissedSaveAt] = useState<string | null>(null);
   const [localSoloSave, setLocalSoloSave] = useState<ActiveSoloSave | null>(null);
   const soloSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const soloTokenRef = useRef<string | null>(null);
-  const soloTokenPromiseRef = useRef<Promise<string | null> | null>(null);
+  const soloTokensByBattleRef = useRef<
+    Map<string, { token: string | null; promise: Promise<string | null> | null }>
+  >(new Map());
+  const finishedBattleIdsRef = useRef<Set<string>>(new Set());
   const soloCheatedRef = useRef(false);
   const aiTurnActionsRef = useRef<{ turn: number; count: number }>({ turn: 0, count: 0 });
 
@@ -219,6 +221,42 @@ export function CardWarriorsClient() {
       setToast((cur) => (cur?.msg === msg ? null : cur));
     }, 4200);
   }, []);
+
+  const requestSoloStartToken = useCallback(
+    (
+      payload: { level?: number; trainingTier?: string },
+      battleId: string,
+    ): Promise<string | null> => {
+      return (async () => {
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            const r = await fetch("/api/card-warriors/solo", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ action: "start", ...payload }),
+            });
+            if (!r.ok) {
+              await new Promise((res) => setTimeout(res, 250 * (attempt + 1)));
+              continue;
+            }
+            const d = (await r.json()) as { ok: boolean; token?: string };
+            if (d.ok && d.token) {
+              const prev = soloTokensByBattleRef.current.get(battleId);
+              soloTokensByBattleRef.current.set(battleId, {
+                token: d.token,
+                promise: prev?.promise ?? null,
+              });
+              return d.token;
+            }
+          } catch {
+            await new Promise((res) => setTimeout(res, 250 * (attempt + 1)));
+          }
+        }
+        return null;
+      })();
+    },
+    [],
+  );
 
   const refreshState = useCallback(async () => {
     try {
@@ -388,11 +426,12 @@ export function CardWarriorsClient() {
   // Auto-save active Solo battle state so reloads or switching phones never lose an ongoing match
   useEffect(() => {
     if (!soloBattle || isPuzzleActive || soloBattle.phase !== "main") return;
+    const tokenEntry = soloTokensByBattleRef.current.get(soloBattle.id);
     const payload: ActiveSoloSave = {
       battle: soloBattle,
       level: activeLevel?.level ?? null,
       trainingTier: activeTrainingTier?.id ?? null,
-      token: soloTokenRef.current,
+      token: tokenEntry?.token ?? null,
       cheated: soloCheatedRef.current,
       savedAt: new Date().toISOString(),
     };
@@ -450,6 +489,12 @@ export function CardWarriorsClient() {
       return;
     }
 
+    // Clear pending debounced auto-save so a late timer never restores a finished match
+    if (soloSaveTimerRef.current) {
+      clearTimeout(soloSaveTimerRef.current);
+      soloSaveTimerRef.current = null;
+    }
+
     // Clear local/saved in-progress match snapshot as battle finished
     setLocalSoloSave(null);
     try {
@@ -464,71 +509,107 @@ export function CardWarriorsClient() {
       setLocalClearedLevel((prev) => Math.max(prev, activeLevel.level));
     }
     if (!state?.authenticated) return;
+
+    const finishingBattleId = soloBattle.id;
+    if (finishedBattleIdsRef.current.has(finishingBattleId)) return;
+    finishedBattleIdsRef.current.add(finishingBattleId);
+
     if (soloCheatedRef.current) {
-      soloTokenRef.current = null;
-      soloTokenPromiseRef.current = null;
+      soloTokensByBattleRef.current.delete(finishingBattleId);
       notify(t("adminCheat.soloNoRewardToast"));
       return;
     }
+
+    // Snapshot battle metadata synchronously so clicking "Next Level" immediately never
+    // corrupts or cancels the save request for the match that just finished.
+    const oppLabel = activeTrainingTier
+      ? t(`training.tiers.${activeTrainingTier.id}.title`)
+      : activeLevel
+        ? t(`campaign.${activeLevel.key}.title`)
+        : undefined;
+    const currentDeck = state?.decks.find((d) => d.isActive) ?? state?.decks[0] ?? null;
+    const finishTurns = soloBattle.turn;
+    const finishEvents = soloBattle.events.slice(-140);
+    const finishFallbackLevel = activeLevel?.level ?? null;
+    const finishFallbackTier = activeTrainingTier?.id ?? null;
+
     void (async () => {
-      let token = soloTokenRef.current;
-      if (!token && soloTokenPromiseRef.current) {
-        token = await soloTokenPromiseRef.current;
+      const slot = soloTokensByBattleRef.current.get(finishingBattleId);
+      let token = slot?.token ?? null;
+      if (!token && slot?.promise) {
+        token = await slot.promise;
       }
-      soloTokenRef.current = null;
-      soloTokenPromiseRef.current = null;
+      // Recover gracefully for resumed saves created before the start token arrived
+      if (!token && (finishFallbackLevel || finishFallbackTier)) {
+        token = await requestSoloStartToken(
+          finishFallbackTier
+            ? { trainingTier: finishFallbackTier }
+            : { level: finishFallbackLevel! },
+          finishingBattleId,
+        );
+      }
+      soloTokensByBattleRef.current.delete(finishingBattleId);
       if (!token) {
         notify(t("soloSaveTokenMissingToast"), true);
         return;
       }
-      try {
-        const oppLabel = activeTrainingTier
-          ? t(`training.tiers.${activeTrainingTier.id}.title`)
-          : activeLevel
-            ? t(`campaign.${activeLevel.key}.title`)
-            : undefined;
-        const currentDeck = state?.decks.find((d) => d.isActive) ?? state?.decks[0] ?? null;
-        const r = await fetch("/api/card-warriors/solo", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            action: "finish",
-            token,
-            won,
-            opponentName: oppLabel,
-            deckName: currentDeck?.name ?? undefined,
-            turns: soloBattle.turn,
-            events: soloBattle.events.slice(-140),
-          }),
-        });
-        const d = (await r.json()) as {
-          ok: boolean;
-          zeniReward?: number;
-          levelCleared?: number;
-          dailyCapReached?: boolean;
-          rewardsSkippedBySpeed?: boolean;
-          error?: string;
-        };
-        if (d.ok) {
-          if (typeof d.levelCleared === "number" && d.levelCleared > 0) {
-            setLocalClearedLevel((prev) => Math.max(prev, d.levelCleared!));
+      let lastErrDetail = "";
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const r = await fetch("/api/card-warriors/solo", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              action: "finish",
+              token,
+              won,
+              opponentName: oppLabel,
+              deckName: currentDeck?.name ?? undefined,
+              turns: finishTurns,
+              events: finishEvents,
+            }),
+          });
+          const d = (await r.json()) as {
+            ok: boolean;
+            zeniReward?: number;
+            levelCleared?: number;
+            dailyCapReached?: boolean;
+            rewardsSkippedBySpeed?: boolean;
+            error?: string;
+            detail?: string;
+          };
+          if (d.ok) {
+            if (typeof d.levelCleared === "number" && d.levelCleared > 0) {
+              setLocalClearedLevel((prev) => Math.max(prev, d.levelCleared!));
+            }
+            if (d.rewardsSkippedBySpeed) {
+              notify(t("soloSavedProgressNoRewardToast"));
+            } else if (d.dailyCapReached) {
+              notify(t("soloDailyCapToast"));
+            } else if (d.zeniReward) {
+              notify(t("soloRewardToast", { amount: d.zeniReward.toLocaleString(locale) }));
+            }
+            void refreshState();
+            return;
           }
-          if (d.rewardsSkippedBySpeed) {
-            notify(t("soloSavedProgressNoRewardToast"));
-          } else if (d.dailyCapReached) {
-            notify(t("soloDailyCapToast"));
-          } else if (d.zeniReward) {
-            notify(t("soloRewardToast", { amount: d.zeniReward.toLocaleString(locale) }));
+          if (d.error === "solo_token_already_used") return;
+          if (d.error === "match_too_short") {
+            notify(t("soloTooShortToast"), true);
+            return;
           }
-          void refreshState();
-        } else if (d.error === "match_too_short") {
-          notify(t("soloTooShortToast"), true);
-        } else if (d.error && d.error !== "solo_token_already_used") {
-          notify(t("soloSaveFailedToast"), true);
+          lastErrDetail = d.detail || d.error || `HTTP ${r.status}`;
+          if (r.status >= 400 && r.status < 500) break;
+        } catch (err) {
+          lastErrDetail = err instanceof Error ? err.message : "network";
         }
-      } catch {
-        notify(t("soloSaveFailedToast"), true);
+        await new Promise((res) => setTimeout(res, 350));
       }
+      notify(
+        lastErrDetail
+          ? `${t("soloSaveFailedToast")} (${lastErrDetail.slice(0, 80)})`
+          : t("soloSaveFailedToast"),
+        true,
+      );
     })();
   }, [
     soloBattle,
@@ -536,6 +617,7 @@ export function CardWarriorsClient() {
     isPuzzleActive,
     activeLevel,
     activeTrainingTier,
+    requestSoloStartToken,
     state?.decks,
     state?.authenticated,
     locale,
@@ -687,35 +769,6 @@ export function CardWarriorsClient() {
 
   const onNotifySafe = notify;
 
-  const requestSoloStartToken = useCallback(
-    (payload: { level?: number; trainingTier?: string }): Promise<string | null> => {
-      return (async () => {
-        for (let attempt = 0; attempt < 3; attempt++) {
-          try {
-            const r = await fetch("/api/card-warriors/solo", {
-              method: "POST",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ action: "start", ...payload }),
-            });
-            if (!r.ok) {
-              await new Promise((res) => setTimeout(res, 250 * (attempt + 1)));
-              continue;
-            }
-            const d = (await r.json()) as { ok: boolean; token?: string };
-            if (d.ok && d.token) {
-              soloTokenRef.current = d.token;
-              return d.token;
-            }
-          } catch {
-            await new Promise((res) => setTimeout(res, 250 * (attempt + 1)));
-          }
-        }
-        return null;
-      })();
-    },
-    [],
-  );
-
   const startCampaignLevel = (levelNum: number) => {
     const levelDef = getCampaignLevel(levelNum);
     if (!levelDef.isTutorial && !meetsDeckMinRequirement) {
@@ -724,21 +777,25 @@ export function CardWarriorsClient() {
       return;
     }
     cwAudio.playClick();
+    if (soloSaveTimerRef.current) {
+      clearTimeout(soloSaveTimerRef.current);
+      soloSaveTimerRef.current = null;
+    }
     setIsPuzzleActive(false);
     setActiveTrainingTier(null);
     setActiveLevel(levelDef);
     setSoloRecorded(false);
-    soloTokenRef.current = null;
-    soloTokenPromiseRef.current = null;
     soloCheatedRef.current = false;
+    const battleId = `campaign-${levelDef.level}-${Date.now()}`;
     if (authenticated) {
-      soloTokenPromiseRef.current = requestSoloStartToken({ level: levelDef.level });
+      const p = requestSoloStartToken({ level: levelDef.level }, battleId);
+      soloTokensByBattleRef.current.set(battleId, { token: null, promise: p });
     }
     const fallback = buildStarterGrant();
     const aiDeck = buildCampaignLevelDeck(levelDef);
 
     const match = createBattleState({
-      id: `campaign-${levelDef.level}-${Date.now()}`,
+      id: battleId,
       arenaHazard: pickCampaignArenaHazard(levelDef.level),
       p0StartingHp: levelDef.playerStartingHp ?? levelDef.startingHp,
       p1StartingHp: levelDef.startingHp,
@@ -777,22 +834,26 @@ export function CardWarriorsClient() {
       return;
     }
     cwAudio.playClick();
+    if (soloSaveTimerRef.current) {
+      clearTimeout(soloSaveTimerRef.current);
+      soloSaveTimerRef.current = null;
+    }
     const tier = getTrainingTier(tierId);
     setIsPuzzleActive(false);
     setActiveLevel(null);
     setActiveTrainingTier(tier);
     setSoloRecorded(false);
-    soloTokenRef.current = null;
-    soloTokenPromiseRef.current = null;
     soloCheatedRef.current = false;
+    const battleId = `training-${tier.id}-${Date.now()}`;
     if (authenticated) {
-      soloTokenPromiseRef.current = requestSoloStartToken({ trainingTier: tier.id });
+      const p = requestSoloStartToken({ trainingTier: tier.id }, battleId);
+      soloTokensByBattleRef.current.set(battleId, { token: null, promise: p });
     }
     const fallback = buildStarterGrant();
     const aiDeck = buildTrainingTierDeck(tier);
 
     const match = createBattleState({
-      id: `training-${tier.id}-${Date.now()}`,
+      id: battleId,
       p0StartingHp: Math.min(30000, tier.startingHp),
       p1StartingHp: tier.startingHp,
       p0LevelHpBonus: profile?.levelHpBonus ?? 0,
@@ -828,8 +889,6 @@ export function CardWarriorsClient() {
     setActiveLevel(null);
     setActiveTrainingTier(null);
     setSoloRecorded(false);
-    soloTokenRef.current = null;
-    soloTokenPromiseRef.current = null;
     soloCheatedRef.current = false;
     const match = buildDailyPuzzleBattle(
       puzzle,
@@ -859,8 +918,10 @@ export function CardWarriorsClient() {
     setActiveTrainingTier(
       resumableSoloSave.trainingTier ? getTrainingTier(resumableSoloSave.trainingTier) : null,
     );
-    soloTokenRef.current = resumableSoloSave.token;
-    soloTokenPromiseRef.current = null;
+    soloTokensByBattleRef.current.set(resumableSoloSave.battle.id, {
+      token: resumableSoloSave.token ?? null,
+      promise: null,
+    });
     soloCheatedRef.current = Boolean(resumableSoloSave.cheated);
     setSoloRecorded(false);
     setSoloBattle(resumableSoloSave.battle);

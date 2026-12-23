@@ -33,6 +33,7 @@ import type {
 } from "@/lib/card-warriors/types";
 import { CwAbilityPill } from "./CwAbilityPill";
 import { CwAdminCheatDrawer } from "./CwAdminCheatDrawer";
+import { CwArenaSettingsModal } from "./CwArenaSettingsModal";
 import { CwCardVisual } from "./CwCardVisual";
 import { CwSymbolPill } from "./CwSymbolPill";
 
@@ -270,6 +271,7 @@ export function CwBattleArena({
   const [overTarget, setOverTarget] = useState<string | null>(null);
   const [inspectedCard, setInspectedCard] = useState<CwCard | null>(null);
   const [mobileInspectOpen, setMobileInspectOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [firstSeenEnabled, setFirstSeenEnabled] = useState(true);
   const [firstSeenQueue, setFirstSeenQueue] = useState<{ id: number; card: CwCard }[]>([]);
   const [firstSeenCountdown, setFirstSeenCountdown] = useState<number | null>(null);
@@ -459,7 +461,9 @@ export function CwBattleArena({
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (e.key === "Escape") {
-        if (activeFirstSeen) {
+        if (settingsOpen) {
+          setSettingsOpen(false);
+        } else if (activeFirstSeen) {
           setFirstSeenQueue((q) => q.slice(1));
         } else if (activeEventSpotlight) {
           setEventSpotlightQueue((q) => q.slice(1));
@@ -505,6 +509,7 @@ export function CwBattleArena({
     selectedAttackerId,
     selectedHandIdx,
     selectedSpIdx,
+    settingsOpen,
     zoomProfileCard,
   ]);
 
@@ -961,8 +966,9 @@ export function CwBattleArena({
   };
 
   const toggleMute = () => {
-    cwAudio.muted = !cwAudio.muted;
-    setMuted(cwAudio.muted);
+    const next = !cwAudio.muted;
+    cwAudio.updatePlayerPrefs({ muted: next });
+    setMuted(next);
   };
 
   const toggleBgm = () => {
@@ -2212,6 +2218,31 @@ export function CwBattleArena({
                     >
                       {muted ? t("hudSoundOff") : t("hudSoundOn")}
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        cwAudio.playClick();
+                        setSettingsOpen(true);
+                      }}
+                      className="cw-btn-gold inline-flex items-center gap-1 px-2 py-1 text-[10px]"
+                      aria-label={t("arenaSettings.btnLabel")}
+                      title={t("arenaSettings.btnLabel")}
+                    >
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <circle cx="12" cy="12" r="3" />
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                      </svg>
+                    </button>
                     {isPvp && !readOnly && onSendEmote && (
                       <div className="flex flex-wrap justify-end gap-1 pt-0.5">
                         {BATTLE_EMOTES.map((em) => (
@@ -2547,6 +2578,27 @@ export function CwBattleArena({
               </div>
             );
           })()}
+
+        <CwArenaSettingsModal
+          open={settingsOpen}
+          onClose={() => setSettingsOpen(false)}
+          muted={muted}
+          onToggleMute={toggleMute}
+          bgmOn={bgmOn}
+          onToggleBgm={toggleBgm}
+          firstSeenEnabled={firstSeenEnabled}
+          onToggleFirstSeen={toggleFirstSeen}
+          focusMode={focusMode}
+          onToggleFocusMode={() => {
+            cwAudio.playClick();
+            setFocusMode((v) => !v);
+          }}
+          wideBoard={wideBoard}
+          onToggleWideBoard={() => {
+            cwAudio.playClick();
+            setWideBoard((v) => !v);
+          }}
+        />
 
         {/* Mobile Card Quick-Inspect Bottom Sheet (phone parity with desktop inspector) */}
         {mobileInspectOpen && inspectedCard && localizedInspected && (

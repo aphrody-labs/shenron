@@ -1,6 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 import { AUDIO_SLOTS, audioSlotUrl, type AudioSlot, type CwGameSettings } from "./game-settings";
 
+export interface PlayerAudioPrefs {
+  masterVolume?: number;
+  sfxVolume?: number;
+  musicVolume?: number;
+  slotVolumes?: Partial<Record<AudioSlot, number>>;
+  muted?: boolean;
+}
+
+const PREFS_STORAGE_KEY = "cw-audio-prefs-v1";
+
 function clamp01(v: number): number {
   if (!Number.isFinite(v)) return 1;
   return Math.max(0, Math.min(1, v));
@@ -8,8 +18,8 @@ function clamp01(v: number): number {
 
 /**
  * Rich zero-dependency Web Audio synthesizer for Dragon Ball Card Warriors SFX,
- * enhanced with admin-uploaded custom audio slots (19 SFX + Arena BGM) and live volume sliders.
- * Falls back cleanly to synthesized DBZ audio whenever a custom track is absent or blocked.
+ * enhanced with admin-uploaded custom audio slots (20 SFX + Arena BGM),
+ * per-sound volume sliders, and persistent player-level audio overrides.
  */
 class CardWarriorsAudio {
   private ctx: AudioContext | null = null;
@@ -17,19 +27,166 @@ class CardWarriorsAudio {
   private bgmTimer: ReturnType<typeof setInterval> | null = null;
   private bgmAudioEl: HTMLAudioElement | null = null;
   private bgmStep = 0;
-  private masterVolume = 1;
-  private sfxVolume = 1;
-  private musicVolume = 0.6;
+
+  // Admin defaults loaded from server settings
+  private adminMaster = 1;
+  private adminSfx = 1;
+  private adminMusic = 0.6;
+  private adminSlotVolumes: Partial<Record<AudioSlot, number>> = {};
+
+  // Player personal overrides persisted in localStorage
+  private playerPrefs: PlayerAudioPrefs = {};
+  private prefsLoaded = false;
+
+  // Active slot being rendered so synth tones honor per-sound volumes too
+  private activeSlot: AudioSlot | null = null;
+
   private customUrls: Partial<Record<AudioSlot, string>> = {};
   public muted = false;
   public bgmEnabled = false;
 
-  /** Syncs admin audio settings (volumes + custom uploaded slots) into the live audio engine. */
-  configureFromSettings(audio: CwGameSettings["audio"] | null | undefined): void {
+  private loadPlayerPrefsOnce(): void {
+    if (this.prefsLoaded || typeof window === "undefined") return;
+    this.prefsLoaded = true;
+    try {
+      const raw = localStorage.getItem(PREFS_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as PlayerAudioPrefs;
+      if (parsed && typeof parsed === "object") {
+        this.playerPrefs = {
+          ...(typeof parsed.masterVolume === "number"
+            ? { masterVolume: clamp01(parsed.masterVolume) }
+            : {}),
+          ...(typeof parsed.sfxVolume === "number" ? { sfxVolume: clamp01(parsed.sfxVolume) } : {}),
+          ...(typeof parsed.musicVolume === "number"
+            ? { musicVolume: clamp01(parsed.musicVolume) }
+            : {}),
+          ...(parsed.slotVolumes && typeof parsed.slotVolumes === "object"
+            ? { slotVolumes: parsed.slotVolumes }
+            : {}),
+          ...(typeof parsed.muted === "boolean" ? { muted: parsed.muted } : {}),
+        };
+        if (typeof parsed.muted === "boolean") this.muted = parsed.muted;
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  private persistPlayerPrefs(): void {
+    if (typeof window === "undefined") return;
+    try {
+      localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(this.playerPrefs));
+    } catch {
+      // ignore
+    }
+  }
+
+  get masterVolume(): number {
+    this.loadPlayerPrefsOnce();
+    return this.playerPrefs.masterVolume ?? this.adminMaster;
+  }
+
+  get sfxVolume(): number {
+    this.loadPlayerPrefsOnce();
+    return this.playerPrefs.sfxVolume ?? this.adminSfx;
+  }
+
+  get musicVolume(): number {
+    this.loadPlayerPrefsOnce();
+    return this.playerPrefs.musicVolume ?? this.adminMusic;
+  }
+
+  getSlotVolume(slot: AudioSlot): number {
+    this.loadPlayerPrefsOnce();
+    const override = this.playerPrefs.slotVolumes?.[slot];
+    if (typeof override === "number") return clamp01(override);
+    const adminVal = this.adminSlotVolumes[slot];
+    return typeof adminVal === "number" ? clamp01(adminVal) : 1;
+  }
+
+  getEffectiveState(): {
+    masterVolume: number;
+    sfxVolume: number;
+    musicVolume: number;
+    slotVolumes: Record<AudioSlot, number>;
+    muted: boolean;
+    bgmEnabled: boolean;
+  } {
+    const slotVolumes = {} as Record<AudioSlot, number>;
+    for (const s of AUDIO_SLOTS) slotVolumes[s] = this.getSlotVolume(s);
+    return {
+      masterVolume: this.masterVolume,
+      sfxVolume: this.sfxVolume,
+      musicVolume: this.musicVolume,
+      slotVolumes,
+      muted: this.muted,
+      bgmEnabled: this.bgmEnabled,
+    };
+  }
+
+  updatePlayerPrefs(patch: PlayerAudioPrefs): void {
+    this.loadPlayerPrefsOnce();
+    if (typeof patch.masterVolume === "number") {
+      this.playerPrefs.masterVolume = clamp01(patch.masterVolume);
+    }
+    if (typeof patch.sfxVolume === "number") {
+      this.playerPrefs.sfxVolume = clamp01(patch.sfxVolume);
+    }
+    if (typeof patch.musicVolume === "number") {
+      this.playerPrefs.musicVolume = clamp01(patch.musicVolume);
+    }
+    if (patch.slotVolumes) {
+      const merged: Partial<Record<AudioSlot, number>> = { ...this.playerPrefs.slotVolumes };
+      for (const [k, v] of Object.entries(patch.slotVolumes)) {
+        if (typeof v === "number") merged[k as AudioSlot] = clamp01(v);
+      }
+      this.playerPrefs.slotVolumes = merged;
+    }
+    if (typeof patch.muted === "boolean") {
+      this.muted = patch.muted;
+      this.playerPrefs.muted = patch.muted;
+    }
+    this.persistPlayerPrefs();
+    this.syncLiveBgmVolume();
+  }
+
+  resetPlayerPrefs(): void {
+    this.playerPrefs = {};
+    this.muted = false;
+    this.prefsLoaded = true;
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.removeItem(PREFS_STORAGE_KEY);
+      } catch {
+        // ignore
+      }
+    }
+    this.syncLiveBgmVolume();
+  }
+
+  private syncLiveBgmVolume(): void {
+    if (this.bgmAudioEl) {
+      this.bgmAudioEl.volume = this.muted ? 0 : this.effectiveMusicGain;
+    }
+  }
+
+  /** Syncs admin audio settings (volumes + per-slot volumes + custom uploaded slots). */
+  configureFromSettings(
+    audio: CwGameSettings["audio"] | null | undefined,
+    ignorePlayerOverrides = false,
+  ): void {
     if (!audio) return;
-    this.masterVolume = clamp01(audio.masterVolume);
-    this.sfxVolume = clamp01(audio.sfxVolume);
-    this.musicVolume = clamp01(audio.musicVolume);
+    this.adminMaster = clamp01(audio.masterVolume);
+    this.adminSfx = clamp01(audio.sfxVolume);
+    this.adminMusic = clamp01(audio.musicVolume);
+    this.adminSlotVolumes = { ...audio.slotVolumes };
+    if (ignorePlayerOverrides) {
+      this.playerPrefs = {};
+      this.prefsLoaded = true;
+    } else {
+      this.loadPlayerPrefsOnce();
+    }
     const nextUrls: Partial<Record<AudioSlot, string>> = {};
     for (const slot of AUDIO_SLOTS) {
       const meta = audio.slots?.[slot];
@@ -38,7 +195,7 @@ class CardWarriorsAudio {
     const prevBgm = this.customUrls.arenaBgm;
     this.customUrls = nextUrls;
     if (this.bgmAudioEl) {
-      this.bgmAudioEl.volume = this.muted ? 0 : clamp01(this.masterVolume * this.musicVolume);
+      this.syncLiveBgmVolume();
       if (this.bgmEnabled && prevBgm !== nextUrls.arenaBgm) {
         this.stopArenaBgm();
         this.toggleArenaBgm();
@@ -47,11 +204,12 @@ class CardWarriorsAudio {
   }
 
   private get effectiveSfxGain(): number {
-    return clamp01(this.masterVolume * this.sfxVolume);
+    const slotGain = this.activeSlot ? this.getSlotVolume(this.activeSlot) : 1;
+    return clamp01(this.masterVolume * this.sfxVolume * slotGain);
   }
 
   private get effectiveMusicGain(): number {
-    return clamp01(this.masterVolume * this.musicVolume);
+    return clamp01(this.masterVolume * this.musicVolume * this.getSlotVolume("arenaBgm"));
   }
 
   private ensure(): AudioContext | null {
@@ -83,13 +241,23 @@ class CardWarriorsAudio {
     return buf;
   }
 
+  private withSlot(slot: AudioSlot, synthFn: () => void): void {
+    this.activeSlot = slot;
+    try {
+      if (this.playCustomSfx(slot)) return;
+      synthFn();
+    } finally {
+      this.activeSlot = null;
+    }
+  }
+
   private playCustomSfx(slot: AudioSlot): boolean {
     if (this.muted) return true;
     const url = this.customUrls[slot];
     if (!url || typeof window === "undefined" || typeof Audio === "undefined") return false;
     try {
       const el = new Audio(url);
-      el.volume = this.effectiveSfxGain;
+      el.volume = clamp01(this.masterVolume * this.sfxVolume * this.getSlotVolume(slot));
       const p = el.play();
       if (p && typeof p.catch === "function") {
         p.catch(() => {});
@@ -175,167 +343,171 @@ class CardWarriorsAudio {
     }
   }
 
-  /** Crisp arcade UI tap for buttons & filters. */
   playClick(): void {
-    if (this.playCustomSfx("click")) return;
-    this.tone(720, 960, 0.045, "triangle", 0.06, 0);
+    this.withSlot("click", () => {
+      this.tone(720, 960, 0.045, "triangle", 0.06, 0);
+    });
   }
 
-  /** Urgent short countdown tick for the last 10 seconds of a PvP turn. */
   playTimerTick(urgent = false): void {
     this.tone(urgent ? 1280 : 940, urgent ? 880 : 720, 0.045, "square", urgent ? 0.07 : 0.045, 0);
   }
 
-  /** Card swoosh + crisp tabletop snap on play/deploy. */
   playCard(): void {
-    if (this.playCustomSfx("card")) return;
-    this.noiseBurst(0.09, "bandpass", 1800, 520, 0.12, 0);
-    this.tone(240, 620, 0.08, "triangle", 0.11, 0.02);
-    this.tone(140, 75, 0.07, "sine", 0.13, 0.055);
+    this.withSlot("card", () => {
+      this.noiseBurst(0.09, "bandpass", 1800, 520, 0.12, 0);
+      this.tone(240, 620, 0.08, "triangle", 0.11, 0.02);
+      this.tone(140, 75, 0.07, "sine", 0.13, 0.055);
+    });
   }
 
-  /** Dragon Ball Scouter double-beep on Turn Start. */
   playTurnStart(isMyTurn = true): void {
-    if (this.playCustomSfx(isMyTurn ? "turnStartMine" : "turnStartOpp")) return;
-    if (isMyTurn) {
-      this.tone(880, 1180, 0.065, "square", 0.06, 0);
-      this.tone(1180, 1560, 0.09, "square", 0.07, 0.075);
-    } else {
-      this.tone(620, 440, 0.08, "triangle", 0.06, 0);
-    }
+    const slot: AudioSlot = isMyTurn ? "turnStartMine" : "turnStartOpp";
+    this.withSlot(slot, () => {
+      if (isMyTurn) {
+        this.tone(880, 1180, 0.065, "square", 0.06, 0);
+        this.tone(1180, 1560, 0.09, "square", 0.07, 0.075);
+      } else {
+        this.tone(620, 440, 0.08, "triangle", 0.06, 0);
+      }
+    });
   }
 
-  /** DBZ Ki Blast + Sub-bass physical clash impact. */
   playAttack(): void {
-    if (this.playCustomSfx("attack")) return;
-    this.tone(760, 160, 0.19, "sawtooth", 0.13, 0);
-    this.noiseBurst(0.2, "bandpass", 2400, 380, 0.17, 0);
-    this.tone(150, 42, 0.22, "sine", 0.22, 0.08);
-    this.noiseBurst(0.14, "lowpass", 900, 180, 0.19, 0.08);
+    this.withSlot("attack", () => {
+      this.tone(760, 160, 0.19, "sawtooth", 0.13, 0);
+      this.noiseBurst(0.2, "bandpass", 2400, 380, 0.17, 0);
+      this.tone(150, 42, 0.22, "sine", 0.22, 0.08);
+      this.noiseBurst(0.14, "lowpass", 900, 180, 0.19, 0.08);
+    });
   }
 
-  /** Heavy direct Kamehameha / Leader strike. */
   playDirectAttack(): void {
-    if (this.playCustomSfx("directAttack")) return;
-    this.tone(360, 920, 0.12, "sawtooth", 0.11, 0);
-    this.tone(920, 110, 0.28, "sawtooth", 0.16, 0.1);
-    this.noiseBurst(0.32, "bandpass", 3200, 260, 0.2, 0.09);
-    this.tone(125, 36, 0.3, "sine", 0.24, 0.14);
+    this.withSlot("directAttack", () => {
+      this.tone(360, 920, 0.12, "sawtooth", 0.11, 0);
+      this.tone(920, 110, 0.28, "sawtooth", 0.16, 0.1);
+      this.noiseBurst(0.32, "bandpass", 3200, 260, 0.2, 0.09);
+      this.tone(125, 36, 0.3, "sine", 0.24, 0.14);
+    });
   }
 
-  /** KO Shatter explosion when a unit is destroyed. */
   playKo(): void {
-    if (this.playCustomSfx("ko")) return;
-    this.noiseBurst(0.28, "highpass", 1400, 280, 0.18, 0);
-    this.tone(220, 48, 0.26, "sawtooth", 0.16, 0.02);
-    this.tone(980, 240, 0.16, "triangle", 0.09, 0.04);
+    this.withSlot("ko", () => {
+      this.noiseBurst(0.28, "highpass", 1400, 280, 0.18, 0);
+      this.tone(220, 48, 0.26, "sawtooth", 0.16, 0.02);
+      this.tone(980, 240, 0.16, "triangle", 0.09, 0.04);
+    });
   }
 
-  /** Healing / ATK+HP Buff ascending chime. */
   playHealBuff(): void {
-    if (this.playCustomSfx("healBuff")) return;
-    this.tone(523.25, 659.25, 0.11, "sine", 0.1, 0);
-    this.tone(659.25, 1046.5, 0.16, "triangle", 0.11, 0.08);
+    this.withSlot("healBuff", () => {
+      this.tone(523.25, 659.25, 0.11, "sine", 0.1, 0);
+      this.tone(659.25, 1046.5, 0.16, "triangle", 0.11, 0.08);
+    });
   }
 
-  /** Super Saiyan SP Summon power-up chord + shimmering aura. */
   playSpSummon(): void {
-    if (this.playCustomSfx("spSummon")) return;
-    this.noiseBurst(0.38, "bandpass", 600, 3600, 0.16, 0);
-    this.tone(220, 660, 0.24, "sawtooth", 0.13, 0);
-    this.tone(330, 990, 0.28, "triangle", 0.14, 0.07);
-    this.tone(440, 1320, 0.34, "sawtooth", 0.13, 0.14);
-    this.tone(880, 1760, 0.26, "sine", 0.1, 0.22);
+    this.withSlot("spSummon", () => {
+      this.noiseBurst(0.38, "bandpass", 600, 3600, 0.16, 0);
+      this.tone(220, 660, 0.24, "sawtooth", 0.13, 0);
+      this.tone(330, 990, 0.28, "triangle", 0.14, 0.07);
+      this.tone(440, 1320, 0.34, "sawtooth", 0.13, 0.14);
+      this.tone(880, 1760, 0.26, "sine", 0.1, 0.22);
+    });
   }
 
-  /** Crystalline Energy Bank surge unlock. */
   playBankRelease(): void {
-    if (this.playCustomSfx("bankRelease")) return;
-    this.tone(330, 660, 0.14, "sine", 0.12, 0);
-    this.tone(493.88, 987.77, 0.16, "triangle", 0.13, 0.06);
-    this.tone(659.25, 1318.5, 0.24, "sine", 0.14, 0.12);
-    this.noiseBurst(0.18, "highpass", 2200, 4800, 0.09, 0.1);
+    this.withSlot("bankRelease", () => {
+      this.tone(330, 660, 0.14, "sine", 0.12, 0);
+      this.tone(493.88, 987.77, 0.16, "triangle", 0.13, 0.06);
+      this.tone(659.25, 1318.5, 0.24, "sine", 0.14, 0.12);
+      this.noiseBurst(0.18, "highpass", 2200, 4800, 0.09, 0.1);
+    });
   }
 
-  /** Epic rising harmonic fanfare for Suprêmatique (rarity 5) signature moments. */
   playSignatureR5(): void {
-    if (this.playCustomSfx("signatureR5")) return;
-    this.noiseBurst(0.45, "bandpass", 500, 4200, 0.16, 0);
-    this.tone(196, 392, 0.35, "sawtooth", 0.11, 0);
-    this.tone(293.66, 587.33, 0.38, "triangle", 0.12, 0.06);
-    this.tone(440, 880, 0.42, "sawtooth", 0.11, 0.12);
-    this.tone(587.33, 1174.66, 0.45, "sine", 0.13, 0.18);
+    this.withSlot("signatureR5", () => {
+      this.noiseBurst(0.45, "bandpass", 500, 4200, 0.16, 0);
+      this.tone(196, 392, 0.35, "sawtooth", 0.11, 0);
+      this.tone(293.66, 587.33, 0.38, "triangle", 0.12, 0.06);
+      this.tone(440, 880, 0.42, "sawtooth", 0.11, 0.12);
+      this.tone(587.33, 1174.66, 0.45, "sine", 0.13, 0.18);
+    });
   }
 
-  /** Booster Foil Ki Slash & burst. */
   playPackTear(): void {
-    if (this.playCustomSfx("packTear")) return;
-    this.noiseBurst(0.28, "bandpass", 900, 4200, 0.18, 0);
-    this.tone(180, 880, 0.24, "sawtooth", 0.13, 0);
-    this.tone(540, 1480, 0.28, "triangle", 0.13, 0.12);
+    this.withSlot("packTear", () => {
+      this.noiseBurst(0.14, "highpass", 2800, 7200, 0.17, 0);
+      this.tone(180, 1100, 0.22, "sawtooth", 0.12, 0.02);
+      this.tone(1100, 260, 0.18, "triangle", 0.11, 0.18);
+    });
   }
 
-  /** Golden Legendary pull fanfare. */
   playLegendaryPull(): void {
-    if (this.playCustomSfx("legendaryPull")) return;
-    this.tone(523.25, 523.25, 0.16, "triangle", 0.14, 0);
-    this.tone(659.25, 659.25, 0.16, "triangle", 0.14, 0.11);
-    this.tone(783.99, 783.99, 0.18, "triangle", 0.15, 0.22);
-    this.tone(1046.5, 1046.5, 0.45, "sawtooth", 0.16, 0.33);
-    this.tone(1567.98, 1567.98, 0.42, "sine", 0.1, 0.35);
+    this.withSlot("legendaryPull", () => {
+      this.tone(392, 523.25, 0.18, "sawtooth", 0.11, 0);
+      this.tone(523.25, 659.25, 0.18, "triangle", 0.13, 0.09);
+      this.tone(659.25, 783.99, 0.22, "triangle", 0.14, 0.18);
+      this.tone(783.99, 1046.5, 0.42, "sine", 0.15, 0.27);
+      this.noiseBurst(0.32, "highpass", 2600, 6400, 0.1, 0.26);
+    });
   }
 
   playVictory(): void {
-    if (this.playCustomSfx("victory")) return;
-    this.tone(392, 392, 0.14, "triangle", 0.14, 0);
-    this.tone(523.25, 523.25, 0.14, "triangle", 0.14, 0.13);
-    this.tone(659.25, 659.25, 0.14, "triangle", 0.14, 0.26);
-    this.tone(783.99, 1046.5, 0.46, "triangle", 0.17, 0.39);
-    this.tone(523.25, 1046.5, 0.46, "sine", 0.11, 0.39);
+    this.withSlot("victory", () => {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        this.tone(f, f * 1.02, 0.28, "triangle", 0.13, i * 0.09);
+      });
+    });
   }
 
   playDefeat(): void {
-    if (this.playCustomSfx("defeat")) return;
-    this.tone(330, 260, 0.24, "sawtooth", 0.11, 0);
-    this.tone(240, 140, 0.4, "sawtooth", 0.11, 0.22);
+    this.withSlot("defeat", () => {
+      [349.23, 311.13, 277.18, 220].forEach((f, i) => {
+        this.tone(f, f * 0.96, 0.28, "sawtooth", 0.1, i * 0.11);
+      });
+    });
   }
 
-  /** Card draw flick shimmer. */
   playDraw(): void {
-    if (this.playCustomSfx("draw")) return;
-    this.noiseBurst(0.08, "highpass", 2400, 4800, 0.09, 0);
-    this.tone(580, 920, 0.08, "triangle", 0.08, 0.02);
+    this.withSlot("draw", () => {
+      this.noiseBurst(0.08, "highpass", 2200, 5400, 0.12, 0);
+      this.tone(420, 880, 0.09, "triangle", 0.1, 0.02);
+      this.tone(660, 1180, 0.1, "sine", 0.08, 0.07);
+    });
   }
 
-  /** Energy Barrier Negate Damage deflect chime. */
   playShieldBlock(): void {
-    if (this.playCustomSfx("shieldBlock")) return;
-    this.tone(1120, 1680, 0.14, "sine", 0.13, 0);
-    this.tone(840, 420, 0.18, "triangle", 0.11, 0.05);
+    this.withSlot("shieldBlock", () => {
+      this.tone(920, 640, 0.16, "sine", 0.15, 0);
+      this.tone(1380, 1040, 0.19, "triangle", 0.11, 0.03);
+      this.noiseBurst(0.09, "bandpass", 3600, 1800, 0.11, 0);
+    });
   }
 
-  /** Piercing Strike razor laser overflow. */
   playPierce(): void {
-    if (this.playCustomSfx("pierce")) return;
-    this.tone(1480, 320, 0.22, "sawtooth", 0.13, 0);
-    this.noiseBurst(0.16, "bandpass", 3600, 900, 0.13, 0.02);
+    this.withSlot("pierce", () => {
+      this.tone(1400, 260, 0.14, "sawtooth", 0.14, 0);
+      this.noiseBurst(0.16, "highpass", 2400, 600, 0.15, 0.01);
+      this.tone(180, 55, 0.16, "sine", 0.18, 0.06);
+    });
   }
 
-  /** Freeze / Unable-to-attack electric bind. */
   playFreezeLock(): void {
-    if (this.playCustomSfx("freezeLock")) return;
-    this.tone(920, 280, 0.18, "square", 0.09, 0);
-    this.tone(640, 210, 0.22, "sawtooth", 0.08, 0.07);
+    this.withSlot("freezeLock", () => {
+      this.tone(1560, 740, 0.2, "square", 0.06, 0);
+      this.tone(2093, 1318, 0.22, "sine", 0.09, 0.04);
+      this.noiseBurst(0.12, "highpass", 4200, 6800, 0.09, 0.02);
+    });
   }
 
-  /** Teleport bounce return effect. */
   playBounce(): void {
-    if (this.playCustomSfx("bounce")) return;
-    this.tone(320, 1240, 0.18, "sine", 0.11, 0);
-    this.tone(1240, 420, 0.16, "triangle", 0.09, 0.08);
+    this.withSlot("bounce", () => {
+      this.tone(280, 820, 0.16, "triangle", 0.12, 0);
+      this.tone(520, 1120, 0.14, "sine", 0.1, 0.07);
+    });
   }
 
-  /** Plays a single slot preview for the Admin Audio Studio. */
   previewSlot(slot: AudioSlot): void {
     switch (slot) {
       case "click":
@@ -385,12 +557,12 @@ class CardWarriorsAudio {
     }
   }
 
-  /** Plays custom uploaded Arena BGM if configured, or the energetic 132 BPM synth loop. */
   toggleArenaBgm(): boolean {
     if (this.bgmEnabled) {
       this.stopArenaBgm();
       return false;
     }
+    this.loadPlayerPrefsOnce();
     this.bgmEnabled = true;
     const customBgm = this.customUrls.arenaBgm;
     if (customBgm && typeof window !== "undefined" && typeof Audio !== "undefined") {
@@ -411,7 +583,7 @@ class CardWarriorsAudio {
     this.bgmStep = 0;
     const bassLine = [110, 110, 130.81, 146.83, 110, 110, 164.81, 146.83];
     const leadLine = [440, 523.25, 659.25, 587.33, 440, 659.25, 783.99, 659.25];
-    const stepMs = 227; // ~132 BPM eighth notes
+    const stepMs = 227;
     this.bgmTimer = setInterval(() => {
       if (this.muted || !this.bgmEnabled) return;
       const idx = this.bgmStep % bassLine.length;

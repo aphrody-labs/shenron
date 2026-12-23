@@ -18463,7 +18463,7 @@
       "resetToast": "「{slot}」をデフォルト音声に戻しました。",
       "errSave": "音量の保存に失敗しました。",
       "errUpload": "無効または未対応の音声ファイルです。",
-      "errTooLarge": "ファイルサイズが大きすぎます（最大1.5MB）。",
+      "errTooLarge": "ファイルサイズが大きすぎます（最大4.5MB）。",
       "errReset": "音声の初期化に失敗しました。",
       "slots": {
         "click": "UIクリック",
@@ -18487,7 +18487,8 @@
         "bounce": "手札バウンス",
         "arenaBgm": "アリーナBGM（ループ）",
         "signatureR5": "スプレマティク専用効果音（レア5）"
-      }
+      },
+      "slotVolumeLabel": "音量"
     },
     "adminCheat": {
       "btnOpen": "管理者テスト",
@@ -19007,6 +19008,14 @@
           "enemy": "ナメック星ボス"
         }
       }
+    },
+    "arenaSettings": {
+      "btnLabel": "音量・表示設定",
+      "title": "対戦設定",
+      "audioSection": "全体音量",
+      "perSoundToggle": "効果音ごとの音量",
+      "resetBtn": "初期値に戻す",
+      "autoSaveHint": "この端末に自動保存されます"
     }
   }
 }

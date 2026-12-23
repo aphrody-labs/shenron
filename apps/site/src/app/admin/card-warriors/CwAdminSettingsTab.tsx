@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { CwGameSettings, PackOverride } from "@/lib/card-warriors/game-settings";
 import { applyGameSettingsRuntime } from "@/lib/card-warriors/game-settings-runtime";
@@ -24,6 +24,11 @@ export function CwAdminSettingsTab({
   const t = useTranslations("cardWarriors");
   const [draft, setDraft] = useState<CwGameSettings>(settings);
   const [busy, setBusy] = useState(false);
+
+  // Sync draft when settings change in another admin tab (e.g., Audio upload/volumes)
+  useEffect(() => {
+    setDraft(settings);
+  }, [settings]);
 
   const updateBattle = <K extends keyof CwGameSettings["battle"]>(key: K, raw: string) => {
     setDraft((prev) => ({

@@ -73,6 +73,8 @@ export interface CwGameSettings {
     masterVolume: number;
     sfxVolume: number;
     musicVolume: number;
+    /** Optional per-slot volume multiplier (0..1, defaults to 1 when omitted). */
+    slotVolumes: Partial<Record<AudioSlot, number>>;
     slots: Partial<Record<AudioSlot, AudioSlotMeta>>;
   };
 }
@@ -103,6 +105,7 @@ export const DEFAULT_GAME_SETTINGS: CwGameSettings = {
     masterVolume: 1,
     sfxVolume: 1,
     musicVolume: 0.6,
+    slotVolumes: {},
     slots: {},
   },
 };
@@ -227,6 +230,16 @@ export function sanitizeGameSettings(raw: unknown): CwGameSettings {
     };
   }
 
+  const slotVolumes: Partial<Record<AudioSlot, number>> = {};
+  const rawSlotVols = (
+    a.slotVolumes && typeof a.slotVolumes === "object" ? a.slotVolumes : {}
+  ) as Record<string, unknown>;
+  for (const slot of AUDIO_SLOTS) {
+    if (rawSlotVols[slot] === undefined) continue;
+    const v = num(rawSlotVols[slot], 0, 1, 1);
+    if (Math.abs(v - 1) > 0.001) slotVolumes[slot] = Number(v.toFixed(2));
+  }
+
   return {
     battle: {
       turnSeconds: int(b.turnSeconds, 20, 180, d.battle.turnSeconds),
@@ -268,6 +281,7 @@ export function sanitizeGameSettings(raw: unknown): CwGameSettings {
       masterVolume: num(a.masterVolume, 0, 1, d.audio.masterVolume),
       sfxVolume: num(a.sfxVolume, 0, 1, d.audio.sfxVolume),
       musicVolume: num(a.musicVolume, 0, 1, d.audio.musicVolume),
+      slotVolumes,
       slots,
     },
   };

@@ -1878,7 +1878,7 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwCssSrc).toContain("cwEventSpotlightIn");
     expect(cwCssSrc).toContain("cwFirstSeenPop");
     expect(cwCssSrc).toContain("cwDeployPillar");
-    expect(cwClientSrc).toContain("soloTokenPromiseRef");
+    expect(cwClientSrc).toContain("soloTokensByBattleRef");
     expect(cwClientSrc).toContain("/api/card-warriors/seen");
 
     // Card Warriors v21 guards: localized French battle log & target prompts, Bestiary
@@ -1918,5 +1918,31 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwPuzzleRouteSrc).toContain("puzzle:${today}");
     expect(cwGameSettingsSrc).toContain('"signatureR5"');
     expect(cwCssSrc).not.toContain("cwClashSlide");
+
+    // Card Warriors v22 guards: per-battle solo token map (prevents save failure when jumping
+    // straight to the next level), cache-free live audio slot syncing (no Hyperdrive 60s wipe
+    // when uploading sounds), 4.5MB audio limit + FLAC support, per-sound slotVolumes, and
+    // in-game gear settings modal.
+    const cwDbSettingsSrc = readFileSync(
+      join(SITE_SRC, "lib", "card-warriors", "db-settings.ts"),
+      "utf8",
+    );
+    const cwAdminAudioRouteSrc = readFileSync(
+      join(SITE_SRC, "app", "api", "admin", "card-warriors", "audio", "route.ts"),
+      "utf8",
+    );
+    const cwArenaSettingsSrc = readFileSync(
+      join(SITE_SRC, "components", "card-warriors", "CwArenaSettingsModal.tsx"),
+      "utf8",
+    );
+    expect(cwClientSrc).toContain("soloTokensByBattleRef");
+    expect(cwClientSrc).toContain("finishedBattleIdsRef");
+    expect(cwDbSettingsSrc).toContain("readLiveAudioSlots");
+    expect(cwDbSettingsSrc).toContain("clock_timestamp() AS _fresh");
+    expect(cwDbSettingsSrc).toContain("4_500_000");
+    expect(cwAdminAudioRouteSrc).toContain("fLaC");
+    expect(cwGameSettingsSrc).toContain("slotVolumes");
+    expect(cwArenaSrc).toContain("CwArenaSettingsModal");
+    expect(cwArenaSettingsSrc).toContain("perSoundToggle");
   });
 });

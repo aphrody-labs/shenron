@@ -18463,7 +18463,7 @@
       "resetToast": "Default audio restored for \"{slot}\".",
       "errSave": "Failed to save volumes.",
       "errUpload": "Invalid or unsupported audio file.",
-      "errTooLarge": "File too large (max 1.5 MB).",
+      "errTooLarge": "File too large (max 4.5 MB).",
       "errReset": "Failed to reset audio slot.",
       "slots": {
         "click": "UI Click",
@@ -18487,7 +18487,8 @@
         "bounce": "Return to Hand",
         "arenaBgm": "Arena Music (loop)",
         "signatureR5": "Suprematique Signature (Rarity 5)"
-      }
+      },
+      "slotVolumeLabel": "Volume"
     },
     "adminCheat": {
       "btnOpen": "Admin Test",
@@ -19007,6 +19008,14 @@
           "enemy": "Namek Boss"
         }
       }
+    },
+    "arenaSettings": {
+      "btnLabel": "Audio & Display Settings",
+      "title": "Duel Settings",
+      "audioSection": "Global Volumes",
+      "perSoundToggle": "Individual sound effect volumes",
+      "resetBtn": "Reset defaults",
+      "autoSaveHint": "Saved automatically on this device"
     }
   }
 }
