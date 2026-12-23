@@ -1824,6 +1824,7 @@ export const cardWarriorsProfiles = pgTable(
     aiLevelCleared: integer("ai_level_cleared").notNull().default(0),
     defeatedBosses: jsonb("defeated_bosses").$type<string[]>().notNull().default([]),
     seenCardIds: jsonb("seen_card_ids").$type<number[]>().notNull().default([]),
+    activeSoloSave: jsonb("active_solo_save"),
     kiShards: integer("ki_shards").notNull().default(0),
     dailyMissions: jsonb("daily_missions").notNull().default({}),
     packsOpened: integer("packs_opened").notNull().default(0),
@@ -1855,6 +1856,26 @@ export const cardWarriorsCampaignClears = pgTable(
     primaryKey({ columns: [t.userId, t.level], name: "cw_campaign_clears_pk" }),
     index("cw_campaign_clears_user_lvl_idx").on(t.userId, t.level),
   ],
+);
+
+export const cardWarriorsMatchHistory = pgTable(
+  "card_warriors_match_history",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    mode: text("mode").notNull(),
+    opponentName: text("opponent_name").notNull(),
+    result: text("result").notNull(),
+    turns: integer("turns").notNull().default(1),
+    zeniReward: integer("zeni_reward").notNull().default(0),
+    xpReward: integer("xp_reward").notNull().default(0),
+    deckName: text("deck_name"),
+    eventsJson: jsonb("events_json").notNull().default([]),
+    createdAt: timestamp("created_at", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [index("cw_match_history_user_idx").on(t.userId, t.createdAt)],
 );
 
 export const cardWarriorsInventory = pgTable(

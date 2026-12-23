@@ -1880,5 +1880,43 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwCssSrc).toContain("cwDeployPillar");
     expect(cwClientSrc).toContain("soloTokenPromiseRef");
     expect(cwClientSrc).toContain("/api/card-warriors/seen");
+
+    // Card Warriors v21 guards: localized French battle log & target prompts, Bestiary
+    // seen-card milestones, Match History + Replays, Arena Hazards, Daily Lethal Puzzles,
+    // Solo Auto-Save/Resume, PvP Quick-Reaction Emotes (no raw emoji), Rarity 5 signature SFX.
+    // Explicitly skip Idea #4 (clash sliding animations).
+    const cwHistoryRouteSrc = readFileSync(
+      join(SITE_SRC, "app", "api", "card-warriors", "history", "route.ts"),
+      "utf8",
+    );
+    const cwSoloSaveRouteSrc = readFileSync(
+      join(SITE_SRC, "app", "api", "card-warriors", "solo-save", "route.ts"),
+      "utf8",
+    );
+    const cwPuzzleRouteSrc = readFileSync(
+      join(SITE_SRC, "app", "api", "card-warriors", "puzzle", "route.ts"),
+      "utf8",
+    );
+    const cwLogI18nSrc = readFileSync(
+      join(SITE_SRC, "lib", "card-warriors", "battle-log-i18n.ts"),
+      "utf8",
+    );
+    const cwGameSettingsSrc = readFileSync(
+      join(SITE_SRC, "lib", "card-warriors", "game-settings.ts"),
+      "utf8",
+    );
+    expect(cwArenaSrc).toContain("localizeBattleEventSummary(");
+    expect(cwArenaSrc).toContain("localizePendingTargetSummary(");
+    expect(cwArenaSrc).toContain("cw-hazard-pill");
+    expect(cwArenaSrc).toContain("cw-emote-bubble");
+    expect(cwArenaSrc).toContain("cw-puzzle-banner");
+    expect(cwLogI18nSrc).toContain("SEEN_MILESTONES");
+    expect(cwDbCoreSrc).toContain("card_warriors_match_history");
+    expect(cwDbCoreSrc).toContain("active_solo_save");
+    expect(cwHistoryRouteSrc).toContain("getMemberMatchHistory");
+    expect(cwSoloSaveRouteSrc).toContain("saveActiveSoloMatch");
+    expect(cwPuzzleRouteSrc).toContain("puzzle:${today}");
+    expect(cwGameSettingsSrc).toContain('"signatureR5"');
+    expect(cwCssSrc).not.toContain("cwClashSlide");
   });
 });

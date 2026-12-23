@@ -14,6 +14,8 @@ import {
   validateDeck,
 } from "./catalog";
 import { computeLeague, computeProfileLevelLeaderHpBonus } from "./campaign";
+import { SEEN_MILESTONES } from "./battle-log-i18n";
+import { currentPuzzleDateKey } from "./daily-puzzle";
 import { getUnlockedPerkIds, sanitizeDeckPerkSelection } from "./perks";
 import {
   computeAllPackQuotes,
@@ -24,6 +26,8 @@ import {
   rollBoosterPack,
 } from "./packs";
 import type {
+  ActiveSoloSave,
+  BattleEvent,
   CardCirculationSummary,
   CardOwnerInfo,
   CwCard,
@@ -32,6 +36,7 @@ import type {
   DynamicPackQuote,
   LeaderboardEntry,
   MarketListing,
+  MatchHistoryEntry,
   OwnedCardRecord,
   PackId,
   PackSize,
@@ -364,7 +369,27 @@ export async function ensureCardWarriorsSchema(): Promise<void> {
       ALTER TABLE public.card_warriors_profiles
         ADD COLUMN IF NOT EXISTS pvp_wins INTEGER NOT NULL DEFAULT 0,
         ADD COLUMN IF NOT EXISTS pvp_losses INTEGER NOT NULL DEFAULT 0,
-        ADD COLUMN IF NOT EXISTS seen_card_ids JSONB NOT NULL DEFAULT '[]'::jsonb
+        ADD COLUMN IF NOT EXISTS seen_card_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+        ADD COLUMN IF NOT EXISTS active_solo_save JSONB
+    `);
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS public.card_warriors_match_history (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        mode TEXT NOT NULL,
+        opponent_name TEXT NOT NULL,
+        result TEXT NOT NULL,
+        turns INTEGER NOT NULL DEFAULT 1,
+        zeni_reward INTEGER NOT NULL DEFAULT 0,
+        xp_reward INTEGER NOT NULL DEFAULT 0,
+        deck_name TEXT,
+        events_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+        created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    await db.execute(sql`
+      CREATE INDEX IF NOT EXISTS cw_match_history_user_idx
+        ON public.card_warriors_match_history (user_id, created_at DESC)
     `);
     await db.execute(sql`
       CREATE TABLE IF NOT EXISTS public.card_warriors_campaign_clears (
@@ -688,6 +713,196 @@ export async function addCardToInventory(
   `);
 }
 
+/** Records a completed match snapshot in the user's replayable history (retains latest 20). */
+export async function recordMatchHistoryEntry(params: {
+  userId: string;
+  mode: MatchHistoryEntry["mode"];
+  opponentName: string;
+  result: "win" | "loss";
+  turns: number;
+  zeniReward: number;
+  xpReward: number;
+  deckName?: string | null;
+  events?: BattleEvent[];
+}): Promise<void> {
+  await ensureCardWarriorsSchema();
+  const safeEvents = Array.isArray(params.events) ? params.events.slice(-140) : [];
+  await db.execute(sql`
+    INSERT INTO public.card_warriors_match_history (
+      id, user_id, mode, opponent_name, result, turns, zeni_reward, xp_reward, deck_name, events_json
+    )
+    VALUES (
+      ${crypto.randomUUID()},
+      ${params.userId},
+      ${params.mode},
+      ${(params.opponentName || "Adversaire").slice(0, 80)},
+      ${params.result},
+      ${Math.max(1, Math.trunc(params.turns || 1))},
+      ${Math.max(0, Math.trunc(params.zeniReward || 0))},
+      ${Math.max(0, Math.trunc(params.xpReward || 0))},
+      ${params.deckName ? params.deckName.slice(0, 80) : null},
+      ${JSON.stringify(safeEvents)}::jsonb
+    )
+  `);
+  // Trim beyond the 20 latest entries per account to keep Postgres compact
+  await db.execute(sql`
+    DELETE FROM public.card_warriors_match_history
+    WHERE user_id = ${params.userId}
+      AND id NOT IN (
+        SELECT id FROM public.card_warriors_match_history
+        WHERE user_id = ${params.userId}
+        ORDER BY created_at DESC
+        LIMIT 20
+      )
+  `);
+}
+
+export async function getMemberMatchHistory(
+  userId: string,
+  limit = 20,
+): Promise<MatchHistoryEntry[]> {
+  await ensureCardWarriorsSchema();
+  const safe = Math.max(1, Math.min(20, limit));
+  const res = await db.execute(sql`
+    SELECT id, mode, opponent_name, result, turns, zeni_reward, xp_reward, deck_name, events_json, created_at,
+           clock_timestamp() AS _fresh
+    FROM public.card_warriors_match_history
+    WHERE user_id = ${userId}
+    ORDER BY created_at DESC
+    LIMIT ${safe}
+  `);
+  return rowsOf<{
+    id: string;
+    mode: string;
+    opponent_name: string;
+    result: string;
+    turns: number;
+    zeni_reward: number;
+    xp_reward: number;
+    deck_name: string | null;
+    events_json: unknown;
+    created_at: string | Date;
+  }>(res).map((r) => ({
+    id: r.id,
+    mode: r.mode as MatchHistoryEntry["mode"],
+    opponentName: r.opponent_name,
+    result: r.result === "win" ? "win" : "loss",
+    turns: num(r.turns, 1),
+    zeniReward: num(r.zeni_reward, 0),
+    xpReward: num(r.xp_reward, 0),
+    deckName: r.deck_name,
+    events: parseJson<BattleEvent[]>(r.events_json, []),
+    createdAt: new Date(r.created_at).toISOString(),
+  }));
+}
+
+export async function saveActiveSoloMatch(
+  userId: string,
+  save: ActiveSoloSave | null,
+): Promise<void> {
+  await ensureCardWarriorsSchema();
+  if (!save) {
+    await db.execute(sql`
+      UPDATE public.card_warriors_profiles
+      SET active_solo_save = NULL, updated_at = CURRENT_TIMESTAMP
+      WHERE user_id = ${userId}
+    `);
+    return;
+  }
+  const safeSave: ActiveSoloSave = {
+    battle: save.battle,
+    level: save.level,
+    trainingTier: save.trainingTier,
+    token: save.token,
+    cheated: Boolean(save.cheated),
+    savedAt: save.savedAt || new Date().toISOString(),
+  };
+  await db.execute(sql`
+    UPDATE public.card_warriors_profiles
+    SET active_solo_save = ${JSON.stringify(safeSave)}::jsonb,
+        updated_at = CURRENT_TIMESTAMP
+    WHERE user_id = ${userId}
+  `);
+}
+
+export async function getClaimedSeenMilestones(userId: string): Promise<number[]> {
+  await ensureCardWarriorsSchema();
+  const res = await db.execute(sql`
+    SELECT code_id, clock_timestamp() AS _fresh
+    FROM public.card_warriors_promo_redemptions
+    WHERE user_id = ${userId} AND code_id LIKE 'seen-milestone:%'
+  `);
+  return rowsOf<{ code_id: string }>(res)
+    .map((r) => Math.trunc(Number(r.code_id.replace("seen-milestone:", ""))))
+    .filter((n) => Number.isFinite(n) && n > 0);
+}
+
+/** Atomically claims a Bestiary seen-card milestone reward (Zeni + Ki Shards) once per account. */
+export async function claimSeenMilestoneReward(
+  actor: CwActor,
+  milestoneCount: number,
+): Promise<
+  | { ok: true; count: number; zeniReward: number; shardsReward: number; newBalance: number }
+  | { ok: false; error: string }
+> {
+  await ensureMemberProfile(actor);
+  const target = SEEN_MILESTONES.find((m) => m.count === milestoneCount);
+  if (!target) return { ok: false, error: "invalid_milestone" };
+  const readRes = await db.execute(sql`
+    SELECT seen_card_ids, clock_timestamp() AS _fresh
+    FROM public.card_warriors_profiles
+    WHERE user_id = ${actor.userId}
+    LIMIT 1
+  `);
+  const seenList = parseJson<number[]>(
+    rowsOf<{ seen_card_ids: unknown }>(readRes)[0]?.seen_card_ids,
+    [],
+  );
+  if (new Set(seenList).size < target.count) {
+    return { ok: false, error: "milestone_not_reached" };
+  }
+  const key = `seen-milestone:${target.count}`;
+  const lockRes = await db.execute(sql`
+    INSERT INTO public.card_warriors_promo_redemptions (code_id, user_id, redeem_count)
+    VALUES (${key}, ${actor.userId}, 1)
+    ON CONFLICT (code_id, user_id) DO NOTHING
+    RETURNING code_id
+  `);
+  if (rowsOf(lockRes).length === 0) {
+    return { ok: false, error: "already_claimed" };
+  }
+  await db.execute(sql`
+    UPDATE public.card_warriors_profiles
+    SET ki_shards = ki_shards + ${target.shards}, updated_at = CURRENT_TIMESTAMP
+    WHERE user_id = ${actor.userId}
+  `);
+  const newBalance = await creditMemberZeni(
+    actor.userId,
+    actor.discordId,
+    target.zeni,
+    `seen-milestone:${target.count}`,
+  );
+  return {
+    ok: true,
+    count: target.count,
+    zeniReward: target.zeni,
+    shardsReward: target.shards,
+    newBalance,
+  };
+}
+
+export async function hasCompletedPuzzleToday(userId: string, dateKey: string): Promise<boolean> {
+  await ensureCardWarriorsSchema();
+  const key = `puzzle:${dateKey}`;
+  const res = await db.execute(sql`
+    SELECT 1 AS ok, clock_timestamp() AS _fresh
+    FROM public.card_warriors_promo_redemptions
+    WHERE code_id = ${key} AND user_id = ${userId}
+    LIMIT 1
+  `);
+  return rowsOf(res).length > 0;
+}
+
 /**
  * Atomically merges newly encountered card IDs into `card_warriors_profiles.seen_card_ids`
  * using a deduplicated Postgres JSONB union so concurrent calls never lose progress.
@@ -964,7 +1179,7 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
                WHERE c.user_id = p.user_id
              ), 0)
            ) AS ai_level_cleared,
-           p.defeated_bosses, p.seen_card_ids, p.ki_shards, p.packs_opened, p.starter_claimed,
+           p.defeated_bosses, p.seen_card_ids, p.active_solo_save, p.ki_shards, p.packs_opened, p.starter_claimed,
            clock_timestamp() AS _fresh
     FROM public.card_warriors_profiles p
     WHERE p.user_id = ${actor.userId}
@@ -985,6 +1200,7 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
     ai_level_cleared: number;
     defeated_bosses: unknown;
     seen_card_ids: unknown;
+    active_solo_save: unknown;
     ki_shards: number;
     packs_opened: number;
     starter_claimed: boolean;
@@ -1044,6 +1260,8 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
   const invStats = rowsOf<{ unique_cards: number; total_cards: number }>(invStatsRes)[0];
   const wallet = await getMemberZeni(actor.userId, actor.discordId);
   const siteProg = await getMemberSiteLevel(actor.discordId);
+  const claimedSeenMilestones = await getClaimedSeenMilestones(actor.userId);
+  const puzzleCompletedToday = await hasCompletedPuzzleToday(actor.userId, currentPuzzleDateKey());
 
   const rankPoints = num(prof?.rank_points, 1000);
   return {
@@ -1071,6 +1289,9 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
     seenCardIds: parseJson<number[]>(prof?.seen_card_ids, [])
       .map((x) => Math.trunc(Number(x)))
       .filter((x) => Number.isFinite(x) && x > 0),
+    claimedSeenMilestones,
+    activeSoloSave: parseJson<ActiveSoloSave | null>(prof?.active_solo_save, null),
+    puzzleCompletedToday,
     kiShards: num(prof?.ki_shards, 0),
     packsOpened: num(prof?.packs_opened, 0),
     uniqueCards: num(invStats?.unique_cards, 0),

@@ -257,6 +257,16 @@ class CardWarriorsAudio {
     this.noiseBurst(0.18, "highpass", 2200, 4800, 0.09, 0.1);
   }
 
+  /** Epic rising harmonic fanfare for Suprêmatique (rarity 5) signature moments. */
+  playSignatureR5(): void {
+    if (this.playCustomSfx("signatureR5")) return;
+    this.noiseBurst(0.45, "bandpass", 500, 4200, 0.16, 0);
+    this.tone(196, 392, 0.35, "sawtooth", 0.11, 0);
+    this.tone(293.66, 587.33, 0.38, "triangle", 0.12, 0.06);
+    this.tone(440, 880, 0.42, "sawtooth", 0.11, 0.12);
+    this.tone(587.33, 1174.66, 0.45, "sine", 0.13, 0.18);
+  }
+
   /** Booster Foil Ki Slash & burst. */
   playPackTear(): void {
     if (this.playCustomSfx("packTear")) return;
@@ -366,6 +376,8 @@ class CardWarriorsAudio {
         return this.playFreezeLock();
       case "bounce":
         return this.playBounce();
+      case "signatureR5":
+        return this.playSignatureR5();
       case "arenaBgm": {
         this.toggleArenaBgm();
         return;

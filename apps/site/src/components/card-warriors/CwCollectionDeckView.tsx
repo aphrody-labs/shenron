@@ -24,6 +24,7 @@ import {
   validateDeck,
   type DeckArchetype,
 } from "@/lib/card-warriors/catalog";
+import { SEEN_MILESTONES } from "@/lib/card-warriors/battle-log-i18n";
 import { getCraftCost, getRecycleYield } from "@/lib/card-warriors/economy-extras";
 import { DECK_PERKS, PERK_BY_ID } from "@/lib/card-warriors/perks";
 import { localizeCardForDisplay, translateCardName } from "@/lib/card-warriors/translate-fr";
@@ -42,6 +43,9 @@ interface CwCollectionDeckViewProps {
   customCards?: CwCard[];
   circulation: Record<number, { ownerCount: number; totalCopies: number }>;
   unlockedPerkIds?: Set<string>;
+  seenCardIds?: number[];
+  claimedSeenMilestones?: number[];
+  onClaimSeenMilestone?: (count: number) => void;
   onRefresh: () => Promise<void>;
   onNotify: (msg: string, isError?: boolean) => void;
   onGoToShop?: () => void;
@@ -66,6 +70,9 @@ export function CwCollectionDeckView({
   customCards = [],
   circulation,
   unlockedPerkIds,
+  seenCardIds = [],
+  claimedSeenMilestones = [],
+  onClaimSeenMilestone,
   onRefresh,
   onNotify,
   onGoToShop,
@@ -78,6 +85,7 @@ export function CwCollectionDeckView({
   const [turnDir, setTurnDir] = useState<"next" | "prev">("next");
   const [search, setSearch] = useState("");
   const [filterOwnedOnly, setFilterOwnedOnly] = useState(false);
+  const [filterSeenMode, setFilterSeenMode] = useState<"all" | "seen" | "unseen">("all");
   const [filterRarity, setFilterRarity] = useState<string>("all");
   const [filterType, setFilterType] = useState<string>("all");
   const [filterIcon, setFilterIcon] = useState<string>("all");
@@ -146,6 +154,12 @@ export function CwCollectionDeckView({
       : base;
   }, [customCards]);
 
+  const seenSet = useMemo(() => new Set(seenCardIds), [seenCardIds]);
+  const seenCount = useMemo(
+    () => catalogCards.filter((c) => seenSet.has(c.id)).length,
+    [catalogCards, seenSet],
+  );
+
   const supremeCards = useMemo(() => catalogCards.filter((c) => c.rarity === 5), [catalogCards]);
   const supremeOwned = useMemo(
     () => supremeCards.filter((c) => (ownedQtyMap.get(c.id) ?? 0) > 0).length,
@@ -157,6 +171,8 @@ export function CwCollectionDeckView({
     return catalogCards.filter((c) => {
       if (subMode === "forge" && c.type === "Support") return false;
       if (filterOwnedOnly && (ownedQtyMap.get(c.id) ?? 0) <= 0) return false;
+      if (filterSeenMode === "seen" && !seenSet.has(c.id)) return false;
+      if (filterSeenMode === "unseen" && seenSet.has(c.id)) return false;
       if (filterRarity !== "all" && String(c.rarity) !== filterRarity) return false;
       if (filterType !== "all" && c.type !== filterType) return false;
       if (filterIcon !== "all" && (c.icon || "None") !== filterIcon) return false;
@@ -184,6 +200,8 @@ export function CwCollectionDeckView({
   }, [
     search,
     filterOwnedOnly,
+    filterSeenMode,
+    seenSet,
     filterRarity,
     filterType,
     filterIcon,
@@ -894,9 +912,78 @@ export function CwCollectionDeckView({
         >
           {t("filterOwnedOnly")}
         </button>
+        <button
+          type="button"
+          onClick={() => {
+            cwAudio.playClick();
+            setFilterSeenMode((prev) =>
+              prev === "all" ? "seen" : prev === "seen" ? "unseen" : "all",
+            );
+            setPage(0);
+          }}
+          className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-black transition ${
+            filterSeenMode !== "all"
+              ? "border-sky-400 bg-sky-400/20 text-sky-200"
+              : "border-white/15 bg-slate-900 text-slate-300"
+          }`}
+        >
+          {filterSeenMode === "seen"
+            ? t("bestiary.filterSeen")
+            : filterSeenMode === "unseen"
+              ? t("bestiary.filterUnseen")
+              : t("bestiary.filterAll")}
+        </button>
       </div>
 
-      {/* 1-Click Quick Tactical Filter Chips */}
+      {/* Bestiary / Seen Cards Encyclopedia Strip + Claimable Milestones */}
+      {subMode === "collection" && (
+        <div className="cw-bestiary-strip flex flex-wrap items-center justify-between gap-2.5 px-3 py-2">
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-black text-sky-200">
+              <span>{t("bestiary.title")}</span>
+              <span className="rounded-full bg-sky-500/20 px-2 py-0.5 text-[11px] text-amber-300">
+                {t("bestiary.progress", { seen: seenCount, total: catalogCards.length })}
+              </span>
+            </div>
+            <div className="h-2 w-full max-w-sm overflow-hidden rounded-full border border-white/15 bg-slate-950">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-sky-400 via-cyan-300 to-amber-300 transition-all duration-300"
+                style={{
+                  width: `${Math.min(100, Math.round((seenCount / Math.max(1, catalogCards.length)) * 100))}%`,
+                }}
+              />
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {SEEN_MILESTONES.map((ms) => {
+              const reached = seenCount >= ms.count;
+              const claimed = claimedSeenMilestones.includes(ms.count);
+              return (
+                <button
+                  key={`ms-${ms.count}`}
+                  type="button"
+                  disabled={!authenticated || !reached || claimed || !onClaimSeenMilestone}
+                  onClick={() => onClaimSeenMilestone?.(ms.count)}
+                  className={`rounded-lg border px-2 py-1 text-[10px] font-black transition ${
+                    claimed
+                      ? "border-emerald-400/50 bg-emerald-950/60 text-emerald-300"
+                      : reached
+                        ? "cw-btn-gold"
+                        : "border-white/15 bg-slate-950/70 text-slate-400"
+                  }`}
+                >
+                  {claimed
+                    ? t("bestiary.milestoneClaimed", { count: ms.count })
+                    : t("bestiary.milestoneBtn", {
+                        count: ms.count,
+                        zeni: ms.zeni.toLocaleString(locale),
+                      })}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-1.5 px-0.5">
         <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
           {t("quickFiltersLabel")}

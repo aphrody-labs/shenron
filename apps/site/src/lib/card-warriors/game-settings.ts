@@ -22,6 +22,7 @@ export const AUDIO_SLOTS = [
   "pierce",
   "freezeLock",
   "bounce",
+  "signatureR5",
   "arenaBgm",
 ] as const;
 

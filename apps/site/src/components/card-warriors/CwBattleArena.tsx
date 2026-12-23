@@ -14,6 +14,13 @@ import {
   symbolMeta,
 } from "@/lib/card-warriors/catalog";
 import { canSummonSpCard } from "@/lib/card-warriors/engine";
+import {
+  ARENA_HAZARDS,
+  BATTLE_EMOTES,
+  localizeBattleEventSummary,
+  localizePendingTargetSummary,
+  type BattleEmoteId,
+} from "@/lib/card-warriors/battle-log-i18n";
 import { localizeCardForDisplay } from "@/lib/card-warriors/translate-fr";
 import type {
   AdminCheatCommand,
@@ -37,6 +44,14 @@ interface CwBattleArenaProps {
   isAdmin?: boolean;
   isPvp?: boolean;
   isTutorial?: boolean;
+  /** Daily 1-turn lethal puzzle mode. */
+  isPuzzle?: boolean;
+  puzzleTitle?: string;
+  puzzleObjective?: string;
+  onRetryPuzzle?: () => void;
+  /** Active quick-reaction emote bubble displayed above a seat in PvP. */
+  emoteBubble?: { id: string; seat: 0 | 1; emote: BattleEmoteId } | null;
+  onSendEmote?: (emote: BattleEmoteId) => void;
   /** Dynamic board theme matched to the player's current map biome. */
   arenaTheme?: ArenaBiomeId;
   /** Shows contextual beginner hints (early campaign levels) even outside the tutorial. */
@@ -215,6 +230,12 @@ export function CwBattleArena({
   isAdmin = false,
   isPvp = false,
   isTutorial = false,
+  isPuzzle = false,
+  puzzleTitle,
+  puzzleObjective,
+  onRetryPuzzle,
+  emoteBubble = null,
+  onSendEmote,
   arenaTheme = "kame_house",
   coachHints = false,
   seenCardIds,
@@ -258,6 +279,7 @@ export function CwBattleArena({
   const [deployPillarId, setDeployPillarId] = useState<string | null>(null);
   const [healMotesId, setHealMotesId] = useState<number | null>(null);
   const [drawStreakId, setDrawStreakId] = useState<number | null>(null);
+  const [emoteCooldown, setEmoteCooldown] = useState(false);
   const seenSetRef = useRef<Set<number>>(new Set(seenCardIds ?? []));
   const pendingSeenFlushRef = useRef<Set<number>>(new Set());
   const seenFlushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -611,13 +633,14 @@ export function CwBattleArena({
           setEffectCallout((cur) => (cur?.id === ev.seq ? null : cur));
         }, 860);
       } else if (ev.kind === "summon_sp") {
-        playOnce("spSummon", () => cwAudio.playSpSummon());
+        const spCard = ev.cardId ? CARD_BY_ID.get(ev.cardId) : null;
+        if (spCard?.rarity === 5) playOnce("sigR5", () => cwAudio.playSignatureR5());
+        else playOnce("spSummon", () => cwAudio.playSpSummon());
         setSpFlash(true);
         if (ev.sourceInstanceId) {
           setDeployedId(ev.sourceInstanceId);
           setDeployPillarId(ev.sourceInstanceId);
         }
-        const spCard = ev.cardId ? CARD_BY_ID.get(ev.cardId) : null;
         if (spCard) {
           setSpBanner({ id: ev.seq, cardName: localizeCardForDisplay(spCard, locale).name });
           if (!seenSetRef.current.has(spCard.id)) {
@@ -669,7 +692,9 @@ export function CwBattleArena({
           }
         }
       } else if (ev.kind === "play_card") {
-        playOnce("card", () => cwAudio.playCard());
+        const deployedCard = ev.cardId ? CARD_BY_ID.get(ev.cardId) : null;
+        if (deployedCard?.rarity === 5) playOnce("sigR5", () => cwAudio.playSignatureR5());
+        else playOnce("card", () => cwAudio.playCard());
         if (ev.sourceInstanceId) {
           setDeployedId(ev.sourceInstanceId);
           setDeployPillarId(ev.sourceInstanceId);
@@ -678,7 +703,6 @@ export function CwBattleArena({
             setDeployPillarId(null);
           }, 560);
         }
-        const deployedCard = ev.cardId ? CARD_BY_ID.get(ev.cardId) : null;
         if (deployedCard && !seenSetRef.current.has(deployedCard.id)) {
           recordCardSeen(deployedCard.id);
           if (firstSeenEnabled && !readOnly) {
@@ -1018,6 +1042,34 @@ export function CwBattleArena({
           </div>
         )}
 
+        {/* Daily Lethal Puzzle Banner */}
+        {isPuzzle && (
+          <div className="cw-puzzle-banner flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="cw-badge-gold px-2 py-0.5 text-[10px] uppercase">
+                  {t("puzzle.badge")}
+                </span>
+                <span className="text-xs font-black text-amber-200">
+                  {puzzleTitle ?? t("puzzle.title")}
+                </span>
+              </div>
+              <p className="mt-0.5 text-[11px] font-semibold text-slate-100">
+                {puzzleObjective ?? t("puzzle.objectiveFallback")}
+              </p>
+            </div>
+            {onRetryPuzzle && (
+              <button
+                type="button"
+                onClick={onRetryPuzzle}
+                className="cw-btn-sky px-3 py-1.5 text-[11px]"
+              >
+                {t("puzzle.retryBtn")}
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Disconnect & AFK Auto-Skip Notices */}
         {!readOnly && battle.phase === "main" && disconnected?.[oppIndex] && (
           <div className="cw-disconnect-banner">
@@ -1206,6 +1258,18 @@ export function CwBattleArena({
             )}
             {drawStreakId !== null && (
               <div key={`ds-${drawStreakId}`} className="cw-draw-streak" aria-hidden="true" />
+            )}
+            {emoteBubble && (
+              <div
+                key={`emote-${emoteBubble.id}`}
+                className={`cw-emote-bubble ${
+                  emoteBubble.seat === viewerIndex
+                    ? "cw-emote-bubble-bottom"
+                    : "cw-emote-bubble-top"
+                }`}
+              >
+                {t(`emotes.${emoteBubble.emote}`)}
+              </div>
             )}
 
             {/* FREE-ZONE EVENT CAST PORTAL (Events do NOT need any of the 5 character slots!) */}
@@ -1416,8 +1480,20 @@ export function CwBattleArena({
                 <BoardProfileCardPreview player={opp} isOpponent onZoom={setZoomProfileCard} />
               </div>
 
-              {/* Turn + Circular Countdown Ring + AFK Strikes + Anti-Ragequit Timeout Claim */}
+              {/* Turn + Arena Hazard + Circular Countdown Ring + AFK Strikes + Anti-Ragequit Timeout Claim */}
               <div className="flex flex-wrap items-center gap-1.5">
+                {battle.arenaHazard && battle.arenaHazard !== "none" && (
+                  <span
+                    className="cw-hazard-pill"
+                    style={{
+                      borderColor:
+                        ARENA_HAZARDS.find((h) => h.id === battle.arenaHazard)?.accent ?? "#38bdf8",
+                    }}
+                    title={t(`hazards.${battle.arenaHazard}.desc`)}
+                  >
+                    {t(`hazards.${battle.arenaHazard}.label`)}
+                  </span>
+                )}
                 <span className="rounded-lg border border-amber-400/50 bg-slate-950/80 px-2 py-1 text-[11px] font-black text-amber-300">
                   {t("hudTurn", { turn: battle.turn })}
                 </span>
@@ -1582,8 +1658,18 @@ export function CwBattleArena({
                     }`}
                   >
                     {activePendingTarget.targetSide === "ally"
-                      ? t("hudMandatoryAllyTargetPrompt", { summary: activePendingTarget.summary })
-                      : t("hudMandatoryTargetPrompt", { summary: activePendingTarget.summary })}
+                      ? t("hudMandatoryAllyTargetPrompt", {
+                          summary: localizePendingTargetSummary(
+                            activePendingTarget.summary,
+                            locale,
+                          ),
+                        })
+                      : t("hudMandatoryTargetPrompt", {
+                          summary: localizePendingTargetSummary(
+                            activePendingTarget.summary,
+                            locale,
+                          ),
+                        })}
                   </span>
                 )}
                 {!activePendingTarget && activeAttacker && (
@@ -2126,6 +2212,26 @@ export function CwBattleArena({
                     >
                       {muted ? t("hudSoundOff") : t("hudSoundOn")}
                     </button>
+                    {isPvp && !readOnly && onSendEmote && (
+                      <div className="flex flex-wrap justify-end gap-1 pt-0.5">
+                        {BATTLE_EMOTES.map((em) => (
+                          <button
+                            key={em.id}
+                            type="button"
+                            disabled={emoteCooldown}
+                            onClick={() => {
+                              setEmoteCooldown(true);
+                              onSendEmote(em.id);
+                              setTimeout(() => setEmoteCooldown(false), 3000);
+                            }}
+                            style={{ borderColor: em.color }}
+                            className="rounded-md border bg-slate-950/85 px-1.5 py-0.5 text-[9px] font-black text-white transition hover:brightness-125 disabled:opacity-40"
+                          >
+                            {t(`emotes.${em.id}`)}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     {battle.phase === "main" && !readOnly && (
                       <button
                         type="button"
@@ -2310,7 +2416,7 @@ export function CwBattleArena({
                 <div className="max-h-52 flex-1 space-y-1 overflow-y-auto pr-1 text-[11px] text-slate-300 xl:max-h-none">
                   {battle.events.toReversed().map((ev) => (
                     <div key={ev.seq} className="border-b border-white/5 pb-1">
-                      {ev.summary}
+                      {localizeBattleEventSummary(ev, battle, locale)}
                     </div>
                   ))}
                 </div>
@@ -2644,7 +2750,9 @@ export function CwBattleArena({
                     >
                       <span className="font-black text-amber-300">{`#${i + 1}`}</span>
                       {cardObj && <CwCardVisual card={cardObj} size="xs" />}
-                      <span className="flex-1 font-bold">{ev.summary}</span>
+                      <span className="flex-1 font-bold">
+                        {localizeBattleEventSummary(ev, battle, locale)}
+                      </span>
                       {ev.vfx && (
                         <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-black text-sky-300">
                           {t(`vfx.${ev.vfx}`)}

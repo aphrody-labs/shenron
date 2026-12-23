@@ -341,6 +341,35 @@ export interface TradeOffer {
   updatedAt: string;
 }
 
+export type ArenaHazardId =
+  | "none"
+  | "time_chamber"
+  | "namek_eruption"
+  | "gravity_100x"
+  | "sacred_regen";
+
+export interface MatchHistoryEntry {
+  id: string;
+  mode: "campaign" | "training" | "pvp_ranked" | "pvp_casual" | "pvp_private";
+  opponentName: string;
+  result: "win" | "loss";
+  turns: number;
+  zeniReward: number;
+  xpReward: number;
+  deckName: string | null;
+  events: BattleEvent[];
+  createdAt: string;
+}
+
+export interface ActiveSoloSave {
+  battle: BattleState;
+  level: number | null;
+  trainingTier: string | null;
+  token: string | null;
+  cheated: boolean;
+  savedAt: string;
+}
+
 export type WagerMode = "none" | "zeni" | "staked_cards" | "winner_choice" | "combined";
 
 export interface WagerConfig {
@@ -357,6 +386,8 @@ export interface WagerConfig {
   drawPerTurn?: 1 | 2;
   /** Optional rarity cap (0 = unrestricted, 2 = Rare max, 3 = no Legendary, 4 = no Suprêmatique). */
   maxRarity?: 0 | 2 | 3 | 4;
+  /** Optional battlefield weather / terrain rule active every turn. */
+  arenaHazard?: ArenaHazardId;
   /** When true, Special (SP) summons are forbidden for the entire match. */
   banSpDeck?: boolean;
   /** When true, Event cards are forbidden for the entire match. */
@@ -524,6 +555,8 @@ export interface BattleState {
   pendingTargetQueue?: PendingEffectTarget[];
   /** Consecutive server-skipped (AFK) turns per player; reset when that player acts. */
   afkStrikes?: [number, number];
+  /** Optional battlefield weather / terrain modifier active on every turn start. */
+  arenaHazard?: ArenaHazardId;
   /** Optional custom room rules enforced directly by the battle engine. */
   roomRules?: {
     drawPerTurn?: 1 | 2;
@@ -697,6 +730,9 @@ export interface CwProfileSummary {
   aiLevelCleared: number;
   defeatedBosses: string[];
   seenCardIds?: number[];
+  claimedSeenMilestones?: number[];
+  activeSoloSave?: ActiveSoloSave | null;
+  puzzleCompletedToday?: boolean;
   kiShards: number;
   packsOpened: number;
   uniqueCards: number;

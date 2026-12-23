@@ -747,6 +747,7 @@ export function createBattleState(params: {
   p1LevelHpBonus?: number;
   p0BonusEnergy?: number;
   p1BonusEnergy?: number;
+  arenaHazard?: BattleState["arenaHazard"];
   roomRules?: {
     drawPerTurn?: 1 | 2;
     banSpDeck?: boolean;
@@ -783,6 +784,7 @@ export function createBattleState(params: {
     phase: "main",
     winner: null,
     winReason: null,
+    arenaHazard: params.arenaHazard ?? "none",
     roomRules: params.roomRules,
     equippedPerks: [null, null],
     firstGuardHpBonus: [0, 0],
@@ -931,8 +933,60 @@ function finishMatch(
 function beginTurn(state: BattleState, playerIdx: 0 | 1, isVeryFirstTurn = false): void {
   const p = state.players[playerIdx];
   state.activePlayer = playerIdx;
-  p.maxEnergy = Math.min(MAX_ENERGY_CAP, p.maxEnergy + 1);
+  const hazard = state.arenaHazard ?? "none";
+  const energyStep = hazard === "time_chamber" ? 2 : 1;
+  p.maxEnergy = Math.min(MAX_ENERGY_CAP, p.maxEnergy + energyStep);
   p.energy = p.maxEnergy;
+
+  if (hazard === "gravity_100x" && !isVeryFirstTurn) {
+    p.bankEnergy = Math.min(MAX_BANK_ENERGY, p.bankEnergy + 1);
+    pushEvent(state, {
+      kind: "effect",
+      vfx: "bank_surge",
+      actor: playerIdx,
+      amount: 1,
+      summary: "Hazard (gravity_100x): +1 Bank Energy",
+    });
+  } else if (hazard === "time_chamber") {
+    pushEvent(state, {
+      kind: "effect",
+      vfx: "bank_surge",
+      actor: playerIdx,
+      amount: 1,
+      summary: "Hazard (time_chamber): +1 Max Energy",
+    });
+  } else if (hazard === "sacred_regen" && !isVeryFirstTurn) {
+    for (const seat of [0, 1] as const) {
+      const target = state.players[seat];
+      if (target.hp < target.maxHp) {
+        const gain = Math.min(600, target.maxHp - target.hp);
+        target.hp += gain;
+      }
+    }
+    pushEvent(state, {
+      kind: "heal",
+      vfx: "regen",
+      actor: playerIdx,
+      amount: 600,
+      summary: "Hazard (sacred_regen): +600 HP",
+    });
+  } else if (hazard === "namek_eruption" && !isVeryFirstTurn) {
+    for (const seat of [0, 1] as const) {
+      state.players[seat].hp = Math.max(0, state.players[seat].hp - 500);
+    }
+    pushEvent(state, {
+      kind: "damage",
+      vfx: "supernova",
+      actor: playerIdx,
+      amount: 500,
+      summary: "Hazard (namek_eruption): -500 HP",
+    });
+    if (state.players[0].hp <= 0 || state.players[1].hp <= 0) {
+      const loser = state.players[playerIdx].hp <= 0 ? playerIdx : playerIdx === 0 ? 1 : 0;
+      finishMatch(state, loser === 0 ? 1 : 0, "hp_zero");
+      return;
+    }
+  }
 
   for (const unit of p.field) {
     if (unit.cannotAttackTurns > 0) unit.cannotAttackTurns--;

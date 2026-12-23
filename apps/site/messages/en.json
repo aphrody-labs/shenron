@@ -18485,7 +18485,8 @@
         "pierce": "Piercing Strike",
         "freezeLock": "Freeze / Lock",
         "bounce": "Return to Hand",
-        "arenaBgm": "Arena Music (loop)"
+        "arenaBgm": "Arena Music (loop)",
+        "signatureR5": "Suprematique Signature (Rarity 5)"
       }
     },
     "adminCheat": {
@@ -18887,6 +18888,125 @@
     "statHpLabel": "HP",
     "soloSaveTokenMissingToast": "Could not save match result (missing token). Please retry while signed in.",
     "soloSaveFailedToast": "Saving to the database failed. Please check your connection.",
-    "soloSavedProgressNoRewardToast": "Level saved! (Fast clear: Zeni/XP reward skipped by anti-farm check.)"
+    "soloSavedProgressNoRewardToast": "Level saved! (Fast clear: Zeni/XP reward skipped by anti-farm check.)",
+    "roomHazardLabel": "Arena Hazard / Weather",
+    "hazards": {
+      "none": {
+        "label": "Standard",
+        "desc": "No environmental effect."
+      },
+      "time_chamber": {
+        "label": "Time Chamber",
+        "desc": "+1 extra Max Energy at the start of every turn."
+      },
+      "namek_eruption": {
+        "label": "Namek Eruption",
+        "desc": "Deals 500 damage to both leaders at every turn start."
+      },
+      "gravity_100x": {
+        "label": "100x Gravity",
+        "desc": "Grants +1 Bank Energy to the active player each turn."
+      },
+      "sacred_regen": {
+        "label": "Sacred Land",
+        "desc": "Restores 600 HP to both leaders at every turn start."
+      }
+    },
+    "emotes": {
+      "energy": "Kamehameha!",
+      "power": "Max Power!",
+      "respect": "Nice move!",
+      "surprise": "No way!",
+      "gg": "Good game!",
+      "focus": "Focused!"
+    },
+    "bestiary": {
+      "title": "Encountered Cards Bestiary",
+      "progress": "{seen} / {total} seen",
+      "filterAll": "Seen: All",
+      "filterSeen": "Seen: Only",
+      "filterUnseen": "Seen: Unseen",
+      "milestoneBtn": "{count} (+{zeni} Z)",
+      "milestoneClaimed": "{count} ✓",
+      "milestoneClaimedToast": "Bestiary milestone claimed! +{zeni} Zeni & +{shards} Ki Shards.",
+      "milestoneErrToast": "Could not claim this milestone right now."
+    },
+    "history": {
+      "btnOpen": "History",
+      "title": "Last 20 Matches",
+      "replayTitle": "Match Replay",
+      "backBtn": "Back",
+      "loading": "Loading match history...",
+      "empty": "No matches recorded yet.",
+      "win": "Victory",
+      "loss": "Defeat",
+      "turns": "{turns} turn(s)",
+      "zeniGain": "+{amount} Z",
+      "watchBtn": "Replay",
+      "modes": {
+        "campaign": "Campaign",
+        "training": "Training",
+        "pvp_ranked": "PvP Ranked",
+        "pvp_casual": "PvP Casual",
+        "pvp_private": "PvP Private"
+      }
+    },
+    "resumeSolo": {
+      "title": "Unfinished solo match found",
+      "desc": "Resume immediately on turn {turn}.",
+      "resumeBtn": "Resume",
+      "discardBtn": "Discard"
+    },
+    "puzzle": {
+      "tabBtn": "Daily Puzzle",
+      "badge": "1-Turn Lethal",
+      "title": "Daily Lethal Puzzle",
+      "objectiveFallback": "Win the duel in a single turn.",
+      "retryBtn": "Retry",
+      "startBtn": "Start Puzzle",
+      "playAgainBtn": "Play Again",
+      "statusDone": "Cleared today",
+      "statusReady": "Available",
+      "rewardLabel": "Daily reward: +{zeni} Zeni · +{shards} Shards",
+      "rewardToast": "Daily puzzle cleared! +{zeni} Zeni & +{shards} Ki Shards.",
+      "alreadyDoneToast": "Daily puzzle already claimed today!",
+      "items": {
+        "pz1": {
+          "title": "Goku's Swift Strike",
+          "objective": "Deploy Swift Goku and finish the opposing leader this turn.",
+          "enemy": "Training Target"
+        },
+        "pz2": {
+          "title": "Pierce the Guard",
+          "objective": "Play Gotenks SSJ3 (Swift + Piercing Strike) to lethal through Guard.",
+          "enemy": "Guard Defender"
+        },
+        "pz3": {
+          "title": "Bank Surge Finish",
+          "objective": "Release your Energy Bank to deploy Burter and strike for game.",
+          "enemy": "Force Captain"
+        },
+        "pz4": {
+          "title": "Father-Son Combo",
+          "objective": "Combine ready Trunks with Swift Goku for 11,000 lethal damage.",
+          "enemy": "Saiyan Rival"
+        },
+        "pz5": {
+          "title": "Clear Before Strike",
+          "objective": "KO the Guard blocker first, then attack directly with Goku.",
+          "enemy": "Namek Shield"
+        },
+        "pz6": {
+          "title": "Double Speed",
+          "objective": "Deploy both Swift attackers for an exact 10,000 lethal.",
+          "enemy": "Tournament Champ"
+        },
+        "pz7": {
+          "title": "Overflow Finisher",
+          "objective": "Chain Gotenks SSJ3 Piercing overflow with Trunks for 9,000 lethal.",
+          "enemy": "Namek Boss"
+        }
+      }
+    }
   }
 }

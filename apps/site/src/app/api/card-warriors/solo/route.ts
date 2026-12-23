@@ -35,6 +35,10 @@ export async function POST(req: NextRequest): Promise<Response> {
       trainingTier?: string;
       token?: string;
       won?: boolean;
+      opponentName?: string;
+      deckName?: string;
+      turns?: number;
+      events?: unknown[];
     };
 
     if (body.action === "start") {
@@ -87,6 +91,10 @@ export async function POST(req: NextRequest): Promise<Response> {
       trainingTier: verified.payload.tier,
       won,
       skipRewards: !isTutorial && !dur.ok,
+      opponentName: typeof body.opponentName === "string" ? body.opponentName : undefined,
+      deckName: typeof body.deckName === "string" ? body.deckName : undefined,
+      turns: typeof body.turns === "number" ? body.turns : undefined,
+      events: Array.isArray(body.events) ? (body.events as never[]) : undefined,
     });
     if (won && dur.ok) {
       await incrementDailyMissionProgress(actor.userId, "battles_won", 1).catch(() => {});

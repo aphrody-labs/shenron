@@ -29,6 +29,15 @@ import {
   sanitizeGameSettings,
 } from "../src/lib/card-warriors/game-settings";
 import { applyGameSettingsRuntime } from "../src/lib/card-warriors/game-settings-runtime";
+import {
+  encodeBattleEmote,
+  localizeBattleEventSummary,
+  localizePendingTargetSummary,
+  parseBattleEmote,
+  pickCampaignArenaHazard,
+  SEEN_MILESTONES,
+} from "../src/lib/card-warriors/battle-log-i18n";
+import { buildDailyPuzzleBattle, DAILY_PUZZLES } from "../src/lib/card-warriors/daily-puzzle";
 import { computeCardWarriorsAchievements } from "../src/lib/card-warriors/achievements";
 import { DECK_PERKS, sanitizeDeckPerkSelection } from "../src/lib/card-warriors/perks";
 import {
@@ -842,7 +851,8 @@ describe("Dragon Ball Card Warriors — Battle Rules Engine & AI", () => {
     expect(sanitized.economy.soloRewardPercent).toBe(150);
     expect(sanitized.audio.masterVolume).toBe(1);
     expect(sanitized.audio.sfxVolume).toBe(0);
-    expect(AUDIO_SLOTS.length).toBe(20);
+    expect(AUDIO_SLOTS.length).toBe(21);
+    expect(AUDIO_SLOTS).toContain("signatureR5");
     expect(sanitized.audio.slots.arenaBgm).toBeDefined();
     expect(sanitized.audio.slots.attack).toBeUndefined();
     expect(audioSlotUrl("arenaBgm", sanitized.audio.slots.arenaBgm!)).toBe(
@@ -1460,5 +1470,196 @@ describe("Dragon Ball Card Warriors — Battle Rules Engine & AI", () => {
     if (!a2.ok) return;
     const recoomeUnit = a2.state.players[0].field.find((u) => u.cardId === 1049)!;
     expect(recoomeUnit.attack).toBe((recoome.attack ?? 0) + 5000);
+  });
+
+  it("localizes battle logs in French, verifies all 7 daily lethal puzzles, arena hazards, emotes, and seen milestones", () => {
+    // 1. Battle log localizer (FR)
+    expect(
+      localizeBattleEventSummary(
+        { seq: 1, kind: "turn_start", actor: 0, summary: "Turn 2 — Goku (3/3 Energy)" },
+        null,
+        "fr",
+      ),
+    ).toBe("Tour 2 — Goku (3/3 Énergie)");
+    expect(
+      localizeBattleEventSummary(
+        { seq: 2, kind: "play_card", actor: 0, cardId: 1001, summary: "Goku deploys Goku" },
+        {
+          turn: 2,
+          players: [{ username: "Omar" } as never, { username: "Vegeta" } as never],
+        },
+        "fr",
+      ),
+    ).toContain("Omar déploie");
+    expect(
+      localizeBattleEventSummary(
+        { seq: 3, kind: "victory", actor: 0, summary: "Omar wins (hp_zero)" },
+        null,
+        "fr",
+      ),
+    ).toBe("Omar remporte le duel (PV à 0)");
+    expect(
+      localizeBattleEventSummary(
+        { seq: 4, kind: "effect", actor: 0, summary: "Hazard (namek_eruption): -500 HP" },
+        null,
+        "fr",
+      ),
+    ).toContain("Éruption de Namek");
+    expect(localizePendingTargetSummary("Select ally to buff (+3000 ATK)", "fr")).toContain(
+      "Choisir un allié à renforcer",
+    );
+
+    // 2. Quick-reaction emotes encode/parse roundtrip
+    expect(parseBattleEmote(encodeBattleEmote("energy"))).toBe("energy");
+    expect(parseBattleEmote("hello world")).toBeNull();
+    expect(parseBattleEmote("cw_emote:invalid")).toBeNull();
+
+    // 3. Bestiary milestones sorted strictly ascending & campaign hazard mapping valid
+    for (let i = 1; i < SEEN_MILESTONES.length; i++) {
+      expect(SEEN_MILESTONES[i]!.count).toBeGreaterThan(SEEN_MILESTONES[i - 1]!.count);
+    }
+    expect(pickCampaignArenaHazard(1)).toBe("none");
+    expect(pickCampaignArenaHazard(90)).toBe("namek_eruption");
+
+    // 4. Arena hazards apply deterministically on turn transitions
+    const starter = buildStarterGrant();
+    const hState = createBattleState({
+      id: "hazard-check",
+      arenaHazard: "time_chamber",
+      startingHp: 30000,
+      p0: {
+        userId: "h0",
+        username: "P0",
+        avatar: null,
+        mainCards: starter.mainCards,
+        spCards: starter.spCards,
+        sleeve: "0000",
+      },
+      p1: {
+        userId: "h1",
+        username: "P1",
+        avatar: null,
+        mainCards: starter.mainCards,
+        spCards: starter.spCards,
+        sleeve: "0000",
+      },
+    });
+    expect(hState.players[0].maxEnergy).toBe(2);
+
+    const nState = createBattleState({
+      id: "hazard-namek",
+      arenaHazard: "namek_eruption",
+      startingHp: 30000,
+      p0: {
+        userId: "n0",
+        username: "P0",
+        avatar: null,
+        mainCards: starter.mainCards,
+        spCards: starter.spCards,
+        sleeve: "0000",
+      },
+      p1: {
+        userId: "n1",
+        username: "P1",
+        avatar: null,
+        mainCards: starter.mainCards,
+        spCards: starter.spCards,
+        sleeve: "0000",
+      },
+    });
+    const afterNamekTurn = applyBattleAction(nState, 0, { type: "end_turn" });
+    expect(afterNamekTurn.ok).toBe(true);
+    if (afterNamekTurn.ok) {
+      expect(afterNamekTurn.state.players[0].hp).toBe(29500);
+      expect(afterNamekTurn.state.players[1].hp).toBe(29500);
+    }
+
+    // 5. Verify ALL 7 daily lethal puzzles have a real 1-turn lethal sequence!
+    const playStep = (
+      st: ReturnType<typeof buildDailyPuzzleBattle>,
+      act: Parameters<typeof applyBattleAction>[2],
+    ) => {
+      const r = applyBattleAction(st, 0, act);
+      expect(r.ok).toBe(true);
+      if (!r.ok) throw new Error(`Puzzle action failed: ${r.error}`);
+      return r.state;
+    };
+
+    expect(DAILY_PUZZLES.length).toBe(7);
+    for (const pz of DAILY_PUZZLES) {
+      let s = buildDailyPuzzleBattle(
+        pz,
+        { userId: "pz-u", username: "Tester", avatar: null },
+        "Enemy",
+      );
+      expect(s.phase).toBe("main");
+      expect(s.activePlayer).toBe(0);
+      // Scripted lethal solution per puzzle id
+      if (pz.id === "pz_swift_strike") {
+        s = playStep(s, { type: "play_hand", handIndex: 0 });
+        s = playStep(s, {
+          type: "attack_leader",
+          attackerInstanceId: s.players[0].field[0]!.instanceId,
+        });
+      } else if (pz.id === "pz_guard_break") {
+        s = playStep(s, { type: "play_hand", handIndex: 0 });
+        s = playStep(s, {
+          type: "attack_unit",
+          attackerInstanceId: s.players[0].field[0]!.instanceId,
+          targetInstanceId: s.players[1].field[0]!.instanceId,
+        });
+      } else if (pz.id === "pz_bank_surge") {
+        s = playStep(s, { type: "release_bank" });
+        s = playStep(s, { type: "play_hand", handIndex: 0 });
+        s = playStep(s, {
+          type: "attack_leader",
+          attackerInstanceId: s.players[0].field[0]!.instanceId,
+        });
+      } else if (pz.id === "pz_team_combo") {
+        s = playStep(s, { type: "play_hand", handIndex: 0 });
+        s = playStep(s, {
+          type: "attack_leader",
+          attackerInstanceId: s.players[0].field[0]!.instanceId,
+        });
+        s = playStep(s, {
+          type: "attack_leader",
+          attackerInstanceId: s.players[0].field[1]!.instanceId,
+        });
+      } else if (pz.id === "pz_clear_then_hit") {
+        s = playStep(s, { type: "play_hand", handIndex: 0 });
+        s = playStep(s, {
+          type: "attack_unit",
+          attackerInstanceId: s.players[0].field[0]!.instanceId,
+          targetInstanceId: s.players[1].field[0]!.instanceId,
+        });
+        s = playStep(s, {
+          type: "attack_leader",
+          attackerInstanceId: s.players[0].field[1]!.instanceId,
+        });
+      } else if (pz.id === "pz_double_swift") {
+        s = playStep(s, { type: "play_hand", handIndex: 0 });
+        s = playStep(s, { type: "play_hand", handIndex: 0 });
+        s = playStep(s, {
+          type: "attack_leader",
+          attackerInstanceId: s.players[0].field[0]!.instanceId,
+        });
+        s = playStep(s, {
+          type: "attack_leader",
+          attackerInstanceId: s.players[0].field[1]!.instanceId,
+        });
+      } else if (pz.id === "pz_overflow_finisher") {
+        s = playStep(s, { type: "play_hand", handIndex: 0 });
+        const gotenks = s.players[0].field.find((u) => u.cardId === 2014)!;
+        const trunks = s.players[0].field.find((u) => u.cardId === 1028)!;
+        s = playStep(s, {
+          type: "attack_unit",
+          attackerInstanceId: gotenks.instanceId,
+          targetInstanceId: s.players[1].field[0]!.instanceId,
+        });
+        s = playStep(s, { type: "attack_leader", attackerInstanceId: trunks.instanceId });
+      }
+      expect(s.phase).toBe("finished");
+      expect(s.winner).toBe(0);
+    }
   });
 });

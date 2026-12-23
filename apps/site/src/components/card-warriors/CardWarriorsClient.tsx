@@ -34,6 +34,15 @@ import {
 } from "@/lib/card-warriors/catalog";
 import type { CwGameSettings } from "@/lib/card-warriors/game-settings";
 import { applyGameSettingsRuntime } from "@/lib/card-warriors/game-settings-runtime";
+import {
+  localizeBattleEventSummary,
+  pickCampaignArenaHazard,
+} from "@/lib/card-warriors/battle-log-i18n";
+import {
+  buildDailyPuzzleBattle,
+  currentPuzzleDateKey,
+  getDailyPuzzle,
+} from "@/lib/card-warriors/daily-puzzle";
 import { buildDailyMissionsState, type PromoRedeemGrant } from "@/lib/card-warriors/economy-extras";
 import { translateCardName } from "@/lib/card-warriors/translate-fr";
 import {
@@ -49,6 +58,7 @@ import {
 } from "@/lib/card-warriors/packs";
 import { applyAdminCheat } from "@/lib/card-warriors/pvp-guard";
 import type {
+  ActiveSoloSave,
   AdminCheatCommand,
   AiCampaignLevel,
   BattleAction,
@@ -61,6 +71,7 @@ import type {
   DynamicPackQuote,
   LeaderboardEntry,
   MarketListing,
+  MatchHistoryEntry,
   OwnedCardRecord,
   PackId,
   SeasonInfo,
@@ -78,7 +89,7 @@ import { CwFirstStepsPanel, CwHowToPlayModal, type FirstStepItem } from "./CwOnb
 import { CwPvpLobbyAndMatch } from "./CwPvpLobbyAndMatch";
 
 type HubTab = "battle" | "pvp" | "collection" | "shop" | "market";
-type BattleSubMode = "campaign" | "training";
+type BattleSubMode = "campaign" | "training" | "puzzle";
 
 interface StateResponse {
   ok: boolean;
@@ -188,6 +199,15 @@ export function CardWarriorsClient() {
   const [soloRecorded, setSoloRecorded] = useState(false);
   const [localClearedLevel, setLocalClearedLevel] = useState(0);
   const [localSeenCardIds, setLocalSeenCardIds] = useState<number[]>([]);
+  const [isPuzzleActive, setIsPuzzleActive] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyEntries, setHistoryEntries] = useState<MatchHistoryEntry[]>([]);
+  const [historyReplay, setHistoryReplay] = useState<MatchHistoryEntry | null>(null);
+  const [historyReplayStep, setHistoryReplayStep] = useState(0);
+  const [dismissedSaveAt, setDismissedSaveAt] = useState<string | null>(null);
+  const [localSoloSave, setLocalSoloSave] = useState<ActiveSoloSave | null>(null);
+  const soloSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const soloTokenRef = useRef<string | null>(null);
   const soloTokenPromiseRef = useRef<Promise<string | null> | null>(null);
   const soloCheatedRef = useRef(false);
@@ -253,6 +273,13 @@ export function CardWarriorsClient() {
           if (ids.length > 0) setLocalSeenCardIds((prev) => [...new Set([...prev, ...ids])]);
         }
       }
+      const rawSoloSave = localStorage.getItem("cw-active-solo-v1");
+      if (rawSoloSave) {
+        const parsedSave = JSON.parse(rawSoloSave) as ActiveSoloSave;
+        if (parsedSave?.battle?.phase === "main") {
+          setLocalSoloSave(parsedSave);
+        }
+      }
       const raw = localStorage.getItem("cw-visited-tabs-v1");
       if (raw) {
         const stored = JSON.parse(raw) as unknown;
@@ -304,7 +331,12 @@ export function CardWarriorsClient() {
     activeTrainingTier?.aiDifficulty ?? activeLevel?.aiDifficulty ?? "easy";
 
   useEffect(() => {
-    if (!soloBattle || soloBattle.phase !== "main" || soloBattle.activePlayer !== 1) {
+    if (
+      !soloBattle ||
+      isPuzzleActive ||
+      soloBattle.phase !== "main" ||
+      soloBattle.activePlayer !== 1
+    ) {
       if (soloBattle && soloBattle.activePlayer === 0) {
         aiTurnActionsRef.current = { turn: soloBattle.turn, count: 0 };
       }
@@ -353,10 +385,79 @@ export function CardWarriorsClient() {
     return () => clearTimeout(timer);
   }, [soloBattle, activeAiDifficulty]);
 
+  // Auto-save active Solo battle state so reloads or switching phones never lose an ongoing match
+  useEffect(() => {
+    if (!soloBattle || isPuzzleActive || soloBattle.phase !== "main") return;
+    const payload: ActiveSoloSave = {
+      battle: soloBattle,
+      level: activeLevel?.level ?? null,
+      trainingTier: activeTrainingTier?.id ?? null,
+      token: soloTokenRef.current,
+      cheated: soloCheatedRef.current,
+      savedAt: new Date().toISOString(),
+    };
+    setLocalSoloSave(payload);
+    try {
+      localStorage.setItem("cw-active-solo-v1", JSON.stringify(payload));
+    } catch {
+      // ignore storage quota
+    }
+    if (!state?.authenticated) return;
+    if (soloSaveTimerRef.current) clearTimeout(soloSaveTimerRef.current);
+    soloSaveTimerRef.current = setTimeout(() => {
+      void fetch("/api/card-warriors/solo-save", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ save: payload }),
+      }).catch(() => {});
+    }, 700);
+    return () => {
+      if (soloSaveTimerRef.current) clearTimeout(soloSaveTimerRef.current);
+    };
+  }, [soloBattle, isPuzzleActive, activeLevel, activeTrainingTier, state?.authenticated]);
+
   useEffect(() => {
     if (!soloBattle || soloBattle.phase !== "finished" || soloRecorded) return;
     setSoloRecorded(true);
     const won = soloBattle.winner === 0;
+
+    if (isPuzzleActive) {
+      if (won && state?.authenticated) {
+        fetch("/api/card-warriors/puzzle", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ dateKey: currentPuzzleDateKey(), won: true }),
+        })
+          .then((r) => r.json())
+          .then(
+            (d: { ok?: boolean; zeniReward?: number; shardsReward?: number; error?: string }) => {
+              if (d.ok) {
+                cwAudio.playVictory();
+                notify(
+                  t("puzzle.rewardToast", {
+                    zeni: (d.zeniReward ?? 0).toLocaleString(locale),
+                    shards: d.shardsReward ?? 0,
+                  }),
+                );
+                void refreshState();
+              } else if (d.error === "already_claimed") {
+                notify(t("puzzle.alreadyDoneToast"));
+              }
+            },
+          )
+          .catch(() => {});
+      }
+      return;
+    }
+
+    // Clear local/saved in-progress match snapshot as battle finished
+    setLocalSoloSave(null);
+    try {
+      localStorage.removeItem("cw-active-solo-v1");
+    } catch {
+      // ignore
+    }
+
     // Optimistically unlock the next campaign stage immediately on victory so returning
     // or clicking "Next Level" never sees a stale locked state while the API settles.
     if (won && activeLevel && !soloCheatedRef.current) {
@@ -381,10 +482,24 @@ export function CardWarriorsClient() {
         return;
       }
       try {
+        const oppLabel = activeTrainingTier
+          ? t(`training.tiers.${activeTrainingTier.id}.title`)
+          : activeLevel
+            ? t(`campaign.${activeLevel.key}.title`)
+            : undefined;
+        const currentDeck = state?.decks.find((d) => d.isActive) ?? state?.decks[0] ?? null;
         const r = await fetch("/api/card-warriors/solo", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ action: "finish", token, won }),
+          body: JSON.stringify({
+            action: "finish",
+            token,
+            won,
+            opponentName: oppLabel,
+            deckName: currentDeck?.name ?? undefined,
+            turns: soloBattle.turn,
+            events: soloBattle.events.slice(-140),
+          }),
         });
         const d = (await r.json()) as {
           ok: boolean;
@@ -418,7 +533,10 @@ export function CardWarriorsClient() {
   }, [
     soloBattle,
     soloRecorded,
+    isPuzzleActive,
     activeLevel,
+    activeTrainingTier,
+    state?.decks,
     state?.authenticated,
     locale,
     notify,
@@ -606,6 +724,7 @@ export function CardWarriorsClient() {
       return;
     }
     cwAudio.playClick();
+    setIsPuzzleActive(false);
     setActiveTrainingTier(null);
     setActiveLevel(levelDef);
     setSoloRecorded(false);
@@ -620,6 +739,7 @@ export function CardWarriorsClient() {
 
     const match = createBattleState({
       id: `campaign-${levelDef.level}-${Date.now()}`,
+      arenaHazard: pickCampaignArenaHazard(levelDef.level),
       p0StartingHp: levelDef.playerStartingHp ?? levelDef.startingHp,
       p1StartingHp: levelDef.startingHp,
       p0LevelHpBonus: levelDef.isTutorial ? 0 : (profile?.levelHpBonus ?? 0),
@@ -658,6 +778,7 @@ export function CardWarriorsClient() {
     }
     cwAudio.playClick();
     const tier = getTrainingTier(tierId);
+    setIsPuzzleActive(false);
     setActiveLevel(null);
     setActiveTrainingTier(tier);
     setSoloRecorded(false);
@@ -698,6 +819,115 @@ export function CardWarriorsClient() {
       },
     });
     setSoloBattle(match);
+  };
+
+  const startDailyPuzzle = () => {
+    cwAudio.playClick();
+    const puzzle = getDailyPuzzle(currentPuzzleDateKey());
+    setIsPuzzleActive(true);
+    setActiveLevel(null);
+    setActiveTrainingTier(null);
+    setSoloRecorded(false);
+    soloTokenRef.current = null;
+    soloTokenPromiseRef.current = null;
+    soloCheatedRef.current = false;
+    const match = buildDailyPuzzleBattle(
+      puzzle,
+      {
+        userId: profile?.userId ?? "guest",
+        discordId: profile?.discordId ?? null,
+        username: profile?.username ?? t("guestWarriorName"),
+        avatar: profile?.avatar ?? null,
+      },
+      t(`puzzle.items.${puzzle.key}.enemy`),
+    );
+    setSoloBattle(match);
+  };
+
+  const resumableSoloSave = useMemo(() => {
+    const candidate = profile?.activeSoloSave ?? localSoloSave;
+    if (!candidate || candidate.battle?.phase !== "main") return null;
+    if (dismissedSaveAt && candidate.savedAt === dismissedSaveAt) return null;
+    return candidate;
+  }, [profile?.activeSoloSave, localSoloSave, dismissedSaveAt]);
+
+  const handleResumeSoloSave = () => {
+    if (!resumableSoloSave) return;
+    cwAudio.playClick();
+    setIsPuzzleActive(false);
+    setActiveLevel(resumableSoloSave.level ? getCampaignLevel(resumableSoloSave.level) : null);
+    setActiveTrainingTier(
+      resumableSoloSave.trainingTier ? getTrainingTier(resumableSoloSave.trainingTier) : null,
+    );
+    soloTokenRef.current = resumableSoloSave.token;
+    soloTokenPromiseRef.current = null;
+    soloCheatedRef.current = Boolean(resumableSoloSave.cheated);
+    setSoloRecorded(false);
+    setSoloBattle(resumableSoloSave.battle);
+  };
+
+  const handleDiscardSoloSave = () => {
+    if (resumableSoloSave) setDismissedSaveAt(resumableSoloSave.savedAt);
+    setLocalSoloSave(null);
+    try {
+      localStorage.removeItem("cw-active-solo-v1");
+    } catch {
+      // ignore
+    }
+    if (authenticated) {
+      void fetch("/api/card-warriors/solo-save", { method: "DELETE" }).catch(() => {});
+    }
+  };
+
+  const handleOpenHistory = async () => {
+    if (!authenticated) {
+      notify(t("errSignInRequired"), true);
+      return;
+    }
+    cwAudio.playClick();
+    setHistoryOpen(true);
+    setHistoryLoading(true);
+    try {
+      const r = await fetch("/api/card-warriors/history", { cache: "no-store" });
+      const d = (await r.json()) as { ok?: boolean; history?: MatchHistoryEntry[] };
+      if (d.ok && Array.isArray(d.history)) setHistoryEntries(d.history);
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  const handleClaimSeenMilestone = async (count: number) => {
+    if (!authenticated) {
+      notify(t("errSignInRequired"), true);
+      return;
+    }
+    try {
+      const r = await fetch("/api/card-warriors/seen", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "claim_milestone", milestoneCount: count }),
+      });
+      const d = (await r.json()) as {
+        ok?: boolean;
+        zeniReward?: number;
+        shardsReward?: number;
+        error?: string;
+      };
+      if (d.ok) {
+        cwAudio.playLegendaryPull();
+        notify(
+          t("bestiary.milestoneClaimedToast", {
+            zeni: (d.zeniReward ?? 0).toLocaleString(locale),
+            shards: d.shardsReward ?? 0,
+          }),
+        );
+        await refreshState();
+      } else {
+        notify(t("bestiary.milestoneErrToast"), true);
+      }
+    } catch {
+      notify(t("bestiary.milestoneErrToast"), true);
+    }
   };
 
   const handleSoloAction = (action: BattleAction) => {
@@ -1178,7 +1408,10 @@ export function CardWarriorsClient() {
                     />
                     <button
                       type="button"
-                      onClick={() => setSoloBattle(null)}
+                      onClick={() => {
+                        setIsPuzzleActive(false);
+                        setSoloBattle(null);
+                      }}
                       className="cw-btn-ghost px-3 py-1.5 text-xs"
                     >
                       {t("hudReturnLobby")}
@@ -1189,27 +1422,80 @@ export function CardWarriorsClient() {
                     viewerIndex={0}
                     isAdmin={Boolean(state?.isAdmin)}
                     isTutorial={Boolean(activeLevel?.isTutorial)}
-                    arenaTheme={activeTrainingTier?.biome ?? activeLevel?.biome ?? "kame_house"}
-                    coachHints={!activeTrainingTier && clearedLevel < 3}
+                    isPuzzle={isPuzzleActive}
+                    puzzleTitle={
+                      isPuzzleActive
+                        ? t(`puzzle.items.${getDailyPuzzle(currentPuzzleDateKey()).key}.title`)
+                        : undefined
+                    }
+                    puzzleObjective={
+                      isPuzzleActive
+                        ? t(`puzzle.items.${getDailyPuzzle(currentPuzzleDateKey()).key}.objective`)
+                        : undefined
+                    }
+                    onRetryPuzzle={isPuzzleActive ? startDailyPuzzle : undefined}
+                    arenaTheme={
+                      isPuzzleActive
+                        ? "sacred_kai"
+                        : (activeTrainingTier?.biome ?? activeLevel?.biome ?? "kame_house")
+                    }
+                    coachHints={!isPuzzleActive && !activeTrainingTier && clearedLevel < 3}
                     seenCardIds={mergedSeenCardIds}
                     onCardsSeen={handleCardsSeen}
                     onAdminCheat={state?.isAdmin ? handleSoloAdminCheat : undefined}
                     onAction={handleSoloAction}
                     onNextLevel={
-                      activeLevel && activeLevel.level < AI_CAMPAIGN_LEVELS.length
+                      !isPuzzleActive &&
+                      activeLevel &&
+                      activeLevel.level < AI_CAMPAIGN_LEVELS.length
                         ? () => startCampaignLevel(activeLevel.level + 1)
                         : undefined
                     }
                     nextLevelLabel={
-                      activeLevel && activeLevel.level < AI_CAMPAIGN_LEVELS.length
+                      !isPuzzleActive &&
+                      activeLevel &&
+                      activeLevel.level < AI_CAMPAIGN_LEVELS.length
                         ? t("btnNextLevelNum", { level: activeLevel.level + 1 })
                         : undefined
                     }
-                    onExit={() => setSoloBattle(null)}
+                    onExit={() => {
+                      setIsPuzzleActive(false);
+                      setSoloBattle(null);
+                    }}
                   />
                 </div>
               ) : (
                 <div className="space-y-4">
+                  {/* Resume Ongoing Solo Match Banner */}
+                  {resumableSoloSave && (
+                    <div className="cw-panel-accent flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                      <div>
+                        <div className="text-xs font-black uppercase text-amber-300">
+                          {t("resumeSolo.title")}
+                        </div>
+                        <p className="text-xs text-slate-200">
+                          {t("resumeSolo.desc", { turn: resumableSoloSave.battle.turn })}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={handleResumeSoloSave}
+                          className="cw-btn-lime px-4 py-1.5 text-xs"
+                        >
+                          {t("resumeSolo.resumeBtn")}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleDiscardSoloSave}
+                          className="cw-btn-ghost px-3 py-1.5 text-xs"
+                        >
+                          {t("resumeSolo.discardBtn")}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Battle Sub-mode Switcher */}
                   <div className="cw-panel-card flex flex-wrap items-center justify-between gap-2.5 p-3">
                     <div className="flex flex-wrap gap-2">
@@ -1237,8 +1523,29 @@ export function CardWarriorsClient() {
                       >
                         {t("battleTabTraining")}
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          cwAudio.playClick();
+                          setBattleSubMode("puzzle");
+                        }}
+                        className={`px-4 py-2 text-xs ${
+                          battleSubMode === "puzzle" ? "cw-btn-sky" : "cw-btn-ghost"
+                        }`}
+                      >
+                        {t("puzzle.tabBtn")}
+                      </button>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
+                      {authenticated && (
+                        <button
+                          type="button"
+                          onClick={() => void handleOpenHistory()}
+                          className="cw-btn-ghost px-3 py-2 text-xs"
+                        >
+                          {t("history.btnOpen")}
+                        </button>
+                      )}
                       {authenticated && (state?.decks.length ?? 0) > 0 && (
                         <div className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-slate-950/85 px-2.5 py-1 text-xs">
                           <span className="text-[10px] font-black uppercase text-slate-400">
@@ -1301,7 +1608,53 @@ export function CardWarriorsClient() {
                     </div>
                   )}
 
-                  {battleSubMode === "campaign" ? (
+                  {battleSubMode === "puzzle" ? (
+                    (() => {
+                      const pz = getDailyPuzzle(currentPuzzleDateKey());
+                      const doneToday = Boolean(profile?.puzzleCompletedToday);
+                      return (
+                        <div className="cw-panel-accent space-y-4 p-5">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                              <span className="cw-badge-gold px-2.5 py-0.5 text-[10px] uppercase">
+                                {t("puzzle.badge")}
+                              </span>
+                              <h2 className="cw-comic-title mt-1 text-2xl text-amber-300">
+                                {t(`puzzle.items.${pz.key}.title`)}
+                              </h2>
+                              <p className="mt-1 text-xs text-slate-200">
+                                {t(`puzzle.items.${pz.key}.objective`)}
+                              </p>
+                            </div>
+                            <span
+                              className={`rounded-full px-3 py-1 text-xs font-black ${
+                                doneToday
+                                  ? "bg-emerald-500/20 text-emerald-300"
+                                  : "bg-amber-400/20 text-amber-300"
+                              }`}
+                            >
+                              {doneToday ? t("puzzle.statusDone") : t("puzzle.statusReady")}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-slate-950/70 p-3 text-xs font-bold">
+                            <span className="text-amber-300">
+                              {t("puzzle.rewardLabel", {
+                                zeni: pz.rewardZeni.toLocaleString(locale),
+                                shards: pz.rewardShards,
+                              })}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={startDailyPuzzle}
+                              className="cw-btn-lime px-5 py-2 text-xs"
+                            >
+                              {doneToday ? t("puzzle.playAgainBtn") : t("puzzle.startBtn")}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })()
+                  ) : battleSubMode === "campaign" ? (
                     <CwCampaignMap
                       levels={AI_CAMPAIGN_LEVELS}
                       clearedLevel={clearedLevel}
@@ -1445,6 +1798,9 @@ export function CardWarriorsClient() {
               customCards={state?.customCards ?? []}
               circulation={state?.circulation ?? {}}
               unlockedPerkIds={unlockedPerkIds}
+              seenCardIds={mergedSeenCardIds}
+              claimedSeenMilestones={profile?.claimedSeenMilestones ?? []}
+              onClaimSeenMilestone={handleClaimSeenMilestone}
               onRefresh={refreshState}
               onNotify={notify}
               onGoToShop={() => setTab("shop")}
@@ -1678,6 +2034,152 @@ export function CardWarriorsClient() {
             >
               {t("close")}
             </button>
+          </div>
+        </div>
+      )}
+      {/* MATCH HISTORY & FRENCH REPLAY MODAL */}
+      {historyOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/88 p-4 backdrop-blur-sm"
+          onClick={() => {
+            setHistoryOpen(false);
+            setHistoryReplay(null);
+          }}
+        >
+          <div
+            className="cw-panel-accent cw-modal-pop flex max-h-[86vh] w-full max-w-3xl flex-col gap-3 p-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-white/15 pb-2.5">
+              <h3 className="cw-comic-title text-xl text-amber-300">
+                {historyReplay ? t("history.replayTitle") : t("history.title")}
+              </h3>
+              <div className="flex items-center gap-2">
+                {historyReplay && (
+                  <button
+                    type="button"
+                    onClick={() => setHistoryReplay(null)}
+                    className="cw-btn-ghost px-3 py-1 text-xs"
+                  >
+                    {t("history.backBtn")}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHistoryOpen(false);
+                    setHistoryReplay(null);
+                  }}
+                  className="cw-btn-ghost px-3 py-1 text-xs"
+                >
+                  {t("close")}
+                </button>
+              </div>
+            </div>
+
+            {historyReplay ? (
+              <div className="flex min-h-0 flex-1 flex-col gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    disabled={historyReplayStep <= 0}
+                    onClick={() => setHistoryReplayStep((s) => Math.max(0, s - 1))}
+                    className="cw-btn-ghost px-3 py-1 text-xs"
+                  >
+                    {t("prevPage")}
+                  </button>
+                  <span className="text-xs font-black text-amber-300">
+                    {`${Math.min(historyReplay.events.length, historyReplayStep + 1)} / ${Math.max(1, historyReplay.events.length)}`}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={historyReplayStep >= historyReplay.events.length - 1}
+                    onClick={() =>
+                      setHistoryReplayStep((s) =>
+                        Math.min(Math.max(0, historyReplay.events.length - 1), s + 1),
+                      )
+                    }
+                    className="cw-btn-gold px-3 py-1 text-xs"
+                  >
+                    {t("nextPage")}
+                  </button>
+                </div>
+                <div className="flex-1 space-y-1.5 overflow-y-auto pr-1">
+                  {historyReplay.events.slice(0, historyReplayStep + 1).map((ev, idx) => (
+                    <div
+                      key={`${historyReplay.id}-${ev.seq}-${idx}`}
+                      className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs ${
+                        idx === historyReplayStep
+                          ? "border-amber-400 bg-amber-400/15 text-white"
+                          : "border-white/10 bg-slate-950/75 text-slate-300"
+                      }`}
+                    >
+                      <span className="font-black text-amber-300">{`#${idx + 1}`}</span>
+                      <span className="flex-1 font-semibold">
+                        {localizeBattleEventSummary(ev, null, locale)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : historyLoading ? (
+              <p className="py-8 text-center text-xs font-bold text-slate-300">
+                {t("history.loading")}
+              </p>
+            ) : historyEntries.length === 0 ? (
+              <p className="py-8 text-center text-xs font-bold text-slate-400">
+                {t("history.empty")}
+              </p>
+            ) : (
+              <div className="flex-1 space-y-2 overflow-y-auto pr-1">
+                {historyEntries.map((entry) => (
+                  <div
+                    key={entry.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/12 bg-slate-950/80 px-3 py-2 text-xs"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`rounded px-2 py-0.5 text-[10px] font-black uppercase ${
+                            entry.result === "win"
+                              ? "bg-emerald-500/25 text-emerald-300"
+                              : "bg-rose-500/25 text-rose-300"
+                          }`}
+                        >
+                          {entry.result === "win" ? t("history.win") : t("history.loss")}
+                        </span>
+                        <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-sky-200">
+                          {t(`history.modes.${entry.mode}`)}
+                        </span>
+                        <span className="truncate font-black text-white">{entry.opponentName}</span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-400">
+                        <span>{t("history.turns", { turns: entry.turns })}</span>
+                        {entry.zeniReward > 0 && (
+                          <span className="text-amber-300">
+                            {t("history.zeniGain", {
+                              amount: entry.zeniReward.toLocaleString(locale),
+                            })}
+                          </span>
+                        )}
+                        {entry.deckName && <span>{entry.deckName}</span>}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={entry.events.length === 0}
+                      onClick={() => {
+                        setHistoryReplay(entry);
+                        setHistoryReplayStep(0);
+                      }}
+                      className="cw-btn-sky px-3 py-1 text-[11px]"
+                    >
+                      {t("history.watchBtn")}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

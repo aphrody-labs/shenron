@@ -36,8 +36,10 @@ import {
   lockUserCards,
   num,
   parseJson,
+  recordMatchHistoryEntry,
   resolveDiscordIdForUser,
   rowsOf,
+  saveActiveSoloMatch,
   transferLockedCards,
   transferUnlockedCards,
   unlockUserCards,
@@ -45,7 +47,9 @@ import {
 } from "./db-core";
 import type {
   AdminCheatCommand,
+  ArenaHazardId,
   BattleAction,
+  BattleEvent,
   BattleState,
   MatchmakingStatus,
   PvpMatchMode,
@@ -121,6 +125,16 @@ function sanitizeWager(raw: Partial<WagerConfig> | undefined): WagerConfig {
   const banPerks = Boolean(raw?.banPerks);
   const isPrivate = Boolean(raw?.isPrivate);
   const allowExclusiveCards = Boolean(raw?.allowExclusiveCards);
+  const validHazards: readonly ArenaHazardId[] = [
+    "none",
+    "time_chamber",
+    "namek_eruption",
+    "gravity_100x",
+    "sacred_regen",
+  ];
+  const arenaHazard: ArenaHazardId = validHazards.includes(raw?.arenaHazard as ArenaHazardId)
+    ? (raw!.arenaHazard as ArenaHazardId)
+    : "none";
 
   return {
     mode,
@@ -132,6 +146,7 @@ function sanitizeWager(raw: Partial<WagerConfig> | undefined): WagerConfig {
     turnSeconds,
     drawPerTurn,
     maxRarity,
+    arenaHazard,
     banSpDeck,
     banEvents,
     banPerks,
@@ -856,6 +871,7 @@ async function launchPvpMatch(
   const battle = createBattleState({
     id: room.code,
     startingHp: wager.startingHp,
+    arenaHazard: wager.arenaHazard ?? "none",
     p0LevelHpBonus: computeProfileLevelLeaderHpBonus(hostSiteLevel.level),
     p1LevelHpBonus: computeProfileLevelLeaderHpBonus(guestSiteLevel.level),
     p0BonusEnergy: bonusEnergyStart,
@@ -1066,6 +1082,33 @@ async function settleFinishedPvpMatch(params: {
   if (!isRagequit) {
     await awardMemberSiteXp(loserDiscord, isCasual ? 30 : 45, `pvp-loss:${clean}`);
   }
+
+  // Persist replayable PvP match history for both participants (last 20 matches kept per member)
+  const historyMode =
+    matchMode === "casual" ? "pvp_casual" : matchMode === "private" ? "pvp_private" : "pvp_ranked";
+  const loserName = battle.players[loserIdx].username;
+  await recordMatchHistoryEntry({
+    userId: winnerId,
+    mode: historyMode,
+    opponentName: loserName,
+    result: "win",
+    turns: battle.turn,
+    zeniReward: totalZeniAward,
+    xpReward: isCasual ? 120 : 160,
+    deckName: winnerIdx === 0 ? row.host_deck_name : row.guest_deck_name,
+    events: battle.events,
+  }).catch(() => {});
+  await recordMatchHistoryEntry({
+    userId: loserId,
+    mode: historyMode,
+    opponentName: winnerName,
+    result: "loss",
+    turns: battle.turn,
+    zeniReward: 0,
+    xpReward: isRagequit ? 0 : isCasual ? 40 : 45,
+    deckName: loserIdx === 0 ? row.host_deck_name : row.guest_deck_name,
+    events: battle.events,
+  }).catch(() => {});
 }
 
 export async function performPvpBattleAction(params: {
@@ -1423,6 +1466,10 @@ export async function recordSoloMatchResult(params: {
   trainingTier?: string;
   won: boolean;
   skipRewards?: boolean;
+  opponentName?: string;
+  deckName?: string;
+  turns?: number;
+  events?: BattleEvent[];
 }): Promise<{
   ok: true;
   zeniReward: number;
@@ -1526,6 +1573,22 @@ export async function recordSoloMatchResult(params: {
     nextCleared,
     num(rowsOf<{ ai_level_cleared: number }>(updRes)[0]?.ai_level_cleared, nextCleared),
   );
+
+  // Clear saved in-progress solo match and archive replayable history entry
+  await saveActiveSoloMatch(params.actor.userId, null).catch(() => {});
+  await recordMatchHistoryEntry({
+    userId: params.actor.userId,
+    mode: isTraining ? "training" : "campaign",
+    opponentName:
+      params.opponentName?.trim() ||
+      (tier ? `Entraînement ${tier.id}` : `Campagne Niv. ${lvl?.level ?? 1}`),
+    result: params.won ? "win" : "loss",
+    turns: Math.max(1, Math.trunc(params.turns ?? 1)),
+    zeniReward,
+    xpReward,
+    deckName: params.deckName ?? null,
+    events: params.events,
+  }).catch(() => {});
 
   return {
     ok: true,

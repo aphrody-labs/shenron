@@ -18485,7 +18485,8 @@
         "pierce": "貫通",
         "freezeLock": "行動不能・ロック",
         "bounce": "手札バウンス",
-        "arenaBgm": "アリーナBGM（ループ）"
+        "arenaBgm": "アリーナBGM（ループ）",
+        "signatureR5": "スプレマティク専用効果音（レア5）"
       }
     },
     "adminCheat": {
@@ -18887,6 +18888,125 @@
     "statHpLabel": "HP",
     "soloSaveTokenMissingToast": "戦績を保存できませんでした（トークン不足）。",
     "soloSaveFailedToast": "データベース保存に失敗しました。接続を確認してください。",
-    "soloSavedProgressNoRewardToast": "ステージ進行を保存しました（高速クリアのため報酬なし）。"
+    "soloSavedProgressNoRewardToast": "ステージ進行を保存しました（高速クリアのため報酬なし）。",
+    "roomHazardLabel": "フィールド効果",
+    "hazards": {
+      "none": {
+        "label": "通常",
+        "desc": "特殊効果なし。"
+      },
+      "time_chamber": {
+        "label": "精神と時の部屋",
+        "desc": "毎ターン開始時に最大エネルギー +1。"
+      },
+      "namek_eruption": {
+        "label": "ナメック星噴火",
+        "desc": "毎ターン両リーダーに500ダメージ。"
+      },
+      "gravity_100x": {
+        "label": "重力100倍",
+        "desc": "毎ターン開始時に銀行エネルギー +1。"
+      },
+      "sacred_regen": {
+        "label": "界王神界",
+        "desc": "毎ターン両リーダーHP +600。"
+      }
+    },
+    "emotes": {
+      "energy": "かめはめ波！",
+      "power": "全開パワー！",
+      "respect": "ナイスプレイ！",
+      "surprise": "バカな！",
+      "gg": "いい勝負だった！",
+      "focus": "集中しろ！"
+    },
+    "bestiary": {
+      "title": "遭遇カード図鑑",
+      "progress": "{seen} / {total} 遭遇",
+      "filterAll": "遭遇: すべて",
+      "filterSeen": "遭遇: 確認済",
+      "filterUnseen": "遭遇: 未確認",
+      "milestoneBtn": "{count} (+{zeni} Z)",
+      "milestoneClaimed": "{count} ✓",
+      "milestoneClaimedToast": "図鑑報酬を獲得！+{zeni}ゼニー・+{shards}気のかけら。",
+      "milestoneErrToast": "現在この報酬は受け取れません。"
+    },
+    "history": {
+      "btnOpen": "戦績履歴",
+      "title": "直近20戦の履歴",
+      "replayTitle": "リプレイ",
+      "backBtn": "戻る",
+      "loading": "履歴を読み込み中...",
+      "empty": "まだ記録がありません。",
+      "win": "勝利",
+      "loss": "敗北",
+      "turns": "{turns}ターン",
+      "zeniGain": "+{amount} Z",
+      "watchBtn": "再生",
+      "modes": {
+        "campaign": "キャンペーン",
+        "training": "トレーニング",
+        "pvp_ranked": "ランク戦",
+        "pvp_casual": "カジュアル",
+        "pvp_private": "プライベート"
+      }
+    },
+    "resumeSolo": {
+      "title": "中断中のソロ対戦があります",
+      "desc": "ターン {turn} から再開できます。",
+      "resumeBtn": "再開",
+      "discardBtn": "破棄"
+    },
+    "puzzle": {
+      "tabBtn": "デイリーパズル",
+      "badge": "1ターン決着",
+      "title": "デイリー詰みパズル",
+      "objectiveFallback": "1ターン以内に勝利してください。",
+      "retryBtn": "やり直す",
+      "startBtn": "挑戦する",
+      "playAgainBtn": "もう一度",
+      "statusDone": "本日クリア済",
+      "statusReady": "挑戦可能",
+      "rewardLabel": "初回報酬：+{zeni}ゼニー・+{shards}欠片",
+      "rewardToast": "パズル達成！+{zeni}ゼニー・+{shards}欠片。",
+      "alreadyDoneToast": "本日のパズルはクリア済みです！",
+      "items": {
+        "pz1": {
+          "title": "悟空の速攻",
+          "objective": "速攻の悟空を場に出し、このターンに倒し切れ。",
+          "enemy": "訓練標的"
+        },
+        "pz2": {
+          "title": "ガード貫通",
+          "objective": "ゴテンクスSSJ3の貫通でガード越しに決着を。",
+          "enemy": "ガード防衛兵"
+        },
+        "pz3": {
+          "title": "バンク解放",
+          "objective": "銀行を解放しバータでトドメを刺せ。",
+          "enemy": "特戦隊隊長"
+        },
+        "pz4": {
+          "title": "連携アタック",
+          "objective": "トランクスと速攻悟空で合計11,000ダメージ。",
+          "enemy": "サイヤ人ライバル"
+        },
+        "pz5": {
+          "title": "先に突破せよ",
+          "objective": "ガードを倒してから悟空で直接攻撃。",
+          "enemy": "ナメックの盾"
+        },
+        "pz6": {
+          "title": "ダブル速攻",
+          "objective": "2体の速攻でちょうど10,000ダメージ。",
+          "enemy": "大会王者"
+        },
+        "pz7": {
+          "title": "超過決着",
+          "objective": "ゴテンクス貫通とトランクスで9,000ダメージ。",
+          "enemy": "ナメック星ボス"
+        }
+      }
+    }
   }
 }

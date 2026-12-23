@@ -58,7 +58,8 @@ export function CwBoosterOpeningModal({
     setStage("slashing");
     setTimeout(() => {
       setStage("revealed");
-      if (maxRarity >= 4) cwAudio.playLegendaryPull();
+      if (maxRarity >= 5) cwAudio.playSignatureR5();
+      else if (maxRarity >= 4) cwAudio.playLegendaryPull();
       else if (maxRarity >= 3) cwAudio.playSpSummon();
       if (fastMode || pulls.length === 1) {
         setRevealed(pulls.map(() => true));
@@ -72,7 +73,8 @@ export function CwBoosterOpeningModal({
       const next = [...prev];
       next[idx] = true;
       const card = pulls[idx]?.card;
-      if (card && card.rarity >= 4) cwAudio.playLegendaryPull();
+      if (card && card.rarity >= 5) cwAudio.playSignatureR5();
+      else if (card && card.rarity >= 4) cwAudio.playLegendaryPull();
       else if (card && card.rarity >= 3) cwAudio.playSpSummon();
       else cwAudio.playCard();
       return next;
@@ -80,7 +82,8 @@ export function CwBoosterOpeningModal({
   };
 
   const revealAll = () => {
-    if (maxRarity >= 4) cwAudio.playLegendaryPull();
+    if (maxRarity >= 5) cwAudio.playSignatureR5();
+    else if (maxRarity >= 4) cwAudio.playLegendaryPull();
     else cwAudio.playSpSummon();
     setRevealed(pulls.map(() => true));
   };

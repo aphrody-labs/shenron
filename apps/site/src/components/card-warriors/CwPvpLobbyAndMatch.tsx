@@ -11,8 +11,15 @@ import {
   MAX_SP_DECK_SIZE,
   validateDeck,
 } from "@/lib/card-warriors/catalog";
+import {
+  ARENA_HAZARDS,
+  encodeBattleEmote,
+  parseBattleEmote,
+  type BattleEmoteId,
+} from "@/lib/card-warriors/battle-log-i18n";
 import type {
   AdminCheatCommand,
+  ArenaHazardId,
   BattleAction,
   CwDeck,
   LeaderboardEntry,
@@ -102,7 +109,15 @@ export function CwPvpLobbyAndMatch({
   const [banSpDeck, setBanSpDeck] = useState<boolean>(false);
   const [banEvents, setBanEvents] = useState<boolean>(false);
   const [banPerks, setBanPerks] = useState<boolean>(false);
+  const [arenaHazard, setArenaHazard] = useState<ArenaHazardId>("none");
   const [isPrivateRoom, setIsPrivateRoom] = useState<boolean>(false);
+  const [emoteBubble, setEmoteBubble] = useState<{
+    id: string;
+    seat: 0 | 1;
+    emote: BattleEmoteId;
+  } | null>(null);
+  const seenEmoteIdsRef = useRef<Set<string>>(new Set());
+  const emoteInitRoomRef = useRef<string | null>(null);
   const [inspectPlayerId, setInspectPlayerId] = useState<string | null>(null);
   const [selectedDeckId, setSelectedDeckId] = useState<string>(
     decks.find((d) => d.isActive)?.id ?? decks[0]?.id ?? "",
@@ -561,6 +576,7 @@ export function CwPvpLobbyAndMatch({
             banSpDeck,
             banEvents,
             banPerks,
+            arenaHazard,
             isPrivate: isPrivateRoom,
             allowExclusiveCards,
           },
@@ -764,6 +780,30 @@ export function CwPvpLobbyAndMatch({
       setBusy(false);
     }
   };
+
+  // Detect incoming quick-reaction Dragon Ball emotes from room chat (never replay old ones on join)
+  useEffect(() => {
+    if (!room) {
+      emoteInitRoomRef.current = null;
+      seenEmoteIdsRef.current.clear();
+      return;
+    }
+    if (emoteInitRoomRef.current !== room.code) {
+      emoteInitRoomRef.current = room.code;
+      seenEmoteIdsRef.current = new Set(room.messages.map((m) => m.id));
+      return;
+    }
+    for (const msg of room.messages) {
+      if (seenEmoteIdsRef.current.has(msg.id)) continue;
+      seenEmoteIdsRef.current.add(msg.id);
+      const emote = parseBattleEmote(msg.body);
+      if (emote) {
+        const seat: 0 | 1 = msg.senderId === room.host.userId ? 0 : 1;
+        setEmoteBubble({ id: msg.id, seat, emote });
+        setTimeout(() => setEmoteBubble((cur) => (cur?.id === msg.id ? null : cur)), 2900);
+      }
+    }
+  }, [room]);
 
   const handleSendChat = async (textOverride?: string) => {
     if (!room) return;
@@ -1228,6 +1268,14 @@ export function CwPvpLobbyAndMatch({
                 arenaTheme="tournament_power"
                 seenCardIds={seenCardIds}
                 onCardsSeen={onCardsSeen}
+                emoteBubble={emoteBubble}
+                onSendEmote={
+                  isHost || isGuest
+                    ? (em) => {
+                        void handleSendChat(encodeBattleEmote(em));
+                      }
+                    : undefined
+                }
                 busy={busy}
                 turnDeadlineAt={room.turnDeadlineAt}
                 serverNow={room.serverNow}
@@ -1325,7 +1373,12 @@ export function CwPvpLobbyAndMatch({
                         </button>
                       )}
                     </div>
-                    <p className="mt-0.5 break-words">{m.body}</p>
+                    <p className="mt-0.5 break-words">
+                      {(() => {
+                        const em = parseBattleEmote(m.body);
+                        return em ? t(`emotes.${em}`) : m.body;
+                      })()}
+                    </p>
                   </div>
                 );
               })}
@@ -2010,6 +2063,20 @@ export function CwPvpLobbyAndMatch({
                     className="h-4 w-4 accent-sky-400"
                   />
                   <span>{t("roomPrivateOnlyLabel")}</span>
+                </label>
+                <label className="flex flex-col gap-1 rounded-xl border border-white/15 bg-slate-950/75 px-3 py-2 text-xs font-bold text-slate-200">
+                  <span>{t("roomHazardLabel")}</span>
+                  <select
+                    value={arenaHazard}
+                    onChange={(e) => setArenaHazard(e.target.value as ArenaHazardId)}
+                    className="rounded border border-white/15 bg-slate-900 px-2 py-1 text-xs font-bold text-amber-200"
+                  >
+                    {ARENA_HAZARDS.map((hz) => (
+                      <option key={hz.id} value={hz.id}>
+                        {t(`hazards.${hz.id}.label`)}
+                      </option>
+                    ))}
+                  </select>
                 </label>
               </div>
 

@@ -18485,7 +18485,8 @@
         "pierce": "Frappe perçante",
         "freezeLock": "Verrouillage / Gel",
         "bounce": "Renvoi en main",
-        "arenaBgm": "Musique d'arène (boucle)"
+        "arenaBgm": "Musique d'arène (boucle)",
+        "signatureR5": "Signature Suprêmatique (rareté 5)"
       }
     },
     "adminCheat": {
@@ -18887,6 +18888,125 @@
     "statHpLabel": "PV",
     "soloSaveTokenMissingToast": "Impossible de sauvegarder la partie (jeton manquant). Réessaie en étant connecté.",
     "soloSaveFailedToast": "La sauvegarde en base de données a échoué. Vérifie ta connexion.",
-    "soloSavedProgressNoRewardToast": "Niveau sauvegardé ! (Victoire trop rapide : récompense Zénis/XP ignorée anti-farm.)"
+    "soloSavedProgressNoRewardToast": "Niveau sauvegardé ! (Victoire trop rapide : récompense Zénis/XP ignorée anti-farm.)",
+    "roomHazardLabel": "Terrain / Météo du duel",
+    "hazards": {
+      "none": {
+        "label": "Classique",
+        "desc": "Aucun effet environnemental."
+      },
+      "time_chamber": {
+        "label": "Salle du Temps",
+        "desc": "+1 Énergie max supplémentaire à chaque début de tour."
+      },
+      "namek_eruption": {
+        "label": "Éruption de Namek",
+        "desc": "Inflige 500 dégâts aux deux leaders à chaque début de tour."
+      },
+      "gravity_100x": {
+        "label": "Gravité x100",
+        "desc": "Ajoute +1 Énergie en banque au joueur actif à chaque tour."
+      },
+      "sacred_regen": {
+        "label": "Terre Sacrée",
+        "desc": "Restaure 600 PV aux deux leaders à chaque début de tour."
+      }
+    },
+    "emotes": {
+      "energy": "Kamehameha !",
+      "power": "Puissance max !",
+      "respect": "Beau coup !",
+      "surprise": "Impossible !",
+      "gg": "Bien joué !",
+      "focus": "Concentré !"
+    },
+    "bestiary": {
+      "title": "Bestiaire des cartes vues",
+      "progress": "{seen} / {total} rencontrées",
+      "filterAll": "Vues : Toutes",
+      "filterSeen": "Vues : Rencontrées",
+      "filterUnseen": "Vues : Inconnues",
+      "milestoneBtn": "{count} (+{zeni} Z)",
+      "milestoneClaimed": "{count} ✓",
+      "milestoneClaimedToast": "Palier Bestiaire validé ! +{zeni} Zénis et +{shards} Fragments de Ki.",
+      "milestoneErrToast": "Impossible de récupérer ce palier pour le moment."
+    },
+    "history": {
+      "btnOpen": "Historique",
+      "title": "Historique des 20 derniers matchs",
+      "replayTitle": "Replay du duel (journal français)",
+      "backBtn": "Retour",
+      "loading": "Chargement de l'historique...",
+      "empty": "Aucun match enregistré pour le moment.",
+      "win": "Victoire",
+      "loss": "Défaite",
+      "turns": "{turns} tour(s)",
+      "zeniGain": "+{amount} Z",
+      "watchBtn": "Revoir",
+      "modes": {
+        "campaign": "Campagne",
+        "training": "Entraînement",
+        "pvp_ranked": "PvP Classé",
+        "pvp_casual": "PvP Amical",
+        "pvp_private": "PvP Privé"
+      }
+    },
+    "resumeSolo": {
+      "title": "Partie solo interrompue détectée",
+      "desc": "Tu peux reprendre immédiatement au tour {turn}.",
+      "resumeBtn": "Reprendre",
+      "discardBtn": "Abandonner"
+    },
+    "puzzle": {
+      "tabBtn": "Défi quotidien",
+      "badge": "Puzzle 1 tour",
+      "title": "Défi Létal Quotidien",
+      "objectiveFallback": "Gagne le duel en un seul tour.",
+      "retryBtn": "Réessayer",
+      "startBtn": "Lancer le défi",
+      "playAgainBtn": "Rejouer",
+      "statusDone": "Validé aujourd'hui",
+      "statusReady": "À relever",
+      "rewardLabel": "Récompense unique : +{zeni} Zénis · +{shards} Fragments",
+      "rewardToast": "Défi quotidien réussi ! +{zeni} Zénis et +{shards} Fragments de Ki.",
+      "alreadyDoneToast": "Défi déjà validé aujourd'hui !",
+      "items": {
+        "pz1": {
+          "title": "Frappe Éclair de Goku",
+          "objective": "Déploie Goku Éclair et élimine le leader adverse ce tour.",
+          "enemy": "Cible d'entraînement"
+        },
+        "pz2": {
+          "title": "Percée à travers la Garde",
+          "objective": "Invoque Gotenks SSJ3 (Éclair + Percée) et transperce la Garde ennemie.",
+          "enemy": "Défenseur Garde"
+        },
+        "pz3": {
+          "title": "Libération de la Banque",
+          "objective": "Libère ta Banque d'énergie pour invoquer Burter et finir le combat.",
+          "enemy": "Garde du Commando"
+        },
+        "pz4": {
+          "title": "Enchaînement Père-Fils",
+          "objective": "Combine Trunks déjà prêt et Goku Éclair pour atteindre 11 000 dégâts.",
+          "enemy": "Rival Saiyen"
+        },
+        "pz5": {
+          "title": "Briser avant de frapper",
+          "objective": "Élimine d'abord le bloqueur avec ton allié puis frappe directement avec Goku.",
+          "enemy": "Bouclier Namek"
+        },
+        "pz6": {
+          "title": "Double Vitesse",
+          "objective": "Invoque tes deux unités Éclair pour totaliser exactement 10 000 dégâts.",
+          "enemy": "Champion du Tournoi"
+        },
+        "pz7": {
+          "title": "Débordement Fatal",
+          "objective": "Cumule la Percée de Gotenks SSJ3 et l'assaut de Trunks pour 9 000 dégâts.",
+          "enemy": "Boss de Namek"
+        }
+      }
+    }
   }
 }

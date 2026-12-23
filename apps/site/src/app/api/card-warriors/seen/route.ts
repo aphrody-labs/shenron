@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSessionUser } from "@/lib/session";
 import {
   actorFromSession,
+  claimSeenMilestoneReward,
   ensureMemberProfile,
   markMemberCardsSeen,
 } from "@/lib/card-warriors/db-core";
@@ -17,7 +18,19 @@ export async function POST(req: NextRequest): Promise<Response> {
     if (!actor) {
       return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
     }
-    const body = (await req.json().catch(() => ({}))) as { cardIds?: unknown };
+    const body = (await req.json().catch(() => ({}))) as {
+      action?: "mark" | "claim_milestone";
+      milestoneCount?: number;
+      cardIds?: unknown;
+    };
+    if (body.action === "claim_milestone") {
+      const count = Math.trunc(Number(body.milestoneCount) || 0);
+      const res = await claimSeenMilestoneReward(actor, count);
+      return NextResponse.json(res, {
+        status: res.ok ? 200 : 400,
+        headers: { "cache-control": "no-store" },
+      });
+    }
     const rawIds = Array.isArray(body.cardIds) ? body.cardIds : [];
     const cardIds = rawIds
       .map((x) => Math.trunc(Number(x)))
