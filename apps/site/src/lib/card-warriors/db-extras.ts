@@ -286,6 +286,64 @@ export async function craftCardWithShards(
   return { ok: true, shardsSpent: cost, totalShards: num(row.ki_shards, 0) };
 }
 
+/**
+ * Capsule Corp Fusion Contract: sacrifices 5 unlocked surplus copies (above 0) of rarity `fromRarity`
+ * (1..3) and awards 1 random official card of rarity `fromRarity + 1` (2..4).
+ */
+export async function fuseCardsForHigherRarity(
+  actor: CwActor,
+  fromRarity: number,
+): Promise<{ ok: true; cardId: number; consumed: number } | { ok: false; error: string }> {
+  if (fromRarity !== 1 && fromRarity !== 2 && fromRarity !== 3) {
+    return { ok: false, error: "invalid_rarity" };
+  }
+  await ensureMemberProfile(actor);
+  const invRes = await db.execute(sql`
+    SELECT card_id, quantity, locked_quantity, clock_timestamp() AS _fresh
+    FROM public.card_warriors_inventory
+    WHERE user_id = ${actor.userId} AND quantity > locked_quantity
+  `);
+  const candidates = rowsOf<{ card_id: number; quantity: number; locked_quantity: number }>(invRes)
+    .map((r) => {
+      const c = CARD_BY_ID.get(num(r.card_id, 0));
+      const avail = Math.max(0, num(r.quantity, 0) - num(r.locked_quantity, 0));
+      const spare = Math.max(0, avail - 3);
+      return c && c.rarity === fromRarity && !c.isExclusive && spare > 0
+        ? { cardId: c.id, spare }
+        : null;
+    })
+    .filter((x): x is { cardId: number; spare: number } => Boolean(x));
+
+  const totalSpare = candidates.reduce((s, x) => s + x.spare, 0);
+  if (totalSpare < 5) return { ok: false, error: "insufficient_surplus_for_fusion" };
+
+  let remaining = 5;
+  for (const item of candidates) {
+    if (remaining <= 0) break;
+    const take = Math.min(item.spare, remaining);
+    const upd = await db.execute(sql`
+      UPDATE public.card_warriors_inventory
+      SET quantity = quantity - ${take}
+      WHERE user_id = ${actor.userId} AND card_id = ${item.cardId}
+        AND (quantity - locked_quantity) >= ${take}
+      RETURNING card_id
+    `);
+    if (rowsOf<{ card_id: number }>(upd).length > 0) remaining -= take;
+  }
+  if (remaining > 0) return { ok: false, error: "fusion_race_retry" };
+
+  const targetRarity = (fromRarity + 1) as 2 | 3 | 4;
+  const pool = [...CARD_BY_ID.values()].filter(
+    (c) => c.rarity === targetRarity && !c.isCustom && !c.isExclusive && c.type !== "Support",
+  );
+  if (pool.length === 0) return { ok: false, error: "no_target_cards" };
+  const rng = new Uint32Array(1);
+  crypto.getRandomValues(rng);
+  const reward = pool[(rng[0] ?? 0) % pool.length]!;
+  await addCardToInventory(actor.userId, reward.id, 1);
+  return { ok: true, cardId: reward.id, consumed: 5 };
+}
+
 // --- 24h Limited Auctions & Per-Card Sale Price History ---
 
 export async function createAuctionListing(params: {

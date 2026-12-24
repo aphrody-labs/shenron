@@ -30,6 +30,7 @@ import {
   decodeDeckCode,
   encodeDeckCode,
 } from "@/lib/card-warriors/deck-extras";
+import { SET_ALBUMS } from "@/lib/card-warriors/albums";
 import { getCraftCost, getRecycleYield } from "@/lib/card-warriors/economy-extras";
 import { DECK_PERKS, PERK_BY_ID } from "@/lib/card-warriors/perks";
 import { localizeCardForDisplay, translateCardName } from "@/lib/card-warriors/translate-fr";
@@ -103,6 +104,84 @@ export function CwCollectionDeckView({
   const [forgeBusy, setForgeBusy] = useState(false);
   const [forgeSortMode, setForgeSortMode] = useState<"duplicates" | "catalog">("duplicates");
   const [forgeOnlyRecyclable, setForgeOnlyRecyclable] = useState(false);
+  const [claimedAlbums, setClaimedAlbums] = useState<string[]>([]);
+  const [albumBusy, setAlbumBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!authenticated) return;
+    let active = true;
+    fetch("/api/card-warriors/albums", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { ok?: boolean; claimedIds?: string[] } | null) => {
+        if (active && d?.ok && Array.isArray(d.claimedIds)) setClaimedAlbums(d.claimedIds);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [authenticated]);
+
+  const handleClaimAlbum = async (albumId: string) => {
+    setAlbumBusy(albumId);
+    try {
+      const r = await fetch("/api/card-warriors/albums", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ albumId }),
+      });
+      const d = (await r.json()) as { ok?: boolean; zeni?: number; shards?: number };
+      if (!d.ok) {
+        onNotify(t("albums.errToast"), true);
+        return;
+      }
+      cwAudio.playVictory();
+      setClaimedAlbums((prev) => [...new Set([...prev, albumId])]);
+      onNotify(
+        t("albums.claimedToast", {
+          zeni: (d.zeni ?? 0).toLocaleString(locale),
+          shards: (d.shards ?? 0).toLocaleString(locale),
+        }),
+      );
+      await onRefresh();
+    } finally {
+      setAlbumBusy(null);
+    }
+  };
+
+  const handleFuse = async (fromRarity: 1 | 2 | 3) => {
+    if (!authenticated) {
+      onNotify(t("errSignInRequired"), true);
+      return;
+    }
+    setForgeBusy(true);
+    try {
+      const r = await fetch("/api/card-warriors/forge", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "fuse", fromRarity }),
+      });
+      const d = (await r.json()) as { ok?: boolean; cardId?: number; error?: string };
+      if (!d.ok || !d.cardId) {
+        onNotify(
+          d.error === "insufficient_surplus_for_fusion"
+            ? t("fusion.errNeed5")
+            : t("forgeErrGeneric"),
+          true,
+        );
+        return;
+      }
+      const rewardCard = CARD_BY_ID.get(d.cardId);
+      cwAudio.playLegendaryPull();
+      onNotify(
+        t("fusion.successToast", {
+          card: rewardCard ? translateCardName(rewardCard.name, locale) : `#${d.cardId}`,
+        }),
+      );
+      await onRefresh();
+    } finally {
+      setForgeBusy(false);
+    }
+  };
 
   // Owners + Price History Detail modal
   const [inspectCard, setInspectCard] = useState<CwCard | null>(null);
@@ -1292,6 +1371,87 @@ export function CwCollectionDeckView({
                   shards: surplusSummary.shards.toLocaleString(locale),
                 })}
               </button>
+            </div>
+          </div>
+
+          {/* Set Completion Albums Strip (#10) */}
+          {authenticated && (
+            <div className="cw-panel-card grid grid-cols-1 gap-2 p-3 sm:grid-cols-2 lg:grid-cols-5">
+              {SET_ALBUMS.map((alb) => {
+                const cardsInAlbum = catalogCards.filter(alb.match);
+                const ownedInAlbum = cardsInAlbum.filter(
+                  (c) => (ownedQtyMap.get(c.id) ?? 0) > 0,
+                ).length;
+                const totalInAlbum = cardsInAlbum.length;
+                const complete = totalInAlbum > 0 && ownedInAlbum >= totalInAlbum;
+                const claimed = claimedAlbums.includes(alb.id);
+                const pct = totalInAlbum > 0 ? Math.round((ownedInAlbum / totalInAlbum) * 100) : 0;
+                return (
+                  <div
+                    key={alb.id}
+                    className={`flex flex-col justify-between gap-1.5 rounded-xl border p-2 text-xs ${
+                      claimed
+                        ? "border-emerald-400/45 bg-emerald-950/25"
+                        : complete
+                          ? "border-amber-400 bg-amber-950/30"
+                          : "border-white/10 bg-slate-950/75"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1 font-black">
+                      <span className="truncate text-white">{t(`albums.items.${alb.id}`)}</span>
+                      <span className="text-amber-300">{`${ownedInAlbum}/${totalInAlbum}`}</span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-slate-900">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-sky-400 to-amber-300"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    {claimed ? (
+                      <span className="text-[10px] font-black uppercase text-emerald-300">
+                        {t("albums.claimedTag")}
+                      </span>
+                    ) : complete ? (
+                      <button
+                        type="button"
+                        disabled={albumBusy !== null}
+                        onClick={() => void handleClaimAlbum(alb.id)}
+                        className="cw-btn-gold w-full py-1 text-[10px]"
+                      >
+                        {t("albums.claimBtn")}
+                      </button>
+                    ) : (
+                      <span className="text-[9px] font-bold text-slate-400">
+                        {t("albums.rewardHint", {
+                          zeni: alb.rewardZeni.toLocaleString(locale),
+                          shards: alb.rewardShards,
+                        })}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Capsule Corp Fusion Contracts (#11): sacrifice 5 surplus copies -> 1 higher rarity */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-fuchsia-400/40 bg-fuchsia-950/25 px-3 py-2.5">
+            <div className="text-xs font-bold text-fuchsia-100">{t("fusion.desc")}</div>
+            <div className="flex flex-wrap gap-1.5">
+              {([1, 2, 3] as const).map((r) => (
+                <button
+                  key={`fuse-${r}`}
+                  type="button"
+                  disabled={forgeBusy || !authenticated}
+                  onClick={() => void handleFuse(r)}
+                  className="cw-btn-sky px-3 py-1.5 text-[10px]"
+                >
+                  {t("fusion.btn", {
+                    from: t(`rarity.${r}`),
+                    to: t(`rarity.${r + 1}`),
+                  })}
+                </button>
+              ))}
             </div>
           </div>
 

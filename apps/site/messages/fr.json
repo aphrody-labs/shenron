@@ -18856,6 +18856,7 @@
     },
     "playerModal": {
       "badge": "Profil Joueur",
+      "h2hBadge": "Face-à-face : {wins}V - {losses}D",
       "notFound": "Impossible de charger ce profil joueur.",
       "cardsOwned": "Cartes uniques",
       "totalCopies": "{count} exemplaires",
@@ -19132,6 +19133,71 @@
       "noResults": "Aucun joueur trouvé.",
       "discordIdBadge": "ID Discord : {id}",
       "clearBtn": "Retirer"
+    },
+    "dojos": {
+      "hubBtn": "Dojos",
+      "badge": "Guerre des Dojos · {week}",
+      "title": "Dojos & Écoles Dragon Ball",
+      "subtitle": "Rejoins une école : toutes tes victoires font grimper le classement hebdomadaire de ton Dojo.",
+      "leaderBadge": "En tête",
+      "pointsLabel": "{pts} pts",
+      "membersLabel": "{count} membre(s)",
+      "myDojoBtn": "Ton Dojo actif",
+      "joinBtn": "Rejoindre ce Dojo",
+      "chestHint": "Coffre hebdomadaire : doublé si ton Dojo termine en tête !",
+      "chestClaimBtn": "Récupérer le coffre Dojo",
+      "chestClaimedBtn": "Coffre récupéré cette semaine",
+      "joinedToast": "Tu as rejoint : {dojo} !",
+      "claimedToast": "Coffre Dojo reçu : +{zeni} Zénis et +{shards} Éclats !",
+      "errToast": "Action Dojo impossible pour le moment.",
+      "items": {
+        "turtle": "École de la Tortue",
+        "crane": "École de la Grue",
+        "saiyan": "Fierté Saiyan",
+        "frieza": "Armée de Freezer"
+      }
+    },
+    "weeklyRules": {
+      "no_legendaries": {
+        "badge": "Règle : Sans Légendaires",
+        "desc": "Cette semaine : cartes de rareté 1★ à 3★ uniquement."
+      },
+      "cost_cap_4": {
+        "badge": "Règle : Coût 4 Max",
+        "desc": "Cette semaine : seules les cartes de coût 4 ou moins entrent."
+      },
+      "double_energy": {
+        "badge": "Règle : Double Énergie",
+        "desc": "Cette semaine : l'énergie max augmente deux fois plus vite."
+      },
+      "all_saiyans": {
+        "badge": "Règle : 100% Saiyans",
+        "desc": "Cette semaine : personnages Saiyan à l'honneur."
+      },
+      "events_discount": {
+        "badge": "Règle : Événements -1",
+        "desc": "Cette semaine : les cartes Événement sont favorisées."
+      }
+    },
+    "albums": {
+      "claimBtn": "Réclamer",
+      "claimedTag": "Album complété",
+      "rewardHint": "+{zeni} Z · +{shards} Éclats",
+      "claimedToast": "Récompense d'album reçue : +{zeni} Zénis et +{shards} Éclats !",
+      "errToast": "Impossible de réclamer cet album.",
+      "items": {
+        "bs_c1": "Album BS / C1",
+        "c2": "Album C2",
+        "c3_cb3": "Album C3 / CB3",
+        "legendary": "Album Légendaires",
+        "suprematique": "Album Suprêmatique"
+      }
+    },
+    "fusion": {
+      "desc": "Contrat Fusion Capsule Corp : sacrifie 5 doublons (>3 ex.) pour obtenir 1 carte supérieure aléatoire.",
+      "btn": "5× {from} -> 1× {to}",
+      "successToast": "Fusion réussie ! Carte obtenue : {card}",
+      "errNeed5": "Il te faut au moins 5 doublons (>3 ex.) de cette rareté."
     },
     "hudAttackLeaderBadge": "Attaquer",
     "hudHealLeaderBadge": "Soigner Leader",

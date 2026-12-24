@@ -97,6 +97,35 @@ export function CwCardOwnersModal({ card, onClose }: CwCardOwnersModalProps) {
                   : t("priceHistoryNone")}
               </span>
             </div>
+            {priceStats &&
+              priceStats.recentPrices.length >= 2 &&
+              (() => {
+                const pts = priceStats.recentPrices;
+                const min = Math.min(...pts);
+                const max = Math.max(...pts);
+                const span = Math.max(1, max - min);
+                const path = pts
+                  .map((p, i) => {
+                    const x = Math.round((i / (pts.length - 1)) * 220);
+                    const y = Math.round(30 - ((p - min) / span) * 24);
+                    return `${i === 0 ? "M" : "L"}${x},${y}`;
+                  })
+                  .join(" ");
+                return (
+                  <div className="rounded-lg border border-white/10 bg-slate-950/90 px-2.5 py-1.5">
+                    <svg viewBox="0 0 220 34" className="h-8 w-full" aria-hidden="true">
+                      <path
+                        d={path}
+                        fill="none"
+                        stroke="#38bdf8"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </div>
+                );
+              })()}
           </div>
           <button
             type="button"

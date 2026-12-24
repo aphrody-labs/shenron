@@ -18856,6 +18856,7 @@
     },
     "playerModal": {
       "badge": "プレイヤープロフィール",
+      "h2hBadge": "直接対決：{wins}勝 - {losses}敗",
       "notFound": "プロフィールを読み込めませんでした。",
       "cardsOwned": "所持種類",
       "totalCopies": "合計{count}枚",
@@ -19132,6 +19133,71 @@
       "noResults": "プレイヤーが見つかりません。",
       "discordIdBadge": "Discord ID: {id}",
       "clearBtn": "解除"
+    },
+    "dojos": {
+      "hubBtn": "道場",
+      "badge": "道場対抗戦 · {week}",
+      "title": "ドラゴンボール道場・流派",
+      "subtitle": "流派に参加して、勝利ごとに道場の週間ランキングへ貢献しよう。",
+      "leaderBadge": "首位",
+      "pointsLabel": "{pts} pt",
+      "membersLabel": "{count} 名",
+      "myDojoBtn": "所属中の道場",
+      "joinBtn": "この道場に入る",
+      "chestHint": "週間宝箱：首位道場は報酬が2倍！",
+      "chestClaimBtn": "道場宝箱を受け取る",
+      "chestClaimedBtn": "今週は受取済",
+      "joinedToast": "{dojo} に参加しました！",
+      "claimedToast": "道場宝箱を獲得：+{zeni} ゼニー / +{shards} 欠片！",
+      "errToast": "現在この操作を実行できません。",
+      "items": {
+        "turtle": "亀仙流",
+        "crane": "鶴仙流",
+        "saiyan": "サイヤ人の誇り",
+        "frieza": "フリーザ軍"
+      }
+    },
+    "weeklyRules": {
+      "no_legendaries": {
+        "badge": "今週ルール：伝説禁止",
+        "desc": "今週はレアリティ1★〜3★のカードのみ対象。"
+      },
+      "cost_cap_4": {
+        "badge": "今週ルール：コスト4以下",
+        "desc": "今週はコスト4以下のカードが主役。"
+      },
+      "double_energy": {
+        "badge": "今週ルール：倍速エナジー",
+        "desc": "今週は最大エナジーが通常の2倍速で上昇。"
+      },
+      "all_saiyans": {
+        "badge": "今週ルール：サイヤ人統一",
+        "desc": "今週はサイヤ人キャラクターが主役。"
+      },
+      "events_discount": {
+        "badge": "今週ルール：イベント強化",
+        "desc": "今週はイベントカード戦略が主役。"
+      }
+    },
+    "albums": {
+      "claimBtn": "受取",
+      "claimedTag": "達成済",
+      "rewardHint": "+{zeni} Z · +{shards} 欠片",
+      "claimedToast": "アルバム報酬獲得：+{zeni} ゼニー / +{shards} 欠片！",
+      "errToast": "このアルバム報酬は受け取れません。",
+      "items": {
+        "bs_c1": "BS / C1 アルバム",
+        "c2": "C2 アルバム",
+        "c3_cb3": "C3 / CB3 アルバム",
+        "legendary": "レジェンダリー",
+        "suprematique": "スプレマティーク"
+      }
+    },
+    "fusion": {
+      "desc": "カプセルコーポレーション融合契約：余剰重複5枚（4枚目以降）で上位レア1枚を獲得。",
+      "btn": "5× {from} -> 1× {to}",
+      "successToast": "融合成功！獲得カード：{card}",
+      "errNeed5": "このレアリティの余剰重複が5枚以上必要です。"
     },
     "hudAttackLeaderBadge": "攻撃",
     "hudHealLeaderBadge": "リーダー回復",

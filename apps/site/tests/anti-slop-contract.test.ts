@@ -2073,5 +2073,31 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwMediaRouteSrc).toContain("requireAdmin()");
     expect(cwAiAchTabSrc).toContain("CwImageCropperModal");
     expect(cwClientSrc).toContain("flashEvent");
+
+    // Card Warriors v27 Wave 3-4 guards: Dojos weekly collective rankings + chest,
+    // Weekly Special Rules rotation, Set Completion Albums with atomic locks, Capsule
+    // Corp Fusion Contracts (5->1 higher rarity), H2H matchup record, shareable Replay
+    // lookup, and 30-sale Market price sparkline.
+    const cwDojoModalSrc = readFileSync(
+      join(SITE_SRC, "components", "card-warriors", "CwDojoModal.tsx"),
+      "utf8",
+    );
+    const cwAlbumsRouteSrc = readFileSync(
+      join(SITE_SRC, "app", "api", "card-warriors", "albums", "route.ts"),
+      "utf8",
+    );
+    const cwOwnersModalSrc = readFileSync(
+      join(SITE_SRC, "components", "card-warriors", "CwCardOwnersModal.tsx"),
+      "utf8",
+    );
+    expect(cwDojoModalSrc).toContain("/api/card-warriors/dojos");
+    expect(cwAlbumsRouteSrc).toContain("ON CONFLICT (code_id, user_id) DO NOTHING");
+    expect(cwDbExtrasSrc).toContain("fuseCardsForHigherRarity");
+    expect(cwCollectionSrc).toContain("handleFuse");
+    expect(cwCollectionSrc).toContain("handleClaimAlbum");
+    expect(cwClientSrc).toContain("CwDojoModal");
+    expect(cwClientSrc).toContain("getActiveWeeklyRule");
+    expect(cwOwnersModalSrc).toContain("recentPrices");
+    expect(cwHistoryRouteSrc).toContain("replayId");
   });
 });

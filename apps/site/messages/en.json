@@ -18856,6 +18856,7 @@
     },
     "playerModal": {
       "badge": "Player Profile",
+      "h2hBadge": "Head-to-head: {wins}W - {losses}L",
       "notFound": "Could not load this player profile.",
       "cardsOwned": "Unique cards",
       "totalCopies": "{count} copies",
@@ -19132,6 +19133,71 @@
       "noResults": "No player found.",
       "discordIdBadge": "Discord ID: {id}",
       "clearBtn": "Clear"
+    },
+    "dojos": {
+      "hubBtn": "Dojos",
+      "badge": "Dojo War · {week}",
+      "title": "Dragon Ball Dojos & Schools",
+      "subtitle": "Join a school: every victory boosts your Dojo's weekly collective ranking.",
+      "leaderBadge": "Leading",
+      "pointsLabel": "{pts} pts",
+      "membersLabel": "{count} member(s)",
+      "myDojoBtn": "Your active Dojo",
+      "joinBtn": "Join this Dojo",
+      "chestHint": "Weekly chest: doubled if your Dojo finishes in 1st place!",
+      "chestClaimBtn": "Claim Dojo chest",
+      "chestClaimedBtn": "Claimed this week",
+      "joinedToast": "You joined: {dojo}!",
+      "claimedToast": "Dojo chest claimed: +{zeni} Zeni & +{shards} Shards!",
+      "errToast": "Dojo action unavailable right now.",
+      "items": {
+        "turtle": "Turtle School",
+        "crane": "Crane School",
+        "saiyan": "Saiyan Pride",
+        "frieza": "Frieza Force"
+      }
+    },
+    "weeklyRules": {
+      "no_legendaries": {
+        "badge": "Rule: No Legendaries",
+        "desc": "This week: rarity 1★ to 3★ cards only."
+      },
+      "cost_cap_4": {
+        "badge": "Rule: Max Cost 4",
+        "desc": "This week: cost 4 or lower cards only."
+      },
+      "double_energy": {
+        "badge": "Rule: Double Energy",
+        "desc": "This week: max energy ramps twice as fast."
+      },
+      "all_saiyans": {
+        "badge": "Rule: All Saiyans",
+        "desc": "This week: Saiyan characters take the spotlight."
+      },
+      "events_discount": {
+        "badge": "Rule: Event Spotlight",
+        "desc": "This week: Event tactics take the spotlight."
+      }
+    },
+    "albums": {
+      "claimBtn": "Claim",
+      "claimedTag": "Completed",
+      "rewardHint": "+{zeni} Z · +{shards} Shards",
+      "claimedToast": "Album reward claimed: +{zeni} Zeni & +{shards} Shards!",
+      "errToast": "Could not claim this album.",
+      "items": {
+        "bs_c1": "BS / C1 Album",
+        "c2": "C2 Album",
+        "c3_cb3": "C3 / CB3 Album",
+        "legendary": "Legendary Album",
+        "suprematique": "Suprematique Album"
+      }
+    },
+    "fusion": {
+      "desc": "Capsule Corp Fusion Contract: trade 5 surplus copies (>3 owned) for 1 random higher-rarity card.",
+      "btn": "5× {from} -> 1× {to}",
+      "successToast": "Fusion complete! Obtained: {card}",
+      "errNeed5": "You need at least 5 surplus copies (>3 owned) of that rarity."
     },
     "hudAttackLeaderBadge": "Attack",
     "hudHealLeaderBadge": "Heal Leader",

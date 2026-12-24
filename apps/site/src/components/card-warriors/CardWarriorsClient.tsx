@@ -84,7 +84,9 @@ import { CwBattleArena } from "./CwBattleArena";
 import { CwBoosterShopView } from "./CwBoosterShopView";
 import { CwCampaignMap } from "./CwCampaignMap";
 import { CwCollectionDeckView } from "./CwCollectionDeckView";
+import { CwDojoModal } from "./CwDojoModal";
 import { CwDraftModal } from "./CwDraftModal";
+import { getActiveWeeklyRule } from "@/lib/card-warriors/weekly-rules";
 import { CwMarketTradesView } from "./CwMarketTradesView";
 import { CwFirstStepsPanel, CwHowToPlayModal, type FirstStepItem } from "./CwOnboarding";
 import { CwPvpLobbyAndMatch } from "./CwPvpLobbyAndMatch";
@@ -207,7 +209,9 @@ export function CardWarriorsClient() {
   const [isPuzzleActive, setIsPuzzleActive] = useState(false);
   const [seasonPassOpen, setSeasonPassOpen] = useState(false);
   const [worldBossOpen, setWorldBossOpen] = useState(false);
+  const [dojoOpen, setDojoOpen] = useState(false);
   const [draftOpen, setDraftOpen] = useState(false);
+  const weeklyRule = useMemo(() => getActiveWeeklyRule(), []);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyEntries, setHistoryEntries] = useState<MatchHistoryEntry[]>([]);
@@ -1259,6 +1263,26 @@ export function CardWarriorsClient() {
                     total: achievements.length,
                   })}
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    cwAudio.playClick();
+                    setDojoOpen(true);
+                  }}
+                  className="cw-btn-gold px-3 py-0.5 text-[11px]"
+                >
+                  {t("dojos.hubBtn")}
+                </button>
+                <span
+                  className="rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase"
+                  style={{
+                    borderColor: weeklyRule.rule.accentColor,
+                    color: weeklyRule.rule.accentColor,
+                  }}
+                  title={t(`weeklyRules.${weeklyRule.rule.id}.desc`)}
+                >
+                  {t(`weeklyRules.${weeklyRule.rule.id}.badge`)}
+                </span>
                 <button
                   type="button"
                   onClick={() => {
@@ -2562,6 +2586,14 @@ export function CardWarriorsClient() {
       <CwWorldBossModal
         open={worldBossOpen}
         onClose={() => setWorldBossOpen(false)}
+        authenticated={authenticated}
+        onRefreshGlobal={refreshState}
+        onNotify={notify}
+      />
+
+      <CwDojoModal
+        open={dojoOpen}
+        onClose={() => setDojoOpen(false)}
         authenticated={authenticated}
         onRefreshGlobal={refreshState}
         onNotify={notify}

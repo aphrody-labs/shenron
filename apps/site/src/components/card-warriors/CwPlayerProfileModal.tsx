@@ -22,6 +22,23 @@ export function CwPlayerProfileModal({ userId, onClose }: CwPlayerProfileModalPr
   const [search, setSearch] = useState("");
   const [rarityFilter, setRarityFilter] = useState("all");
   const [cardImgFailed, setCardImgFailed] = useState(false);
+  const [h2h, setH2h] = useState<{ wins: number; losses: number; total: number } | null>(null);
+
+  useEffect(() => {
+    if (!data?.username) return;
+    let active = true;
+    fetch(`/api/card-warriors/history?opponentName=${encodeURIComponent(data.username)}`, {
+      cache: "no-store",
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { ok?: boolean; h2h?: { wins: number; losses: number; total: number } } | null) => {
+        if (active && d?.ok && d.h2h && d.h2h.total > 0) setH2h(d.h2h);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [data?.username]);
 
   useEffect(() => {
     let active = true;
@@ -89,6 +106,11 @@ export function CwPlayerProfileModal({ userId, onClose }: CwPlayerProfileModalPr
             <h3 className="cw-comic-title mt-1 truncate text-2xl text-amber-300">
               {data ? data.username : t("loading")}
             </h3>
+            {h2h && (
+              <span className="mt-1 inline-flex rounded-full border border-sky-400/50 bg-sky-950/50 px-2.5 py-0.5 text-[10px] font-black text-sky-200">
+                {t("playerModal.h2hBadge", { wins: h2h.wins, losses: h2h.losses })}
+              </span>
+            )}
           </div>
           <button type="button" onClick={onClose} className="cw-btn-ghost px-3 py-1.5 text-xs">
             {t("close")}
