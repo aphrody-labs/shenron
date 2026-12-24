@@ -57,9 +57,12 @@ export function CwDojoModal({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ action: "join", dojoId }),
       });
-      const d = (await r.json()) as { ok?: boolean; status?: DojoStatusView };
+      const d = (await r.json()) as { ok?: boolean; error?: string; status?: DojoStatusView };
       if (!d.ok || !d.status) {
-        onNotify(t("dojos.errToast"), true);
+        onNotify(
+          d.error === "locked_to_race_role" ? t("dojos.lockedToRaceErr") : t("dojos.errToast"),
+          true,
+        );
         return;
       }
       cwAudio.playCard();
@@ -97,6 +100,8 @@ export function CwDojoModal({
     }
   };
 
+  const maxPoints = Math.max(1, ...(status?.rankings.map((r) => r.points) ?? [1]));
+
   return (
     <div
       className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/88 p-3 backdrop-blur-sm"
@@ -105,7 +110,7 @@ export function CwDojoModal({
       <div
         role="dialog"
         aria-modal="true"
-        className="cw-panel-accent cw-modal-pop flex max-h-[90dvh] w-full max-w-3xl flex-col gap-4 overflow-y-auto p-5"
+        className="cw-panel-accent cw-modal-pop flex max-h-[90dvh] w-full max-w-4xl flex-col gap-4 overflow-y-auto p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-400/35 pb-3">
@@ -121,60 +126,116 @@ export function CwDojoModal({
           </button>
         </div>
 
+        {status && authenticated && (
+          <div
+            className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-bold ${
+              status.raceSynced && status.memberRaceDojoId
+                ? "border-emerald-400/45 bg-emerald-950/30 text-emerald-100"
+                : "border-amber-400/35 bg-amber-950/25 text-amber-100"
+            }`}
+          >
+            <span>
+              {status.raceSynced && status.memberRaceDojoId
+                ? t("dojos.raceSyncedBanner", {
+                    race: t(`dojos.items.${status.memberRaceDojoId}`),
+                  })
+                : t("dojos.noRaceRoleBanner")}
+            </span>
+            {status.raceSynced && (
+              <span className="rounded bg-emerald-400 px-2 py-0.5 text-[9px] font-black uppercase text-slate-950">
+                {t("dojos.discordSyncedBadge")}
+              </span>
+            )}
+          </div>
+        )}
+
         {loading && !status ? (
           <p className="py-8 text-center text-xs font-bold text-slate-300">{t("loading")}</p>
         ) : status ? (
           <>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {status.rankings.map((row, rankIdx) => {
                 const def = DOJO_DEFS.find((d) => d.id === row.id)!;
                 const isMine = status.myDojoId === row.id;
                 const isLeading = status.leaderDojoId === row.id;
+                const lockedOther = Boolean(status.raceSynced && !isMine);
+                const pct =
+                  row.points > 0 ? Math.max(4, Math.round((row.points / maxPoints) * 100)) : 0;
                 return (
                   <div
                     key={row.id}
-                    className={`flex flex-col justify-between gap-2.5 rounded-2xl border-2 p-3.5 ${
-                      isMine ? "border-lime-400" : "border-white/15"
+                    className={`flex flex-col justify-between gap-3 rounded-2xl border-2 p-3.5 transition ${
+                      isMine ? "border-lime-400 shadow-lg shadow-lime-500/15" : "border-white/15"
                     }`}
-                    style={{ background: def.accentBg }}
+                    style={{
+                      background: def.accentBg,
+                      borderColor: isMine ? undefined : def.borderColor,
+                    }}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="rounded bg-slate-950/85 px-2 py-0.5 text-[10px] font-black text-amber-300">
-                            {`#${rankIdx + 1}`}
+                    <div className="space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/25 text-xs font-black text-slate-950 shadow"
+                            style={{ backgroundColor: def.color }}
+                          >
+                            {def.name.slice(0, 2).toUpperCase()}
                           </span>
-                          {isLeading && (
-                            <span className="rounded bg-amber-400 px-2 py-0.5 text-[9px] font-black uppercase text-slate-950">
-                              {t("dojos.leaderBadge")}
-                            </span>
-                          )}
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1">
+                              <span className="rounded bg-slate-950/85 px-1.5 py-0.5 text-[10px] font-black text-amber-300">
+                                {`#${rankIdx + 1}`}
+                              </span>
+                              {isLeading && (
+                                <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[9px] font-black uppercase text-slate-950">
+                                  {t("dojos.leaderBadge")}
+                                </span>
+                              )}
+                            </div>
+                            <h3 className="mt-0.5 truncate text-sm font-black text-white">
+                              {t(`dojos.items.${row.id}`)}
+                            </h3>
+                          </div>
                         </div>
-                        <h3 className="mt-1 text-base font-black text-white">
-                          {t(`dojos.items.${row.id}`)}
-                        </h3>
+                        <div className="shrink-0 text-right text-xs font-black">
+                          <div style={{ color: def.color }}>
+                            {t("dojos.pointsLabel", { pts: row.points.toLocaleString(locale) })}
+                          </div>
+                          <div className="text-[10px] text-slate-300">
+                            {t("dojos.membersLabel", { count: row.members })}
+                          </div>
+                        </div>
                       </div>
-                      <div className="text-right text-xs font-black">
-                        <div style={{ color: def.color }}>
-                          {t("dojos.pointsLabel", { pts: row.points.toLocaleString(locale) })}
-                        </div>
-                        <div className="text-[10px] text-slate-300">
-                          {t("dojos.membersLabel", { count: row.members })}
-                        </div>
+
+                      <p className="text-[11px] leading-snug text-slate-200/90">
+                        {t(`dojos.traits.${row.id}`)}
+                      </p>
+
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-950/65">
+                        <div
+                          className="h-full rounded-full transition-all duration-300"
+                          style={{ width: `${pct}%`, backgroundColor: def.color }}
+                        />
                       </div>
                     </div>
 
                     <button
                       type="button"
-                      disabled={busy || isMine}
+                      disabled={busy || isMine || lockedOther}
                       onClick={() => void handleJoin(row.id)}
                       className={
                         isMine
                           ? "cw-btn-lime w-full py-1.5 text-xs"
-                          : "cw-btn-gold w-full py-1.5 text-xs"
+                          : lockedOther
+                            ? "cw-btn-ghost w-full py-1.5 text-[11px] opacity-65"
+                            : "cw-btn-gold w-full py-1.5 text-xs"
                       }
                     >
-                      {isMine ? t("dojos.myDojoBtn") : t("dojos.joinBtn")}
+                      {isMine
+                        ? t("dojos.myDojoBtn")
+                        : lockedOther
+                          ? t("dojos.lockedByRaceBtn")
+                          : t("dojos.joinBtn")}
                     </button>
                   </div>
                 );

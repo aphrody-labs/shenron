@@ -3,7 +3,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { creditMemberZeni, ensureCardWarriorsSchema, num, rowsOf, type CwActor } from "./db-core";
-import { currentDojoWeekKey, DOJO_BY_ID, DOJO_DEFS, isDojoId, type DojoId } from "./dojos";
+import { currentDojoWeekKey, DOJO_BY_ID, DOJO_DEFS, normalizeDojoId, type DojoId } from "./dojos";
 
 let dojoReady: Promise<void> | null = null;
 
@@ -35,29 +35,71 @@ export interface DojoRankingRow {
 export interface DojoStatusView {
   weekKey: string;
   myDojoId: DojoId | null;
+  memberRaceDojoId: DojoId | null;
+  raceSynced: boolean;
   chestClaimed: boolean;
   leaderDojoId: DojoId | null;
   rankings: DojoRankingRow[];
 }
 
-export async function getDojoStatus(userId?: string | null): Promise<DojoStatusView> {
+async function readMemberRaceDojo(discordId: string | null | undefined): Promise<DojoId | null> {
+  if (!discordId) return null;
+  try {
+    const res = await db.execute(sql`
+      SELECT race, clock_timestamp() AS _fresh
+      FROM bot.users
+      WHERE id = ${discordId}
+      LIMIT 1
+    `);
+    const raw = rowsOf<{ race: string | null }>(res)[0]?.race ?? null;
+    return normalizeDojoId(raw);
+  } catch {
+    return null;
+  }
+}
+
+export async function getDojoStatus(
+  userId?: string | null,
+  discordId?: string | null,
+): Promise<DojoStatusView> {
   await ensureDojoTable();
   const weekKey = currentDojoWeekKey();
-  const rowsRes = await db.execute(sql`
-    SELECT dm.dojo_id,
-           COUNT(*)::int AS member_count,
-           COALESCE(SUM(COALESCE(p.pvp_wins, 0) * 15 + COALESCE(p.wins, 0) * 5), 0)::int AS pts,
-           clock_timestamp() AS _fresh
-    FROM public.card_warriors_dojo_members dm
-    LEFT JOIN public.card_warriors_profiles p ON p.user_id = dm.user_id
-    GROUP BY dm.dojo_id
-  `);
+
+  // Combine Discord chosen race roles (authoritative) with manual fallbacks (including legacy ids).
   const byId = new Map<DojoId, { members: number; points: number }>();
-  for (const r of rowsOf<{ dojo_id: string; member_count: number; pts: number }>(rowsRes)) {
-    if (isDojoId(r.dojo_id)) {
-      byId.set(r.dojo_id, { members: num(r.member_count, 0), points: num(r.pts, 0) });
-    }
+  for (const d of DOJO_DEFS) byId.set(d.id, { members: 0, points: 0 });
+
+  let mergedRows: { dojo_raw: string | null; pts: number }[] = [];
+  try {
+    const res = await db.execute(sql`
+      SELECT COALESCE(NULLIF(TRIM(bu.race), ''), dm.dojo_id) AS dojo_raw,
+             (COALESCE(p.pvp_wins, 0) * 15 + COALESCE(p.wins, 0) * 5)::int AS pts,
+             clock_timestamp() AS _fresh
+      FROM public.card_warriors_profiles p
+      LEFT JOIN bot.users bu ON bu.id = p.discord_id
+      LEFT JOIN public.card_warriors_dojo_members dm ON dm.user_id = p.user_id
+      WHERE COALESCE(NULLIF(TRIM(bu.race), ''), dm.dojo_id) IS NOT NULL
+    `);
+    mergedRows = rowsOf<{ dojo_raw: string | null; pts: number }>(res);
+  } catch {
+    const fallbackRes = await db.execute(sql`
+      SELECT dm.dojo_id AS dojo_raw,
+             (COALESCE(p.pvp_wins, 0) * 15 + COALESCE(p.wins, 0) * 5)::int AS pts,
+             clock_timestamp() AS _fresh
+      FROM public.card_warriors_dojo_members dm
+      LEFT JOIN public.card_warriors_profiles p ON p.user_id = dm.user_id
+    `);
+    mergedRows = rowsOf<{ dojo_raw: string | null; pts: number }>(fallbackRes);
   }
+
+  for (const r of mergedRows) {
+    const dojoId = normalizeDojoId(r.dojo_raw);
+    if (!dojoId) continue;
+    const cur = byId.get(dojoId)!;
+    cur.members += 1;
+    cur.points += Math.max(0, num(r.pts, 0));
+  }
+
   const rankings: DojoRankingRow[] = DOJO_DEFS.map((d) => ({
     id: d.id,
     members: byId.get(d.id)?.members ?? 0,
@@ -65,16 +107,27 @@ export async function getDojoStatus(userId?: string | null): Promise<DojoStatusV
   })).toSorted((a, b) => b.points - a.points || b.members - a.members);
 
   let myDojoId: DojoId | null = null;
+  let memberRaceDojoId: DojoId | null = null;
   let chestClaimed = false;
+
   if (userId) {
-    const meRes = await db.execute(sql`
-      SELECT dojo_id, clock_timestamp() AS _fresh
-      FROM public.card_warriors_dojo_members
-      WHERE user_id = ${userId}
-      LIMIT 1
-    `);
-    const meRow = rowsOf<{ dojo_id: string }>(meRes)[0];
-    if (meRow && isDojoId(meRow.dojo_id)) myDojoId = meRow.dojo_id;
+    let resolvedDiscordId = discordId ?? null;
+    if (!resolvedDiscordId && userId.startsWith("d:")) {
+      resolvedDiscordId = userId.slice(2);
+    }
+    memberRaceDojoId = await readMemberRaceDojo(resolvedDiscordId);
+    if (memberRaceDojoId) {
+      myDojoId = memberRaceDojoId;
+    } else {
+      const meRes = await db.execute(sql`
+        SELECT dojo_id, clock_timestamp() AS _fresh
+        FROM public.card_warriors_dojo_members
+        WHERE user_id = ${userId}
+        LIMIT 1
+      `);
+      const meRow = rowsOf<{ dojo_id: string }>(meRes)[0];
+      myDojoId = normalizeDojoId(meRow?.dojo_id ?? null);
+    }
 
     const claimKey = `dojo-chest:${weekKey}`;
     const cRes = await db.execute(sql`
@@ -87,22 +140,37 @@ export async function getDojoStatus(userId?: string | null): Promise<DojoStatusV
   }
 
   const leaderDojoId = rankings[0] && rankings[0].points > 0 ? rankings[0].id : null;
-  return { weekKey, myDojoId, chestClaimed, leaderDojoId, rankings };
+  return {
+    weekKey,
+    myDojoId,
+    memberRaceDojoId,
+    raceSynced: memberRaceDojoId !== null,
+    chestClaimed,
+    leaderDojoId,
+    rankings,
+  };
 }
 
 export async function joinDojo(
   actor: CwActor,
   dojoId: string,
 ): Promise<{ ok: true; status: DojoStatusView } | { ok: false; error: string }> {
-  if (!isDojoId(dojoId)) return { ok: false, error: "invalid_dojo" };
+  const normalized = normalizeDojoId(dojoId);
+  if (!normalized) return { ok: false, error: "invalid_dojo" };
   await ensureDojoTable();
+
+  const raceDojo = await readMemberRaceDojo(actor.discordId);
+  if (raceDojo && raceDojo !== normalized) {
+    return { ok: false, error: "locked_to_race_role" };
+  }
+
   await db.execute(sql`
     INSERT INTO public.card_warriors_dojo_members (user_id, dojo_id, joined_at)
-    VALUES (${actor.userId}, ${dojoId}, CURRENT_TIMESTAMP)
+    VALUES (${actor.userId}, ${raceDojo ?? normalized}, CURRENT_TIMESTAMP)
     ON CONFLICT (user_id) DO UPDATE
       SET dojo_id = EXCLUDED.dojo_id, joined_at = CURRENT_TIMESTAMP
   `);
-  const status = await getDojoStatus(actor.userId);
+  const status = await getDojoStatus(actor.userId, actor.discordId);
   return { ok: true, status };
 }
 
@@ -110,7 +178,7 @@ export async function claimWeeklyDojoChest(
   actor: CwActor,
 ): Promise<{ ok: true; zeni: number; shards: number } | { ok: false; error: string }> {
   await ensureDojoTable();
-  const status = await getDojoStatus(actor.userId);
+  const status = await getDojoStatus(actor.userId, actor.discordId);
   if (!status.myDojoId) return { ok: false, error: "no_dojo_joined" };
   if (status.chestClaimed) return { ok: false, error: "already_claimed" };
   const weekKey = status.weekKey;

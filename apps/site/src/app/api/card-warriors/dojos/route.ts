@@ -10,7 +10,7 @@ export async function GET(): Promise<Response> {
   try {
     const session = await getSessionUser().catch(() => null);
     const actor = actorFromSession(session);
-    const status = await getDojoStatus(actor?.userId ?? null);
+    const status = await getDojoStatus(actor?.userId ?? null, actor?.discordId ?? null);
     return NextResponse.json({ ok: true, status }, { headers: { "cache-control": "no-store" } });
   } catch (error) {
     return NextResponse.json(
@@ -41,7 +41,7 @@ export async function POST(req: NextRequest): Promise<Response> {
   }
   const res = await joinDojo(actor, String(body.dojoId ?? ""));
   return NextResponse.json(res, {
-    status: res.ok ? 200 : 400,
+    status: res.ok ? 200 : res.error === "locked_to_race_role" ? 409 : 400,
     headers: { "cache-control": "no-store" },
   });
 }

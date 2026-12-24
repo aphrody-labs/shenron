@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { getTranslations } from "next-intl/server";
 import { requireAdmin } from "@/lib/session";
+import { getAdminStudioOverview } from "@/lib/card-warriors/db-admin-overview";
 import {
   listCardOverrides,
   listCustomCards,
@@ -18,17 +19,22 @@ export async function generateMetadata() {
 
 export default async function AdminCardWarriorsPage() {
   await requireAdmin();
-  const initialCards = await listCustomCards().catch(() => []);
-  const initialOverrides = await listCardOverrides().catch(() => []);
-  const initialCodes = await listPromoCodesAdmin().catch(() => []);
-  const initialSettings = await getGameSettings(true);
+  const [initialCards, initialOverrides, initialCodes, initialSettings, initialOverview] =
+    await Promise.all([
+      listCustomCards().catch(() => []),
+      listCardOverrides().catch(() => []),
+      listPromoCodesAdmin().catch(() => []),
+      getGameSettings(true),
+      getAdminStudioOverview(),
+    ]);
   return (
-    <main className="mx-auto max-w-7xl space-y-6 px-4 py-8">
+    <main className="mx-auto max-w-[1440px] space-y-6 px-4 py-6">
       <CardWarriorsAdminStudio
         initialCards={initialCards}
         initialOverrides={initialOverrides}
         initialCodes={initialCodes}
         initialSettings={initialSettings}
+        initialOverview={initialOverview}
       />
     </main>
   );

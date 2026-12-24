@@ -2119,5 +2119,30 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwMarketSrc).toContain("wishlistMatchCount");
     expect(cwCollectionSrc).toContain("deckWinRateTitle");
     expect(cwClientSrc).toContain("copyReplayLinkBtn");
+
+    // Card Warriors v28 guards: 6 race Dojos derived from @aphrody/shenron-config/races
+    // (synced with bot.users.race + legacy migration) and redesigned Admin Studio with
+    // live telemetry overview, categorized sidebar, and quick-jump search.
+    const cwDojosLibSrc = readFileSync(join(SITE_SRC, "lib", "card-warriors", "dojos.ts"), "utf8");
+    const cwDbDojosSrc = readFileSync(
+      join(SITE_SRC, "lib", "card-warriors", "db-dojos.ts"),
+      "utf8",
+    );
+    const cwAdminOverviewApiSrc = readFileSync(
+      join(SITE_SRC, "app", "api", "admin", "card-warriors", "overview", "route.ts"),
+      "utf8",
+    );
+    const cwAdminOverviewTabSrc = readFileSync(
+      join(SITE_SRC, "app", "admin", "card-warriors", "CwAdminOverviewTab.tsx"),
+      "utf8",
+    );
+    expect(cwDojosLibSrc).toContain("@aphrody/shenron-config/races");
+    expect(cwDojosLibSrc).toContain("normalizeDojoId");
+    expect(cwDbDojosSrc).toContain("bot.users");
+    expect(cwDbDojosSrc).toContain("locked_to_race_role");
+    expect(cwAdminOverviewApiSrc).toContain("requireAdmin()");
+    expect(cwAdminOverviewTabSrc).toContain("dojos.rankings");
+    expect(cwAdminStudioSrc).toContain("CwAdminOverviewTab");
+    expect(cwAdminStudioSrc).toContain("navSearch");
   });
 });
