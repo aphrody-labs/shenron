@@ -30,6 +30,7 @@ function resolveSignatureAttackVfx(
 }
 
 export const MAX_FIELD_SLOTS = 5;
+export const LEADER_TARGET_ID = "__leader__";
 export let MAX_HAND_SIZE = 8;
 export let MAX_ENERGY_CAP = 10;
 export let MAX_BANK_ENERGY = 10;
@@ -119,10 +120,16 @@ function advancePendingTarget(state: BattleState): void {
   while (state.pendingTargetQueue.length > 0) {
     const next = state.pendingTargetQueue.shift()!;
     const targetPlayerIdx: 0 | 1 =
-      next.targetSide === "ally" ? next.player : next.player === 0 ? 1 : 0;
+      next.targetSide === "ally" || next.targetSide === "ally_or_leader"
+        ? next.player
+        : next.player === 0
+          ? 1
+          : 0;
     const targetPool = state.players[targetPlayerIdx].field;
-    const aliveValid = next.validTargetIds.filter((id) =>
-      targetPool.some((u) => u.instanceId === id),
+    const aliveValid = next.validTargetIds.filter(
+      (id) =>
+        (next.targetSide === "ally_or_leader" && id === LEADER_TARGET_ID) ||
+        targetPool.some((u) => u.instanceId === id),
     );
     if (aliveValid.length > 0 && state.phase === "main") {
       state.pendingTarget = { ...next, validTargetIds: aliveValid };
@@ -1325,16 +1332,30 @@ function applyDamageToUnit(
     });
     return 0;
   }
+  const wasFullHp = unit.hp >= unit.maxHp;
   const excess = Math.max(0, damage - unit.hp);
   unit.hp -= damage;
+  const isOneShot = wasFullHp && unit.hp <= 0;
   pushEvent(state, {
     kind: "damage",
     actor: attackerIdx,
     targetInstanceId: unit.instanceId,
     amount: damage,
+    oneShot: isOneShot || undefined,
     summary: `-${damage} HP`,
   });
   if (unit.hp <= 0) {
+    if (isOneShot) {
+      pushEvent(state, {
+        kind: "destroy",
+        vfx: "destroy_ko",
+        actor: attackerIdx,
+        targetInstanceId: unit.instanceId,
+        amount: damage,
+        oneShot: true,
+        summary: "ONE SHOT K.O.!",
+      });
+    }
     destroyUnit(state, ownerIdx, unit.instanceId);
   } else {
     fireOnUnitDamagedTriggers(state, ownerIdx, unit);
@@ -1939,9 +1960,97 @@ function executeCardEffects(
       "Natural Recovery",
     ]);
     const hasAllKeyword = /\ball\b|allfriendly/.test(descLower);
+    const canChooseLeaderHeal =
+      eff.types.includes("Recover Life Points") &&
+      eff.types.includes("Recover Hit Points") &&
+      !hasAllKeyword &&
+      descLower.includes("leader") &&
+      (descLower.includes("unit") || descLower.includes("character"));
     const singleAllyTypes = eff.types.filter((et) => ALLY_BUFF_TYPES.has(et));
     const handledAllyTypes = new Set<string>();
-    if (!hasAllKeyword && !selfBuff && singleAllyTypes.length > 0 && validAllies.length > 0) {
+    if (canChooseLeaderHeal) {
+      const rawHeal = extractFirstNumber(eff.description, 3000);
+      const healAmt = rawHeal < 100 ? rawHeal * 1000 : rawHeal;
+      handledAllyTypes.add("Recover Hit Points");
+      handledAllyTypes.add("Recover Life Points");
+      if (preferredTargetId === LEADER_TARGET_ID) {
+        p.hp = Math.min(p.maxHp, p.hp + healAmt);
+        pushEvent(state, {
+          kind: "heal",
+          vfx: "regen",
+          actor: playerIdx,
+          cardId: card.id,
+          targetPlayer: playerIdx,
+          amount: healAmt,
+          summary: `${card.name}: +${healAmt} Leader HP`,
+        });
+      } else if (
+        explicitAlly &&
+        validAllies.some((u) => u.instanceId === explicitAlly.instanceId)
+      ) {
+        resolveSingleAllyTargetEffect(
+          state,
+          playerIdx,
+          card.id,
+          explicitAlly,
+          "heal_ally_unit",
+          0,
+          healAmt,
+        );
+      } else if (validAllies.length === 0) {
+        p.hp = Math.min(p.maxHp, p.hp + healAmt);
+        pushEvent(state, {
+          kind: "heal",
+          vfx: "regen",
+          actor: playerIdx,
+          cardId: card.id,
+          targetPlayer: playerIdx,
+          amount: healAmt,
+          summary: `${card.name}: +${healAmt} Leader HP`,
+        });
+      } else if (allowInteractivePrompt) {
+        enqueuePendingTarget(state, {
+          player: playerIdx,
+          targetSide: "ally_or_leader",
+          sourceInstanceId: sourceUnit?.instanceId ?? null,
+          sourceCardId: card.id,
+          kind: "heal_ally_unit",
+          amount: 0,
+          hpAmount: healAmt,
+          validTargetIds: [LEADER_TARGET_ID, ...validAllies.map((u) => u.instanceId)],
+          summary: `${card.name}: +${healAmt} PV`,
+        });
+      } else {
+        const damagedAlly = [...validAllies].sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+        if (p.hp < p.maxHp * 0.7 || !damagedAlly || damagedAlly.hp >= damagedAlly.maxHp) {
+          p.hp = Math.min(p.maxHp, p.hp + healAmt);
+          pushEvent(state, {
+            kind: "heal",
+            vfx: "regen",
+            actor: playerIdx,
+            cardId: card.id,
+            targetPlayer: playerIdx,
+            amount: healAmt,
+            summary: `${card.name}: +${healAmt} Leader HP`,
+          });
+        } else {
+          resolveSingleAllyTargetEffect(
+            state,
+            playerIdx,
+            card.id,
+            damagedAlly,
+            "heal_ally_unit",
+            0,
+            healAmt,
+          );
+        }
+      }
+    } else if (
+      !hasAllKeyword &&
+      !selfBuff &&
+      singleAllyTypes.length > 0 &&
+      validAllies.length > 0
+    ) {
       let atkBonus = 0;
       let hpBonus = 0;
       let healBonus = 0;
@@ -3095,7 +3204,23 @@ export function applyBattleAction(
       return { ok: false, error: "invalid_effect_target" };
     }
     const pending = state.pendingTarget;
-    if (pending.targetSide === "ally") {
+    if (pending.targetSide === "ally" || pending.targetSide === "ally_or_leader") {
+      if (pending.targetSide === "ally_or_leader" && action.targetInstanceId === LEADER_TARGET_ID) {
+        const heal = Math.max(500, pending.hpAmount || pending.amount || 3000);
+        p.hp = Math.min(p.maxHp, p.hp + heal);
+        pushEvent(state, {
+          kind: "heal",
+          vfx: "regen",
+          actor: actorIdx,
+          cardId: pending.sourceCardId,
+          targetPlayer: actorIdx,
+          amount: heal,
+          summary: `+${heal} Leader HP`,
+        });
+        advancePendingTarget(state);
+        recomputeBoardAuras(state);
+        return { ok: true, state };
+      }
       const allyTarget = p.field.find((u) => u.instanceId === action.targetInstanceId);
       if (!allyTarget) {
         advancePendingTarget(state);
@@ -3413,10 +3538,20 @@ export function chooseNextAiAction(state: BattleState, difficulty: AiDifficultyT
 
   // -1. Resolve mandatory pending effect target immediately when active for AI
   if (state.pendingTarget && state.pendingTarget.player === 1) {
-    if (state.pendingTarget.targetSide === "ally") {
+    if (
+      state.pendingTarget.targetSide === "ally" ||
+      state.pendingTarget.targetSide === "ally_or_leader"
+    ) {
       const allies = ai.field.filter((u) =>
         state.pendingTarget!.validTargetIds.includes(u.instanceId),
       );
+      if (
+        state.pendingTarget.targetSide === "ally_or_leader" &&
+        state.pendingTarget.validTargetIds.includes(LEADER_TARGET_ID) &&
+        (ai.hp < ai.maxHp * 0.7 || allies.every((u) => u.hp >= u.maxHp))
+      ) {
+        return { type: "select_effect_target", targetInstanceId: LEADER_TARGET_ID };
+      }
       if (allies.length > 0) {
         const isHeal =
           state.pendingTarget.kind === "heal_ally_unit" ||

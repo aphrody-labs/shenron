@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { CardRarity, PackDropRates, PackId } from "./types";
+import {
+  DEFAULT_CARD_OVERLAY_LAYOUT,
+  type CardOverlayLayout,
+  type CardTypeOverlayConfig,
+} from "./card-layout";
 
 /** Every sound slot the admin can replace with an uploaded audio file. */
 export const AUDIO_SLOTS = [
@@ -44,6 +49,32 @@ export interface PackOverride {
   guaranteedLastRates?: PackDropRates | null;
 }
 
+export interface AiLevelOverride {
+  name?: string;
+  difficulty?: "tutorial" | "easy" | "normal" | "hard" | "hardcore" | "majin_buu" | "goku_eogt";
+  hp?: number;
+  startingEnergy?: number;
+  rewardZeni?: number;
+  mainCards?: number[];
+  spCards?: number[];
+  imageUrl?: string;
+}
+
+export interface AchievementOverride {
+  title?: string;
+  desc?: string;
+  iconUrl?: string;
+}
+
+export interface FlashEventConfig {
+  enabled: boolean;
+  label?: string;
+  zeniMultiplier: number;
+  passXpMultiplier: number;
+  packDiscountPercent: number;
+  endsAt?: string | null;
+}
+
 export interface CwGameSettings {
   battle: {
     /** Seconds allowed per PvP turn before the turn is auto-skipped (anti-AFK). */
@@ -79,6 +110,16 @@ export interface CwGameSettings {
     slotVolumes: Partial<Record<AudioSlot, number>>;
     slots: Partial<Record<AudioSlot, AudioSlotMeta>>;
   };
+  /** Global card overlay positioning for dynamic ATK/HP stat pills and Energy cost orbs. */
+  cardLayout: CardOverlayLayout;
+  /** Admin overrides for AI campaign levels (1..100): difficulty, HP, deck, cropped photo. */
+  aiOverrides: Record<string, AiLevelOverride>;
+  /** Admin overrides for achievement badges: custom labels and cropped icon art. */
+  achievementOverrides: Record<string, AchievementOverride>;
+  /** Live Flash Event banner & multipliers configured from Admin Studio. */
+  flashEvent: FlashEventConfig;
+  /** Optional Discord webhook URL for automated game announcements. */
+  discordWebhookUrl?: string;
 }
 
 export const DEFAULT_GAME_SETTINGS: CwGameSettings = {
@@ -111,6 +152,18 @@ export const DEFAULT_GAME_SETTINGS: CwGameSettings = {
     slotVolumes: {},
     slots: {},
   },
+  cardLayout: DEFAULT_CARD_OVERLAY_LAYOUT,
+  aiOverrides: {},
+  achievementOverrides: {},
+  flashEvent: {
+    enabled: false,
+    label: "",
+    zeniMultiplier: 1,
+    passXpMultiplier: 1,
+    packDiscountPercent: 0,
+    endsAt: null,
+  },
+  discordWebhookUrl: "",
 };
 
 function num(raw: unknown, min: number, max: number, fallback: number): number {
@@ -243,6 +296,132 @@ export function sanitizeGameSettings(raw: unknown): CwGameSettings {
     if (Math.abs(v - 1) > 0.001) slotVolumes[slot] = Number(v.toFixed(2));
   }
 
+  const sanitizeTypeOverlay = (
+    rawCfg: unknown,
+    fb: CardTypeOverlayConfig,
+  ): CardTypeOverlayConfig => {
+    const obj = (rawCfg && typeof rawCfg === "object" ? rawCfg : {}) as Record<string, unknown>;
+    const st = (obj.stats && typeof obj.stats === "object" ? obj.stats : {}) as Record<
+      string,
+      unknown
+    >;
+    const en = (obj.energy && typeof obj.energy === "object" ? obj.energy : {}) as Record<
+      string,
+      unknown
+    >;
+    return {
+      stats: {
+        rightPct: Number(num(st.rightPct, 0, 80, fb.stats.rightPct).toFixed(1)),
+        bottomPct: Number(num(st.bottomPct, 0, 85, fb.stats.bottomPct).toFixed(1)),
+        scale: Number(num(st.scale, 0.5, 1.8, fb.stats.scale).toFixed(2)),
+        visible: typeof st.visible === "boolean" ? st.visible : fb.stats.visible,
+      },
+      energy: {
+        leftPct: Number(num(en.leftPct, 0, 80, fb.energy.leftPct).toFixed(1)),
+        topPct: Number(num(en.topPct, 0, 80, fb.energy.topPct).toFixed(1)),
+        scale: Number(num(en.scale, 0.5, 1.8, fb.energy.scale).toFixed(2)),
+        visible: typeof en.visible === "boolean" ? en.visible : fb.energy.visible,
+      },
+    };
+  };
+
+  const rawLayout = (
+    src.cardLayout && typeof src.cardLayout === "object" ? src.cardLayout : {}
+  ) as Record<string, unknown>;
+  const defLayout = sanitizeTypeOverlay(rawLayout.default, d.cardLayout.default);
+  const byType: NonNullable<CardOverlayLayout["byType"]> = {};
+  const rawByType = (
+    rawLayout.byType && typeof rawLayout.byType === "object" ? rawLayout.byType : {}
+  ) as Record<string, unknown>;
+  for (const cType of ["Character", "Special", "Event"] as const) {
+    if (rawByType[cType] && typeof rawByType[cType] === "object") {
+      byType[cType] = sanitizeTypeOverlay(rawByType[cType], defLayout);
+    }
+  }
+
+  const validDiffs = new Set([
+    "tutorial",
+    "easy",
+    "normal",
+    "hard",
+    "hardcore",
+    "majin_buu",
+    "goku_eogt",
+  ]);
+  const aiOverrides: Record<string, AiLevelOverride> = {};
+  const rawAi = (
+    src.aiOverrides && typeof src.aiOverrides === "object" ? src.aiOverrides : {}
+  ) as Record<string, unknown>;
+  for (const [k, v] of Object.entries(rawAi)) {
+    if (!/^\d{1,3}$/.test(k) || !v || typeof v !== "object") continue;
+    const o = v as Record<string, unknown>;
+    const clean: AiLevelOverride = {};
+    if (typeof o.name === "string" && o.name.trim()) clean.name = o.name.trim().slice(0, 60);
+    if (typeof o.difficulty === "string" && validDiffs.has(o.difficulty)) {
+      clean.difficulty = o.difficulty as AiLevelOverride["difficulty"];
+    }
+    if (o.hp !== undefined) clean.hp = int(o.hp, 1000, 150_000, 20_000);
+    if (o.startingEnergy !== undefined) clean.startingEnergy = int(o.startingEnergy, 0, 10, 0);
+    if (o.rewardZeni !== undefined) clean.rewardZeni = int(o.rewardZeni, 0, 500_000, 2000);
+    if (Array.isArray(o.mainCards)) {
+      const ids = o.mainCards
+        .map((x) => Math.trunc(Number(x)))
+        .filter((n) => Number.isFinite(n) && n > 0)
+        .slice(0, 25);
+      if (ids.length === 25) clean.mainCards = ids;
+    }
+    if (Array.isArray(o.spCards)) {
+      const ids = o.spCards
+        .map((x) => Math.trunc(Number(x)))
+        .filter((n) => Number.isFinite(n) && n > 0)
+        .slice(0, 5);
+      if (ids.length > 0) clean.spCards = ids;
+    }
+    if (typeof o.imageUrl === "string" && o.imageUrl.trim()) {
+      clean.imageUrl = o.imageUrl.trim().slice(0, 300);
+    }
+    if (Object.keys(clean).length > 0) aiOverrides[k] = clean;
+  }
+
+  const achievementOverrides: Record<string, AchievementOverride> = {};
+  const rawAch = (
+    src.achievementOverrides && typeof src.achievementOverrides === "object"
+      ? src.achievementOverrides
+      : {}
+  ) as Record<string, unknown>;
+  for (const [k, v] of Object.entries(rawAch)) {
+    if (!/^[a-z0-9_-]{1,64}$/.test(k) || !v || typeof v !== "object") continue;
+    const o = v as Record<string, unknown>;
+    const clean: AchievementOverride = {};
+    if (typeof o.title === "string" && o.title.trim()) clean.title = o.title.trim().slice(0, 80);
+    if (typeof o.desc === "string" && o.desc.trim()) clean.desc = o.desc.trim().slice(0, 220);
+    if (typeof o.iconUrl === "string" && o.iconUrl.trim()) {
+      clean.iconUrl = o.iconUrl.trim().slice(0, 300);
+    }
+    if (Object.keys(clean).length > 0) achievementOverrides[k] = clean;
+  }
+
+  const rawFlash = (
+    src.flashEvent && typeof src.flashEvent === "object" ? src.flashEvent : {}
+  ) as Record<string, unknown>;
+  const flashEvent: FlashEventConfig = {
+    enabled: Boolean(rawFlash.enabled),
+    label: typeof rawFlash.label === "string" ? rawFlash.label.trim().slice(0, 90) : "",
+    zeniMultiplier: Number(num(rawFlash.zeniMultiplier, 0.5, 5, 1).toFixed(2)),
+    passXpMultiplier: Number(num(rawFlash.passXpMultiplier, 0.5, 5, 1).toFixed(2)),
+    packDiscountPercent: int(rawFlash.packDiscountPercent, 0, 50, 0),
+    endsAt:
+      typeof rawFlash.endsAt === "string" && rawFlash.endsAt.trim()
+        ? rawFlash.endsAt.trim().slice(0, 40)
+        : null,
+  };
+
+  const discordWebhookUrl =
+    typeof src.discordWebhookUrl === "string" &&
+    /^https:\/\/(discord\.com|discordapp\.com)\/api\/webhooks\//.test(src.discordWebhookUrl.trim())
+      ? src.discordWebhookUrl.trim().slice(0, 300)
+      : "";
+
   return {
     battle: {
       turnSeconds: int(b.turnSeconds, 20, 180, d.battle.turnSeconds),
@@ -288,6 +467,14 @@ export function sanitizeGameSettings(raw: unknown): CwGameSettings {
       slotVolumes,
       slots,
     },
+    cardLayout: {
+      default: defLayout,
+      byType,
+    },
+    aiOverrides,
+    achievementOverrides,
+    flashEvent,
+    discordWebhookUrl,
   };
 }
 

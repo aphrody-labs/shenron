@@ -19051,7 +19051,12 @@
       "audioSection": "Global Volumes",
       "perSoundToggle": "Individual sound effect volumes",
       "resetBtn": "Reset defaults",
-      "autoSaveHint": "Saved automatically on this device"
+      "autoSaveHint": "Saved automatically on this device",
+      "presets": {
+        "silent": "Silent",
+        "balanced": "Balanced",
+        "musicLoud": "Music +"
+      }
     },
     "factions": {
       "saiyan": "Saiyan",
@@ -19127,6 +19132,94 @@
       "noResults": "No player found.",
       "discordIdBadge": "Discord ID: {id}",
       "clearBtn": "Clear"
+    },
+    "hudAttackLeaderBadge": "Attack",
+    "hudHealLeaderBadge": "Heal Leader",
+    "hudMandatoryAllyOrLeaderPrompt": "Required target ({summary}) — Click an ally or your Leader!",
+    "vfxOneShotBanner": "ONE SHOT K.O.!",
+    "previewShielded": "Blocked",
+    "previewOneShot": "ONE SHOT",
+    "previewKo": "K.O.",
+    "flashEvent": {
+      "badge": "Flash Event",
+      "zeniBonus": "Zeni ×{mult}",
+      "passBonus": "Pass XP ×{mult}",
+      "packDiscount": "Packs -{pct}%"
+    },
+    "cropper": {
+      "title": "Crop image",
+      "dimensionsHint": "Exact dimensions: {w} × {h} px",
+      "loadError": "Could not load this image.",
+      "zoomLabel": "Zoom",
+      "dragHint": "Drag the image to adjust framing.",
+      "centerBtn": "Center",
+      "confirmBtn": "Apply crop"
+    },
+    "adminLayout": {
+      "tabLabel": "Card layout",
+      "title": "Global stats & energy overlay placement",
+      "subtitle": "Move and scale the ATK/HP pill and Energy orb across all cards.",
+      "saveBtn": "Save globally",
+      "savedToast": "Global card layout saved!",
+      "errSave": "Could not save card layout.",
+      "statsHeading": "Stats block (ATK / HP)",
+      "energyHeading": "Energy orb (cost)",
+      "visibleLabel": "Visible",
+      "usingOverride": "Custom override active for this card type.",
+      "usingGlobalDefault": "Currently inheriting global default.",
+      "clearOverrideBtn": "Reset to global",
+      "resetDefaultsBtn": "Reset defaults",
+      "previewTitle": "Live preview",
+      "toggleModifiedStats": "Modified stats",
+      "toggleEnergyOrb": "Cost orb",
+      "previewHint": "Positions apply immediately in battles for every player once saved.",
+      "scope": {
+        "default": "All cards",
+        "Character": "Characters",
+        "Special": "Specials (SP)",
+        "Event": "Events"
+      },
+      "fields": {
+        "rightPct": "Right offset",
+        "bottomPct": "Bottom offset",
+        "leftPct": "Left offset",
+        "topPct": "Top offset",
+        "scale": "Scale"
+      }
+    },
+    "adminAiAch": {
+      "tabLabel": "AI, Badges & Events",
+      "saveBtn": "Save globally",
+      "savedToast": "AI, achievement, and event changes saved!",
+      "errSave": "Could not save changes.",
+      "errUpload": "Image upload failed.",
+      "editedTag": "Edited",
+      "editingLevelTitle": "Editing AI Level #{level}",
+      "uploadCropPhoto": "Upload & crop photo",
+      "uploadCropIcon": "Upload & crop icon",
+      "fieldName": "Display name",
+      "fieldDifficulty": "AI difficulty",
+      "fieldHp": "AI Leader HP",
+      "fieldRewardZeni": "Zeni reward",
+      "fieldMainDeck": "Main deck (25 comma-separated IDs)",
+      "fieldSpDeck": "SP deck (up to 5 IDs)",
+      "deckIdsHint": "Enter exactly 25 valid card IDs to replace this AI main deck.",
+      "fieldTitleOverride": "Custom title",
+      "fieldDescOverride": "Custom description",
+      "flashTitle": "Flash Event & Discord Announcements",
+      "flashEnabledLabel": "Enable flash event banner in hub",
+      "flashLabelField": "Banner title",
+      "flashEndsAtField": "End date",
+      "flashZeniMult": "Zeni multiplier",
+      "flashPassMult": "Pass XP multiplier",
+      "flashPackDiscount": "Booster discount (%)",
+      "webhookLabel": "Discord announcements webhook (optional)",
+      "webhookPlaceholder": "https://discord.com/api/webhooks/...",
+      "subTabs": {
+        "ai": "AI Levels",
+        "achievements": "Achievements",
+        "events": "Flash Events"
+      }
     },
     "raid": {
       "hubBtn": "Boss Raid",

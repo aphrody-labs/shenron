@@ -19051,7 +19051,12 @@
       "audioSection": "全体音量",
       "perSoundToggle": "効果音ごとの音量",
       "resetBtn": "初期値に戻す",
-      "autoSaveHint": "この端末に自動保存されます"
+      "autoSaveHint": "この端末に自動保存されます",
+      "presets": {
+        "silent": "ミュート",
+        "balanced": "バランス",
+        "musicLoud": "BGM強め"
+      }
     },
     "factions": {
       "saiyan": "サイヤ人",
@@ -19127,6 +19132,94 @@
       "noResults": "プレイヤーが見つかりません。",
       "discordIdBadge": "Discord ID: {id}",
       "clearBtn": "解除"
+    },
+    "hudAttackLeaderBadge": "攻撃",
+    "hudHealLeaderBadge": "リーダー回復",
+    "hudMandatoryAllyOrLeaderPrompt": "対象選択（{summary}）— 味方またはリーダーを選択！",
+    "vfxOneShotBanner": "ワンショット K.O.！",
+    "previewShielded": "無効",
+    "previewOneShot": "一撃撃破",
+    "previewKo": "K.O.",
+    "flashEvent": {
+      "badge": "フラッシュイベント",
+      "zeniBonus": "ゼニー ×{mult}",
+      "passBonus": "パスXP ×{mult}",
+      "packDiscount": "パック -{pct}%"
+    },
+    "cropper": {
+      "title": "画像を切り抜く",
+      "dimensionsHint": "出力サイズ：{w} × {h} px",
+      "loadError": "画像を読み込めませんでした。",
+      "zoomLabel": "ズーム",
+      "dragHint": "ドラッグして位置を調整できます。",
+      "centerBtn": "中央に戻す",
+      "confirmBtn": "切り抜きを確定"
+    },
+    "adminLayout": {
+      "tabLabel": "カード配置",
+      "title": "ステータス・エナジー位置の全体設定",
+      "subtitle": "全カードのATK/HPとコスト表示の位置・サイズを調整します。",
+      "saveBtn": "全体に保存",
+      "savedToast": "カード配置を全体に保存しました！",
+      "errSave": "配置を保存できませんでした。",
+      "statsHeading": "ステータス枠 (ATK / HP)",
+      "energyHeading": "エナジー表示 (コスト)",
+      "visibleLabel": "表示",
+      "usingOverride": "このカード種別の個別設定が有効です。",
+      "usingGlobalDefault": "現在は全体設定を継承しています。",
+      "clearOverrideBtn": "全体設定に戻す",
+      "resetDefaultsBtn": "初期値にリセット",
+      "previewTitle": "リアルタイムプレビュー",
+      "toggleModifiedStats": "変動ステータス",
+      "toggleEnergyOrb": "コスト表示",
+      "previewHint": "保存後、全プレイヤーの対戦画面に即時反映されます。",
+      "scope": {
+        "default": "全カード",
+        "Character": "キャラクター",
+        "Special": "スペシャル (SP)",
+        "Event": "イベント"
+      },
+      "fields": {
+        "rightPct": "右端からの距離",
+        "bottomPct": "下端からの距離",
+        "leftPct": "左端からの距離",
+        "topPct": "上端からの距離",
+        "scale": "拡大率"
+      }
+    },
+    "adminAiAch": {
+      "tabLabel": "AI・実績・イベント",
+      "saveBtn": "全体に保存",
+      "savedToast": "AI・実績・イベント設定を保存しました！",
+      "errSave": "保存に失敗しました。",
+      "errUpload": "画像アップロードに失敗しました。",
+      "editedTag": "編集済",
+      "editingLevelTitle": "AIレベル #{level} の編集",
+      "uploadCropPhoto": "写真をアップロード＆切り抜き",
+      "uploadCropIcon": "アイコンをアップロード＆切り抜き",
+      "fieldName": "表示名",
+      "fieldDifficulty": "AI難易度",
+      "fieldHp": "AIリーダーHP",
+      "fieldRewardZeni": "ゼニー報酬",
+      "fieldMainDeck": "メインデッキ（IDをカンマ区切りで25枚）",
+      "fieldSpDeck": "SPデッキ（最大5枚）",
+      "deckIdsHint": "メインデッキを差し替えるには有効なカードIDを25件入力してください。",
+      "fieldTitleOverride": "カスタムタイトル",
+      "fieldDescOverride": "カスタム説明文",
+      "flashTitle": "フラッシュイベント＆Discord通知",
+      "flashEnabledLabel": "ハブにイベントバナーを表示する",
+      "flashLabelField": "バナータイトル",
+      "flashEndsAtField": "終了日時",
+      "flashZeniMult": "ゼニー倍率",
+      "flashPassMult": "パスXP倍率",
+      "flashPackDiscount": "パック割引 (%)",
+      "webhookLabel": "Discord通知Webhook（任意）",
+      "webhookPlaceholder": "https://discord.com/api/webhooks/...",
+      "subTabs": {
+        "ai": "AIレベル",
+        "achievements": "実績",
+        "events": "フラッシュ"
+      }
     },
     "raid": {
       "hubBtn": "レイドボス",

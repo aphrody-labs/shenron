@@ -28,8 +28,10 @@ import type {
   CustomEffectKind,
   CwCard,
 } from "@/lib/card-warriors/types";
+import { CwAdminAiAchTab } from "./CwAdminAiAchTab";
 import { CwAdminAudioTab } from "./CwAdminAudioTab";
 import { CwAdminBaseCardsTab } from "./CwAdminBaseCardsTab";
+import { CwAdminLayoutTab } from "./CwAdminLayoutTab";
 import { CwAdminPlayersTab } from "./CwAdminPlayersTab";
 import { CwAdminSettingsTab } from "./CwAdminSettingsTab";
 import {
@@ -51,7 +53,15 @@ import {
 } from "./cw-admin-helpers";
 import "@/app/card-warriors/card-warriors.css";
 
-type StudioTab = "cards" | "baseCards" | "codes" | "players" | "settings" | "audio";
+type StudioTab =
+  | "cards"
+  | "baseCards"
+  | "codes"
+  | "players"
+  | "settings"
+  | "layout"
+  | "aiAch"
+  | "audio";
 
 interface CardWarriorsAdminStudioProps {
   initialCards: CwCard[];
@@ -553,6 +563,8 @@ export function CardWarriorsAdminStudio({
     { id: "codes", label: t("adminStudioTabCodes", { count: codes.length }) },
     { id: "players", label: t("adminPlayers.tabLabel") },
     { id: "settings", label: t("adminSettings.tabLabel") },
+    { id: "layout", label: t("adminLayout.tabLabel") },
+    { id: "aiAch", label: t("adminAiAch.tabLabel") },
     { id: "audio", label: t("adminAudio.tabLabel") },
   ];
 
@@ -1649,6 +1661,22 @@ export function CardWarriorsAdminStudio({
       {/* ==================== TAB 5: AUDIO & MUSIC STUDIO ==================== */}
       {studioTab === "players" && (
         <CwAdminPlayersTab customCards={customCards} onFeedback={setFeedback} />
+      )}
+
+      {studioTab === "layout" && (
+        <CwAdminLayoutTab
+          settings={settings}
+          onSettingsChange={setSettings}
+          onFeedback={setFeedback}
+        />
+      )}
+
+      {studioTab === "aiAch" && (
+        <CwAdminAiAchTab
+          settings={settings}
+          onSettingsChange={setSettings}
+          onFeedback={setFeedback}
+        />
       )}
 
       {studioTab === "audio" && (

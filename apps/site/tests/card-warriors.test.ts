@@ -92,6 +92,7 @@ import {
   canSummonSpCard,
   chooseNextAiAction,
   createBattleState,
+  LEADER_TARGET_ID,
 } from "../src/lib/card-warriors/engine";
 
 describe("Dragon Ball Card Warriors — Official Catalog & Deck Rules", () => {
@@ -1909,6 +1910,146 @@ describe("Dragon Ball Card Warriors — Battle Rules Engine & AI", () => {
     expect(reunitedGoku.ok).toBe(true);
     if (reunitedGoku.ok) {
       expect(reunitedGoku.state.players[0].hand).toEqual([1001, 1026]);
+    }
+  });
+
+  it("lets Unit-or-Leader heal cards target the Leader directly and flags full-HP kills as oneShot", () => {
+    const starter = buildStarterGrant();
+    const s = createBattleState({
+      id: "heal-leader-choice",
+      startingHp: 30000,
+      p0: {
+        userId: "u0",
+        username: "P0",
+        avatar: null,
+        mainCards: starter.mainCards,
+        spCards: starter.spCards,
+        sleeve: "0000",
+      },
+      p1: {
+        userId: "u1",
+        username: "P1",
+        avatar: null,
+        mainCards: starter.mainCards,
+        spCards: starter.spCards,
+        sleeve: "0000",
+      },
+    });
+    s.players[0].energy = 10;
+    s.players[0].hp = 18000;
+    s.players[0].hand = [1278]; // Victorious and Tired: Recover 6000 HP to 1 Friendly Unit or your Leader
+    s.players[0].field = [
+      {
+        instanceId: "ally_1",
+        cardId: 1001,
+        owner: 0,
+        slotIndex: 0,
+        cost: 2,
+        icon: "Blue",
+        attack: 3000,
+        baseAttack: 3000,
+        hp: 2000,
+        maxHp: 5000,
+        abilities: [],
+        canAttack: false,
+        attacksRemaining: 1,
+        summonedTurn: 1,
+        shieldActive: false,
+        cannotAttackTurns: 0,
+        cannotAttackLeaderTurns: 0,
+      },
+    ];
+    const cast = applyBattleAction(s, 0, { type: "play_hand", handIndex: 0 });
+    expect(cast.ok).toBe(true);
+    if (!cast.ok) return;
+    expect(cast.state.pendingTarget?.targetSide).toBe("ally_or_leader");
+    expect(cast.state.pendingTarget?.validTargetIds).toContain(LEADER_TARGET_ID);
+    expect(cast.state.pendingTarget?.validTargetIds).toContain("ally_1");
+    // Must NOT have auto-healed Leader before the player chooses
+    expect(cast.state.players[0].hp).toBe(18000);
+
+    const pickLeader = applyBattleAction(cast.state, 0, {
+      type: "select_effect_target",
+      targetInstanceId: LEADER_TARGET_ID,
+    });
+    expect(pickLeader.ok).toBe(true);
+    if (pickLeader.ok) {
+      expect(pickLeader.state.players[0].hp).toBe(24000);
+      expect(pickLeader.state.players[0].field[0]!.hp).toBe(2000);
+      expect(pickLeader.state.pendingTarget).toBeNull();
+    }
+
+    // One-Shot detection: full-HP enemy destroyed in one hit emits oneShot: true
+    const osState = createBattleState({
+      id: "oneshot-test",
+      startingHp: 30000,
+      p0: {
+        userId: "u0",
+        username: "P0",
+        avatar: null,
+        mainCards: starter.mainCards,
+        spCards: starter.spCards,
+        sleeve: "0000",
+      },
+      p1: {
+        userId: "u1",
+        username: "P1",
+        avatar: null,
+        mainCards: starter.mainCards,
+        spCards: starter.spCards,
+        sleeve: "0000",
+      },
+    });
+    osState.players[0].field = [
+      {
+        instanceId: "atk_big",
+        cardId: 1003,
+        owner: 0,
+        slotIndex: 0,
+        cost: 6,
+        icon: "Blue",
+        attack: 12000,
+        baseAttack: 12000,
+        hp: 10000,
+        maxHp: 10000,
+        abilities: [],
+        canAttack: true,
+        attacksRemaining: 1,
+        summonedTurn: 0,
+        shieldActive: false,
+        cannotAttackTurns: 0,
+        cannotAttackLeaderTurns: 0,
+      },
+    ];
+    osState.players[1].field = [
+      {
+        instanceId: "def_full",
+        cardId: 1001,
+        owner: 1,
+        slotIndex: 0,
+        cost: 2,
+        icon: "Blue",
+        attack: 2000,
+        baseAttack: 2000,
+        hp: 4000,
+        maxHp: 4000,
+        abilities: [],
+        canAttack: false,
+        attacksRemaining: 1,
+        summonedTurn: 0,
+        shieldActive: false,
+        cannotAttackTurns: 0,
+        cannotAttackLeaderTurns: 0,
+      },
+    ];
+    const hit = applyBattleAction(osState, 0, {
+      type: "attack_unit",
+      attackerInstanceId: "atk_big",
+      targetInstanceId: "def_full",
+    });
+    expect(hit.ok).toBe(true);
+    if (hit.ok) {
+      expect(hit.state.events.some((e) => e.kind === "destroy" && e.oneShot === true)).toBe(true);
     }
   });
 });

@@ -510,6 +510,8 @@ export interface BattleEvent {
   targetInstanceId?: string;
   targetPlayer?: 0 | 1;
   amount?: number;
+  /** True when a unit drops from full HP directly to 0 in a single strike or effect. */
+  oneShot?: boolean;
   summary: string;
 }
 
@@ -518,7 +520,7 @@ export interface PendingEffectTarget {
   sourceInstanceId: string | null;
   sourceCardId: number;
   /** Side of the board containing valid targets (defaults to "enemy"). */
-  targetSide?: "enemy" | "ally";
+  targetSide?: "enemy" | "ally" | "ally_or_leader";
   /** Optional ability granted when resolving "grant_ability_ally". */
   ability?: AbilityType;
   kind:

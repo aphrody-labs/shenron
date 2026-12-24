@@ -779,7 +779,16 @@ export function CardWarriorsClient() {
 
   const startCampaignLevel = (levelNum: number) => {
     const levelDef = getCampaignLevel(levelNum);
-    if (!levelDef.isTutorial && !meetsDeckMinRequirement) {
+    const aiOv = state?.settings?.aiOverrides?.[String(levelDef.level)];
+    const effectiveLevel = aiOv
+      ? {
+          ...levelDef,
+          aiDifficulty: aiOv.difficulty ?? levelDef.aiDifficulty,
+          startingHp: aiOv.hp ?? levelDef.startingHp,
+          rewardZeni: aiOv.rewardZeni ?? levelDef.rewardZeni,
+        }
+      : levelDef;
+    if (!effectiveLevel.isTutorial && !meetsDeckMinRequirement) {
       notify(t("deckMinCardsBattleLock", { needed: MAIN_DECK_SIZE }), true);
       setTab("collection");
       return;
@@ -791,26 +800,28 @@ export function CardWarriorsClient() {
     }
     setIsPuzzleActive(false);
     setActiveTrainingTier(null);
-    setActiveLevel(levelDef);
+    setActiveLevel(effectiveLevel);
     setSoloRecorded(false);
     soloCheatedRef.current = false;
-    const battleId = `campaign-${levelDef.level}-${Date.now()}`;
+    const battleId = `campaign-${effectiveLevel.level}-${Date.now()}`;
     if (authenticated) {
-      const p = requestSoloStartToken({ level: levelDef.level }, battleId);
+      const p = requestSoloStartToken({ level: effectiveLevel.level }, battleId);
       soloTokensByBattleRef.current.set(battleId, { token: null, promise: p });
     }
     const fallback = buildStarterGrant();
-    const aiDeck = buildCampaignLevelDeck(levelDef);
+    const builtAiDeck = buildCampaignLevelDeck(effectiveLevel);
+    const aiMain = aiOv?.mainCards?.length === 25 ? aiOv.mainCards : builtAiDeck.mainCards;
+    const aiSp = aiOv?.spCards?.length ? aiOv.spCards : builtAiDeck.spCards;
 
     const match = createBattleState({
       id: battleId,
-      arenaHazard: pickCampaignArenaHazard(levelDef.level),
-      p0StartingHp: levelDef.playerStartingHp ?? levelDef.startingHp,
-      p1StartingHp: levelDef.startingHp,
-      p0LevelHpBonus: levelDef.isTutorial ? 0 : (profile?.levelHpBonus ?? 0),
-      p0BonusEnergy: levelDef.playerBonusEnergy ?? 0,
+      arenaHazard: pickCampaignArenaHazard(effectiveLevel.level),
+      p0StartingHp: effectiveLevel.playerStartingHp ?? levelDef.startingHp,
+      p1StartingHp: effectiveLevel.startingHp,
+      p0LevelHpBonus: effectiveLevel.isTutorial ? 0 : (profile?.levelHpBonus ?? 0),
+      p0BonusEnergy: effectiveLevel.playerBonusEnergy ?? 0,
       p0Perk:
-        activeDeck && !levelDef.isTutorial
+        activeDeck && !effectiveLevel.isTutorial
           ? { perkId: activeDeck.perkId ?? null, perkCardId: activeDeck.perkCardId ?? null }
           : undefined,
       p0: {
@@ -819,17 +830,18 @@ export function CardWarriorsClient() {
         username: profile?.username ?? t("guestWarriorName"),
         avatar: profile?.avatar ?? null,
         // The guided tutorial always uses the official starter deck so every coached step is predictable
-        mainCards: activeDeck && !levelDef.isTutorial ? activeDeck.mainCards : fallback.mainCards,
-        spCards: activeDeck && !levelDef.isTutorial ? activeDeck.spCards : fallback.spCards,
+        mainCards:
+          activeDeck && !effectiveLevel.isTutorial ? activeDeck.mainCards : fallback.mainCards,
+        spCards: activeDeck && !effectiveLevel.isTutorial ? activeDeck.spCards : fallback.spCards,
         sleeve: activeDeck?.sleeve ?? "0000",
       },
       p1: {
-        userId: `ai-lvl-${levelDef.level}`,
-        username: t(`campaign.${levelDef.key}.title`),
-        avatar: cardThumbUrl(levelDef.bossCardId),
-        mainCards: aiDeck.mainCards,
-        spCards: aiDeck.spCards,
-        sleeve: aiDeck.sleeve,
+        userId: `ai-lvl-${effectiveLevel.level}`,
+        username: aiOv?.name ?? t(`campaign.${effectiveLevel.key}.title`),
+        avatar: aiOv?.imageUrl ?? cardThumbUrl(effectiveLevel.bossCardId),
+        mainCards: aiMain,
+        spCards: aiSp,
+        sleeve: builtAiDeck.sleeve,
       },
     });
     setSoloBattle(match);
@@ -1182,6 +1194,37 @@ export function CardWarriorsClient() {
           }`}
         >
           {toast.msg}
+        </div>
+      )}
+
+      {/* Live Flash Event Banner configured from Admin Dashboard */}
+      {!soloBattle && state?.settings?.flashEvent?.enabled && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-amber-400/75 bg-gradient-to-r from-amber-950/90 via-rose-950/85 to-slate-950/90 px-4 py-2.5 shadow-lg">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-black text-white">
+            <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] uppercase text-slate-950">
+              {t("flashEvent.badge")}
+            </span>
+            <span>{state.settings.flashEvent.label || t("flashEvent.badge")}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-black uppercase">
+            {state.settings.flashEvent.zeniMultiplier > 1 && (
+              <span className="rounded bg-lime-400/20 px-2 py-0.5 text-lime-200">
+                {t("flashEvent.zeniBonus", { mult: state.settings.flashEvent.zeniMultiplier })}
+              </span>
+            )}
+            {state.settings.flashEvent.passXpMultiplier > 1 && (
+              <span className="rounded bg-fuchsia-400/20 px-2 py-0.5 text-fuchsia-200">
+                {t("flashEvent.passBonus", { mult: state.settings.flashEvent.passXpMultiplier })}
+              </span>
+            )}
+            {state.settings.flashEvent.packDiscountPercent > 0 && (
+              <span className="rounded bg-sky-400/20 px-2 py-0.5 text-sky-200">
+                {t("flashEvent.packDiscount", {
+                  pct: state.settings.flashEvent.packDiscountPercent,
+                })}
+              </span>
+            )}
+          </div>
         </div>
       )}
 
@@ -2060,7 +2103,10 @@ export function CardWarriorsClient() {
                   >
                     <div className="flex items-start gap-3">
                       <img
-                        src={cardThumbUrl(badge.iconCardId)}
+                        src={
+                          state?.settings?.achievementOverrides?.[badge.id]?.iconUrl ??
+                          cardThumbUrl(badge.iconCardId)
+                        }
                         alt=""
                         className="h-14 w-10 shrink-0 rounded border border-amber-300/70 object-cover shadow"
                       />
@@ -2080,10 +2126,12 @@ export function CardWarriorsClient() {
                           </span>
                         </div>
                         <h3 className="mt-1 truncate text-xs font-black text-white">
-                          {t(`achievements.items.${badge.id}.title`)}
+                          {state?.settings?.achievementOverrides?.[badge.id]?.title ??
+                            t(`achievements.items.${badge.id}.title`)}
                         </h3>
                         <p className="mt-0.5 text-[11px] leading-snug text-slate-300">
-                          {t(`achievements.items.${badge.id}.desc`)}
+                          {state?.settings?.achievementOverrides?.[badge.id]?.desc ??
+                            t(`achievements.items.${badge.id}.desc`)}
                         </p>
                         <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-950/90">
                           <div
@@ -2179,7 +2227,10 @@ export function CardWarriorsClient() {
                 <div className="flex items-start justify-between gap-3 border-b border-white/15 pb-3">
                   <div className="flex items-center gap-3">
                     <img
-                      src={cardThumbUrl(badge.iconCardId)}
+                      src={
+                        state?.settings?.achievementOverrides?.[badge.id]?.iconUrl ??
+                        cardThumbUrl(badge.iconCardId)
+                      }
                       alt=""
                       className="h-20 w-14 shrink-0 rounded-lg border-2 border-amber-300 object-cover shadow-lg"
                     />
@@ -2201,10 +2252,12 @@ export function CardWarriorsClient() {
                         </span>
                       </div>
                       <h3 className="cw-comic-title text-xl text-white">
-                        {t(`achievements.items.${badge.id}.title`)}
+                        {state?.settings?.achievementOverrides?.[badge.id]?.title ??
+                          t(`achievements.items.${badge.id}.title`)}
                       </h3>
                       <p className="text-xs text-slate-200">
-                        {t(`achievements.items.${badge.id}.desc`)}
+                        {state?.settings?.achievementOverrides?.[badge.id]?.desc ??
+                          t(`achievements.items.${badge.id}.desc`)}
                       </p>
                     </div>
                   </div>

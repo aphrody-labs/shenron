@@ -13,7 +13,7 @@ import {
   symbolIconUrl,
   symbolMeta,
 } from "@/lib/card-warriors/catalog";
-import { canSummonSpCard } from "@/lib/card-warriors/engine";
+import { canSummonSpCard, LEADER_TARGET_ID } from "@/lib/card-warriors/engine";
 import {
   ARENA_HAZARDS,
   BATTLE_EMOTES,
@@ -113,10 +113,26 @@ function mapFieldToFiveSlots(
 function BoardProfileCardPreview({
   player,
   isOpponent,
+  hasGuard = false,
+  attackable = false,
+  healable = false,
+  dragOver = false,
+  onTargetClick,
+  onDragOver,
+  onDragLeave,
+  onDrop,
   onZoom,
 }: {
   player: BattlePlayerState;
   isOpponent: boolean;
+  hasGuard?: boolean;
+  attackable?: boolean;
+  healable?: boolean;
+  dragOver?: boolean;
+  onTargetClick?: () => void;
+  onDragOver?: (e: React.DragEvent) => void;
+  onDragLeave?: () => void;
+  onDrop?: (e: React.DragEvent) => void;
   onZoom: (info: { username: string; url: string }) => void;
 }) {
   const t = useTranslations("cardWarriors");
@@ -129,43 +145,72 @@ function BoardProfileCardPreview({
     0,
     Math.min(100, Math.round((player.hp / Math.max(1, player.maxHp)) * 100)),
   );
-
-  if (cardUrl && !imgFailed) {
-    return (
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          cwAudio.playClick();
-          onZoom({ username: player.username, url: cardUrl });
-        }}
-        className="cw-custom-profile-card-frame group shrink-0 text-left"
-        aria-label={t("profileCardInspectLabel", { name: player.username })}
-      >
-        <img src={cardUrl} alt="" width={1000} height={360} onError={() => setImgFailed(true)} />
-      </button>
-    );
-  }
+  const isInteractiveTarget = attackable || healable;
 
   return (
-    <div className={`cw-board-scouter-card ${isOpponent ? "cw-board-scouter-card-enemy" : ""}`}>
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border-2 border-amber-300/80 bg-slate-900 text-xs font-black text-amber-300 shadow">
-        {player.avatar ? (
-          <img src={player.avatar} alt="" className="h-full w-full object-cover" />
-        ) : (
-          player.username.slice(0, 2).toUpperCase()
-        )}
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-[11px] font-black uppercase tracking-wide text-white">
-            {player.username}
-          </span>
-          <span className="shrink-0 rounded bg-slate-950/80 px-1.5 py-0.5 text-[9px] font-black uppercase text-amber-300">
-            {isOpponent ? t("scouterEnemyTag") : t("scouterPlayerTag")}
-          </span>
+    <div
+      role={isInteractiveTarget ? "button" : undefined}
+      tabIndex={isInteractiveTarget ? 0 : undefined}
+      onClick={isInteractiveTarget ? onTargetClick : undefined}
+      onKeyDown={
+        isInteractiveTarget
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onTargetClick?.();
+              }
+            }
+          : undefined
+      }
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+      className={`cw-leader-target-card ${
+        isOpponent ? "cw-leader-target-enemy" : "cw-leader-target-ally"
+      } ${attackable ? "cw-leader-target-attackable cursor-pointer" : ""} ${
+        healable ? "cw-leader-target-healable cursor-pointer" : ""
+      } ${dragOver ? "cw-drop-zone-over" : ""}`}
+    >
+      {/* Top: Uncropped Custom Profile Card (player) OR AI Avatar/Image + Name */}
+      {cardUrl && !imgFailed ? (
+        <button
+          type="button"
+          onClick={(e) => {
+            if (isInteractiveTarget) return;
+            e.stopPropagation();
+            cwAudio.playClick();
+            onZoom({ username: player.username, url: cardUrl });
+          }}
+          className="cw-custom-profile-card-frame block shrink-0 text-left"
+          aria-label={t("profileCardInspectLabel", { name: player.username })}
+        >
+          <img src={cardUrl} alt="" width={1000} height={360} onError={() => setImgFailed(true)} />
+        </button>
+      ) : (
+        <div className={`cw-board-scouter-card ${isOpponent ? "cw-board-scouter-card-enemy" : ""}`}>
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border-2 border-amber-300/80 bg-slate-900 text-xs font-black text-amber-300 shadow">
+            {player.avatar ? (
+              <img src={player.avatar} alt="" className="h-full w-full object-cover" />
+            ) : (
+              player.username.slice(0, 2).toUpperCase()
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate text-[11px] font-black uppercase tracking-wide text-white">
+                {player.username}
+              </span>
+              <span className="shrink-0 rounded bg-slate-950/80 px-1.5 py-0.5 text-[9px] font-black uppercase text-amber-300">
+                {isOpponent ? t("scouterEnemyTag") : t("scouterPlayerTag")}
+              </span>
+            </div>
+          </div>
         </div>
-        <div className="mt-1 h-2 w-full overflow-hidden rounded-full border border-white/20 bg-slate-950/90">
+      )}
+
+      {/* Bottom (ATTACHED DIRECTLY UNDERNEATH): HP Bar + HP Hex Badge + Action Pill */}
+      <div className="cw-leader-hp-dock">
+        <div className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full border border-white/25 bg-slate-950/90">
           <div
             className={`h-full rounded-full transition-all duration-300 ${
               isOpponent
@@ -175,6 +220,28 @@ function BoardProfileCardPreview({
             style={{ width: `${hpPct}%` }}
           />
         </div>
+        <div
+          className={`cw-hp-hex shrink-0 px-3.5 py-0.5 text-xs sm:text-sm ${
+            isOpponent ? "cw-hp-hex-enemy" : ""
+          }`}
+        >
+          {player.hp}
+        </div>
+        {hasGuard && isOpponent && (
+          <span className="rounded bg-sky-400 px-1.5 py-0.5 text-[9px] font-black uppercase text-slate-950">
+            {t("kwShort.guard")}
+          </span>
+        )}
+        {attackable && (
+          <span className="cw-leader-action-pill cw-leader-action-attack">
+            {t("hudAttackLeaderBadge")}
+          </span>
+        )}
+        {healable && (
+          <span className="cw-leader-action-pill cw-leader-action-heal">
+            {t("hudHealLeaderBadge")}
+          </span>
+        )}
       </div>
     </div>
   );
@@ -325,6 +392,9 @@ export function CwBattleArena({
   const [lungingId, setLungingId] = useState<string | null>(null);
   const [hitFlashId, setHitFlashId] = useState<string | null>(null);
   const [buffFlashId, setBuffFlashId] = useState<string | null>(null);
+  const [healFlashId, setHealFlashId] = useState<string | null>(null);
+  const [atkBuffFlashId, setAtkBuffFlashId] = useState<string | null>(null);
+  const [oneShotBanner, setOneShotBanner] = useState<{ id: number; amount: number } | null>(null);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const [autoSkipNotice, setAutoSkipNotice] = useState<"me" | "opp" | null>(null);
   const serverOffsetRef = useRef(0);
@@ -526,7 +596,7 @@ export function CwBattleArena({
           setFocusMode(false);
         }
       } else if (
-        (e.key === "b" || e.key === "B") &&
+        (e.key === "b" || e.key === "B" || e.key === "r" || e.key === "R") &&
         isMyTurn &&
         !busy &&
         !battle.pendingTarget &&
@@ -535,6 +605,30 @@ export function CwBattleArena({
       ) {
         cwAudio.playBankRelease();
         onAction({ type: "release_bank" });
+      } else if (/^[1-9]$/.test(e.key) && isMyTurn && !busy && !battle.pendingTarget) {
+        const idx = Number(e.key) - 1;
+        if (idx >= 0 && idx < me.hand.length) {
+          const cid = me.hand[idx]!;
+          const card = CARD_BY_ID.get(cid);
+          if (card) {
+            setInspectedCard(card);
+            if (me.energy >= card.cost) {
+              setSelectedAttackerId(null);
+              setSelectedSpIdx(null);
+              setSelectedHandIdx((prev) => (prev === idx ? null : idx));
+            }
+          }
+        }
+      } else if (
+        (e.key === " " || e.key === "Enter") &&
+        isMyTurn &&
+        !busy &&
+        !battle.pendingTarget &&
+        selectedAttackerId &&
+        !oppHasGuard
+      ) {
+        e.preventDefault();
+        handleAttackLeader(selectedAttackerId);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -637,13 +731,24 @@ export function CwBattleArena({
         }
       } else if ((ev.kind === "heal" || ev.kind === "buff") && ev.amount) {
         playOnce("healBuff", () => cwAudio.playHealBuff());
-        setPopup({ id: ev.seq, text: `+${ev.amount}`, color: "#4ade80" });
+        setPopup({
+          id: ev.seq,
+          text: `+${ev.amount}`,
+          color: ev.kind === "heal" ? "#4ade80" : "#fde047",
+        });
         const effVfx: BattleVfxKind = ev.kind === "heal" ? "regen" : "buff_power";
         setImpactShock({ id: ev.seq, vfx: effVfx });
         setEffectCallout({ id: ev.seq, vfx: effVfx });
         if (ev.kind === "heal") {
           setHealMotesId(ev.seq);
           setTimeout(() => setHealMotesId((cur) => (cur === ev.seq ? null : cur)), 820);
+          if (ev.targetInstanceId) {
+            setHealFlashId(ev.targetInstanceId);
+            setTimeout(() => setHealFlashId(null), 780);
+          }
+        } else if (ev.targetInstanceId) {
+          setAtkBuffFlashId(ev.targetInstanceId);
+          setTimeout(() => setAtkBuffFlashId(null), 780);
         }
         if (ev.targetInstanceId) {
           setBuffFlashId(ev.targetInstanceId);
@@ -655,6 +760,14 @@ export function CwBattleArena({
         }, 780);
       } else if (ev.kind === "destroy") {
         playOnce("ko", () => cwAudio.playKo());
+        if (ev.oneShot) {
+          setBoardShake(true);
+          setOneShotBanner({ id: ev.seq, amount: ev.amount ?? 0 });
+          setTimeout(() => {
+            setBoardShake(false);
+            setOneShotBanner((cur) => (cur?.id === ev.seq ? null : cur));
+          }, 980);
+        }
         setImpactShock({ id: ev.seq, vfx: "destroy_ko" });
         setEffectCallout({ id: ev.seq, vfx: "destroy_ko" });
         setTimeout(() => {
@@ -988,11 +1101,14 @@ export function CwBattleArena({
 
     if (!isMyTurn || busy) return;
 
-    // Mandatory on-deployment target selection takes strict priority! (enemy OR friendly ally)
+    // Mandatory on-deployment target selection takes strict priority! (enemy OR friendly ally / leader)
     if (activePendingTarget) {
-      const wantSide = activePendingTarget.targetSide === "ally" ? viewerIndex : oppIndex;
+      const isAllySide =
+        activePendingTarget.targetSide === "ally" ||
+        activePendingTarget.targetSide === "ally_or_leader";
+      const wantSide = isAllySide ? viewerIndex : oppIndex;
       if (ownerIdx === wantSide && activePendingTarget.validTargetIds.includes(instanceId)) {
-        if (activePendingTarget.targetSide === "ally") {
+        if (isAllySide) {
           cwAudio.playCard();
         } else {
           cwAudio.playAttack();
@@ -1388,6 +1504,11 @@ export function CwBattleArena({
                 </div>
               </div>
             )}
+            {oneShotBanner && (
+              <div key={`os-${oneShotBanner.id}`} className="cw-oneshot-banner" aria-hidden="true">
+                {t("vfxOneShotBanner")}
+              </div>
+            )}
             {popup && (
               <div key={popup.id} className="cw-damage-popup" style={{ color: popup.color }}>
                 {popup.text}
@@ -1586,44 +1707,30 @@ export function CwBattleArena({
                 </div>
               </div>
 
-              {/* Opponent Direct-Attack Leader Target + Uncropped Custom Profile Card */}
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleAttackLeader()}
-                  onDragOver={(e) => {
-                    if (
-                      isMyTurn &&
-                      !oppHasGuard &&
-                      (isDraggingAttacker || dragPayload?.kind === "hand")
-                    ) {
-                      e.preventDefault();
-                      setOverTarget("enemy-leader");
-                    }
-                  }}
-                  onDragLeave={() => setOverTarget(null)}
-                  onDrop={handleDropOnEnemyLeader}
-                  disabled={!activeAttacker && !isDraggingDeployable}
-                  className={`inline-flex min-w-[104px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border-2 px-2.5 py-1 transition disabled:cursor-default disabled:opacity-100 ${
-                    overTarget === "enemy-leader"
-                      ? "cw-drop-zone-over"
-                      : activeAttacker && !oppHasGuard && isMyTurn
-                        ? "animate-pulse border-amber-300 bg-rose-700/90 shadow-lg shadow-amber-400/40"
-                        : "border-white/30 bg-slate-950/65"
-                  }`}
-                >
-                  <div className="cw-hp-hex cw-hp-hex-enemy shrink-0 px-4 py-0.5 text-sm">
-                    {opp.hp}
-                  </div>
-                  {oppHasGuard && (
-                    <span className="rounded bg-sky-400 px-1.5 py-0.5 text-[9px] font-black uppercase text-slate-950">
-                      {t("kwShort.guard")}
-                    </span>
-                  )}
-                </button>
-
-                <BoardProfileCardPreview player={opp} isOpponent onZoom={setZoomProfileCard} />
-              </div>
+              {/* Opponent Unified Leader Target (HP attached directly underneath Profile Card / AI Image) */}
+              <BoardProfileCardPreview
+                player={opp}
+                isOpponent
+                hasGuard={oppHasGuard}
+                attackable={Boolean(
+                  isMyTurn && !activePendingTarget && activeAttacker && !oppHasGuard,
+                )}
+                dragOver={overTarget === "enemy-leader"}
+                onTargetClick={() => handleAttackLeader()}
+                onDragOver={(e) => {
+                  if (
+                    isMyTurn &&
+                    !oppHasGuard &&
+                    (isDraggingAttacker || dragPayload?.kind === "hand")
+                  ) {
+                    e.preventDefault();
+                    setOverTarget("enemy-leader");
+                  }
+                }}
+                onDragLeave={() => setOverTarget(null)}
+                onDrop={handleDropOnEnemyLeader}
+                onZoom={setZoomProfileCard}
+              />
 
               {/* Turn + Arena Hazard + Circular Countdown Ring + AFK Strikes + Anti-Ragequit Timeout Claim */}
               <div className="flex flex-wrap items-center gap-1.5">
@@ -1739,9 +1846,14 @@ export function CwBattleArena({
                 }
                 const card = CARD_BY_ID.get(unit.cardId);
                 if (!card) return null;
+                const isAllySidePrompt = Boolean(
+                  activePendingTarget &&
+                  (activePendingTarget.targetSide === "ally" ||
+                    activePendingTarget.targetSide === "ally_or_leader"),
+                );
                 const isMandatoryTarget = Boolean(
                   activePendingTarget &&
-                  activePendingTarget.targetSide !== "ally" &&
+                  !isAllySidePrompt &&
                   activePendingTarget.validTargetIds.includes(unit.instanceId),
                 );
                 const isValidTarget =
@@ -1750,6 +1862,24 @@ export function CwBattleArena({
                     !activePendingTarget &&
                     isMyTurn &&
                     (!oppHasGuard || unit.abilities.includes("Guard")));
+                const activeAttackerUnit = activeAttacker
+                  ? me.field.find((u) => u.instanceId === activeAttacker)
+                  : undefined;
+                const previewStrike =
+                  activeAttackerUnit && !activePendingTarget && isValidTarget
+                    ? activeAttackerUnit.attack +
+                      (activeAttackerUnit.abilities.includes("Overpower") ? 1000 : 0)
+                    : 0;
+                const previewLabel =
+                  previewStrike > 0
+                    ? unit.shieldActive
+                      ? t("previewShielded")
+                      : previewStrike >= unit.hp
+                        ? unit.hp >= unit.maxHp
+                          ? t("previewOneShot")
+                          : t("previewKo")
+                        : `-${previewStrike}`
+                    : null;
                 return (
                   <div
                     key={unit.instanceId}
@@ -1776,6 +1906,8 @@ export function CwBattleArena({
                     } ${deployedId === unit.instanceId ? "cw-anim-deploy" : ""} ${
                       hitFlashId === unit.instanceId ? "cw-anim-hit-flash" : ""
                     } ${buffFlashId === unit.instanceId ? "cw-anim-buff-aura" : ""} ${
+                      healFlashId === unit.instanceId ? "cw-anim-heal-surge" : ""
+                    } ${atkBuffFlashId === unit.instanceId ? "cw-anim-atk-surge" : ""} ${
                       isMandatoryTarget ? "cw-target-mandatory-unit" : ""
                     } ${
                       overTarget === unit.instanceId
@@ -1783,6 +1915,17 @@ export function CwBattleArena({
                         : ""
                     }`}
                   >
+                    {previewLabel && (
+                      <span
+                        className={`cw-damage-preview-pill ${
+                          previewLabel === t("previewOneShot") || previewLabel === t("previewKo")
+                            ? "cw-damage-preview-lethal"
+                            : ""
+                        }`}
+                      >
+                        {previewLabel}
+                      </span>
+                    )}
                     <CwCardVisual
                       card={card}
                       unit={unit}
@@ -1806,24 +1949,32 @@ export function CwBattleArena({
                 {activePendingTarget && (
                   <span
                     className={`animate-pulse rounded-lg border-2 border-amber-300 px-3 py-1.5 text-white shadow-lg ${
-                      activePendingTarget.targetSide === "ally"
+                      activePendingTarget.targetSide === "ally" ||
+                      activePendingTarget.targetSide === "ally_or_leader"
                         ? "bg-emerald-600 shadow-emerald-600/50"
                         : "bg-rose-600 shadow-rose-600/50"
                     }`}
                   >
-                    {activePendingTarget.targetSide === "ally"
-                      ? t("hudMandatoryAllyTargetPrompt", {
+                    {activePendingTarget.targetSide === "ally_or_leader"
+                      ? t("hudMandatoryAllyOrLeaderPrompt", {
                           summary: localizePendingTargetSummary(
                             activePendingTarget.summary,
                             locale,
                           ),
                         })
-                      : t("hudMandatoryTargetPrompt", {
-                          summary: localizePendingTargetSummary(
-                            activePendingTarget.summary,
-                            locale,
-                          ),
-                        })}
+                      : activePendingTarget.targetSide === "ally"
+                        ? t("hudMandatoryAllyTargetPrompt", {
+                            summary: localizePendingTargetSummary(
+                              activePendingTarget.summary,
+                              locale,
+                            ),
+                          })
+                        : t("hudMandatoryTargetPrompt", {
+                            summary: localizePendingTargetSummary(
+                              activePendingTarget.summary,
+                              locale,
+                            ),
+                          })}
                   </span>
                 )}
                 {!activePendingTarget && activeAttacker && (
@@ -2004,7 +2155,8 @@ export function CwBattleArena({
                 if (!card) return null;
                 const isMandatoryAllyTarget = Boolean(
                   activePendingTarget &&
-                  activePendingTarget.targetSide === "ally" &&
+                  (activePendingTarget.targetSide === "ally" ||
+                    activePendingTarget.targetSide === "ally_or_leader") &&
                   activePendingTarget.validTargetIds.includes(unit.instanceId),
                 );
                 const isEventDragOverAlly = Boolean(
@@ -2054,6 +2206,8 @@ export function CwBattleArena({
                     } ${deployedId === unit.instanceId ? "cw-anim-deploy" : ""} ${
                       hitFlashId === unit.instanceId ? "cw-anim-hit-flash" : ""
                     } ${buffFlashId === unit.instanceId ? "cw-anim-buff-aura" : ""} ${
+                      healFlashId === unit.instanceId ? "cw-anim-heal-surge" : ""
+                    } ${atkBuffFlashId === unit.instanceId ? "cw-anim-atk-surge" : ""} ${
                       isMandatoryAllyTarget ? "cw-target-mandatory-ally" : ""
                     } ${
                       isEventDragOverAlly
@@ -2171,13 +2325,30 @@ export function CwBattleArena({
                 </div>
               </div>
 
-              {/* Center: Player HP + Uncropped Custom DBFR Profile Card + Hand */}
+              {/* Center: Player Unified Leader Card (HP attached directly below Profile Card) + Hand */}
               <div className="flex min-w-0 flex-col items-center gap-1.5">
                 <div className="flex flex-wrap items-center justify-center gap-2">
-                  <div className="cw-hp-hex px-5 py-0.5 text-sm sm:text-base">{me.hp}</div>
                   <BoardProfileCardPreview
                     player={me}
                     isOpponent={false}
+                    healable={Boolean(
+                      isMyTurn &&
+                      activePendingTarget?.targetSide === "ally_or_leader" &&
+                      activePendingTarget.validTargetIds.includes(LEADER_TARGET_ID),
+                    )}
+                    onTargetClick={() => {
+                      if (
+                        isMyTurn &&
+                        activePendingTarget?.targetSide === "ally_or_leader" &&
+                        activePendingTarget.validTargetIds.includes(LEADER_TARGET_ID)
+                      ) {
+                        cwAudio.playHealBuff();
+                        onAction({
+                          type: "select_effect_target",
+                          targetInstanceId: LEADER_TARGET_ID,
+                        });
+                      }
+                    }}
                     onZoom={setZoomProfileCard}
                   />
                   <span className="rounded-full border border-white/25 bg-slate-950/75 px-2 py-0.5 text-[10px] font-black text-amber-200">

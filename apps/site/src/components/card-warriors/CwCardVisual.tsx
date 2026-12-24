@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import {
+  resolveCardOverlayForType,
+  subscribeCardOverlayLayout,
+  type CardOverlayLayout,
+} from "@/lib/card-warriors/card-layout";
 import {
   cardFullUrl,
   cardNumberInfo,
@@ -23,6 +28,10 @@ interface CwCardVisualProps {
   dimmed?: boolean;
   badgeText?: string | null;
   subBadgeText?: string | null;
+  /** Optional layout override used by the Admin Studio live card-overlay editor. */
+  layoutOverride?: CardOverlayLayout | null;
+  /** Optional holographic foil variant styling. */
+  foil?: boolean;
   /** Shows the collector number (e.g. BS 003/120). Defaults to on for md/lg cards outside the field. */
   showNumber?: boolean;
   onClick?: () => void;
@@ -36,6 +45,10 @@ const SIZE_CLASSES: Record<NonNullable<CwCardVisualProps["size"]>, string> = {
   lg: "cw-card-lg w-[196px]",
 };
 
+function isFieldGuardPlaceholder(unit?: FieldUnit): boolean {
+  return Boolean(unit && unit.abilities.includes("Guard"));
+}
+
 export function CwCardVisual({
   card,
   unit,
@@ -47,12 +60,32 @@ export function CwCardVisual({
   dimmed = false,
   badgeText,
   subBadgeText,
+  layoutOverride,
+  foil = false,
   showNumber,
   onClick,
   onMouseEnter,
 }: CwCardVisualProps) {
   const t = useTranslations("cardWarriors");
   const [imgFailed, setImgFailed] = useState(false);
+  const [, setLayoutTick] = useState(0);
+  useEffect(() => {
+    if (layoutOverride) return;
+    return subscribeCardOverlayLayout(() => setLayoutTick((n) => n + 1));
+  }, [layoutOverride]);
+  const overlayCfg = resolveCardOverlayForType(card.type, layoutOverride);
+  const statsStyle = {
+    right: `${overlayCfg.stats.rightPct}%`,
+    bottom: `${isFieldGuardPlaceholder(unit) ? Math.max(20, overlayCfg.stats.bottomPct) : overlayCfg.stats.bottomPct}%`,
+    transform: `scale(${overlayCfg.stats.scale})`,
+    transformOrigin: "bottom right",
+  };
+  const energyStyle = {
+    left: `${overlayCfg.energy.leftPct}%`,
+    top: `${overlayCfg.energy.topPct}%`,
+    transform: `scale(${overlayCfg.energy.scale})`,
+    transformOrigin: "top left",
+  };
   const rarity = rarityMeta(card.rarity);
   const sym = symbolMeta(card.icon);
   const displayAtk = unit ? unit.attack : card.attack;
@@ -76,6 +109,7 @@ export function CwCardVisual({
     playable ? "cw-card-playable" : "",
     selected ? "cw-card-selected" : "",
     guardTarget ? "cw-card-guard-target" : "",
+    foil ? "cw-card-foil" : "",
     dimmed ? "opacity-45 grayscale-[40%]" : "",
     onClick ? "cursor-pointer" : "",
   ]
@@ -126,7 +160,11 @@ export function CwCardVisual({
       {/* Official Card Warriors HUD overlay for custom admin-created cards or fallback artwork */}
       {showCustomHudOverlay && (
         <>
-          <span className="cw-cost-orb">{card.cost}</span>
+          {overlayCfg.energy.visible && (
+            <span className="cw-cost-orb" style={energyStyle}>
+              {card.cost}
+            </span>
+          )}
           <span
             className="absolute right-1 top-1 z-10 rounded px-1 py-0.5 text-[9px] font-black tracking-tight text-slate-950 shadow"
             style={{ backgroundColor: rarity.color }}
@@ -146,8 +184,8 @@ export function CwCardVisual({
               {sym.kanji}
             </span>
           )}
-          {displayAtk !== null && displayHp !== null && (
-            <div className="cw-stats-pill text-[10px]">
+          {overlayCfg.stats.visible && displayAtk !== null && displayHp !== null && (
+            <div className="cw-stats-pill text-[10px]" style={statsStyle}>
               <span className="text-violet-300">{displayAtk}</span>
               <span className="text-rose-400">{displayHp}</span>
             </div>
@@ -157,11 +195,12 @@ export function CwCardVisual({
 
       {/* Dynamic live ATK / HP badge when a unit on the field has modified stats */}
       {!imgFailed &&
+        overlayCfg.stats.visible &&
         unit &&
         (unit.attack !== card.attack || unit.hp !== card.hp) &&
         displayAtk !== null &&
         displayHp !== null && (
-          <div className={`cw-stats-pill text-[10px] ${isFieldGuard ? "!bottom-5" : ""}`}>
+          <div className="cw-stats-pill text-[10px]" style={statsStyle}>
             <span
               className={unit.attack > (card.attack ?? 0) ? "text-lime-300" : "text-violet-200"}
             >

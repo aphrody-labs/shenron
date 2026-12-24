@@ -2036,5 +2036,42 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwAdminAudioTabSrc).toContain("dirtyCount");
     expect(cwArenaSettingsSrc).toContain("adminAudio.btnSaveGlobal");
     expect(cwArenaSettingsSrc).toContain("isAdmin");
+
+    // Card Warriors v27 guards: customizable card overlay layout (ATK/HP + Energy),
+    // One-Shot K.O. / Heal / ATK buff animations, Unit-or-Leader heal targeting, unified
+    // clickable Leader target card with HP attached underneath, built-in Canvas image
+    // cropper for AI photos & achievement icons, Flash Event banner, Discord webhook
+    // announcer, battle keyboard shortcuts (1..9 / R), and audio presets.
+    const cwLayoutTabSrc = readFileSync(
+      join(SITE_SRC, "app", "admin", "card-warriors", "CwAdminLayoutTab.tsx"),
+      "utf8",
+    );
+    const cwAiAchTabSrc = readFileSync(
+      join(SITE_SRC, "app", "admin", "card-warriors", "CwAdminAiAchTab.tsx"),
+      "utf8",
+    );
+    const cwCropperSrc = readFileSync(
+      join(SITE_SRC, "components", "card-warriors", "CwImageCropperModal.tsx"),
+      "utf8",
+    );
+    const cwMediaRouteSrc = readFileSync(
+      join(SITE_SRC, "app", "api", "admin", "card-warriors", "media", "route.ts"),
+      "utf8",
+    );
+    expect(cwLayoutTabSrc).toContain("setGlobalCardOverlayLayout");
+    expect(cwCardVisualSrc).toContain("resolveCardOverlayForType");
+    expect(cwEngineSrc).toContain("LEADER_TARGET_ID");
+    expect(cwEngineSrc).toContain("ally_or_leader");
+    expect(cwEngineSrc).toContain("oneShot: true");
+    expect(cwArenaSrc).toContain("cw-leader-target-card");
+    expect(cwArenaSrc).toContain("cw-oneshot-banner");
+    expect(cwArenaSrc).toContain("cw-damage-preview-pill");
+    expect(cwCssSrc).toContain("cw-leader-hp-dock");
+    expect(cwCssSrc).toContain("cwHealSurge");
+    expect(cwCssSrc).toContain("cwAtkBuffSurge");
+    expect(cwCropperSrc).toContain("toBlob(");
+    expect(cwMediaRouteSrc).toContain("requireAdmin()");
+    expect(cwAiAchTabSrc).toContain("CwImageCropperModal");
+    expect(cwClientSrc).toContain("flashEvent");
   });
 });

@@ -161,6 +161,38 @@ export function CwArenaSettingsModal({
           </button>
         </div>
 
+        {/* Quick Audio Presets (Silent / Balanced / Loud Music) */}
+        <div className="grid grid-cols-3 gap-1.5">
+          {(
+            [
+              ["silent", 0, 0, 0],
+              ["balanced", 0.75, 0.85, 0.45],
+              ["musicLoud", 1, 0.65, 1],
+            ] as const
+          ).map(([presetKey, m, s, mu]) => (
+            <button
+              key={presetKey}
+              type="button"
+              onClick={() => {
+                setMasterVol(m);
+                setSfxVol(s);
+                setMusicVol(mu);
+                cwAudio.updatePlayerPrefs({
+                  masterVolume: m,
+                  sfxVolume: s,
+                  musicVolume: mu,
+                  muted: m === 0,
+                });
+                if (m > 0 && muted) onToggleMute();
+                if (m === 0 && !muted) onToggleMute();
+              }}
+              className="cw-btn-ghost px-2 py-1.5 text-[10px]"
+            >
+              {t(`arenaSettings.presets.${presetKey}`)}
+            </button>
+          ))}
+        </div>
+
         {/* Global Audio Volumes */}
         <div className="space-y-3 rounded-xl border border-white/10 bg-slate-950/75 p-3">
           <div className="text-[11px] font-black uppercase text-amber-200">

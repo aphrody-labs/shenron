@@ -19051,7 +19051,12 @@
       "audioSection": "Volumes globaux",
       "perSoundToggle": "Volume détaillé par effet sonore",
       "resetBtn": "Réinitialiser",
-      "autoSaveHint": "Sauvegardé automatiquement sur cet appareil"
+      "autoSaveHint": "Sauvegardé automatiquement sur cet appareil",
+      "presets": {
+        "silent": "Silencieux",
+        "balanced": "Équilibré",
+        "musicLoud": "Musique +"
+      }
     },
     "factions": {
       "saiyan": "Saiyan",
@@ -19127,6 +19132,94 @@
       "noResults": "Aucun joueur trouvé.",
       "discordIdBadge": "ID Discord : {id}",
       "clearBtn": "Retirer"
+    },
+    "hudAttackLeaderBadge": "Attaquer",
+    "hudHealLeaderBadge": "Soigner Leader",
+    "hudMandatoryAllyOrLeaderPrompt": "Cible obligatoire ({summary}) — Clique un allié ou ton Leader !",
+    "vfxOneShotBanner": "ONE SHOT K.O. !",
+    "previewShielded": "Bloqué",
+    "previewOneShot": "ONE SHOT",
+    "previewKo": "K.O.",
+    "flashEvent": {
+      "badge": "Événement Flash",
+      "zeniBonus": "Zénis ×{mult}",
+      "passBonus": "XP Pass ×{mult}",
+      "packDiscount": "Boosters -{pct}%"
+    },
+    "cropper": {
+      "title": "Recadrer l'image",
+      "dimensionsHint": "Dimensions exactes : {w} × {h} px",
+      "loadError": "Impossible de lire cette image.",
+      "zoomLabel": "Zoom",
+      "dragHint": "Fais glisser l'image pour ajuster le cadrage.",
+      "centerBtn": "Centrer",
+      "confirmBtn": "Valider le recadrage"
+    },
+    "adminLayout": {
+      "tabLabel": "Disposition cartes",
+      "title": "Disposition globale des stats & énergie",
+      "subtitle": "Déplace et redimensionne le bloc ATQ/PV et l'orbe d'énergie sur toutes les cartes.",
+      "saveBtn": "Enregistrer globalement",
+      "savedToast": "Disposition globale des cartes enregistrée !",
+      "errSave": "Impossible d'enregistrer la disposition.",
+      "statsHeading": "Bloc stats (ATQ / PV)",
+      "energyHeading": "Orbe d'énergie (coût)",
+      "visibleLabel": "Visible",
+      "usingOverride": "Réglage personnalisé actif pour ce type de carte.",
+      "usingGlobalDefault": "Hérite actuellement du réglage global.",
+      "clearOverrideBtn": "Revenir au global",
+      "resetDefaultsBtn": "Réinitialiser par défaut",
+      "previewTitle": "Aperçu en direct",
+      "toggleModifiedStats": "Stats modifiées",
+      "toggleEnergyOrb": "Orbe coût",
+      "previewHint": "Les valeurs s'appliquent immédiatement en combat pour tous les joueurs après sauvegarde.",
+      "scope": {
+        "default": "Toutes les cartes",
+        "Character": "Personnages",
+        "Special": "Spéciales (SP)",
+        "Event": "Événements"
+      },
+      "fields": {
+        "rightPct": "Distance bord droit",
+        "bottomPct": "Distance bord bas",
+        "leftPct": "Distance bord gauche",
+        "topPct": "Distance bord haut",
+        "scale": "Échelle"
+      }
+    },
+    "adminAiAch": {
+      "tabLabel": "IA, Succès & Événements",
+      "saveBtn": "Enregistrer globalement",
+      "savedToast": "Modifications IA, Succès et Événements enregistrées !",
+      "errSave": "Impossible d'enregistrer.",
+      "errUpload": "Échec de l'upload image.",
+      "editedTag": "Modifié",
+      "editingLevelTitle": "Édition du niveau IA #{level}",
+      "uploadCropPhoto": "Importer & recadrer photo",
+      "uploadCropIcon": "Importer & recadrer icône",
+      "fieldName": "Nom affiché",
+      "fieldDifficulty": "Difficulté IA",
+      "fieldHp": "PV Leader IA",
+      "fieldRewardZeni": "Récompense Zénis",
+      "fieldMainDeck": "Deck principal (25 IDs séparés par virgules)",
+      "fieldSpDeck": "Deck SP (max 5 IDs)",
+      "deckIdsHint": "Saisis exactement 25 IDs valides pour remplacer le deck principal de l'IA.",
+      "fieldTitleOverride": "Titre personnalisé",
+      "fieldDescOverride": "Description personnalisée",
+      "flashTitle": "Événement Flash & Annonces Discord",
+      "flashEnabledLabel": "Activer l'événement flash dans le hub",
+      "flashLabelField": "Titre de la bannière",
+      "flashEndsAtField": "Date de fin",
+      "flashZeniMult": "Multiplicateur Zénis",
+      "flashPassMult": "Multiplicateur XP Pass",
+      "flashPackDiscount": "Réduction Boosters (%)",
+      "webhookLabel": "Webhook Discord d'annonces (optionnel)",
+      "webhookPlaceholder": "https://discord.com/api/webhooks/...",
+      "subTabs": {
+        "ai": "Niveaux IA",
+        "achievements": "Succès",
+        "events": "Événements Flash"
+      }
     },
     "raid": {
       "hubBtn": "Boss Raid",
