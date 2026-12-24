@@ -73,6 +73,7 @@ interface CwBattleArenaProps {
   onClaimTimeout?: () => void;
   onAdminCheat?: (cheat: AdminCheatCommand) => void;
   onAction: (action: BattleAction) => void;
+  onRematch?: () => void;
   onNextLevel?: () => void;
   nextLevelLabel?: string;
   onExit?: () => void;
@@ -291,6 +292,28 @@ function classifyEventVisual(card: CwCard): BattleVfxKind {
   return "sp_pillar";
 }
 
+function computeHandReadiness(
+  card: CwCard,
+  me: BattlePlayerState,
+): { ready: boolean; label: string } | null {
+  const reqBlob = card.effects.map((e) => `${e.requirements ?? ""} ${e.trigger ?? ""}`).join(" ");
+  const surgeMatch = reqBlob.match(/\bsurge\s+(\d+)\b/i);
+  if (surgeMatch) {
+    const need = Math.max(1, Number(surgeMatch[1]));
+    const have = me.energy;
+    return { ready: have >= need, label: `${have}/${need}` };
+  }
+  const symMatch = reqBlob.match(/\b(Blue|Purple|Green|Yellow)\s+(\d+)\b/i);
+  if (symMatch) {
+    const raw = symMatch[1]!.toLowerCase();
+    const key = (raw.charAt(0).toUpperCase() + raw.slice(1)) as keyof BattlePlayerState["symbols"];
+    const need = Math.max(1, Number(symMatch[2]));
+    const have = me.symbols[key] ?? 0;
+    return { ready: have >= need, label: `${have}/${need}` };
+  }
+  return null;
+}
+
 export function CwBattleArena({
   battle,
   viewerIndex,
@@ -320,6 +343,7 @@ export function CwBattleArena({
   onClaimTimeout,
   onAdminCheat,
   onAction,
+  onRematch,
   onNextLevel,
   nextLevelLabel,
   onExit,
@@ -2434,6 +2458,21 @@ export function CwBattleArena({
                                 ) && (
                                 <span className="cw-tut-pointer">{t("tutPointer.playCard")}</span>
                               )}
+                            {(() => {
+                              const readiness = computeHandReadiness(card, me);
+                              if (!readiness) return null;
+                              return (
+                                <span
+                                  className={`pointer-events-none absolute -top-2 right-0.5 z-20 rounded px-1 py-0.5 text-[8px] font-black uppercase shadow ${
+                                    readiness.ready
+                                      ? "bg-emerald-400 text-slate-950"
+                                      : "bg-slate-800/95 text-amber-200 ring-1 ring-amber-400/50"
+                                  }`}
+                                >
+                                  {readiness.ready ? t("handReadyOk") : readiness.label}
+                                </span>
+                              );
+                            })()}
                             <CwCardVisual
                               card={card}
                               size="sm"
@@ -2703,6 +2742,15 @@ export function CwBattleArena({
                         className="cw-btn-lime px-5 py-2 text-xs"
                       >
                         {nextLevelLabel ?? t("btnNextLevel")}
+                      </button>
+                    )}
+                    {onRematch && isPvp && (
+                      <button
+                        type="button"
+                        onClick={onRematch}
+                        className="cw-btn-lime px-5 py-2 text-xs"
+                      >
+                        {t("btnRematch")}
                       </button>
                     )}
                     <button

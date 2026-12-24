@@ -153,7 +153,7 @@ export function CwBoosterShopView({
     pack: PackDefinition;
     packSize: PackSize;
     reopenPrice: number | null;
-    pulls: { card: CwCard; isNew: boolean }[];
+    pulls: { card: CwCard; isNew: boolean; foil?: boolean }[];
   } | null>(null);
 
   const ownedSet = useMemo(() => new Set(inventory.map((r) => r.cardId)), [inventory]);
@@ -257,7 +257,7 @@ export function CwBoosterShopView({
       });
       const data = (await res.json()) as {
         ok: boolean;
-        pulledCards?: { card: CwCard; isNew: boolean }[];
+        pulledCards?: { card: CwCard; isNew: boolean; foil?: boolean }[];
       };
       if (!data.ok || !data.pulledCards) {
         onNotify(t("errPackActionFailed"), true);

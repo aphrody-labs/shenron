@@ -438,6 +438,32 @@ export function CwMarketTradesView({
 
   const fixedListings = listings.filter((l) => l.listingType !== "auction");
   const auctionListings = listings.filter((l) => l.listingType === "auction");
+  const wishlistMatchCount = useMemo(
+    () =>
+      fixedListings.filter((l) => {
+        if (!l.cardId) return false;
+        const cap = wishlistMap.get(l.cardId);
+        return cap !== undefined && l.priceZeni <= cap;
+      }).length,
+    [fixedListings, wishlistMap],
+  );
+  const suggestedPrice = useMemo(() => {
+    if (sellKind === "pack") return 15_000;
+    const card = CARD_BY_ID.get(sellCardId);
+    const activePrices = fixedListings
+      .filter((l) => l.cardId === sellCardId && l.quantity > 0)
+      .map((l) => Math.round(l.priceZeni / Math.max(1, l.quantity)))
+      .toSorted((a, b) => a - b);
+    if (activePrices.length > 0) {
+      return activePrices[Math.floor(activePrices.length / 2)]!;
+    }
+    const r = card?.rarity ?? 1;
+    if (r >= 5) return 250_000;
+    if (r === 4) return 85_000;
+    if (r === 3) return 30_000;
+    if (r === 2) return 12_000;
+    return 5_000;
+  }, [fixedListings, sellCardId, sellKind]);
 
   return (
     <div className="space-y-4">
@@ -453,6 +479,11 @@ export function CwMarketTradesView({
           className={`px-4 py-2 text-xs ${tab === "market" ? "cw-btn-gold" : "cw-btn-ghost"}`}
         >
           {t("tabPublicMarket", { count: fixedListings.length })}
+          {wishlistMatchCount > 0 && (
+            <span className="ml-1.5 rounded-full bg-emerald-400 px-1.5 py-0.5 text-[9px] font-black text-slate-950">
+              {wishlistMatchCount}
+            </span>
+          )}
         </button>
         <button
           type="button"
@@ -623,6 +654,16 @@ export function CwMarketTradesView({
                     onChange={(e) => setSellPrice(Math.max(100, Number(e.target.value)))}
                     className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
                   />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      cwAudio.playClick();
+                      setSellPrice(suggestedPrice);
+                    }}
+                    className="mt-1 w-full rounded border border-amber-400/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-black text-amber-200 hover:bg-amber-500/25"
+                  >
+                    {t("btnSuggestedPrice", { price: suggestedPrice.toLocaleString(locale) })}
+                  </button>
                 </label>
               </div>
 

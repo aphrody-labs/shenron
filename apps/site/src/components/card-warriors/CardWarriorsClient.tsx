@@ -177,6 +177,7 @@ export function CardWarriorsClient() {
   const searchParams = useSearchParams();
   const inviteParam = searchParams.get("invite");
   const spectateParam = searchParams.get("spectate");
+  const replayParam = searchParams.get("replay");
 
   const [tab, setTab] = useState<HubTab>(inviteParam || spectateParam ? "pvp" : "battle");
   const [battleSubMode, setBattleSubMode] = useState<BattleSubMode>("campaign");
@@ -343,6 +344,25 @@ export function CardWarriorsClient() {
       // storage unavailable (private mode): onboarding simply restarts next visit
     }
   }, [inviteParam, spectateParam]);
+
+  useEffect(() => {
+    if (!replayParam) return;
+    let active = true;
+    void fetch(`/api/card-warriors/history?replayId=${encodeURIComponent(replayParam)}`, {
+      cache: "no-store",
+    })
+      .then((r) => r.json())
+      .then((d: { ok?: boolean; entry?: MatchHistoryEntry }) => {
+        if (!active || !d.ok || !d.entry) return;
+        setHistoryReplay(d.entry);
+        setHistoryReplayStep(0);
+        setHistoryOpen(true);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [replayParam]);
 
   useEffect(() => {
     setVisitedTabs((prev) => {
@@ -2000,6 +2020,7 @@ export function CardWarriorsClient() {
               circulation={state?.circulation ?? {}}
               unlockedPerkIds={unlockedPerkIds}
               seenCardIds={mergedSeenCardIds}
+              foilCardIds={profile?.foilCardIds ?? []}
               claimedSeenMilestones={profile?.claimedSeenMilestones ?? []}
               onClaimSeenMilestone={handleClaimSeenMilestone}
               onRefresh={refreshState}
@@ -2445,13 +2466,28 @@ export function CardWarriorsClient() {
               </h3>
               <div className="flex items-center gap-2">
                 {historyReplay && (
-                  <button
-                    type="button"
-                    onClick={() => setHistoryReplay(null)}
-                    className="cw-btn-ghost px-3 py-1 text-xs"
-                  >
-                    {t("history.backBtn")}
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const url = `${window.location.origin}/card-warriors?replay=${encodeURIComponent(historyReplay.id)}`;
+                        void navigator.clipboard
+                          ?.writeText(url)
+                          .then(() => notify(t("history.replayLinkCopied")))
+                          .catch(() => notify(url));
+                      }}
+                      className="cw-btn-sky px-3 py-1 text-xs"
+                    >
+                      {t("history.copyReplayLinkBtn")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHistoryReplay(null)}
+                      className="cw-btn-ghost px-3 py-1 text-xs"
+                    >
+                      {t("history.backBtn")}
+                    </button>
+                  </>
                 )}
                 <button
                   type="button"

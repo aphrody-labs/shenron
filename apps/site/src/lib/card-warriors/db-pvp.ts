@@ -11,6 +11,7 @@ import {
 } from "./campaign";
 import { syncCustomCardsIntoCatalog } from "./db-extras";
 import { getGameSettings } from "./db-settings";
+import { getActiveFlashEvent } from "./game-settings";
 import { applyBattleAction, createBattleState } from "./engine";
 import {
   applyAdminCheat,
@@ -1516,9 +1517,12 @@ export async function recordSoloMatchResult(params: {
   const baseZeni = tier ? tier.rewardZeni : (lvl?.rewardZeni ?? 3500);
   const baseXp = tier ? tier.rewardXp : (lvl?.rewardXp ?? 80);
   const scale = settings.economy.soloRewardPercent / 100;
+  const flashMult = getActiveFlashEvent(settings)?.zeniMultiplier ?? 1;
   const rawZeni = params.won ? baseZeni : Math.round(baseZeni * 0.2);
   const zeniReward =
-    dailyCapReached || rewardsSkippedBySpeed ? 0 : Math.max(0, Math.round(rawZeni * scale));
+    dailyCapReached || rewardsSkippedBySpeed
+      ? 0
+      : Math.max(0, Math.round(rawZeni * scale * flashMult));
   const xpReward = rewardsSkippedBySpeed ? 0 : params.won ? baseXp : Math.round(baseXp * 0.25);
 
   const reasonTag = tier

@@ -14,7 +14,7 @@ interface CwBoosterOpeningModalProps {
   packSize: PackSize;
   reopenPrice: number | null;
   currentZeni: number;
-  pulls: { card: CwCard; isNew: boolean }[];
+  pulls: { card: CwCard; isNew: boolean; foil?: boolean }[];
   reopening?: boolean;
   onReopen?: () => Promise<void>;
   onClose: () => void;
@@ -246,7 +246,8 @@ export function CwBoosterOpeningModal({
                           card={item.card}
                           size={pulls.length === 1 ? "lg" : "md"}
                           highRes={pulls.length === 1}
-                          badgeText={item.isNew ? t("badgeNew") : null}
+                          foil={Boolean(item.foil)}
+                          badgeText={item.foil ? t("badgeFoil") : item.isNew ? t("badgeNew") : null}
                         />
                         <span className="mt-1 max-w-[136px] truncate text-xs font-black text-white">
                           {localizedName}

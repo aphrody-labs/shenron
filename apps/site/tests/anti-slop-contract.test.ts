@@ -2099,5 +2099,25 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwClientSrc).toContain("getActiveWeeklyRule");
     expect(cwOwnersModalSrc).toContain("recentPrices");
     expect(cwHistoryRouteSrc).toContain("replayId");
+
+    // Card Warriors v27 Wave 5 guards: webhook secret redaction from public state,
+    // runtime Flash Event multipliers (pack discount, Pass XP, solo Zeni), Discord
+    // webhook announcements, Foil persistence, hand readiness badges, PvP rematch,
+    // replay share links, wishlist match badge + suggested price, deck win-rate stats.
+    const cwPacksRouteSrc = readFileSync(
+      join(SITE_SRC, "app", "api", "card-warriors", "packs", "route.ts"),
+      "utf8",
+    );
+    expect(cwStateRouteSrc).toContain('discordWebhookUrl: ""');
+    expect(cwStateRouteSrc).toContain("isAdmin ? settings : publicSettings");
+    expect(cwDbCoreSrc).toContain("foil_card_ids");
+    expect(cwDbCoreSrc).toContain("readActiveFlashEventDiscountPct");
+    expect(cwPacksRouteSrc).toContain("sendCardWarriorsDiscordAnnouncement");
+    expect(cwArenaSrc).toContain("computeHandReadiness");
+    expect(cwArenaSrc).toContain("onRematch");
+    expect(cwMarketSrc).toContain("btnSuggestedPrice");
+    expect(cwMarketSrc).toContain("wishlistMatchCount");
+    expect(cwCollectionSrc).toContain("deckWinRateTitle");
+    expect(cwClientSrc).toContain("copyReplayLinkBtn");
   });
 });

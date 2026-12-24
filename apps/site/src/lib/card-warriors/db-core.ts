@@ -25,6 +25,7 @@ import {
   PACK_DEFINITIONS,
   rollBoosterPack,
 } from "./packs";
+import { getActiveFlashEvent, sanitizeGameSettings } from "./game-settings";
 import type {
   ActiveSoloSave,
   BattleEvent,
@@ -370,6 +371,7 @@ export async function ensureCardWarriorsSchema(): Promise<void> {
         ADD COLUMN IF NOT EXISTS pvp_wins INTEGER NOT NULL DEFAULT 0,
         ADD COLUMN IF NOT EXISTS pvp_losses INTEGER NOT NULL DEFAULT 0,
         ADD COLUMN IF NOT EXISTS seen_card_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+        ADD COLUMN IF NOT EXISTS foil_card_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
         ADD COLUMN IF NOT EXISTS active_solo_save JSONB,
         ADD COLUMN IF NOT EXISTS wishlist_cards JSONB NOT NULL DEFAULT '[]'::jsonb
     `);
@@ -1205,7 +1207,7 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
                WHERE c.user_id = p.user_id
              ), 0)
            ) AS ai_level_cleared,
-           p.defeated_bosses, p.seen_card_ids, p.active_solo_save, p.ki_shards, p.packs_opened, p.starter_claimed,
+           p.defeated_bosses, p.seen_card_ids, p.foil_card_ids, p.active_solo_save, p.ki_shards, p.packs_opened, p.starter_claimed,
            clock_timestamp() AS _fresh
     FROM public.card_warriors_profiles p
     WHERE p.user_id = ${actor.userId}
@@ -1226,6 +1228,7 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
     ai_level_cleared: number;
     defeated_bosses: unknown;
     seen_card_ids: unknown;
+    foil_card_ids: unknown;
     active_solo_save: unknown;
     ki_shards: number;
     packs_opened: number;
@@ -1313,6 +1316,9 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
     aiLevelCleared: num(prof?.ai_level_cleared, 0),
     defeatedBosses: parseJson<string[]>(prof?.defeated_bosses, []),
     seenCardIds: parseJson<number[]>(prof?.seen_card_ids, [])
+      .map((x) => Math.trunc(Number(x)))
+      .filter((x) => Number.isFinite(x) && x > 0),
+    foilCardIds: parseJson<number[]>(prof?.foil_card_ids, [])
       .map((x) => Math.trunc(Number(x)))
       .filter((x) => Number.isFinite(x) && x > 0),
     claimedSeenMilestones,
@@ -1463,6 +1469,50 @@ export async function getCardOwners(cardId: number): Promise<CardCirculationSumm
   };
 }
 
+async function readActiveFlashEventDiscountPct(): Promise<number> {
+  try {
+    const res = await db.execute(sql`
+      SELECT value, clock_timestamp() AS _fresh
+      FROM public.card_warriors_settings
+      WHERE key = 'game'
+      LIMIT 1
+    `);
+    const raw = rowsOf<{ value: unknown }>(res)[0]?.value;
+    if (!raw) return 0;
+    const settings = sanitizeGameSettings(parseJson<Record<string, unknown>>(raw, {}));
+    return getActiveFlashEvent(settings)?.packDiscountPercent ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
+async function recordFoilCardIds(userId: string, foilIds: number[]): Promise<void> {
+  const clean = [...new Set(foilIds.map((x) => Math.trunc(x)).filter((x) => x > 0))];
+  if (clean.length === 0) return;
+  const incomingJson = JSON.stringify(clean);
+  await db.execute(sql`
+    UPDATE public.card_warriors_profiles
+    SET foil_card_ids = COALESCE((
+          SELECT jsonb_agg(DISTINCT val ORDER BY val)
+          FROM (
+            SELECT (elem)::int AS val
+            FROM jsonb_array_elements_text(COALESCE(public.card_warriors_profiles.foil_card_ids, '[]'::jsonb)) AS elem
+            WHERE elem ~ '^[0-9]+$'
+            UNION
+            SELECT (elem)::int AS val
+            FROM jsonb_array_elements_text(${incomingJson}::jsonb) AS elem
+          ) merged
+        ), '[]'::jsonb),
+        updated_at = CURRENT_TIMESTAMP
+    WHERE user_id = ${userId}
+  `);
+}
+
+function applyDiscountToPrice(price: number, discountPct: number): number {
+  if (discountPct <= 0) return price;
+  return Math.max(100, Math.round((price * (100 - discountPct)) / 100));
+}
+
 export async function getDynamicPackQuotes(): Promise<DynamicPackQuote[]> {
   await ensureCardWarriorsSchema();
   const res = await db.execute(sql`
@@ -1475,7 +1525,18 @@ export async function getDynamicPackQuotes(): Promise<DynamicPackQuote[]> {
   for (const row of rowsOf<{ pack_id: string; cnt: number }>(res)) {
     counts[row.pack_id as PackId] = num(row.cnt);
   }
-  return computeAllPackQuotes(counts);
+  const discountPct = await readActiveFlashEventDiscountPct();
+  const quotes = computeAllPackQuotes(counts);
+  if (discountPct <= 0) return quotes;
+  return quotes.map((q) => ({
+    ...q,
+    currentPrice: applyDiscountToPrice(q.currentPrice, discountPct),
+    sizePrices: {
+      1: applyDiscountToPrice(q.sizePrices[1], discountPct),
+      5: applyDiscountToPrice(q.sizePrices[5], discountPct),
+      10: applyDiscountToPrice(q.sizePrices[10], discountPct),
+    },
+  }));
 }
 
 /** Buys a booster pack (size 1, 5, or 10) with server Zeni — opens immediately or stores sealed in member inventory. */
@@ -1491,7 +1552,7 @@ export async function buyBoosterPack(params: {
       pricePaid: number;
       newBalance: number;
       packSize: PackSize;
-      pulledCards: { card: CwCard; isNew: boolean }[];
+      pulledCards: { card: CwCard; isNew: boolean; foil: boolean }[];
       storedSealed: number;
     }
   | { ok: false; error: string; balance?: number }
@@ -1518,7 +1579,9 @@ export async function buyBoosterPack(params: {
   `);
   const recent = num(rowsOf<{ cnt: number }>(recentRes)[0]?.cnt, 0);
   const quote = computeDynamicPackQuote(def, recent, Date.now(), season);
-  const unitPrice = params.openImmediately ? quote.sizePrices[packSize] : quote.sizePrices[5];
+  const discountPct = await readActiveFlashEventDiscountPct();
+  const baseUnitPrice = params.openImmediately ? quote.sizePrices[packSize] : quote.sizePrices[5];
+  const unitPrice = applyDiscountToPrice(baseUnitPrice, discountPct);
   const totalCost = unitPrice * qty;
 
   const debit = await debitMemberZeni(
@@ -1549,7 +1612,8 @@ export async function buyBoosterPack(params: {
   }
 
   const pulled = rollBoosterPack(def, packSize, season);
-  const pulledCards: { card: CwCard; isNew: boolean }[] = [];
+  const pulledCards: { card: CwCard; isNew: boolean; foil: boolean }[] = [];
+  const foilHits: number[] = [];
   for (const card of pulled) {
     const existingRes = await db.execute(sql`
       SELECT quantity FROM public.card_warriors_inventory
@@ -1558,8 +1622,11 @@ export async function buyBoosterPack(params: {
     `);
     const prevQty = num(rowsOf<{ quantity: number }>(existingRes)[0]?.quantity, 0);
     await addCardToInventory(params.actor.userId, card.id, 1);
-    pulledCards.push({ card, isNew: prevQty === 0 });
+    const isFoil = Math.random() < (card.rarity >= 4 ? 0.14 : 0.08);
+    if (isFoil) foilHits.push(card.id);
+    pulledCards.push({ card, isNew: prevQty === 0, foil: isFoil });
   }
+  await recordFoilCardIds(params.actor.userId, foilHits).catch(() => {});
 
   const xpGain = packSize === 10 ? 50 : packSize === 5 ? 25 : 8;
   await db.execute(sql`
@@ -1586,7 +1653,8 @@ export async function openSealedBoosterPack(
   actor: CwActor,
   packId: PackId,
 ): Promise<
-  { ok: true; pulledCards: { card: CwCard; isNew: boolean }[] } | { ok: false; error: string }
+  | { ok: true; pulledCards: { card: CwCard; isNew: boolean; foil: boolean }[] }
+  | { ok: false; error: string }
 > {
   await ensureMemberProfile(actor);
   const def = getPackDefinition(packId);
@@ -1605,7 +1673,8 @@ export async function openSealedBoosterPack(
   }
 
   const pulled = rollBoosterPack(def);
-  const pulledCards: { card: CwCard; isNew: boolean }[] = [];
+  const pulledCards: { card: CwCard; isNew: boolean; foil: boolean }[] = [];
+  const foilHits: number[] = [];
   for (const card of pulled) {
     const existingRes = await db.execute(sql`
       SELECT quantity FROM public.card_warriors_inventory
@@ -1614,8 +1683,11 @@ export async function openSealedBoosterPack(
     `);
     const prevQty = num(rowsOf<{ quantity: number }>(existingRes)[0]?.quantity, 0);
     await addCardToInventory(actor.userId, card.id, 1);
-    pulledCards.push({ card, isNew: prevQty === 0 });
+    const isFoil = Math.random() < (card.rarity >= 4 ? 0.14 : 0.08);
+    if (isFoil) foilHits.push(card.id);
+    pulledCards.push({ card, isNew: prevQty === 0, foil: isFoil });
   }
+  await recordFoilCardIds(actor.userId, foilHits).catch(() => {});
 
   await db.execute(sql`
     UPDATE public.card_warriors_profiles

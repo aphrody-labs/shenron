@@ -3,6 +3,8 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { CARD_BY_ID } from "./catalog";
+import { getGameSettings } from "./db-settings";
+import { getActiveFlashEvent } from "./game-settings";
 import {
   addPackToInventory,
   creditMemberZeni,
@@ -70,7 +72,9 @@ async function ensurePassRow(userId: string, seasonId: string) {
 }
 
 export async function awardSeasonPassXp(userId: string, amount: number): Promise<void> {
-  const safe = Math.max(0, Math.min(2000, Math.trunc(amount)));
+  const settings = await getGameSettings().catch(() => null);
+  const mult = getActiveFlashEvent(settings)?.passXpMultiplier ?? 1;
+  const safe = Math.max(0, Math.min(4000, Math.trunc(Math.round(amount * mult))));
   if (safe <= 0) return;
   const seasonId = currentSeasonPassId();
   await ensurePassRow(userId, seasonId);

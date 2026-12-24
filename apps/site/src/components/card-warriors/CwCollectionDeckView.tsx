@@ -50,6 +50,7 @@ interface CwCollectionDeckViewProps {
   circulation: Record<number, { ownerCount: number; totalCopies: number }>;
   unlockedPerkIds?: Set<string>;
   seenCardIds?: number[];
+  foilCardIds?: number[];
   claimedSeenMilestones?: number[];
   onClaimSeenMilestone?: (count: number) => void;
   onRefresh: () => Promise<void>;
@@ -77,6 +78,7 @@ export function CwCollectionDeckView({
   circulation,
   unlockedPerkIds,
   seenCardIds = [],
+  foilCardIds = [],
   claimedSeenMilestones = [],
   onClaimSeenMilestone,
   onRefresh,
@@ -189,6 +191,27 @@ export function CwCollectionDeckView({
   const [hoverCard, setHoverCard] = useState<CwCard | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const [inspectDeck, setInspectDeck] = useState<CwDeck | null>(null);
+  const [deckStatsHistory, setDeckStatsHistory] = useState<
+    { deckName: string | null; result: string }[]
+  >([]);
+  const foilSet = useMemo(() => new Set(foilCardIds), [foilCardIds]);
+
+  useEffect(() => {
+    if (!inspectDeck || !authenticated) return;
+    let active = true;
+    void fetch("/api/card-warriors/history", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d: { ok?: boolean; entries?: { deckName?: string | null; result: string }[] }) => {
+        if (!active || !d.ok || !Array.isArray(d.entries)) return;
+        setDeckStatsHistory(
+          d.entries.map((e) => ({ deckName: e.deckName ?? null, result: e.result })),
+        );
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [inspectDeck, authenticated]);
 
   // Deck builder state
   const activeInitial = decks.find((d) => d.isActive) ?? decks[0];
@@ -677,6 +700,7 @@ export function CwCollectionDeckView({
           <CwCardVisual
             card={card}
             size="sm"
+            foil={qty > 0 && foilSet.has(card.id)}
             dimmed={authenticated && qty === 0}
             badgeText={qty > 0 ? t("qtyBadge", { count: qty }) : null}
             subBadgeText={
@@ -2117,7 +2141,14 @@ export function CwCollectionDeckView({
           >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-[200px_minmax(0,1fr)]">
               <div className="flex flex-col items-center gap-2 sm:sticky sm:top-0 sm:self-start">
-                <CwCardVisual card={inspectCard} size="lg" highRes />
+                <CwCardVisual
+                  card={inspectCard}
+                  size="lg"
+                  highRes
+                  foil={
+                    (ownedMap.get(inspectCard.id)?.quantity ?? 0) > 0 && foilSet.has(inspectCard.id)
+                  }
+                />
                 {authenticated && (
                   <span className="rounded-full border border-emerald-400/50 bg-emerald-500/15 px-3 py-0.5 text-[11px] font-black text-emerald-200">
                     {t("ownedCopiesTag", { count: ownedQtyMap.get(inspectCard.id) ?? 0 })}
@@ -2494,6 +2525,27 @@ export function CwCollectionDeckView({
                         {t("deckValidationWarningHint", { count: check.errors.length })}
                       </div>
                     )}
+                    {(() => {
+                      const matches = deckStatsHistory.filter(
+                        (e) => e.deckName && e.deckName === inspectDeck.name,
+                      );
+                      const wins = matches.filter((e) => e.result === "win").length;
+                      const losses = matches.filter((e) => e.result !== "win").length;
+                      const total = wins + losses;
+                      const rate = total > 0 ? Math.round((wins / total) * 100) : 0;
+                      return (
+                        <div className="rounded-lg border border-amber-400/25 bg-slate-900/70 px-2 py-1.5 text-[10px]">
+                          <div className="font-black uppercase text-amber-300">
+                            {t("deckWinRateTitle")}
+                          </div>
+                          <div className="mt-0.5 font-bold text-slate-200">
+                            {total > 0
+                              ? t("deckWinRateValue", { wins, losses, rate })
+                              : t("deckWinRateEmpty")}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
 

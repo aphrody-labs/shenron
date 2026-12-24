@@ -45,6 +45,7 @@ export async function GET(): Promise<Response> {
     const leaderboard = await getPvpLeaderboard(50);
     const tournament = await getCurrentTenkaichiTournament();
 
+    const publicSettings = { ...settings, discordWebhookUrl: "" };
     if (!actor) {
       const members = await listKnownMembers();
       return NextResponse.json(
@@ -57,7 +58,7 @@ export async function GET(): Promise<Response> {
           decks: [],
           customCards,
           cardOverrides,
-          settings,
+          settings: publicSettings,
           season,
           quotes,
           zeniIndex,
@@ -93,7 +94,7 @@ export async function GET(): Promise<Response> {
         decks,
         customCards,
         cardOverrides,
-        settings,
+        settings: isAdmin ? settings : publicSettings,
         season,
         quotes,
         zeniIndex,

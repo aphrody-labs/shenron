@@ -481,3 +481,17 @@ export function sanitizeGameSettings(raw: unknown): CwGameSettings {
 export function audioSlotUrl(slot: AudioSlot, meta: AudioSlotMeta): string {
   return `/api/card-warriors/audio/${slot}?v=${meta.version}`;
 }
+
+/** Returns the active Flash Event multipliers when enabled and not yet expired. */
+export function getActiveFlashEvent(
+  settings: Pick<CwGameSettings, "flashEvent"> | null | undefined,
+  nowMs = Date.now(),
+): FlashEventConfig | null {
+  const fe = settings?.flashEvent;
+  if (!fe || !fe.enabled) return null;
+  if (fe.endsAt) {
+    const endMs = Date.parse(fe.endsAt);
+    if (Number.isFinite(endMs) && endMs <= nowMs) return null;
+  }
+  return fe;
+}

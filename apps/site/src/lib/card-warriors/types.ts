@@ -732,6 +732,7 @@ export interface CwProfileSummary {
   aiLevelCleared: number;
   defeatedBosses: string[];
   seenCardIds?: number[];
+  foilCardIds?: number[];
   claimedSeenMilestones?: number[];
   activeSoloSave?: ActiveSoloSave | null;
   puzzleCompletedToday?: boolean;

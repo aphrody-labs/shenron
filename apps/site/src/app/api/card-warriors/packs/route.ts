@@ -9,6 +9,7 @@ import {
 } from "@/lib/card-warriors/db-core";
 import { incrementDailyMissionProgress } from "@/lib/card-warriors/db-extras";
 import { awardSeasonPassXp } from "@/lib/card-warriors/db-pass";
+import { sendCardWarriorsDiscordAnnouncement } from "@/lib/card-warriors/discord-webhook";
 import { computeZeniMarketIndex, getCurrentSeasonInfo } from "@/lib/card-warriors/packs";
 import type { PackId, PackSize } from "@/lib/card-warriors/types";
 
@@ -44,6 +45,14 @@ export async function POST(req: NextRequest): Promise<Response> {
     if (res.ok) {
       await incrementDailyMissionProgress(actor.userId, "packs_opened", 1).catch(() => {});
       await awardSeasonPassXp(actor.userId, 35).catch(() => {});
+      const topHits = res.pulledCards.filter((p) => p.card.rarity >= 5);
+      if (topHits.length > 0) {
+        void sendCardWarriorsDiscordAnnouncement({
+          title: "Tirage Suprêmatique",
+          description: `${actor.username} a obtenu ${topHits.map((h) => `${h.card.name}${h.foil ? " (Prismatique)" : ""}`).join(", ")} dans un booster scellé.`,
+          color: 0xf43f5e,
+        });
+      }
     }
     return NextResponse.json(res, { status: res.ok ? 200 : 400 });
   }
@@ -63,6 +72,14 @@ export async function POST(req: NextRequest): Promise<Response> {
     await awardSeasonPassXp(actor.userId, packSize === 10 ? 60 : packSize === 5 ? 35 : 12).catch(
       () => {},
     );
+    const topHits = res.pulledCards.filter((p) => p.card.rarity >= 5);
+    if (topHits.length > 0) {
+      void sendCardWarriorsDiscordAnnouncement({
+        title: "Tirage Suprêmatique",
+        description: `${actor.username} a obtenu ${topHits.map((h) => `${h.card.name}${h.foil ? " (Prismatique)" : ""}`).join(", ")}.`,
+        color: 0xf43f5e,
+      });
+    }
   }
   return NextResponse.json(res, { status: res.ok ? 200 : 400 });
 }

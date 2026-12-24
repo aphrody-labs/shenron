@@ -1289,6 +1289,12 @@ export function CwPvpLobbyAndMatch({
                 onClaimTimeout={handleClaimTimeout}
                 onAdminCheat={isAdmin ? handleAdminCheat : undefined}
                 onAction={handleBattleAction}
+                onRematch={() => {
+                  dismissedRoomsRef.current.add(room.code);
+                  persistMmIntent(null);
+                  setRoom(null);
+                  void handleCreateRoom();
+                }}
                 onExit={() => {
                   dismissedRoomsRef.current.add(room.code);
                   persistMmIntent(null);
