@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { ensureCardWarriorsSchema, num, rowsOf } from "./db-core";
 import { getDojoStatus, type DojoStatusView } from "./db-dojos";
+import { normalizeDojoId, type DojoId } from "./dojos";
 
 export interface AdminOverviewRecentRoom {
   code: string;
@@ -23,6 +24,33 @@ export interface AdminOverviewRecentSale {
   soldAt: string;
 }
 
+export interface AdminOverviewDailyPoint {
+  day: string;
+  packs: number;
+  matches: number;
+}
+
+export interface AdminOverviewTopPlayer {
+  userId: string;
+  username: string;
+  rankPoints: number;
+  pvpWins: number;
+  pvpLosses: number;
+  raceDojoId: DojoId | null;
+}
+
+export interface AdminOverviewTopCard {
+  cardId: number;
+  totalCopies: number;
+  ownerCount: number;
+}
+
+export interface AdminOverviewRedemption {
+  codeId: string;
+  username: string;
+  redeemedAt: string;
+}
+
 export interface AdminStudioOverview {
   generatedAt: string;
   totalProfiles: number;
@@ -39,6 +67,16 @@ export interface AdminStudioOverview {
   totalPromoRedemptions: number;
   aiPhotosCount: number;
   achIconsCount: number;
+  economy: {
+    totalKiShards: number;
+    totalMarketVolumeZeni: number;
+    totalSalesVolumeZeni: number;
+    totalDecks: number;
+  };
+  dailyActivity: AdminOverviewDailyPoint[];
+  topPvp: AdminOverviewTopPlayer[];
+  topCards: AdminOverviewTopCard[];
+  recentRedemptions: AdminOverviewRedemption[];
   dojos: DojoStatusView;
   recentRooms: AdminOverviewRecentRoom[];
   recentSales: AdminOverviewRecentSale[];
@@ -51,6 +89,16 @@ async function safeCount(query: ReturnType<typeof sql>): Promise<number> {
   } catch {
     return 0;
   }
+}
+
+function last7DayKeys(): string[] {
+  const keys: string[] = [];
+  const now = new Date();
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
+    keys.push(d.toISOString().slice(0, 10));
+  }
+  return keys;
 }
 
 export async function getAdminStudioOverview(): Promise<AdminStudioOverview> {
@@ -71,6 +119,10 @@ export async function getAdminStudioOverview(): Promise<AdminStudioOverview> {
     totalPromoRedemptions,
     aiPhotosCount,
     achIconsCount,
+    totalKiShards,
+    totalMarketVolumeZeni,
+    totalSalesVolumeZeni,
+    totalDecks,
     dojos,
   ] = await Promise.all([
     safeCount(sql`SELECT COUNT(*)::int AS cnt FROM public.card_warriors_profiles`),
@@ -111,8 +163,143 @@ export async function getAdminStudioOverview(): Promise<AdminStudioOverview> {
     safeCount(
       sql`SELECT COUNT(*)::int AS cnt FROM public.card_warriors_media_assets WHERE kind = 'ach'`,
     ),
+    safeCount(
+      sql`SELECT COALESCE(SUM(GREATEST(0, ki_shards)), 0)::bigint AS cnt FROM public.card_warriors_profiles`,
+    ),
+    safeCount(
+      sql`SELECT COALESCE(SUM(GREATEST(0, price_zeni)), 0)::bigint AS cnt FROM public.card_warriors_market WHERE status = 'active'`,
+    ),
+    safeCount(
+      sql`SELECT COALESCE(SUM(GREATEST(0, price_zeni)), 0)::bigint AS cnt FROM public.card_warriors_market WHERE status = 'sold'`,
+    ),
+    safeCount(sql`SELECT COUNT(*)::int AS cnt FROM public.card_warriors_decks`),
     getDojoStatus(null, null),
   ]);
+
+  // 7-day activity series (packs opened & recorded matches per UTC day)
+  const dayKeys = last7DayKeys();
+  const packByDay = new Map<string, number>();
+  const matchByDay = new Map<string, number>();
+  try {
+    const pRes = await db.execute(sql`
+      SELECT TO_CHAR(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day, COUNT(*)::int AS cnt
+      FROM public.card_warriors_pack_events
+      WHERE created_at >= NOW() - INTERVAL '7 days'
+      GROUP BY 1
+    `);
+    for (const r of rowsOf<{ day: string; cnt: number }>(pRes)) {
+      packByDay.set(r.day, Math.max(0, num(r.cnt, 0)));
+    }
+  } catch {
+    // ignore missing/empty table
+  }
+  try {
+    const mRes = await db.execute(sql`
+      SELECT TO_CHAR(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day, COUNT(*)::int AS cnt
+      FROM public.card_warriors_match_history
+      WHERE created_at >= NOW() - INTERVAL '7 days'
+      GROUP BY 1
+    `);
+    for (const r of rowsOf<{ day: string; cnt: number }>(mRes)) {
+      matchByDay.set(r.day, Math.max(0, num(r.cnt, 0)));
+    }
+  } catch {
+    // ignore missing/empty table
+  }
+  const dailyActivity: AdminOverviewDailyPoint[] = dayKeys.map((day) => ({
+    day,
+    packs: packByDay.get(day) ?? 0,
+    matches: matchByDay.get(day) ?? 0,
+  }));
+
+  // Top 5 PvP players with race dojo
+  let topPvp: AdminOverviewTopPlayer[] = [];
+  try {
+    const tpRes = await db.execute(sql`
+      SELECT p.user_id, p.username, p.rank_points,
+             COALESCE(p.pvp_wins, 0)::int AS pvp_wins,
+             COALESCE(p.pvp_losses, 0)::int AS pvp_losses,
+             COALESCE(NULLIF(TRIM(bu.race), ''), dm.dojo_id) AS race_raw
+      FROM public.card_warriors_profiles p
+      LEFT JOIN bot.users bu ON bu.id = p.discord_id
+      LEFT JOIN public.card_warriors_dojo_members dm ON dm.user_id = p.user_id
+      ORDER BY p.rank_points DESC, COALESCE(p.pvp_wins, 0) DESC
+      LIMIT 5
+    `);
+    topPvp = rowsOf<{
+      user_id: string;
+      username: string;
+      rank_points: number;
+      pvp_wins: number;
+      pvp_losses: number;
+      race_raw: string | null;
+    }>(tpRes).map((r) => ({
+      userId: r.user_id,
+      username: r.username,
+      rankPoints: num(r.rank_points, 1000),
+      pvpWins: num(r.pvp_wins, 0),
+      pvpLosses: num(r.pvp_losses, 0),
+      raceDojoId: normalizeDojoId(r.race_raw),
+    }));
+  } catch {
+    topPvp = [];
+  }
+
+  // Top 5 most owned cards
+  let topCards: AdminOverviewTopCard[] = [];
+  try {
+    const tcRes = await db.execute(sql`
+      SELECT card_id,
+             COALESCE(SUM(GREATEST(0, quantity)), 0)::int AS total_copies,
+             COUNT(*) FILTER (WHERE quantity > 0)::int AS owner_count
+      FROM public.card_warriors_inventory
+      WHERE quantity > 0
+      GROUP BY card_id
+      ORDER BY total_copies DESC
+      LIMIT 5
+    `);
+    topCards = rowsOf<{ card_id: number; total_copies: number; owner_count: number }>(tcRes).map(
+      (r) => ({
+        cardId: num(r.card_id, 0),
+        totalCopies: num(r.total_copies, 0),
+        ownerCount: num(r.owner_count, 0),
+      }),
+    );
+  } catch {
+    topCards = [];
+  }
+
+  // Recent promo code redemptions (excluding internal locks like daily:/album:/dojo-chest:)
+  let recentRedemptions: AdminOverviewRedemption[] = [];
+  try {
+    const redRes = await db.execute(sql`
+      SELECT r.code_id,
+             COALESCE(p.username, r.user_id) AS username,
+             r.redeemed_at
+      FROM public.card_warriors_promo_redemptions r
+      LEFT JOIN public.card_warriors_profiles p ON p.user_id = r.user_id
+      WHERE r.code_id NOT LIKE 'daily:%'
+        AND r.code_id NOT LIKE 'album:%'
+        AND r.code_id NOT LIKE 'dojo-chest:%'
+        AND r.code_id NOT LIKE 'league-chest:%'
+        AND r.code_id NOT LIKE 'raid-%'
+        AND r.code_id NOT LIKE 'pass:%'
+        AND r.code_id NOT LIKE 'solo:%'
+      ORDER BY r.redeemed_at DESC
+      LIMIT 5
+    `);
+    recentRedemptions = rowsOf<{
+      code_id: string;
+      username: string;
+      redeemed_at: string | Date;
+    }>(redRes).map((r) => ({
+      codeId: r.code_id,
+      username: r.username,
+      redeemedAt: new Date(r.redeemed_at).toISOString(),
+    }));
+  } catch {
+    recentRedemptions = [];
+  }
 
   let recentRooms: AdminOverviewRecentRoom[] = [];
   try {
@@ -185,6 +372,16 @@ export async function getAdminStudioOverview(): Promise<AdminStudioOverview> {
     totalPromoRedemptions,
     aiPhotosCount,
     achIconsCount,
+    economy: {
+      totalKiShards,
+      totalMarketVolumeZeni,
+      totalSalesVolumeZeni,
+      totalDecks,
+    },
+    dailyActivity,
+    topPvp,
+    topCards,
+    recentRedemptions,
     dojos,
     recentRooms,
     recentSales,

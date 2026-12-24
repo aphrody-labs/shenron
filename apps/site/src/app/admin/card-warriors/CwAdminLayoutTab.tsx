@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   DEFAULT_CARD_OVERLAY_LAYOUT,
@@ -38,6 +38,10 @@ export function CwAdminLayoutTab({
   const [draft, setDraft] = useState<CardOverlayLayout>(
     settings.cardLayout ?? DEFAULT_CARD_OVERLAY_LAYOUT,
   );
+
+  useEffect(() => {
+    setDraft(settings.cardLayout ?? DEFAULT_CARD_OVERLAY_LAYOUT);
+  }, [settings.cardLayout]);
   const [target, setTarget] = useState<LayoutTarget>("default");
   const [previewBuffed, setPreviewBuffed] = useState(true);
   const [previewCustom, setPreviewCustom] = useState(false);

@@ -2144,5 +2144,24 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwAdminOverviewTabSrc).toContain("dojos.rankings");
     expect(cwAdminStudioSrc).toContain("CwAdminOverviewTab");
     expect(cwAdminStudioSrc).toContain("navSearch");
+
+    // Card Warriors v29 guards: enhanced live dashboard with 7-day SVG activity chart,
+    // one-click Flash Event presets, economy totals, Top 5 PvP/cards, dedicated Flash
+    // sidebar entry, Ctrl+K command palette, redacted JSON settings backup export/import,
+    // and cross-tab settings draft synchronization.
+    const cwDbOverviewSrc = readFileSync(
+      join(SITE_SRC, "lib", "card-warriors", "db-admin-overview.ts"),
+      "utf8",
+    );
+    expect(cwDbOverviewSrc).toContain("dailyActivity");
+    expect(cwDbOverviewSrc).toContain("topPvp");
+    expect(cwDbOverviewSrc).toContain("topCards");
+    expect(cwAdminOverviewTabSrc).toContain("applyFlashPreset");
+    expect(cwAdminOverviewTabSrc).toContain("dailyActivity.map");
+    expect(cwAdminStudioSrc).toContain("paletteOpen");
+    expect(cwAdminStudioSrc).toContain("handleExportSettingsJson");
+    expect(cwAdminStudioSrc).toContain('defaultSub="events"');
+    expect(cwAiAchTabSrc).toContain("useEffect");
+    expect(cwLayoutTabSrc).toContain("useEffect");
   });
 });

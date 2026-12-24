@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { AI_CAMPAIGN_LEVELS, buildCampaignLevelDeck } from "@/lib/card-warriors/campaign";
 import { computeCardWarriorsAchievements } from "@/lib/card-warriors/achievements";
@@ -16,6 +16,7 @@ import { CwImageCropperModal } from "@/components/card-warriors/CwImageCropperMo
 
 interface CwAdminAiAchTabProps {
   settings: CwGameSettings;
+  defaultSub?: "ai" | "achievements" | "events";
   onSettingsChange: (next: CwGameSettings) => void;
   onFeedback: (fb: { msg: string; isError?: boolean } | null) => void;
 }
@@ -37,9 +38,14 @@ const ACH_CATALOG = computeCardWarriorsAchievements({
   defeatedBosses: [],
 });
 
-export function CwAdminAiAchTab({ settings, onSettingsChange, onFeedback }: CwAdminAiAchTabProps) {
+export function CwAdminAiAchTab({
+  settings,
+  defaultSub = "ai",
+  onSettingsChange,
+  onFeedback,
+}: CwAdminAiAchTabProps) {
   const t = useTranslations("cardWarriors");
-  const [sub, setSub] = useState<"ai" | "achievements" | "events">("ai");
+  const [sub, setSub] = useState<"ai" | "achievements" | "events">(defaultSub);
   const [selectedLevel, setSelectedLevel] = useState<number>(1);
   const [selectedAchId, setSelectedAchId] = useState<string>(
     ACH_CATALOG[0]?.id ?? "tutorial_master",
@@ -61,6 +67,27 @@ export function CwAdminAiAchTab({ settings, onSettingsChange, onFeedback }: CwAd
     },
   );
   const [webhookDraft, setWebhookDraft] = useState(settings.discordWebhookUrl ?? "");
+
+  // Keep local drafts synchronized when another tab (or Overview quick controls) updates settings
+  useEffect(() => {
+    setSub(defaultSub);
+  }, [defaultSub]);
+
+  useEffect(() => {
+    setAiDrafts(settings.aiOverrides ?? {});
+    setAchDrafts(settings.achievementOverrides ?? {});
+    setFlashDraft(
+      settings.flashEvent ?? {
+        enabled: false,
+        label: "",
+        zeniMultiplier: 1,
+        passXpMultiplier: 1,
+        packDiscountPercent: 0,
+        endsAt: null,
+      },
+    );
+    setWebhookDraft(settings.discordWebhookUrl ?? "");
+  }, [settings]);
   const [deckTextMain, setDeckTextMain] = useState("");
   const [deckTextSp, setDeckTextSp] = useState("");
   const [saving, setSaving] = useState(false);

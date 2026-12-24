@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { CwAbilityPill } from "@/components/card-warriors/CwAbilityPill";
@@ -65,6 +65,7 @@ type StudioTab =
   | "settings"
   | "layout"
   | "aiAch"
+  | "flash"
   | "audio";
 
 interface CardWarriorsAdminStudioProps {
@@ -111,6 +112,74 @@ export function CardWarriorsAdminStudio({
   const [overview, setOverview] = useState<AdminStudioOverview>(initialOverview);
   const [refreshingOverview, setRefreshingOverview] = useState(false);
   const [navSearch, setNavSearch] = useState("");
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteQuery, setPaletteQuery] = useState("");
+  const importSettingsRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+        setPaletteQuery("");
+      } else if (e.key === "Escape") {
+        setPaletteOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const handleExportSettingsJson = () => {
+    const safeSettings: CwGameSettings = { ...settings, discordWebhookUrl: "" };
+    const blob = new Blob([JSON.stringify(safeSettings, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `card-warriors-settings-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setFeedback({ msg: t("adminNav.exportDone") });
+  };
+
+  const handleImportSettingsJson = async (file: File | null | undefined) => {
+    if (!file) return;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as Record<string, unknown>;
+      // Preserve existing Discord webhook URL if omitted in backup JSON
+      const merged = {
+        ...parsed,
+        discordWebhookUrl:
+          typeof parsed.discordWebhookUrl === "string" && parsed.discordWebhookUrl.trim()
+            ? parsed.discordWebhookUrl.trim()
+            : settings.discordWebhookUrl,
+      };
+      const res = await fetch("/api/admin/card-warriors/settings", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ settings: merged }),
+      });
+      const data = (await res.json()) as { ok?: boolean; settings?: CwGameSettings };
+      if (!data.ok || !data.settings) {
+        setFeedback({ msg: t("adminNav.importErr"), isError: true });
+        return;
+      }
+      applyGameSettingsRuntime(data.settings);
+      cwAudio.configureFromSettings(data.settings.audio, true);
+      setSettings(data.settings);
+      setFeedback({ msg: t("adminNav.importDone") });
+    } catch {
+      setFeedback({ msg: t("adminNav.importErr"), isError: true });
+    } finally {
+      setBusy(false);
+      if (importSettingsRef.current) importSettingsRef.current.value = "";
+    }
+  };
   const [customCards, setCustomCards] = useState<CwCard[]>(() => {
     registerCustomCards(initialCards);
     return initialCards;
@@ -659,12 +728,17 @@ export function CardWarriorsAdminStudio({
           keywords: "placement position stats atk pv energie orbe carte layout",
         },
         {
+          id: "flash",
+          label: t("adminNav.flashLabel"),
+          hint: t("adminNav.flashHint"),
+          keywords: "flash event bonus multiplicateur promo webhook discord annonce",
+          dot: flashActive ? "amber" : undefined,
+        },
+        {
           id: "aiAch",
           label: t("adminAiAch.tabLabel"),
           hint: t("adminNav.aiAchHint"),
-          keywords:
-            "ia campagne niveau deck photo succes trophee icone cropper flash event webhook discord",
-          dot: flashActive ? "amber" : undefined,
+          keywords: "ia campagne niveau deck photo succes trophee icone cropper",
         },
         {
           id: "audio",
@@ -714,12 +788,40 @@ export function CardWarriorsAdminStudio({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <input
-              type="search"
-              value={navSearch}
-              onChange={(e) => setNavSearch(e.target.value)}
-              placeholder={t("adminNav.searchPlaceholder")}
-              className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground sm:w-64"
+              ref={importSettingsRef}
+              type="file"
+              accept="application/json"
+              onChange={(e) => void handleImportSettingsJson(e.target.files?.[0])}
+              className="hidden"
             />
+            <button
+              type="button"
+              onClick={() => {
+                setPaletteOpen(true);
+                setPaletteQuery("");
+              }}
+              className="flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-background px-3 py-2 text-xs text-muted-foreground hover:bg-muted sm:w-64"
+            >
+              <span className="truncate">{t("adminNav.searchPlaceholder")}</span>
+              <kbd className="shrink-0 rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] font-bold text-foreground">
+                {t("adminNav.shortcutKey")}
+              </kbd>
+            </button>
+            <button
+              type="button"
+              onClick={handleExportSettingsJson}
+              className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-bold text-foreground hover:bg-muted"
+            >
+              {t("adminNav.exportBtn")}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => importSettingsRef.current?.click()}
+              className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-bold text-foreground hover:bg-muted disabled:opacity-50"
+            >
+              {t("adminNav.importBtn")}
+            </button>
             <button
               type="button"
               disabled={refreshingOverview}
@@ -742,6 +844,13 @@ export function CardWarriorsAdminStudio({
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
         {/* Categorized Sticky Navigation Sidebar */}
         <aside className="space-y-4 rounded-2xl border border-border bg-card p-3.5 shadow-sm lg:sticky lg:top-4">
+          <input
+            type="search"
+            value={navSearch}
+            onChange={(e) => setNavSearch(e.target.value)}
+            placeholder={t("adminNav.filterSidebarPlaceholder")}
+            className="w-full rounded-xl border border-border bg-background px-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground"
+          />
           {filteredGroups.length === 0 ? (
             <p className="px-2 py-4 text-center text-xs text-muted-foreground">
               {t("adminNav.searchEmpty")}
@@ -826,13 +935,20 @@ export function CardWarriorsAdminStudio({
 
           {feedback && (
             <div
-              className={`rounded-xl border px-4 py-3 text-xs font-bold ${
+              className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs font-bold ${
                 feedback.isError
                   ? "border-destructive/50 bg-destructive/10 text-destructive"
                   : "border-emerald-500/50 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300"
               }`}
             >
-              {feedback.msg}
+              <span>{feedback.msg}</span>
+              <button
+                type="button"
+                onClick={() => setFeedback(null)}
+                className="shrink-0 rounded border border-current/30 px-1.5 py-0.5 text-[10px] hover:opacity-80"
+              >
+                {t("close")}
+              </button>
             </div>
           )}
 
@@ -845,6 +961,8 @@ export function CardWarriorsAdminStudio({
               overridesCount={overrides.length}
               refreshing={refreshingOverview}
               onRefresh={reloadAll}
+              onSettingsChange={setSettings}
+              onFeedback={setFeedback}
               onJump={jumpToTab}
             />
           )}
@@ -1919,6 +2037,16 @@ export function CardWarriorsAdminStudio({
           {studioTab === "aiAch" && (
             <CwAdminAiAchTab
               settings={settings}
+              defaultSub="ai"
+              onSettingsChange={setSettings}
+              onFeedback={setFeedback}
+            />
+          )}
+
+          {studioTab === "flash" && (
+            <CwAdminAiAchTab
+              settings={settings}
+              defaultSub="events"
               onSettingsChange={setSettings}
               onFeedback={setFeedback}
             />
@@ -1933,6 +2061,95 @@ export function CardWarriorsAdminStudio({
           )}
         </div>
       </div>
+
+      {/* Ctrl+K Quick Command Palette */}
+      {paletteOpen && (
+        <div
+          className="fixed inset-0 z-[90] flex items-start justify-center bg-slate-950/70 p-4 pt-20 backdrop-blur-sm"
+          onClick={() => setPaletteOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="w-full max-w-lg space-y-3 rounded-2xl border border-border bg-card p-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-black uppercase tracking-wider text-primary">
+                {t("adminNav.paletteTitle")}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPaletteOpen(false)}
+                className="rounded border border-border px-2 py-0.5 text-[10px] font-bold text-foreground hover:bg-muted"
+              >
+                {t("close")}
+              </button>
+            </div>
+            <input
+              type="search"
+              autoFocus
+              value={paletteQuery}
+              onChange={(e) => setPaletteQuery(e.target.value)}
+              placeholder={t("adminNav.searchPlaceholder")}
+              className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground"
+            />
+            <div className="max-h-72 space-y-1 overflow-y-auto">
+              {allNavItems
+                .filter((item) => {
+                  const q = paletteQuery.trim().toLowerCase();
+                  if (!q) return true;
+                  return `${item.label} ${item.hint} ${item.keywords}`.toLowerCase().includes(q);
+                })
+                .map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      jumpToTab(item.id);
+                      setPaletteOpen(false);
+                    }}
+                    className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left hover:bg-muted"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-black text-foreground">
+                        {item.label}
+                      </div>
+                      <div className="truncate text-[11px] text-muted-foreground">{item.hint}</div>
+                    </div>
+                    {item.badge && (
+                      <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-black text-muted-foreground">
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                ))}
+            </div>
+            <div className="flex flex-wrap gap-2 border-t border-border pt-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  handleExportSettingsJson();
+                  setPaletteOpen(false);
+                }}
+                className="rounded-lg border border-border px-2.5 py-1 text-[11px] font-bold text-foreground hover:bg-muted"
+              >
+                {t("adminNav.exportBtn")}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  void reloadAll();
+                  setPaletteOpen(false);
+                }}
+                className="rounded-lg border border-border px-2.5 py-1 text-[11px] font-bold text-foreground hover:bg-muted"
+              >
+                {t("adminOverview.refreshBtn")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
