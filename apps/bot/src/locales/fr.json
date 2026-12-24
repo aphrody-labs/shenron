@@ -131,6 +131,36 @@
       "caption": "NIVEAU MESURÉ",
       "failedTitle": "Scouter en panne",
       "failedBody": "Réessaie dans un instant."
+    },
+    "cwProfile": {
+      "name": "cw-profil",
+      "description": "Afficher le profil Dragon Ball Card Warriors d'un membre",
+      "member": "membre",
+      "memberDescription": "Membre à consulter (toi par défaut)",
+      "header": "CARD WARRIORS",
+      "notFound": "Ce guerrier n'a pas encore ouvert de compte Card Warriors sur dragonballfr.com.",
+      "fieldRank": "Classement PvP",
+      "rankValue": "{elo} Elo\n{wins}V / {losses}D ({rate}%)",
+      "fieldCollection": "Collection",
+      "collectionValue": "{unique} cartes uniques\n{copies} exemplaires",
+      "fieldProgress": "Progression",
+      "progressValue": "Campagne niv. {stage}\n{badges}/{totalBadges} succès",
+      "fieldDeck": "Deck actif",
+      "playBtn": "Ouvrir Card Warriors",
+      "errTitle": "Profil indisponible",
+      "errBody": "Impossible de récupérer les statistiques pour le moment."
+    },
+    "cwDuel": {
+      "name": "cw-duel",
+      "description": "Défier un membre sur Dragon Ball Card Warriors",
+      "opponent": "adversaire",
+      "opponentDescription": "Membre à défier en duel",
+      "header": "DÉFI CARD WARRIORS",
+      "title": "{challenger} défie {opponent}",
+      "body": "{challenger} lance un duel Card Warriors à {opponent}. Ouvrez l'arène PvP sur le site pour créer un salon ou lancer la file classée.",
+      "openArenaBtn": "Entrer dans l'arène PvP",
+      "errTitle": "Défi invalide",
+      "errInvalid": "Choisis un autre membre humain à défier."
     }
   },
   "help": {

@@ -179,8 +179,13 @@ export function CardWarriorsClient() {
   const inviteParam = searchParams.get("invite");
   const spectateParam = searchParams.get("spectate");
   const replayParam = searchParams.get("replay");
+  const tabParam = searchParams.get("tab");
 
-  const [tab, setTab] = useState<HubTab>(inviteParam || spectateParam ? "pvp" : "battle");
+  const [tab, setTab] = useState<HubTab>(() => {
+    if (inviteParam || spectateParam || tabParam === "pvp") return "pvp";
+    if (tabParam === "collection" || tabParam === "shop" || tabParam === "market") return tabParam;
+    return "battle";
+  });
   const [battleSubMode, setBattleSubMode] = useState<BattleSubMode>("campaign");
   const [showAchievements, setShowAchievements] = useState(false);
   const [selectedAchId, setSelectedAchId] = useState<string | null>(null);

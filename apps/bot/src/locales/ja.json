@@ -131,6 +131,36 @@
       "caption": "測定値",
       "failedTitle": "スカウター故障",
       "failedBody": "少し待ってからもう一度試してね。"
+    },
+    "cwProfile": {
+      "name": "cwプロフィール",
+      "description": "メンバーのDragon Ball Card Warriorsプロフィールを表示",
+      "member": "メンバー",
+      "memberDescription": "確認するメンバー（省略時は自分）",
+      "header": "CARD WARRIORS",
+      "notFound": "この戦士はまだdragonballfr.comでCard Warriorsを始めていません。",
+      "fieldRank": "PvP戦績",
+      "rankValue": "{elo} Elo\n{wins}勝 / {losses}敗 ({rate}%)",
+      "fieldCollection": "コレクション",
+      "collectionValue": "{unique}種所持\n合計{copies}枚",
+      "fieldProgress": "進行度",
+      "progressValue": "ステージ {stage}\n実績 {badges}/{totalBadges}",
+      "fieldDeck": "使用デッキ",
+      "playBtn": "Card Warriorsを開く",
+      "errTitle": "プロフィール取得失敗",
+      "errBody": "現在統計情報を取得できません。"
+    },
+    "cwDuel": {
+      "name": "cwデュエル",
+      "description": "メンバーにDragon Ball Card Warriorsの対戦を申し込む",
+      "opponent": "対戦相手",
+      "opponentDescription": "対戦を申し込むメンバー",
+      "header": "CARD WARRIORS 対戦",
+      "title": "{challenger} が {opponent} に挑戦",
+      "body": "{challenger} が {opponent} をCard Warriorsの対戦に招待しました。サイトのPvPアリーナを開いてルームを作成するかランク戦に参加しよう。",
+      "openArenaBtn": "PvPアリーナを開く",
+      "errTitle": "無効な挑戦",
+      "errInvalid": "自分以外の人間メンバーを選んでください。"
     }
   },
   "help": {

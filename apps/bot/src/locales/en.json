@@ -131,6 +131,36 @@
       "caption": "MEASURED LEVEL",
       "failedTitle": "Scouter down",
       "failedBody": "Try again in a moment."
+    },
+    "cwProfile": {
+      "name": "cw-profile",
+      "description": "Show a member's Dragon Ball Card Warriors profile",
+      "member": "member",
+      "memberDescription": "Member to inspect (defaults to you)",
+      "header": "CARD WARRIORS",
+      "notFound": "This warrior has not started a Card Warriors profile on dragonballfr.com yet.",
+      "fieldRank": "PvP Ranking",
+      "rankValue": "{elo} Elo\n{wins}W / {losses}L ({rate}%)",
+      "fieldCollection": "Collection",
+      "collectionValue": "{unique} unique cards\n{copies} total copies",
+      "fieldProgress": "Progress",
+      "progressValue": "Campaign stage {stage}\n{badges}/{totalBadges} badges",
+      "fieldDeck": "Active deck",
+      "playBtn": "Open Card Warriors",
+      "errTitle": "Profile unavailable",
+      "errBody": "Could not load Card Warriors stats right now."
+    },
+    "cwDuel": {
+      "name": "cw-duel",
+      "description": "Challenge a member on Dragon Ball Card Warriors",
+      "opponent": "opponent",
+      "opponentDescription": "Member to challenge",
+      "header": "CARD WARRIORS DUEL",
+      "title": "{challenger} challenges {opponent}",
+      "body": "{challenger} invites {opponent} to a Card Warriors duel. Open the PvP arena on the site to create a room or join ranked matchmaking.",
+      "openArenaBtn": "Open PvP Arena",
+      "errTitle": "Invalid challenge",
+      "errInvalid": "Pick another human member to challenge."
     }
   },
   "help": {

@@ -27,6 +27,9 @@ import {
 } from "discord.js";
 import { GuildOnly } from "~/guards/GuildOnly";
 import { CommandsChannelOnly } from "~/guards/CommandsChannelOnly";
+import { BackendClient } from "~/lib/backend-client";
+import { DBZ_COLORS, errorEmbed, shenronEmbed } from "~/lib/embeds";
+import { interactionLang, t } from "~/lib/i18n";
 import { userTransformer } from "~/lib/slash-user";
 import { logger } from "~/lib/logger";
 import { LevelService } from "~/services/LevelService";
@@ -141,6 +144,7 @@ export class BudokaiCommands {
     @inject(RewardsProgressionService) private rewardsProg: RewardsProgressionService,
     @inject(RaceWarService) private raceWar: RaceWarService,
     @inject(CommunityEventsService) private events: CommunityEventsService,
+    @inject(BackendClient) private backend?: BackendClient,
   ) {}
 
   // ─── 1. /race-war (FR: /guerre-races) ────────────────────────────────────
@@ -219,17 +223,172 @@ export class BudokaiCommands {
     @SlashChoice(
       { name: "Lancer un combat", value: "fight" },
       { name: "Classement ELO Budokai", value: "ranking" },
+      { name: "Profil Card Warriors", value: "cw_profile" },
+      { name: "Défi Card Warriors", value: "cw_duel" },
     )
     @SlashOption({
       name: "action",
       nameLocalizations: { fr: "action" },
-      description: "Combattre ou voir le classement ELO",
+      description: "Combattre, classement ELO ou Card Warriors",
       type: ApplicationCommandOptionType.String,
       required: false,
     })
-    action: "fight" | "ranking" | undefined,
+    action: "fight" | "ranking" | "cw_profile" | "cw_duel" | undefined,
     interaction: CommandInteraction,
   ) {
+    if (action === "cw_profile" || action === "cw_duel") {
+      const lang = interactionLang(interaction);
+      const cwUrl = "https://dragonballfr.com/card-warriors";
+      const linkRow = (label: string, url: string) =>
+        new ActionRowBuilder<ButtonBuilder>().addComponents(
+          new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(label).setURL(url),
+        );
+
+      if (action === "cw_duel") {
+        if (!opponent || opponent.bot || opponent.id === interaction.user.id) {
+          await interaction.reply({
+            embeds: [
+              errorEmbed(
+                t(lang, "commands.cwDuel.errTitle"),
+                t(lang, "commands.cwDuel.errInvalid"),
+              ),
+            ],
+            flags: MessageFlags.Ephemeral,
+          });
+          return;
+        }
+        await interaction.reply({
+          content: `${opponent}`,
+          embeds: [
+            shenronEmbed({
+              header: t(lang, "commands.cwDuel.header"),
+              title: t(lang, "commands.cwDuel.title", {
+                challenger: interaction.user.username,
+                opponent: opponent.username,
+              }),
+              description: t(lang, "commands.cwDuel.body", {
+                challenger: `<@${interaction.user.id}>`,
+                opponent: `<@${opponent.id}>`,
+              }),
+              color: DBZ_COLORS.kaio,
+            }),
+          ],
+          components: [linkRow(t(lang, "commands.cwDuel.openArenaBtn"), `${cwUrl}?tab=pvp`)],
+        });
+        return;
+      }
+
+      const target = opponent ?? interaction.user;
+      await interaction.deferReply();
+      try {
+        if (!this.backend) throw new Error("backend_client_missing");
+        const data = await this.backend.requestSite<{
+          ok: boolean;
+          profile?: {
+            username: string;
+            avatar: string | null;
+            rankPoints: number;
+            pvpWins: number;
+            pvpLosses: number;
+            winRate: number;
+            aiLevelCleared: number;
+            unlockedBadgesCount: number;
+            totalBadgesCount: number;
+            activeDeckName: string | null;
+            uniqueCards: number;
+            totalCopies: number;
+          };
+        }>(`/api/card-warriors/player/${encodeURIComponent(target.id)}`, { timeoutMs: 8000 });
+        const p = data.profile;
+        if (!data.ok || !p) {
+          await interaction.editReply({
+            embeds: [
+              shenronEmbed({
+                header: t(lang, "commands.cwProfile.header"),
+                title: target.username,
+                description: t(lang, "commands.cwProfile.notFound"),
+                color: DBZ_COLORS.saiyan,
+              }),
+            ],
+            components: [linkRow(t(lang, "commands.cwProfile.playBtn"), cwUrl)],
+          });
+          return;
+        }
+        const embed = shenronEmbed({
+          header: t(lang, "commands.cwProfile.header"),
+          title: p.username,
+          color: DBZ_COLORS.goku,
+        })
+          .setThumbnail(p.avatar ?? target.displayAvatarURL({ size: 256 }))
+          .addFields(
+            {
+              name: t(lang, "commands.cwProfile.fieldRank"),
+              value: t(lang, "commands.cwProfile.rankValue", {
+                elo: p.rankPoints,
+                wins: p.pvpWins,
+                losses: p.pvpLosses,
+                rate: p.winRate,
+              }),
+              inline: true,
+            },
+            {
+              name: t(lang, "commands.cwProfile.fieldCollection"),
+              value: t(lang, "commands.cwProfile.collectionValue", {
+                unique: p.uniqueCards,
+                copies: p.totalCopies,
+              }),
+              inline: true,
+            },
+            {
+              name: t(lang, "commands.cwProfile.fieldProgress"),
+              value: t(lang, "commands.cwProfile.progressValue", {
+                stage: p.aiLevelCleared,
+                badges: p.unlockedBadgesCount,
+                totalBadges: p.totalBadgesCount,
+              }),
+              inline: true,
+            },
+          );
+        if (p.activeDeckName) {
+          embed.addFields({
+            name: t(lang, "commands.cwProfile.fieldDeck"),
+            value: p.activeDeckName,
+            inline: false,
+          });
+        }
+        await interaction.editReply({
+          embeds: [embed],
+          components: [linkRow(t(lang, "commands.cwProfile.playBtn"), cwUrl)],
+        });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "";
+        if (msg.includes("404") || msg.includes("player_not_found")) {
+          await interaction.editReply({
+            embeds: [
+              shenronEmbed({
+                header: t(lang, "commands.cwProfile.header"),
+                title: target.username,
+                description: t(lang, "commands.cwProfile.notFound"),
+                color: DBZ_COLORS.saiyan,
+              }),
+            ],
+            components: [linkRow(t(lang, "commands.cwProfile.playBtn"), cwUrl)],
+          });
+          return;
+        }
+        logger.warn({ err, targetId: target.id }, "cw_profile lookup failed");
+        await interaction.editReply({
+          embeds: [
+            errorEmbed(
+              t(lang, "commands.cwProfile.errTitle"),
+              t(lang, "commands.cwProfile.errBody"),
+            ),
+          ],
+        });
+      }
+      return;
+    }
+
     await interaction.deferReply();
 
     if (action === "ranking") {

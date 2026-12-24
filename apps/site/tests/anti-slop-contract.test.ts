@@ -2259,5 +2259,8 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwTournApiSrc).toContain('body.action === "advance"');
     expect(cwOpsApiSrc).toContain("runCardIntegrityDiagnostic");
     expect(cwDbDojosSrc).toContain("booster_tickets");
+    expect(budokai).toContain("cw_profile");
+    expect(budokai).toContain("cw_duel");
+    expect(cwClientSrc).toContain('tabParam === "pvp"');
   });
 });
