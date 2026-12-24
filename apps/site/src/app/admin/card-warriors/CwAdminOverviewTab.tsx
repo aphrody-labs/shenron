@@ -19,6 +19,8 @@ import { getActiveWeeklyRule } from "@/lib/card-warriors/weekly-rules";
 
 export type StudioJumpTab =
   | "overview"
+  | "moderation"
+  | "liveops"
   | "cards"
   | "baseCards"
   | "codes"
@@ -216,9 +218,37 @@ export function CwAdminOverviewTab({
 
   const maxDojoPts = Math.max(1, ...overview.dojos.rankings.map((r) => r.points));
   const maxDailyVal = Math.max(1, ...overview.dailyActivity.flatMap((d) => [d.packs, d.matches]));
+  const flashExpired = Boolean(
+    settings.flashEvent?.enabled &&
+    settings.flashEvent?.endsAt &&
+    Date.parse(settings.flashEvent.endsAt) <= Date.now(),
+  );
 
   return (
     <div className="space-y-5">
+      {(overview.openReportsCount > 0 || flashExpired) && (
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-rose-500/45 bg-rose-500/10 px-4 py-3 text-xs font-bold text-rose-600 dark:text-rose-200">
+          {overview.openReportsCount > 0 && (
+            <button
+              type="button"
+              onClick={() => onJump("moderation")}
+              className="rounded-lg bg-rose-500/20 px-2.5 py-1 font-black hover:bg-rose-500/30"
+            >
+              {t("adminOverview.alertOpenReports", { count: overview.openReportsCount })}
+            </button>
+          )}
+          {flashExpired && (
+            <button
+              type="button"
+              onClick={() => onJump("flash")}
+              className="rounded-lg bg-amber-500/20 px-2.5 py-1 font-black text-amber-600 hover:bg-amber-500/30 dark:text-amber-300"
+            >
+              {t("adminOverview.alertFlashExpired")}
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Live Status Strip */}
       <section className="rounded-2xl border border-border bg-card p-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -450,9 +480,55 @@ export function CwAdminOverviewTab({
                 })}
               </div>
             </div>
+            <div className="rounded-xl border border-border bg-background p-3">
+              <div className="text-[10px] font-bold uppercase text-muted-foreground">
+                {t("adminOverview.econFlow7d")}
+              </div>
+              <div className="mt-1 text-xs font-black">
+                <span className="text-emerald-500">
+                  {`+${overview.economy.zeniInflow7d.toLocaleString(locale)}`}
+                </span>
+                <span className="mx-1.5 text-muted-foreground">/</span>
+                <span className="text-rose-500">
+                  {`-${overview.economy.zeniOutflow7d.toLocaleString(locale)}`}
+                </span>
+              </div>
+            </div>
+            <div className="rounded-xl border border-border bg-background p-3">
+              <div className="text-[10px] font-bold uppercase text-muted-foreground">
+                {t("adminOverview.econNewPlayers7d")}
+              </div>
+              <div className="mt-1 text-xl font-black text-lime-500">
+                {`+${overview.newPlayers7d.toLocaleString(locale)}`}
+              </div>
+            </div>
           </div>
         </section>
       </div>
+
+      {overview.metaCards.length > 0 && (
+        <section className="space-y-2.5 rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <h2 className="text-base font-black text-foreground">{t("adminOverview.metaTitle")}</h2>
+          <div className="flex flex-wrap gap-2">
+            {overview.metaCards.map((mc) => {
+              const card = CARD_BY_ID.get(mc.cardId);
+              return (
+                <button
+                  key={mc.cardId}
+                  type="button"
+                  onClick={() => onJump("baseCards")}
+                  className="rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-bold text-foreground hover:border-primary/60"
+                >
+                  <span>{card ? translateCardName(card.name, locale) : `#${mc.cardId}`}</span>
+                  <span className="ml-2 font-black text-primary">
+                    {t("adminOverview.metaDeckCount", { count: mc.deckCount })}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* 7-Day Activity Chart + Quick Actions */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">

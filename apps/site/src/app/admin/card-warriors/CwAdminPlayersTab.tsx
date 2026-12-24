@@ -4,7 +4,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { CARD_BY_ID, CARD_LIST } from "@/lib/card-warriors/catalog";
+import type { AdminPlayerExtraInfo } from "@/lib/card-warriors/db-admin-ops";
 import type { AdminPlayerDetail, AdminPlayerSummary } from "@/lib/card-warriors/db-players";
+import { DOJO_DEFS } from "@/lib/card-warriors/dojos";
 import { PACK_DEFINITIONS } from "@/lib/card-warriors/packs";
 import { translateCardName } from "@/lib/card-warriors/translate-fr";
 import type { CwCard } from "@/lib/card-warriors/types";
@@ -29,6 +31,10 @@ export function CwAdminPlayersTab({ customCards, onFeedback }: CwAdminPlayersTab
   const [cardSearch, setCardSearch] = useState("");
   const [chosenCardId, setChosenCardId] = useState<number>(customCards[0]?.id ?? 1003);
   const [cardDelta, setCardDelta] = useState("1");
+  const [extra, setExtra] = useState<AdminPlayerExtraInfo | null>(null);
+  const [rankInput, setRankInput] = useState("");
+  const [winsInput, setWinsInput] = useState("");
+  const [lossesInput, setLossesInput] = useState("");
 
   const searchPlayers = async (q: string) => {
     const res = await fetch(`/api/admin/card-warriors/players?q=${encodeURIComponent(q)}`, {
@@ -45,12 +51,47 @@ export function CwAdminPlayersTab({ customCards, onFeedback }: CwAdminPlayersTab
   const loadDetail = async (userId: string) => {
     setBusy(true);
     try {
-      const res = await fetch(
-        `/api/admin/card-warriors/players?userId=${encodeURIComponent(userId)}`,
-        { cache: "no-store" },
-      );
+      const [res, extraRes] = await Promise.all([
+        fetch(`/api/admin/card-warriors/players?userId=${encodeURIComponent(userId)}`, {
+          cache: "no-store",
+        }),
+        fetch(
+          `/api/admin/card-warriors/ops?view=player_extra&userId=${encodeURIComponent(userId)}`,
+          { cache: "no-store" },
+        ),
+      ]);
       const data = (await res.json()) as { ok?: boolean; player?: AdminPlayerDetail };
+      const extraData = (await extraRes.json()) as { ok?: boolean; extra?: AdminPlayerExtraInfo };
       if (data.ok && data.player) setSelected(data.player);
+      if (extraData.ok && extraData.extra) {
+        setExtra(extraData.extra);
+        setRankInput(String(extraData.extra.rankPoints));
+        setWinsInput(String(extraData.extra.pvpWins));
+        setLossesInput(String(extraData.extra.pvpLosses));
+      } else {
+        setExtra(null);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handlePlayerOp = async (payload: Record<string, unknown>, okMsg: string) => {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/admin/card-warriors/ops", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ userId: selected.userId, ...payload }),
+      });
+      const data = (await res.json()) as { ok?: boolean };
+      if (data.ok) {
+        onFeedback({ msg: okMsg });
+        await loadDetail(selected.userId);
+      } else {
+        onFeedback({ msg: t("adminPlayers.errAction"), isError: true });
+      }
     } finally {
       setBusy(false);
     }
@@ -402,6 +443,158 @@ export function CwAdminPlayersTab({ customCards, onFeedback }: CwAdminPlayersTab
             </div>
 
             {/* Quick Remove / Inspect Owned Cards */}
+            {extra && (
+              <div className="space-y-3 border-t border-border pt-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    {extra.raceDojoId && (
+                      <span
+                        className="rounded px-2 py-0.5 text-[10px] font-black text-slate-950"
+                        style={{
+                          backgroundColor:
+                            DOJO_DEFS.find((d) => d.id === extra.raceDojoId)?.color ?? "#fbbf24",
+                        }}
+                      >
+                        {t(`dojos.items.${extra.raceDojoId}`)}
+                      </span>
+                    )}
+                    <span className="rounded bg-muted px-2 py-0.5 text-[10px] font-bold text-foreground">
+                      {t("adminPlayers.campaignBadge", { lvl: extra.aiLevelCleared })}
+                    </span>
+                    {extra.pvpCooldownUntil && (
+                      <span className="rounded bg-rose-500/20 px-2 py-0.5 text-[10px] font-black text-rose-500">
+                        {t("adminPlayers.cooldownActiveBadge")}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        void handlePlayerOp(
+                          { action: "clear_cooldown" },
+                          t("adminPlayers.cooldownClearedToast"),
+                        )
+                      }
+                      className="rounded-lg border border-border px-2.5 py-1 text-[11px] font-bold text-foreground hover:bg-muted"
+                    >
+                      {t("adminPlayers.clearCooldownBtn")}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        void handlePlayerOp(
+                          { action: "reset_dailies" },
+                          t("adminPlayers.dailiesResetToast"),
+                        )
+                      }
+                      className="rounded-lg border border-border px-2.5 py-1 text-[11px] font-bold text-foreground hover:bg-muted"
+                    >
+                      {t("adminPlayers.resetDailiesBtn")}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Adjust Elo / W-L */}
+                <div className="flex flex-wrap items-end gap-2 rounded-xl border border-border bg-background p-3">
+                  <label className="space-y-0.5 text-[10px] font-bold text-muted-foreground">
+                    <span>{t("adminPlayers.eloLabel")}</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={20000}
+                      value={rankInput}
+                      onChange={(e) => setRankInput(e.target.value)}
+                      className="block w-24 rounded border border-border bg-card px-2 py-1 text-xs font-bold text-foreground"
+                    />
+                  </label>
+                  <label className="space-y-0.5 text-[10px] font-bold text-muted-foreground">
+                    <span>{t("adminPlayers.winsLabel")}</span>
+                    <input
+                      type="number"
+                      min={0}
+                      value={winsInput}
+                      onChange={(e) => setWinsInput(e.target.value)}
+                      className="block w-20 rounded border border-border bg-card px-2 py-1 text-xs font-bold text-foreground"
+                    />
+                  </label>
+                  <label className="space-y-0.5 text-[10px] font-bold text-muted-foreground">
+                    <span>{t("adminPlayers.lossesLabel")}</span>
+                    <input
+                      type="number"
+                      min={0}
+                      value={lossesInput}
+                      onChange={(e) => setLossesInput(e.target.value)}
+                      className="block w-20 rounded border border-border bg-card px-2 py-1 text-xs font-bold text-foreground"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      void handlePlayerOp(
+                        {
+                          action: "adjust_rank",
+                          rankPoints: Number(rankInput),
+                          pvpWins: Number(winsInput),
+                          pvpLosses: Number(lossesInput),
+                        },
+                        t("adminPlayers.rankSavedToast"),
+                      )
+                    }
+                    className="rounded-lg bg-primary px-3 py-1.5 text-[11px] font-black text-primary-foreground hover:opacity-90"
+                  >
+                    {t("adminPlayers.saveRankBtn")}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  <div className="space-y-1 rounded-xl border border-border bg-background p-3">
+                    <div className="text-[10px] font-black uppercase text-muted-foreground">
+                      {t("adminPlayers.decksTitle", { count: extra.decks.length })}
+                    </div>
+                    {extra.decks.length === 0 ? (
+                      <p className="text-[11px] text-muted-foreground">-</p>
+                    ) : (
+                      extra.decks.map((dk) => (
+                        <div key={dk.id} className="flex items-center justify-between text-[11px]">
+                          <span className="truncate font-bold text-foreground">
+                            {dk.isActive ? `* ${dk.name}` : dk.name}
+                          </span>
+                          <span className="shrink-0 text-muted-foreground">
+                            {`${dk.mainCount}+${dk.spCount}`}
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                  <div className="space-y-1 rounded-xl border border-border bg-background p-3">
+                    <div className="text-[10px] font-black uppercase text-muted-foreground">
+                      {t("adminPlayers.matchesTitle", { count: extra.recentMatches.length })}
+                    </div>
+                    {extra.recentMatches.length === 0 ? (
+                      <p className="text-[11px] text-muted-foreground">-</p>
+                    ) : (
+                      extra.recentMatches.map((m) => (
+                        <div key={m.id} className="flex items-center justify-between text-[11px]">
+                          <span className="truncate text-foreground">{m.opponentName}</span>
+                          <span
+                            className={`shrink-0 font-black uppercase ${
+                              m.result === "win" ? "text-emerald-500" : "text-rose-500"
+                            }`}
+                          >
+                            {m.result}
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div className="space-y-2 border-t border-border pt-3">
               <div className="text-xs font-black uppercase text-muted-foreground">
                 {t("adminPlayers.ownedTitle", { count: selected.cards.length })}

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { NextResponse, type NextRequest } from "next/server";
+import { logAdminAudit } from "@/lib/card-warriors/db-admin-ops";
 import {
   applyAdminPlayerMutation,
   getAdminPlayerDetail,
@@ -48,5 +49,14 @@ export async function POST(req: NextRequest): Promise<Response> {
     cardId: body.cardId !== undefined ? Number(body.cardId) : undefined,
     packId: typeof body.packId === "string" ? body.packId : undefined,
   });
+  if (res.ok) {
+    await logAdminAudit({
+      adminId: session.sessionUserId,
+      adminName: session.user?.username ?? session.discordId ?? session.sessionUserId,
+      action: `player_${body.action ?? "mut"}`,
+      target: String(body.userId ?? ""),
+      summary: `delta=${body.delta ?? 0} card=${body.cardId ?? "-"} pack=${body.packId ?? "-"}`,
+    });
+  }
   return NextResponse.json(res, { status: res.ok ? 200 : 400 });
 }

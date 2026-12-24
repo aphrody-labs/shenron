@@ -120,6 +120,10 @@ export interface CwGameSettings {
   flashEvent: FlashEventConfig;
   /** Optional Discord webhook URL for automated game announcements. */
   discordWebhookUrl?: string;
+  /** Optional admin override forcing a specific weekly special rule ID. */
+  weeklyRuleOverride?: string | null;
+  /** Optional admin override restricting up to 6 boosters available in the season shop. */
+  seasonPackIdsOverride?: string[] | null;
 }
 
 export const DEFAULT_GAME_SETTINGS: CwGameSettings = {
@@ -164,6 +168,8 @@ export const DEFAULT_GAME_SETTINGS: CwGameSettings = {
     endsAt: null,
   },
   discordWebhookUrl: "",
+  weeklyRuleOverride: null,
+  seasonPackIdsOverride: null,
 };
 
 function num(raw: unknown, min: number, max: number, fallback: number): number {
@@ -422,6 +428,25 @@ export function sanitizeGameSettings(raw: unknown): CwGameSettings {
       ? src.discordWebhookUrl.trim().slice(0, 300)
       : "";
 
+  const weeklyRuleOverride =
+    typeof src.weeklyRuleOverride === "string" &&
+    ["no_legendaries", "cost_cap_4", "double_energy", "all_saiyans", "events_discount"].includes(
+      src.weeklyRuleOverride.trim(),
+    )
+      ? src.weeklyRuleOverride.trim()
+      : null;
+
+  const seasonPackIdsOverride = Array.isArray(src.seasonPackIdsOverride)
+    ? [
+        ...new Set(
+          src.seasonPackIdsOverride
+            .filter((x): x is string => typeof x === "string")
+            .map((x) => x.trim())
+            .filter(Boolean),
+        ),
+      ].slice(0, 6)
+    : null;
+
   return {
     battle: {
       turnSeconds: int(b.turnSeconds, 20, 180, d.battle.turnSeconds),
@@ -475,6 +500,9 @@ export function sanitizeGameSettings(raw: unknown): CwGameSettings {
     achievementOverrides,
     flashEvent,
     discordWebhookUrl,
+    weeklyRuleOverride,
+    seasonPackIdsOverride:
+      seasonPackIdsOverride && seasonPackIdsOverride.length > 0 ? seasonPackIdsOverride : null,
   };
 }
 

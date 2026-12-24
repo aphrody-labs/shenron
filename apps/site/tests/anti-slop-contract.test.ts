@@ -2163,5 +2163,44 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwAdminStudioSrc).toContain('defaultSub="events"');
     expect(cwAiAchTabSrc).toContain("useEffect");
     expect(cwLayoutTabSrc).toContain("useEffect");
+
+    // Card Warriors v30 guards: Admin Moderation queue + room chat transcript,
+    // audit log table, Live Ops controls (boss, tournament, rule/pack overrides, bulk
+    // compensation), Settings sticky save bar + 100% rate sum + simulator, Player
+    // moderation/Elo/deck/match inspector, Discord webhook test button + preview,
+    // and custom card duplication/export.
+    const cwOpsApiSrc = readFileSync(
+      join(SITE_SRC, "app", "api", "admin", "card-warriors", "ops", "route.ts"),
+      "utf8",
+    );
+    const cwModTabSrc = readFileSync(
+      join(SITE_SRC, "app", "admin", "card-warriors", "CwAdminModerationTab.tsx"),
+      "utf8",
+    );
+    const cwLiveOpsTabSrc = readFileSync(
+      join(SITE_SRC, "app", "admin", "card-warriors", "CwAdminLiveOpsTab.tsx"),
+      "utf8",
+    );
+    const cwSettingsTabSrc = readFileSync(
+      join(SITE_SRC, "app", "admin", "card-warriors", "CwAdminSettingsTab.tsx"),
+      "utf8",
+    );
+    const cwPlayersTabSrc = readFileSync(
+      join(SITE_SRC, "app", "admin", "card-warriors", "CwAdminPlayersTab.tsx"),
+      "utf8",
+    );
+    expect(cwOpsApiSrc).toContain("requireAdmin()");
+    expect(cwOpsApiSrc).toContain("logAdminAudit");
+    expect(cwModTabSrc).toContain("resolve_report");
+    expect(cwModTabSrc).toContain("room_chat");
+    expect(cwLiveOpsTabSrc).toContain("bulk_preview");
+    expect(cwLiveOpsTabSrc).toContain("boss_reset");
+    expect(cwSettingsTabSrc).toContain("simulatePack");
+    expect(cwSettingsTabSrc).toContain("rateSumBadge");
+    expect(cwPlayersTabSrc).toContain("clear_cooldown");
+    expect(cwPlayersTabSrc).toContain("adjust_rank");
+    expect(cwAiAchTabSrc).toContain("test_webhook");
+    expect(cwAdminStudioSrc).toContain("duplicateCustomCard");
+    expect(cwAdminStudioSrc).toContain("settingsDirty");
   });
 });

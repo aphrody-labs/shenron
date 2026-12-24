@@ -560,6 +560,54 @@ export function CwAdminAiAchTab({
               />
             </label>
           </div>
+          {/* Live Discord Embed Preview + Test Button */}
+          <div className="space-y-2 rounded-xl border border-indigo-500/35 bg-slate-950 p-4 text-xs text-slate-100">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[10px] font-black uppercase tracking-wider text-indigo-300">
+                {t("adminAiAch.webhookPreviewTitle")}
+              </span>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => {
+                  setSaving(true);
+                  void fetch("/api/admin/card-warriors/ops", {
+                    method: "POST",
+                    headers: { "content-type": "application/json" },
+                    body: JSON.stringify({
+                      action: "test_webhook",
+                      webhookUrl: webhookDraft.trim(),
+                    }),
+                  })
+                    .then((r) => r.json())
+                    .then((d: { ok?: boolean }) => {
+                      onFeedback(
+                        d.ok
+                          ? { msg: t("adminAiAch.webhookTestOk") }
+                          : { msg: t("adminAiAch.webhookTestErr"), isError: true },
+                      );
+                    })
+                    .finally(() => setSaving(false));
+                }}
+                className="rounded-lg bg-indigo-500/25 px-3 py-1 text-[11px] font-bold text-indigo-200 hover:bg-indigo-500/40"
+              >
+                {t("adminAiAch.webhookTestBtn")}
+              </button>
+            </div>
+            <div className="border-l-4 border-amber-400 pl-3">
+              <div className="font-black text-amber-300">
+                {flashDraft.label || t("adminAiAch.flashTitle")}
+              </div>
+              <div className="mt-0.5 text-[11px] text-slate-300">
+                {t("adminOverview.flashActiveDetail", {
+                  label: flashDraft.label || t("adminOverview.flashDefaultLabel"),
+                  zeni: flashDraft.zeniMultiplier,
+                  xp: flashDraft.passXpMultiplier,
+                  discount: flashDraft.packDiscountPercent,
+                })}
+              </div>
+            </div>
+          </div>
         </section>
       )}
 

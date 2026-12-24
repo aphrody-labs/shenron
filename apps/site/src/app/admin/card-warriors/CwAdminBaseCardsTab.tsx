@@ -343,7 +343,8 @@ export function CwAdminBaseCardsTab({
 
         <div className="mt-4 grid max-h-80 grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
           {filtered.map((c) => {
-            const mod = overrideMap.has(c.id);
+            const modRec = overrideMap.get(c.id);
+            const mod = Boolean(modRec);
             const num = cardNumberInfo(c);
             return (
               <button
@@ -376,6 +377,16 @@ export function CwAdminBaseCardsTab({
                     {mod && (
                       <span className="rounded bg-amber-500/25 px-1 text-amber-600 dark:text-amber-300">
                         {t("adminBaseCards.modifiedBadge")}
+                      </span>
+                    )}
+                    {modRec?.patch.attack !== undefined && modRec.patch.attack !== null && (
+                      <span className="rounded bg-sky-500/15 px-1 text-sky-600 dark:text-sky-300">
+                        {t("adminBaseCards.diffAtkBadge", { value: modRec.patch.attack })}
+                      </span>
+                    )}
+                    {modRec?.patch.hp !== undefined && modRec.patch.hp !== null && (
+                      <span className="rounded bg-emerald-500/15 px-1 text-emerald-600 dark:text-emerald-300">
+                        {t("adminBaseCards.diffHpBadge", { value: modRec.patch.hp })}
                       </span>
                     )}
                   </div>

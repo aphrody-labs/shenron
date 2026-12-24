@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { NextResponse, type NextRequest } from "next/server";
 import { requireAdmin } from "@/lib/session";
+import { logAdminAudit } from "@/lib/card-warriors/db-admin-ops";
 import { getGameSettings, saveGameSettings } from "@/lib/card-warriors/db-settings";
 import { sendCardWarriorsDiscordAnnouncement } from "@/lib/card-warriors/discord-webhook";
 import { getActiveFlashEvent } from "@/lib/card-warriors/game-settings";
@@ -36,6 +37,13 @@ export async function PUT(req: NextRequest): Promise<Response> {
       body.settings,
       admin.user?.username ?? admin.discordId ?? admin.sessionUserId ?? null,
     );
+    await logAdminAudit({
+      adminId: admin.sessionUserId,
+      adminName: admin.user?.username ?? admin.discordId ?? admin.sessionUserId,
+      action: "save_settings",
+      target: "game_settings",
+      summary: `audioRev=${settings.audio.revision ?? 0} flash=${settings.flashEvent.enabled ? "on" : "off"}`,
+    });
     const activeFe = getActiveFlashEvent(settings);
     if (activeFe && !prevSettings?.flashEvent?.enabled) {
       const parts: string[] = [];

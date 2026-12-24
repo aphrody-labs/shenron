@@ -3,7 +3,11 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import type { CwGameSettings, PackOverride } from "@/lib/card-warriors/game-settings";
+import {
+  DEFAULT_GAME_SETTINGS,
+  type CwGameSettings,
+  type PackOverride,
+} from "@/lib/card-warriors/game-settings";
 import { applyGameSettingsRuntime } from "@/lib/card-warriors/game-settings-runtime";
 import { PACK_DEFINITIONS } from "@/lib/card-warriors/packs";
 import type { CardRarity, PackDropRates, PackId } from "@/lib/card-warriors/types";
@@ -12,6 +16,7 @@ interface CwAdminSettingsTabProps {
   settings: CwGameSettings;
   onSettingsChange: (next: CwGameSettings) => void;
   onFeedback: (fb: { msg: string; isError?: boolean } | null) => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 const RARITIES: readonly CardRarity[] = [1, 2, 3, 4, 5];
@@ -20,15 +25,43 @@ export function CwAdminSettingsTab({
   settings,
   onSettingsChange,
   onFeedback,
+  onDirtyChange,
 }: CwAdminSettingsTabProps) {
   const t = useTranslations("cardWarriors");
   const [draft, setDraft] = useState<CwGameSettings>(settings);
   const [busy, setBusy] = useState(false);
+  const [simResults, setSimResults] = useState<Partial<Record<PackId, string[]>>>({});
 
   // Sync draft when settings change in another admin tab (e.g., Audio upload/volumes)
   useEffect(() => {
     setDraft(settings);
   }, [settings]);
+
+  const dirtyCount = (() => {
+    let n = 0;
+    if (JSON.stringify(draft.battle) !== JSON.stringify(settings.battle)) n++;
+    if (JSON.stringify(draft.economy) !== JSON.stringify(settings.economy)) n++;
+    if (JSON.stringify(draft.packs) !== JSON.stringify(settings.packs)) n++;
+    return n;
+  })();
+
+  useEffect(() => {
+    onDirtyChange?.(dirtyCount > 0);
+  }, [dirtyCount, onDirtyChange]);
+
+  const simulatePack = (packId: PackId, rates: PackDropRates) => {
+    const sum = rates.normal + rates.rare + rates.superRare + rates.legendary;
+    const total = sum > 0 ? sum : 100;
+    const draws: string[] = [];
+    for (let i = 0; i < 10; i++) {
+      const r = Math.random() * total;
+      if (r < rates.legendary) draws.push("4★+");
+      else if (r < rates.legendary + rates.superRare) draws.push("3★");
+      else if (r < rates.legendary + rates.superRare + rates.rare) draws.push("2★");
+      else draws.push("1★");
+    }
+    setSimResults((prev) => ({ ...prev, [packId]: draws }));
+  };
 
   const updateBattle = <K extends keyof CwGameSettings["battle"]>(key: K, raw: string) => {
     setDraft((prev) => ({
@@ -204,26 +237,51 @@ export function CwAdminSettingsTab({
           {PACK_DEFINITIONS.map((p) => {
             const ov = draft.packs[p.id];
             const rates = ov?.standardRates ?? p.standardRates;
+            const rateSum = Number(
+              (rates.normal + rates.rare + rates.superRare + rates.legendary).toFixed(1),
+            );
+            const sumOk = Math.abs(rateSum - 100) <= 0.1;
+            const sim = simResults[p.id];
             return (
               <div
                 key={p.id}
                 className="space-y-2 rounded-xl border border-border bg-background p-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-black text-foreground">
-                    {`${p.code} — ${t(`packs.${p.id}.name`)}`}
-                  </span>
-                  <label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
-                    <span>{t("adminSettings.packPricePctLabel")}</span>
-                    <input
-                      type="number"
-                      min={10}
-                      max={1000}
-                      value={ov?.pricePercent ?? 100}
-                      onChange={(e) => updatePackPrice(p.id, e.target.value)}
-                      className="w-20 rounded border border-border bg-card px-2 py-1 text-xs font-bold text-foreground"
-                    />
-                  </label>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs font-black text-foreground">
+                      {`${p.code} — ${t(`packs.${p.id}.name`)}`}
+                    </span>
+                    <span
+                      className={`rounded px-1.5 py-0.5 text-[10px] font-black ${
+                        sumOk
+                          ? "bg-emerald-500/15 text-emerald-500"
+                          : "bg-rose-500/20 text-rose-500"
+                      }`}
+                    >
+                      {t("adminSettings.rateSumBadge", { sum: rateSum })}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => simulatePack(p.id, rates)}
+                      className="rounded border border-border px-2 py-0.5 text-[10px] font-bold text-foreground hover:bg-muted"
+                    >
+                      {t("adminSettings.simulateBtn")}
+                    </button>
+                    <label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
+                      <span>{t("adminSettings.packPricePctLabel")}</span>
+                      <input
+                        type="number"
+                        min={10}
+                        max={1000}
+                        value={ov?.pricePercent ?? 100}
+                        onChange={(e) => updatePackPrice(p.id, e.target.value)}
+                        className="w-20 rounded border border-border bg-card px-2 py-1 text-xs font-bold text-foreground"
+                      />
+                    </label>
+                  </div>
                 </div>
                 <div className="grid grid-cols-4 gap-2">
                   {(["normal", "rare", "superRare", "legendary"] as const).map((field) => (
@@ -246,17 +304,64 @@ export function CwAdminSettingsTab({
                     </label>
                   ))}
                 </div>
+                {sim && (
+                  <div className="flex flex-wrap items-center gap-1 pt-1">
+                    {sim.map((hit, idx) => (
+                      <span
+                        key={idx}
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-black ${
+                          hit === "4★+"
+                            ? "bg-amber-400 text-slate-950"
+                            : hit === "3★"
+                              ? "bg-purple-500/25 text-purple-300"
+                              : hit === "2★"
+                                ? "bg-sky-500/20 text-sky-300"
+                                : "bg-muted text-muted-foreground"
+                        }`}
+                      >
+                        {hit}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             );
           })}
         </div>
       </section>
 
-      <div className="flex justify-end">
+      <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-card/95 px-4 py-3 shadow-lg backdrop-blur-sm">
+        <div className="flex items-center gap-2 text-xs font-bold">
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-[11px] font-black ${
+              dirtyCount > 0
+                ? "bg-amber-500/20 text-amber-500"
+                : "bg-emerald-500/15 text-emerald-500"
+            }`}
+          >
+            {dirtyCount > 0
+              ? t("adminSettings.dirtyBadge", { count: dirtyCount })
+              : t("adminSettings.allSavedBadge")}
+          </span>
+          <button
+            type="button"
+            onClick={() =>
+              setDraft((prev) => ({
+                ...prev,
+                battle: DEFAULT_GAME_SETTINGS.battle,
+                economy: DEFAULT_GAME_SETTINGS.economy,
+                packs: {},
+              }))
+            }
+            className="rounded-lg border border-border px-2.5 py-1 text-[11px] font-bold text-muted-foreground hover:bg-muted"
+          >
+            {t("adminSettings.resetDefaultsBtn")}
+          </button>
+        </div>
         <button
           type="submit"
           disabled={busy}
-          className="rounded-xl bg-primary px-6 py-3 text-sm font-black uppercase text-primary-foreground shadow hover:opacity-90 disabled:opacity-50"
+          className="rounded-xl bg-primary px-6 py-2.5 text-sm font-black uppercase text-primary-foreground shadow hover:opacity-90 disabled:opacity-50"
         >
           {t("adminSettings.btnSave")}
         </button>

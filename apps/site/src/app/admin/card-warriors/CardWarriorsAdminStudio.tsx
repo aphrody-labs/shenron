@@ -34,6 +34,8 @@ import { CwAdminAiAchTab } from "./CwAdminAiAchTab";
 import { CwAdminAudioTab } from "./CwAdminAudioTab";
 import { CwAdminBaseCardsTab } from "./CwAdminBaseCardsTab";
 import { CwAdminLayoutTab } from "./CwAdminLayoutTab";
+import { CwAdminLiveOpsTab } from "./CwAdminLiveOpsTab";
+import { CwAdminModerationTab } from "./CwAdminModerationTab";
 import { CwAdminOverviewTab } from "./CwAdminOverviewTab";
 import { CwAdminPlayersTab } from "./CwAdminPlayersTab";
 import { CwAdminSettingsTab } from "./CwAdminSettingsTab";
@@ -58,6 +60,8 @@ import "@/app/card-warriors/card-warriors.css";
 
 type StudioTab =
   | "overview"
+  | "moderation"
+  | "liveops"
   | "cards"
   | "baseCards"
   | "codes"
@@ -114,6 +118,7 @@ export function CardWarriorsAdminStudio({
   const [navSearch, setNavSearch] = useState("");
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState("");
+  const [settingsDirty, setSettingsDirty] = useState(false);
   const importSettingsRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -709,6 +714,20 @@ export function CardWarriorsAdminStudio({
           hint: t("adminNav.playersHint"),
           keywords: "joueur membre discord donner retirer zeni carte booster inventaire",
         },
+        {
+          id: "moderation",
+          label: t("adminNav.moderationLabel"),
+          hint: t("adminNav.moderationHint"),
+          keywords: "moderation signalement report chat salon pvp fermer cooldown",
+          badge: overview.openReportsCount > 0 ? String(overview.openReportsCount) : undefined,
+          dot: overview.openReportsCount > 0 ? "amber" : undefined,
+        },
+        {
+          id: "liveops",
+          label: t("adminNav.liveopsLabel"),
+          hint: t("adminNav.liveopsHint"),
+          keywords: "liveops tournoi tenkaichi boss raid regle saison compensation audit journal",
+        },
       ],
     },
     {
@@ -767,9 +786,33 @@ export function CardWarriorsAdminStudio({
     : navGroups;
 
   const jumpToTab = (id: StudioTab) => {
+    if (studioTab === "settings" && id !== "settings" && settingsDirty) {
+      if (typeof window !== "undefined" && !window.confirm(t("adminNav.unsavedConfirm"))) {
+        return;
+      }
+      setSettingsDirty(false);
+    }
     setStudioTab(id);
     setFeedback(null);
     setNavSearch("");
+  };
+
+  const duplicateCustomCard = (c: CwCard) => {
+    loadCardForEdit(c);
+    setEditingCardId(null);
+    setCardName(`${c.name} (Copy)`);
+    setFeedback({ msg: t("adminCardDuplicatedHint") });
+  };
+
+  const exportCustomCardsJson = () => {
+    const blob = new Blob([JSON.stringify(customCards, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `card-warriors-custom-cards-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setFeedback({ msg: t("adminCardExportDone") });
   };
 
   return (
@@ -1576,9 +1619,20 @@ export function CardWarriorsAdminStudio({
 
               {/* Existing Custom Cards List */}
               <section className="space-y-3 rounded-2xl border border-border bg-card p-5 shadow-sm">
-                <h2 className="text-lg font-black text-foreground">
-                  {t("adminCardListTitle", { count: customCards.length })}
-                </h2>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-lg font-black text-foreground">
+                    {t("adminCardListTitle", { count: customCards.length })}
+                  </h2>
+                  {customCards.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={exportCustomCardsJson}
+                      className="rounded-lg border border-border px-3 py-1.5 text-[11px] font-bold text-foreground hover:bg-muted"
+                    >
+                      {t("adminCardExportBtn")}
+                    </button>
+                  )}
+                </div>
                 {customCards.length === 0 ? (
                   <p className="text-sm text-muted-foreground">{t("adminCardListEmpty")}</p>
                 ) : (
@@ -1620,6 +1674,13 @@ export function CardWarriorsAdminStudio({
                               className="rounded-lg border border-border px-2.5 py-1 text-[11px] font-bold text-foreground hover:bg-muted"
                             >
                               {t("btnEditDeck")}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => duplicateCustomCard(c)}
+                              className="rounded-lg border border-sky-500/40 px-2.5 py-1 text-[11px] font-bold text-sky-500 hover:bg-sky-500/10"
+                            >
+                              {t("adminCardDuplicateBtn")}
                             </button>
                             <button
                               type="button"
@@ -2015,6 +2076,19 @@ export function CardWarriorsAdminStudio({
           {/* ==================== TAB 4: FULL GAME SETTINGS ==================== */}
           {studioTab === "settings" && (
             <CwAdminSettingsTab
+              settings={settings}
+              onSettingsChange={setSettings}
+              onFeedback={setFeedback}
+              onDirtyChange={setSettingsDirty}
+            />
+          )}
+
+          {studioTab === "moderation" && (
+            <CwAdminModerationTab onFeedback={setFeedback} onRefreshOverview={reloadAll} />
+          )}
+
+          {studioTab === "liveops" && (
+            <CwAdminLiveOpsTab
               settings={settings}
               onSettingsChange={setSettings}
               onFeedback={setFeedback}

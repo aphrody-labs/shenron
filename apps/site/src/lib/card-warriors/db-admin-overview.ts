@@ -51,10 +51,17 @@ export interface AdminOverviewRedemption {
   redeemedAt: string;
 }
 
+export interface AdminOverviewMetaCard {
+  cardId: number;
+  deckCount: number;
+}
+
 export interface AdminStudioOverview {
   generatedAt: string;
   totalProfiles: number;
   active7dProfiles: number;
+  newPlayers7d: number;
+  openReportsCount: number;
   totalWins: number;
   packsOpenedTotal: number;
   packsOpened24h: number;
@@ -72,10 +79,13 @@ export interface AdminStudioOverview {
     totalMarketVolumeZeni: number;
     totalSalesVolumeZeni: number;
     totalDecks: number;
+    zeniInflow7d: number;
+    zeniOutflow7d: number;
   };
   dailyActivity: AdminOverviewDailyPoint[];
   topPvp: AdminOverviewTopPlayer[];
   topCards: AdminOverviewTopCard[];
+  metaCards: AdminOverviewMetaCard[];
   recentRedemptions: AdminOverviewRedemption[];
   dojos: DojoStatusView;
   recentRooms: AdminOverviewRecentRoom[];
@@ -107,6 +117,8 @@ export async function getAdminStudioOverview(): Promise<AdminStudioOverview> {
   const [
     totalProfiles,
     active7dProfiles,
+    newPlayers7d,
+    openReportsCount,
     totalWins,
     packsOpenedTotal,
     packsOpened24h,
@@ -123,11 +135,19 @@ export async function getAdminStudioOverview(): Promise<AdminStudioOverview> {
     totalMarketVolumeZeni,
     totalSalesVolumeZeni,
     totalDecks,
+    zeniInflow7d,
+    zeniOutflow7d,
     dojos,
   ] = await Promise.all([
     safeCount(sql`SELECT COUNT(*)::int AS cnt FROM public.card_warriors_profiles`),
     safeCount(
       sql`SELECT COUNT(*)::int AS cnt FROM public.card_warriors_profiles WHERE updated_at >= NOW() - INTERVAL '7 days'`,
+    ),
+    safeCount(
+      sql`SELECT COUNT(*)::int AS cnt FROM public.card_warriors_profiles WHERE created_at >= NOW() - INTERVAL '7 days'`,
+    ),
+    safeCount(
+      sql`SELECT COUNT(*)::int AS cnt FROM public.site_reports WHERE status = 'open' AND (path LIKE '/card-warriors?invite=%' OR "pageTitle" LIKE '%Card Warriors%')`,
     ),
     safeCount(
       sql`SELECT COALESCE(SUM(GREATEST(0, wins)), 0)::int AS cnt FROM public.card_warriors_profiles`,
@@ -173,6 +193,12 @@ export async function getAdminStudioOverview(): Promise<AdminStudioOverview> {
       sql`SELECT COALESCE(SUM(GREATEST(0, price_zeni)), 0)::bigint AS cnt FROM public.card_warriors_market WHERE status = 'sold'`,
     ),
     safeCount(sql`SELECT COUNT(*)::int AS cnt FROM public.card_warriors_decks`),
+    safeCount(
+      sql`SELECT COALESCE(SUM(GREATEST(0, zeni_reward)), 0)::bigint AS cnt FROM public.card_warriors_match_history WHERE created_at >= NOW() - INTERVAL '7 days'`,
+    ),
+    safeCount(
+      sql`SELECT COALESCE(SUM(GREATEST(0, price_paid)), 0)::bigint AS cnt FROM public.card_warriors_pack_events WHERE created_at >= NOW() - INTERVAL '7 days'`,
+    ),
     getDojoStatus(null, null),
   ]);
 
@@ -356,10 +382,32 @@ export async function getAdminStudioOverview(): Promise<AdminStudioOverview> {
     recentSales = [];
   }
 
+  // Most played cards across saved decks (meta snapshot)
+  let metaCards: AdminOverviewMetaCard[] = [];
+  try {
+    const mcRes = await db.execute(sql`
+      SELECT (elem)::int AS card_id, COUNT(*)::int AS deck_count
+      FROM public.card_warriors_decks,
+           jsonb_array_elements_text(COALESCE(main_cards, '[]'::jsonb)) AS elem
+      WHERE elem ~ '^[0-9]+$'
+      GROUP BY 1
+      ORDER BY deck_count DESC
+      LIMIT 8
+    `);
+    metaCards = rowsOf<{ card_id: number; deck_count: number }>(mcRes).map((r) => ({
+      cardId: num(r.card_id, 0),
+      deckCount: num(r.deck_count, 0),
+    }));
+  } catch {
+    metaCards = [];
+  }
+
   return {
     generatedAt: new Date().toISOString(),
     totalProfiles,
     active7dProfiles,
+    newPlayers7d,
+    openReportsCount,
     totalWins,
     packsOpenedTotal,
     packsOpened24h,
@@ -377,10 +425,13 @@ export async function getAdminStudioOverview(): Promise<AdminStudioOverview> {
       totalMarketVolumeZeni,
       totalSalesVolumeZeni,
       totalDecks,
+      zeniInflow7d,
+      zeniOutflow7d,
     },
     dailyActivity,
     topPvp,
     topCards,
+    metaCards,
     recentRedemptions,
     dojos,
     recentRooms,
