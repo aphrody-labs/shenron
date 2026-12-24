@@ -176,7 +176,9 @@ export async function joinDojo(
 
 export async function claimWeeklyDojoChest(
   actor: CwActor,
-): Promise<{ ok: true; zeni: number; shards: number } | { ok: false; error: string }> {
+): Promise<
+  { ok: true; zeni: number; shards: number; tickets?: number } | { ok: false; error: string }
+> {
   await ensureDojoTable();
   const status = await getDojoStatus(actor.userId, actor.discordId);
   if (!status.myDojoId) return { ok: false, error: "no_dojo_joined" };
@@ -196,11 +198,14 @@ export async function claimWeeklyDojoChest(
   const isWinnerBonus = status.leaderDojoId === status.myDojoId;
   const zeniReward = isWinnerBonus ? def.chestZeni * 2 : def.chestZeni;
   const shardsReward = isWinnerBonus ? def.chestShards * 2 : def.chestShards;
+  const ticketsReward = isWinnerBonus ? 1 : 0;
   await creditMemberZeni(actor.userId, actor.discordId, zeniReward, `cw_dojo_chest_${weekKey}`);
   await db.execute(sql`
     UPDATE public.card_warriors_profiles
-    SET ki_shards = COALESCE(ki_shards, 0) + ${shardsReward}, updated_at = CURRENT_TIMESTAMP
+    SET ki_shards = COALESCE(ki_shards, 0) + ${shardsReward},
+        booster_tickets = COALESCE(booster_tickets, 0) + ${ticketsReward},
+        updated_at = CURRENT_TIMESTAMP
     WHERE user_id = ${actor.userId}
   `);
-  return { ok: true, zeni: zeniReward, shards: shardsReward };
+  return { ok: true, zeni: zeniReward, shards: shardsReward, tickets: ticketsReward };
 }

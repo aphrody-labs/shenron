@@ -18920,6 +18920,8 @@
       "decksTitle": "Saved decks ({count})",
       "matchesTitle": "Recent matches ({count})",
       "savedToast": "Updated inventory for {name}.",
+      "grantTicketsBtn": "Grant tickets",
+      "ticketsGrantedToast": "Booster tickets updated.",
       "errInvalidDelta": "Enter a non-zero quantity.",
       "errAction": "Admin action failed",
       "ownedCardPill": "#{id} {name} ×{qty}"
@@ -19095,7 +19097,11 @@
         "silent": "Silent",
         "balanced": "Balanced",
         "musicLoud": "Music +"
-      }
+      },
+      "colorblindOn": "Colorblind: On",
+      "colorblindOff": "Colorblind: Off",
+      "lowFxOn": "Battery Saver / Low-FX: On",
+      "lowFxOff": "Battery Saver / Low-FX: Off"
     },
     "factions": {
       "saiyan": "Saiyan",
@@ -19190,6 +19196,10 @@
       "chestHint": "Weekly chest: doubled if your race finishes in 1st place!",
       "chestClaimBtn": "Claim Dojo chest",
       "chestClaimedBtn": "Claimed this week",
+      "chatTitle": "Race Dojo Wall",
+      "chatEmpty": "No messages yet. Rally your race!",
+      "chatPlaceholder": "Message your Dojo members…",
+      "chatSendBtn": "Send",
       "joinedToast": "You joined: {dojo}.",
       "claimedToast": "Dojo chest claimed: +{zeni} Zeni & +{shards} Shards.",
       "errToast": "Dojo action unavailable right now.",
@@ -19370,7 +19380,12 @@
       "bulkPreviewBtn": "Count recipients",
       "bulkRecipientsCount": "{count} recipient(s)",
       "bulkSendBtn": "Send compensation",
+      "bulkTicketsLabel": "Booster tickets",
       "bulkSentToast": "Compensation sent to {count} player(s).",
+      "integrityTitle": "Card integrity diagnostic",
+      "integrityDesc": "Scans active catalog entries for missing IDs, names, stats, art, or effects.",
+      "integrityScanBtn": "Run scan",
+      "integritySummary": "{total} cards scanned · {count} issue(s)",
       "auditTitle": "Admin audit log",
       "auditDesc": "Last 50 Card Warriors administrative actions.",
       "auditEmpty": "No audit actions recorded yet.",
@@ -19448,6 +19463,62 @@
       "missingOnlyBtn": "Missing only",
       "poolOwnedProgress": "Owned: {owned} / {total}"
     },
+    "extras": {
+      "titles": {
+        "login_streak": "7-Day Gift",
+        "patch_notes": "Patch Notes",
+        "community_decks": "Top Decks",
+        "cosmetics": "Cosmetics",
+        "boss_rush": "Boss Rush",
+        "mini_lessons": "30s Lessons"
+      },
+      "dayBadge": "Day {day}",
+      "zeniBonus": "{amount} Z",
+      "shardsBonus": "{amount} Sh.",
+      "ticketBonus": "+{count} Ticket(s)",
+      "loginClaimBtn": "Claim today's reward",
+      "loginClaimedBtn": "Already claimed today",
+      "loginAlreadyClaimed": "Daily reward already claimed.",
+      "loginClaimedToast": "Login streak reward claimed!",
+      "patchEmpty": "No recent base-card balance changes.",
+      "communityEmpty": "No published decks in this category yet.",
+      "publishDeckBtn": "Publish to Top Decks",
+      "deckPublishedToast": "Deck published to the community library!",
+      "cosmetics": {
+        "arena_time_chamber": "Arena: Hyperbolic Time Chamber",
+        "arena_top": "Arena: Tournament of Power",
+        "arena_beerus": "Arena: Beerus's Planet",
+        "sleeve_shenron_gold": "Sleeves: Shenron Gold",
+        "sleeve_ultra_instinct": "Sleeves: Ultra Instinct"
+      },
+      "ownedBtn": "Owned",
+      "buyBtn": "Unlock",
+      "cosmeticBoughtToast": "Cosmetic unlocked and added to your collection!",
+      "bossRushDesc": "Survive 5 weekly boss stages in a row. Clearing stage 5 awards 20,000 Zeni + 1 Booster Ticket.",
+      "bossRushEmpty": "No records this week yet. Be the first to clear stage 5!",
+      "lessons": {
+        "energy": {
+          "title": "Energy & Bank",
+          "body": "You gain +1 max energy every turn. Place a weaker card into the Energy Bank to ramp into stronger fighters and activate Surge effects early."
+        },
+        "sp": {
+          "title": "SP Summons",
+          "body": "Gather matching color symbols (Blue, Purple, Green, Yellow) on field units to summon Special forms directly from your SP Deck."
+        },
+        "guard": {
+          "title": "Guard & Pierce",
+          "body": "Guard units shield your Leader and must be cleared first. Pierce deals leftover battle damage straight to the opposing Leader."
+        }
+      },
+      "errAction": "Could not complete this action."
+    },
+    "pvpBo3Label": "Series format",
+    "pvpBo1Option": "Bo1 (single duel)",
+    "pvpBo3Option": "Bo3 (first to 2 + Side Deck)",
+    "pvpBo3Badge": "Bo3",
+    "tournamentChampionBanner": "Champion: {name}",
+    "tournamentAdvanceBtn": "Advance",
+    "tournamentAdvancedToast": "Tenkaichi bracket updated.",
     "weeklyRules": {
       "no_legendaries": {
         "badge": "Rule: No Legendaries",

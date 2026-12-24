@@ -89,7 +89,7 @@ export async function getPublicPlayerProfile(
            p.defeated_bosses, p.ki_shards, p.packs_opened, p.starter_claimed,
            clock_timestamp() AS _fresh
     FROM public.card_warriors_profiles p
-    WHERE p.user_id = ${userId}
+    WHERE p.user_id = ${userId} OR p.discord_id = ${userId}
     LIMIT 1
   `);
   const row = rowsOf<{

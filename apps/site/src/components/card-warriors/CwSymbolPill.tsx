@@ -76,6 +76,15 @@ export function CwSymbolPill({ pill, size = "sm", showLabel = true }: CwSymbolPi
         />
       )}
       {showLabel && <span>{t(`symbol.${pill.color}`)}</span>}
+      <span className="cw-cb-glyph" aria-hidden="true">
+        {pill.color === "Blue"
+          ? "●"
+          : pill.color === "Purple"
+            ? "◆"
+            : pill.color === "Green"
+              ? "▲"
+              : "■"}
+      </span>
       {!showLabel && !iconSrc && <span>{meta.kanji}</span>}
     </span>
   );

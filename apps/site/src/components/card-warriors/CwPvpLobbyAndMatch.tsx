@@ -112,6 +112,7 @@ export function CwPvpLobbyAndMatch({
   const [banPerks, setBanPerks] = useState<boolean>(false);
   const [arenaHazard, setArenaHazard] = useState<ArenaHazardId>("none");
   const [isPrivateRoom, setIsPrivateRoom] = useState<boolean>(false);
+  const [bestOf, setBestOf] = useState<1 | 3>(1);
   const [emoteBubble, setEmoteBubble] = useState<{
     id: string;
     seat: 0 | 1;
@@ -526,6 +527,28 @@ export function CwPvpLobbyAndMatch({
     }
   };
 
+  const handleAdvanceTournament = async (matchIndex: number, winnerId: string) => {
+    if (!isAdmin) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/card-warriors/tournaments", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "advance", matchIndex, winnerId }),
+      });
+      const data = (await res.json()) as { ok?: boolean };
+      if (data.ok) {
+        cwAudio.playSpSummon();
+        onNotify(t("tournamentAdvancedToast"));
+        await onRefreshGlobal();
+      } else {
+        onNotify(t("tournamentJoinFailed"), true);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleCopySpectate = async () => {
     if (!room || typeof window === "undefined") return;
     const url = `${window.location.origin}/card-warriors?spectate=${encodeURIComponent(room.code)}`;
@@ -580,6 +603,7 @@ export function CwPvpLobbyAndMatch({
             arenaHazard,
             isPrivate: isPrivateRoom,
             allowExclusiveCards,
+            bestOf,
           },
         }),
       });
@@ -1113,6 +1137,11 @@ export function CwPvpLobbyAndMatch({
                             {t("roomTimerBadge", { sec: room.wager.turnSeconds })}
                           </span>
                         )}
+                        {room.wager.bestOf === 3 && (
+                          <span className="rounded bg-fuchsia-500/25 px-1.5 py-0.5 font-black text-fuchsia-200">
+                            {t("pvpBo3Badge")}
+                          </span>
+                        )}
                         {room.wager.drawPerTurn === 2 && (
                           <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-black text-emerald-200">
                             {t("roomDrawBadge", { n: 2 })}
@@ -1594,6 +1623,11 @@ export function CwPvpLobbyAndMatch({
           </div>
 
           {/* 8-Player Elimination Bracket Grid (QF -> SF -> Final) */}
+          {tournament?.championName && (
+            <div className="rounded-xl border-2 border-amber-400 bg-amber-500/15 px-4 py-2.5 text-center text-sm font-black uppercase text-amber-200">
+              {t("tournamentChampionBanner", { name: tournament.championName })}
+            </div>
+          )}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             {([1, 2, 3] as const).map((roundNum) => {
               const matches = (tournament?.bracket ?? []).filter((m) => m.round === roundNum);
@@ -1602,29 +1636,50 @@ export function CwPvpLobbyAndMatch({
                   <div className="cw-comic-title text-base text-amber-300">
                     {t(`tournamentRound.${roundNum}`)}
                   </div>
-                  {matches.map((m) => (
-                    <div
-                      key={m.matchId}
-                      className="space-y-1.5 rounded-xl border border-white/15 bg-slate-950/90 p-2.5 text-xs"
-                    >
-                      <div className="flex items-center justify-between rounded bg-white/5 px-2.5 py-1.5 font-bold text-white">
-                        <span className="truncate">
-                          {m.playerA ? m.playerA.username : t("tournamentSlotOpen")}
-                        </span>
-                        {m.playerA && (
-                          <span className="text-[10px] text-amber-300">{m.playerA.rankPoints}</span>
-                        )}
+                  {matches.map((m) => {
+                    const realIdx = tournament?.bracket.indexOf(m) ?? -1;
+                    return (
+                      <div
+                        key={m.matchId}
+                        className="space-y-1.5 rounded-xl border border-white/15 bg-slate-950/90 p-2.5 text-xs"
+                      >
+                        {([m.playerA, m.playerB] as const).map((pl, pIdx) => {
+                          const isWinner = Boolean(pl && m.winnerId === pl.userId);
+                          return (
+                            <div
+                              key={`${m.matchId}-${pIdx}`}
+                              className={`flex items-center justify-between gap-2 rounded px-2.5 py-1.5 font-bold ${
+                                isWinner
+                                  ? "border border-lime-400/60 bg-lime-500/20 text-lime-200"
+                                  : "bg-white/5 text-white"
+                              }`}
+                            >
+                              <span className="truncate">
+                                {pl ? pl.username : t("tournamentSlotOpen")}
+                              </span>
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                {pl && (
+                                  <span className="text-[10px] text-amber-300">
+                                    {pl.rankPoints}
+                                  </span>
+                                )}
+                                {isAdmin && pl && realIdx >= 0 && !m.winnerId && (
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => void handleAdvanceTournament(realIdx, pl.userId)}
+                                    className="rounded bg-amber-400 px-1.5 py-0.5 text-[9px] font-black uppercase text-slate-950 hover:bg-amber-300"
+                                  >
+                                    {t("tournamentAdvanceBtn")}
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
-                      <div className="flex items-center justify-between rounded bg-white/5 px-2.5 py-1.5 font-bold text-white">
-                        <span className="truncate">
-                          {m.playerB ? m.playerB.username : t("tournamentSlotOpen")}
-                        </span>
-                        {m.playerB && (
-                          <span className="text-[10px] text-amber-300">{m.playerB.rankPoints}</span>
-                        )}
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               );
             })}
@@ -2054,6 +2109,18 @@ export function CwPvpLobbyAndMatch({
                     <option value={2}>{t("roomRarityMaxRare")}</option>
                   </select>
                 </label>
+
+                <label className="text-xs font-bold text-slate-200">
+                  {t("pvpBo3Label")}
+                  <select
+                    value={bestOf}
+                    onChange={(e) => setBestOf(Number(e.target.value) === 3 ? 3 : 1)}
+                    className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-xs text-white"
+                  >
+                    <option value={1}>{t("pvpBo1Option")}</option>
+                    <option value={3}>{t("pvpBo3Option")}</option>
+                  </select>
+                </label>
               </div>
 
               {/* Extra Duel Rules Checkboxes */}
@@ -2254,6 +2321,11 @@ export function CwPvpLobbyAndMatch({
                             {r.wager.banEvents && (
                               <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-black text-rose-200">
                                 {t("roomBanEventsBadge")}
+                              </span>
+                            )}
+                            {r.wager.bestOf === 3 && (
+                              <span className="rounded bg-fuchsia-500/25 px-1.5 py-0.5 text-[9px] font-black text-fuchsia-200">
+                                {t("pvpBo3Badge")}
                               </span>
                             )}
                           </div>

@@ -2235,5 +2235,29 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwOpeningModalSrc).toContain("cw-fakeout-crack");
     expect(cwOpeningModalSrc).toContain("handleRecycleSurplus");
     expect(cwStateRouteSrc).toContain("applyGameSettingsRuntime(settings)");
+
+    // Card Warriors v32 guards: login streak calendar, patch notes diff, community decks,
+    // race dojo chat wall, non-P2W cosmetics shop, weekly Boss Rush, colorblind + low-FX
+    // modes, Booster Ticket distribution, playable Tenkaichi bracket advance, Bo3 flag,
+    // and admin card integrity diagnostic scanner.
+    const cwExtrasSrc = readFileSync(
+      join(SITE_SRC, "components", "card-warriors", "CwExtrasModals.tsx"),
+      "utf8",
+    );
+    const cwTournApiSrc = readFileSync(
+      join(SITE_SRC, "app", "api", "card-warriors", "tournaments", "route.ts"),
+      "utf8",
+    );
+    expect(cwExtrasSrc).toContain("/api/card-warriors/login-streak");
+    expect(cwExtrasSrc).toContain("/api/card-warriors/patch-notes");
+    expect(cwExtrasSrc).toContain("/api/card-warriors/community-decks");
+    expect(cwExtrasSrc).toContain("/api/card-warriors/cosmetics");
+    expect(cwExtrasSrc).toContain("/api/card-warriors/boss-rush");
+    expect(cwDojoModalSrc).toContain("/api/card-warriors/dojo-chat");
+    expect(cwArenaSettingsSrc).toContain("cw-colorblind-v1");
+    expect(cwArenaSettingsSrc).toContain("cw-lowfx-v1");
+    expect(cwTournApiSrc).toContain('body.action === "advance"');
+    expect(cwOpsApiSrc).toContain("runCardIntegrityDiagnostic");
+    expect(cwDbDojosSrc).toContain("booster_tickets");
   });
 });

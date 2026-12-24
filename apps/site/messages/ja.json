@@ -18920,6 +18920,8 @@
       "decksTitle": "保存デッキ ({count})",
       "matchesTitle": "直近の対戦 ({count})",
       "savedToast": "{name} の所持品を更新しました。",
+      "grantTicketsBtn": "チケット付与",
+      "ticketsGrantedToast": "ブースターチケットを更新しました。",
       "errInvalidDelta": "0以外の数値を入力してください。",
       "errAction": "管理操作に失敗しました",
       "ownedCardPill": "#{id} {name} ×{qty}"
@@ -19095,7 +19097,11 @@
         "silent": "ミュート",
         "balanced": "バランス",
         "musicLoud": "BGM強め"
-      }
+      },
+      "colorblindOn": "色覚サポート：有効",
+      "colorblindOff": "色覚サポート：無効",
+      "lowFxOn": "省電力・軽量FX：有効",
+      "lowFxOff": "省電力・軽量FX：無効"
     },
     "factions": {
       "saiyan": "サイヤ人",
@@ -19190,6 +19196,10 @@
       "chestHint": "週間宝箱：首位種族は報酬が2倍！",
       "chestClaimBtn": "道場宝箱を受け取る",
       "chestClaimedBtn": "今週は受取済",
+      "chatTitle": "種族道場チャット",
+      "chatEmpty": "まだメッセージがありません。仲間を鼓舞しよう！",
+      "chatPlaceholder": "道場の仲間へメッセージ…",
+      "chatSendBtn": "送信",
       "joinedToast": "{dojo} に参加しました。",
       "claimedToast": "道場宝箱を獲得：+{zeni} ゼニー / +{shards} 欠片。",
       "errToast": "現在この操作を実行できません。",
@@ -19370,7 +19380,12 @@
       "bulkPreviewBtn": "対象人数を確認",
       "bulkRecipientsCount": "対象 {count} 名",
       "bulkSendBtn": "一括配布を実行",
+      "bulkTicketsLabel": "ブースターチケット",
       "bulkSentToast": "{count} 名へ配布しました。",
+      "integrityTitle": "カード整合性診断",
+      "integrityDesc": "有効な全カードのID・名称・ステータス・画像・効果の欠損を確認します。",
+      "integrityScanBtn": "診断を実行",
+      "integritySummary": "{total} 枚を検証 · {count} 件の問題",
       "auditTitle": "管理監査ログ",
       "auditDesc": "直近50件のCard Warriors管理操作履歴。",
       "auditEmpty": "監査ログはまだありません。",
@@ -19448,6 +19463,62 @@
       "missingOnlyBtn": "未所持のみ",
       "poolOwnedProgress": "所持: {owned} / {total}"
     },
+    "extras": {
+      "titles": {
+        "login_streak": "7日ログイン",
+        "patch_notes": "調整履歴",
+        "community_decks": "人気デッキ",
+        "cosmetics": "装飾ショップ",
+        "boss_rush": "ボスラッシュ",
+        "mini_lessons": "30秒講座"
+      },
+      "dayBadge": "{day}日目",
+      "zeniBonus": "{amount} Z",
+      "shardsBonus": "{amount} 欠片",
+      "ticketBonus": "チケット+{count}",
+      "loginClaimBtn": "本日の報酬を受け取る",
+      "loginClaimedBtn": "本日は受取済み",
+      "loginAlreadyClaimed": "本日の報酬は受取済みです。",
+      "loginClaimedToast": "ログイン報酬を受け取りました！",
+      "patchEmpty": "最近の基本カード調整はありません。",
+      "communityEmpty": "このカテゴリに公開されたデッキはありません。",
+      "publishDeckBtn": "人気デッキに公開",
+      "deckPublishedToast": "コミュニティにデッキを公開しました！",
+      "cosmetics": {
+        "arena_time_chamber": "背景：精神と時の部屋",
+        "arena_top": "背景：力の大会",
+        "arena_beerus": "背景：ビルスの星",
+        "sleeve_shenron_gold": "スリーブ：神龍ゴールド",
+        "sleeve_ultra_instinct": "スリーブ：身勝手の極意"
+      },
+      "ownedBtn": "所持済み",
+      "buyBtn": "解放する",
+      "cosmeticBoughtToast": "装飾を解放してコレクションに追加しました！",
+      "bossRushDesc": "毎週5連戦のボスに挑め！ステージ5制覇で20,000ゼニー＋チケット1枚を獲得。",
+      "bossRushEmpty": "今週の記録はまだありません。最初の制覇者になろう！",
+      "lessons": {
+        "energy": {
+          "title": "エネルギー＆貯蔵",
+          "body": "毎ターン最大エネルギーが+1。不要なカードをエネルギーバンクに置けば高コスト戦士を早く出せ、サージ効果も発動しやすくなります。"
+        },
+        "sp": {
+          "title": "SP召喚",
+          "body": "場のユニットが持つ色シンボル（青・紫・緑・黄）を揃えると、SPデッキから強力な特別形態を召喚できます。"
+        },
+        "guard": {
+          "title": "ガード＆貫通",
+          "body": "ガード持ちはリーダーを守り、先に撃破する必要があります。貫通は余剰ダメージをそのまま相手リーダーへ与えます。"
+        }
+      },
+      "errAction": "操作を完了できませんでした。"
+    },
+    "pvpBo3Label": "試合形式",
+    "pvpBo1Option": "Bo1（1本勝負）",
+    "pvpBo3Option": "Bo3（2本先取＋サイドデッキ）",
+    "pvpBo3Badge": "Bo3",
+    "tournamentChampionBanner": "優勝：{name}",
+    "tournamentAdvanceBtn": "進出",
+    "tournamentAdvancedToast": "天下一トーナメント表を更新しました。",
     "weeklyRules": {
       "no_legendaries": {
         "badge": "今週ルール：伝説禁止",

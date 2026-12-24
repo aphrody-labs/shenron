@@ -2290,6 +2290,43 @@ export function CwCollectionDeckView({
                 </button>
               )}
 
+              {/* Publish Deck to Community Top Decks Library */}
+              {authenticated && validation.valid && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const shareCode = encodeDeckCode({
+                      mainCards,
+                      spCards,
+                      sleeve,
+                    });
+                    void fetch("/api/card-warriors/community-decks", {
+                      method: "POST",
+                      headers: { "content-type": "application/json" },
+                      body: JSON.stringify({
+                        action: "publish",
+                        title: deckName.trim() || t("deckPanelTitle"),
+                        styleId: "saiyan",
+                        shareCode,
+                      }),
+                    })
+                      .then((r) => r.json())
+                      .then((d: { ok?: boolean }) => {
+                        if (d.ok) {
+                          cwAudio.playCard();
+                          onNotify(t("extras.deckPublishedToast"));
+                        } else {
+                          onNotify(t("extras.errAction"), true);
+                        }
+                      })
+                      .catch(() => onNotify(t("extras.errAction"), true));
+                  }}
+                  className="cw-btn-sky w-full py-1.5 text-[11px]"
+                >
+                  {t("extras.publishDeckBtn")}
+                </button>
+              )}
+
               {/* Live Deck Synergy Analytics (Symbols, Keywords, Average Cost & SP Readiness) */}
               <div className="space-y-2 rounded-xl border border-white/10 bg-slate-950/90 p-2.5">
                 <div className="flex items-center justify-between text-[10px] font-black">

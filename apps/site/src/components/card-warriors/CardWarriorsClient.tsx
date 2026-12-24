@@ -86,6 +86,7 @@ import { CwCampaignMap } from "./CwCampaignMap";
 import { CwCollectionDeckView } from "./CwCollectionDeckView";
 import { CwDojoModal } from "./CwDojoModal";
 import { CwDraftModal } from "./CwDraftModal";
+import { CwExtrasModals } from "./CwExtrasModals";
 import { getActiveWeeklyRule } from "@/lib/card-warriors/weekly-rules";
 import { CwMarketTradesView } from "./CwMarketTradesView";
 import { CwFirstStepsPanel, CwHowToPlayModal, type FirstStepItem } from "./CwOnboarding";
@@ -213,6 +214,15 @@ export function CardWarriorsClient() {
   const [worldBossOpen, setWorldBossOpen] = useState(false);
   const [dojoOpen, setDojoOpen] = useState(false);
   const [draftOpen, setDraftOpen] = useState(false);
+  const [extrasModal, setExtrasModal] = useState<
+    | null
+    | "login_streak"
+    | "patch_notes"
+    | "community_decks"
+    | "cosmetics"
+    | "boss_rush"
+    | "mini_lessons"
+  >(null);
   const weeklyRule = useMemo(() => getActiveWeeklyRule(), []);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -311,6 +321,12 @@ export function CardWarriorsClient() {
   // Beginner onboarding persistence (first-visit walkthrough, checklist, visited sections)
   useEffect(() => {
     try {
+      if (localStorage.getItem("cw-colorblind-v1") === "1") {
+        document.documentElement.dataset.cwColorblind = "1";
+      }
+      if (localStorage.getItem("cw-lowfx-v1") === "1") {
+        document.documentElement.dataset.cwLowfx = "1";
+      }
       if (!localStorage.getItem("cw-howto-seen-v1") && !inviteParam && !spectateParam) {
         setHowToOpen(true);
       }
@@ -1559,6 +1575,32 @@ export function CardWarriorsClient() {
             </div>
           </div>
 
+          {/* v32 COMMUNITY, EVENTS & ACCESSIBILITY SHORTCUT STRIP */}
+          <div className="relative z-10 mt-2 flex flex-wrap gap-1.5">
+            {(
+              [
+                { id: "login_streak", cls: "cw-btn-lime" },
+                { id: "boss_rush", cls: "cw-btn-rose" },
+                { id: "community_decks", cls: "cw-btn-sky" },
+                { id: "cosmetics", cls: "cw-btn-gold" },
+                { id: "patch_notes", cls: "cw-btn-ghost" },
+                { id: "mini_lessons", cls: "cw-btn-ghost" },
+              ] as const
+            ).map((btn) => (
+              <button
+                key={btn.id}
+                type="button"
+                onClick={() => {
+                  cwAudio.playClick();
+                  setExtrasModal(btn.id);
+                }}
+                className={`${btn.cls} px-2.5 py-1 text-[10px]`}
+              >
+                {t(`extras.titles.${btn.id}`)}
+              </button>
+            ))}
+          </div>
+
           {/* DAILY MISSIONS INTERACTIVE STRIP (3 Objectives / Day) */}
           <div className="relative z-10 mt-3 grid grid-cols-1 gap-2 rounded-xl border border-white/15 bg-slate-950/70 p-2.5 md:grid-cols-3">
             {missionsState.missions.map((m) => {
@@ -2677,6 +2719,14 @@ export function CardWarriorsClient() {
         open={draftOpen}
         onClose={() => setDraftOpen(false)}
         onLaunchDraft={startDraftBattle}
+      />
+
+      <CwExtrasModals
+        openKind={extrasModal}
+        authenticated={authenticated}
+        onClose={() => setExtrasModal(null)}
+        onRefreshGlobal={refreshState}
+        onNotify={notify}
       />
     </div>
   );

@@ -18920,6 +18920,8 @@
       "decksTitle": "Decks sauvegardés ({count})",
       "matchesTitle": "Derniers combats ({count})",
       "savedToast": "Inventaire mis à jour pour {name}.",
+      "grantTicketsBtn": "Donner tickets",
+      "ticketsGrantedToast": "Tickets booster mis à jour.",
       "errInvalidDelta": "Indique une quantité strictement non nulle.",
       "errAction": "Action admin impossible",
       "ownedCardPill": "#{id} {name} ×{qty}"
@@ -19095,7 +19097,11 @@
         "silent": "Silencieux",
         "balanced": "Équilibré",
         "musicLoud": "Musique +"
-      }
+      },
+      "colorblindOn": "Daltonisme : Actif",
+      "colorblindOff": "Daltonisme : Inactif",
+      "lowFxOn": "Éco batterie / FX légers : Actif",
+      "lowFxOff": "Éco batterie / FX légers : Inactif"
     },
     "factions": {
       "saiyan": "Saiyan",
@@ -19190,6 +19196,10 @@
       "chestHint": "Coffre hebdomadaire : doublé si ta race termine 1re !",
       "chestClaimBtn": "Récupérer le coffre Dojo",
       "chestClaimedBtn": "Coffre récupéré cette semaine",
+      "chatTitle": "Mur du Dojo de race",
+      "chatEmpty": "Aucun message pour le moment. Lance le cri de ralliement !",
+      "chatPlaceholder": "Écrire aux membres de ton Dojo…",
+      "chatSendBtn": "Envoyer",
       "joinedToast": "Tu as rejoint le Dojo : {dojo}.",
       "claimedToast": "Coffre Dojo reçu : +{zeni} Zénis et +{shards} Éclats.",
       "errToast": "Action Dojo impossible pour le moment.",
@@ -19370,7 +19380,12 @@
       "bulkPreviewBtn": "Compter les destinataires",
       "bulkRecipientsCount": "{count} destinataire(s)",
       "bulkSendBtn": "Envoyer la compensation",
+      "bulkTicketsLabel": "Tickets booster",
       "bulkSentToast": "Compensation envoyée à {count} joueur(s).",
+      "integrityTitle": "Diagnostic d'intégrité des cartes",
+      "integrityDesc": "Vérifie les champs critiques (ID, nom, stats, image, effet) sur tout le catalogue actif.",
+      "integrityScanBtn": "Lancer le scan",
+      "integritySummary": "{total} cartes scannées · {count} anomalie(s)",
       "auditTitle": "Journal d'audit admin",
       "auditDesc": "Historique des 50 dernières actions d'administration Card Warriors.",
       "auditEmpty": "Aucune action d'audit enregistrée.",
@@ -19448,6 +19463,62 @@
       "missingOnlyBtn": "Manquantes",
       "poolOwnedProgress": "Possédées : {owned} / {total}"
     },
+    "extras": {
+      "titles": {
+        "login_streak": "Cadeau 7j",
+        "patch_notes": "Équilibrage",
+        "community_decks": "Top Decks",
+        "cosmetics": "Cosmétiques",
+        "boss_rush": "Boss Rush",
+        "mini_lessons": "Mini-leçons 30s"
+      },
+      "dayBadge": "Jour {day}",
+      "zeniBonus": "{amount} Z",
+      "shardsBonus": "{amount} Sh.",
+      "ticketBonus": "+{count} Ticket(s)",
+      "loginClaimBtn": "Récupérer la récompense du jour",
+      "loginClaimedBtn": "Déjà récupérée aujourd'hui",
+      "loginAlreadyClaimed": "Récompense quotidienne déjà récupérée.",
+      "loginClaimedToast": "Récompense de connexion créditée !",
+      "patchEmpty": "Aucun ajustement récent sur les cartes de base.",
+      "communityEmpty": "Aucun deck publié dans cette catégorie pour le moment.",
+      "publishDeckBtn": "Publier dans Top Decks",
+      "deckPublishedToast": "Deck publié dans la bibliothèque communautaire !",
+      "cosmetics": {
+        "arena_time_chamber": "Arène : Salle du Temps",
+        "arena_top": "Arène : Tournoi du Pouvoir",
+        "arena_beerus": "Arène : Planète de Beerus",
+        "sleeve_shenron_gold": "Protège-carte : Shenron Or",
+        "sleeve_ultra_instinct": "Protège-carte : Ultra Instinct"
+      },
+      "ownedBtn": "Possédé",
+      "buyBtn": "Débloquer",
+      "cosmeticBoughtToast": "Cosmétique débloqué et ajouté à ta collection !",
+      "bossRushDesc": "Survis aux 5 vagues hebdomadaires sans repos. Atteindre la vague 5 octroie 20 000 Zénis + 1 Ticket Booster.",
+      "bossRushEmpty": "Aucun record cette semaine. Sois le premier à inscrire ton nom !",
+      "lessons": {
+        "energy": {
+          "title": "Énergie & Banque",
+          "body": "Chaque tour gagne +1 énergie max. Sacrifie une carte faible en Banque d'Énergie pour jouer tes gros guerriers plus tôt et activer les effets Surge."
+        },
+        "sp": {
+          "title": "Invocations SP",
+          "body": "Accumule les pastilles de couleur (Bleu, Violet, Vert, Jaune) des unités posées sur le terrain afin d'invoquer gratuitement tes formes spéciales depuis le Deck SP."
+        },
+        "guard": {
+          "title": "Garde & Perce",
+          "body": "Une unité Garde protège ton Leader et doit être détruite en priorité. La capacité Perce inflige l'excédent de dégâts directement au Leader adverse."
+        }
+      },
+      "errAction": "Impossible d'exécuter cette action."
+    },
+    "pvpBo3Label": "Format du duel",
+    "pvpBo1Option": "Bo1 (1 manche)",
+    "pvpBo3Option": "Bo3 (2 manches gagnantes + Side Deck)",
+    "pvpBo3Badge": "Bo3",
+    "tournamentChampionBanner": "Champion : {name}",
+    "tournamentAdvanceBtn": "Qualifier",
+    "tournamentAdvancedToast": "Tableau du Tournoi Tenkaichi mis à jour.",
     "weeklyRules": {
       "no_legendaries": {
         "badge": "Règle : Sans Légendaires",

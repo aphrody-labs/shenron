@@ -27,6 +27,35 @@ export function CwDojoModal({
   const [status, setStatus] = useState<DojoStatusView | null>(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [chatMsgs, setChatMsgs] = useState<
+    { id: string; username: string; body: string; createdAt: string }[]
+  >([]);
+  const [chatInput, setChatInput] = useState("");
+
+  const loadChat = useCallback(async () => {
+    if (!authenticated) return;
+    const r = await fetch("/api/card-warriors/dojo-chat", { cache: "no-store" });
+    const d = (await r.json()) as {
+      ok?: boolean;
+      messages?: { id: string; username: string; body: string; createdAt: string }[];
+    };
+    if (d.ok && Array.isArray(d.messages)) setChatMsgs(d.messages);
+  }, [authenticated]);
+
+  const sendChat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const txt = chatInput.trim();
+    if (!txt) return;
+    const r = await fetch("/api/card-warriors/dojo-chat", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ message: txt }),
+    });
+    if (r.ok) {
+      setChatInput("");
+      await loadChat();
+    }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -40,8 +69,11 @@ export function CwDojoModal({
   }, []);
 
   useEffect(() => {
-    if (open) void load();
-  }, [open, load]);
+    if (open) {
+      void load();
+      void loadChat();
+    }
+  }, [open, load, loadChat]);
 
   if (!open) return null;
 
@@ -243,21 +275,56 @@ export function CwDojoModal({
             </div>
 
             {status.myDojoId && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-400/45 bg-sky-950/30 p-3.5">
-                <div className="text-xs font-bold text-sky-100">{t("dojos.chestHint")}</div>
-                <button
-                  type="button"
-                  disabled={busy || status.chestClaimed}
-                  onClick={() => void handleClaim()}
-                  className={
-                    status.chestClaimed
-                      ? "cw-btn-ghost px-4 py-2 text-xs"
-                      : "cw-btn-sky px-4 py-2 text-xs"
-                  }
-                >
-                  {status.chestClaimed ? t("dojos.chestClaimedBtn") : t("dojos.chestClaimBtn")}
-                </button>
-              </div>
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-400/45 bg-sky-950/30 p-3.5">
+                  <div className="text-xs font-bold text-sky-100">{t("dojos.chestHint")}</div>
+                  <button
+                    type="button"
+                    disabled={busy || status.chestClaimed}
+                    onClick={() => void handleClaim()}
+                    className={
+                      status.chestClaimed
+                        ? "cw-btn-ghost px-4 py-2 text-xs"
+                        : "cw-btn-sky px-4 py-2 text-xs"
+                    }
+                  >
+                    {status.chestClaimed ? t("dojos.chestClaimedBtn") : t("dojos.chestClaimBtn")}
+                  </button>
+                </div>
+
+                {/* Race Dojo Chat Wall */}
+                {authenticated && (
+                  <div className="space-y-2 rounded-xl border border-white/15 bg-slate-950/80 p-3">
+                    <div className="text-[11px] font-black uppercase text-amber-300">
+                      {t("dojos.chatTitle")}
+                    </div>
+                    <div className="max-h-36 space-y-1 overflow-y-auto pr-1 text-xs">
+                      {chatMsgs.length === 0 ? (
+                        <p className="text-slate-400">{t("dojos.chatEmpty")}</p>
+                      ) : (
+                        chatMsgs.map((m) => (
+                          <div key={m.id} className="rounded bg-slate-900/80 px-2 py-1">
+                            <span className="font-black text-sky-300">{m.username}</span>
+                            <span className="ml-2 text-slate-200">{m.body}</span>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                    <form onSubmit={(e) => void sendChat(e)} className="flex gap-1.5">
+                      <input
+                        type="text"
+                        value={chatInput}
+                        onChange={(e) => setChatInput(e.target.value)}
+                        placeholder={t("dojos.chatPlaceholder")}
+                        className="min-w-0 flex-1 rounded-lg border border-white/15 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+                      />
+                      <button type="submit" className="cw-btn-gold px-3 py-1.5 text-[11px]">
+                        {t("dojos.chatSendBtn")}
+                      </button>
+                    </form>
+                  </div>
+                )}
+              </>
             )}
           </>
         ) : null}

@@ -35,6 +35,7 @@ export function CwAdminPlayersTab({ customCards, onFeedback }: CwAdminPlayersTab
   const [rankInput, setRankInput] = useState("");
   const [winsInput, setWinsInput] = useState("");
   const [lossesInput, setLossesInput] = useState("");
+  const [ticketDelta, setTicketDelta] = useState("1");
 
   const searchPlayers = async (q: string) => {
     const res = await fetch(`/api/admin/card-warriors/players?q=${encodeURIComponent(q)}`, {
@@ -493,6 +494,27 @@ export function CwAdminPlayersTab({ customCards, onFeedback }: CwAdminPlayersTab
                       className="rounded-lg border border-border px-2.5 py-1 text-[11px] font-bold text-foreground hover:bg-muted"
                     >
                       {t("adminPlayers.resetDailiesBtn")}
+                    </button>
+                    <input
+                      type="number"
+                      min={1}
+                      max={20}
+                      value={ticketDelta}
+                      onChange={(e) => setTicketDelta(e.target.value)}
+                      className="w-14 rounded-lg border border-border bg-background px-2 py-1 text-[11px] font-bold text-foreground"
+                    />
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        void handlePlayerOp(
+                          { action: "grant_tickets", delta: Math.max(1, Number(ticketDelta) || 1) },
+                          t("adminPlayers.ticketsGrantedToast"),
+                        )
+                      }
+                      className="rounded-lg bg-amber-500/20 px-2.5 py-1 text-[11px] font-bold text-amber-500 hover:bg-amber-500/30"
+                    >
+                      {t("adminPlayers.grantTicketsBtn")}
                     </button>
                   </div>
                 </div>

@@ -398,6 +398,8 @@ export interface WagerConfig {
   isPrivate?: boolean;
   /** When true, decks containing exclusive / custom off-gameplay cards are allowed in this PvP room. */
   allowExclusiveCards?: boolean;
+  /** Match series length (1 = single duel, 3 = Best of 3 with Side Deck prep). */
+  bestOf?: 1 | 3;
 }
 
 export interface RoomParticipant {

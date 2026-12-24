@@ -45,6 +45,40 @@ export function CwArenaSettingsModal({
   const [showPerSound, setShowPerSound] = useState(false);
   const [savingGlobal, setSavingGlobal] = useState(false);
   const [globalStatus, setGlobalStatus] = useState<{ msg: string; isError?: boolean } | null>(null);
+  const [colorblind, setColorblind] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return localStorage.getItem("cw-colorblind-v1") === "1";
+  });
+  const [lowFx, setLowFx] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return localStorage.getItem("cw-lowfx-v1") === "1";
+  });
+
+  const toggleColorblind = () => {
+    setColorblind((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("cw-colorblind-v1", next ? "1" : "0");
+        document.documentElement.dataset.cwColorblind = next ? "1" : "0";
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  const toggleLowFx = () => {
+    setLowFx((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("cw-lowfx-v1", next ? "1" : "0");
+        document.documentElement.dataset.cwLowfx = next ? "1" : "0";
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -261,6 +295,20 @@ export function CwArenaSettingsModal({
             }`}
           >
             {wideBoard ? t("hudShowSidebar") : t("hudWideBoard")}
+          </button>
+          <button
+            type="button"
+            onClick={toggleColorblind}
+            className={`px-3 py-2 text-[11px] ${colorblind ? "cw-btn-sky" : "cw-btn-ghost"}`}
+          >
+            {colorblind ? t("arenaSettings.colorblindOn") : t("arenaSettings.colorblindOff")}
+          </button>
+          <button
+            type="button"
+            onClick={toggleLowFx}
+            className={`px-3 py-2 text-[11px] ${lowFx ? "cw-btn-gold" : "cw-btn-ghost"}`}
+          >
+            {lowFx ? t("arenaSettings.lowFxOn") : t("arenaSettings.lowFxOff")}
           </button>
         </div>
 

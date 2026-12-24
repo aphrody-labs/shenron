@@ -127,6 +127,7 @@ function sanitizeWager(raw: Partial<WagerConfig> | undefined): WagerConfig {
   const banPerks = Boolean(raw?.banPerks);
   const isPrivate = Boolean(raw?.isPrivate);
   const allowExclusiveCards = Boolean(raw?.allowExclusiveCards);
+  const bestOf: 1 | 3 = Number(raw?.bestOf) === 3 ? 3 : 1;
   const validHazards: readonly ArenaHazardId[] = [
     "none",
     "time_chamber",
@@ -154,6 +155,7 @@ function sanitizeWager(raw: Partial<WagerConfig> | undefined): WagerConfig {
     banPerks,
     isPrivate,
     allowExclusiveCards,
+    bestOf,
   };
 }
 

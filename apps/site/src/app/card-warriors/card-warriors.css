@@ -3102,3 +3102,20 @@
   pointer-events: none;
   animation: cwFakeoutCrack 0.55s ease-out forwards;
 }
+
+.cw-cb-glyph {
+  display: none;
+  font-size: 9px;
+  line-height: 1;
+}
+
+:root[data-cw-colorblind="1"] .cw-cb-glyph {
+  display: inline-block;
+}
+
+:root[data-cw-lowfx="1"] .cw-victory-rays,
+:root[data-cw-lowfx="1"] .cw-fakeout-crack,
+:root[data-cw-lowfx="1"] .cw-card-foil::after {
+  animation: none !important;
+  opacity: 0.15 !important;
+}

@@ -234,6 +234,18 @@ export async function claimSeasonPassTier(params: {
   } else {
     await addPackToInventory(params.actor.userId, reward.packId, reward.qty);
   }
+  // Bonus Booster Ticket on milestone tiers (10, 20, 30)
+  if (
+    (params.track === "premium" &&
+      (params.tier === 10 || params.tier === 20 || params.tier === 30)) ||
+    (params.track === "free" && params.tier === 30)
+  ) {
+    await db.execute(sql`
+      UPDATE public.card_warriors_profiles
+      SET booster_tickets = COALESCE(booster_tickets, 0) + 1, updated_at = CURRENT_TIMESTAMP
+      WHERE user_id = ${params.actor.userId}
+    `);
+  }
 
   if (params.track === "free") {
     const next = [...new Set([...pass.claimedFree, params.tier])];

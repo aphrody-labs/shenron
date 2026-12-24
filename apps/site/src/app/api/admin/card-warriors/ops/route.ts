@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { requireAdmin } from "@/lib/session";
 import {
   adjustPlayerRankAndRecord,
+  adjustPlayerTickets,
   clearPlayerPvpCooldown,
   forceClosePvpRoomAdmin,
   getAdminPlayerExtra,
@@ -17,6 +18,7 @@ import {
   resetTournamentAdmin,
   resetWorldBossAdmin,
   resolvePvpReport,
+  runCardIntegrityDiagnostic,
   sendBulkCompensation,
   type BulkScope,
 } from "@/lib/card-warriors/db-admin-ops";
@@ -53,6 +55,13 @@ export async function GET(req: NextRequest): Promise<Response> {
       const [snapshot, logs] = await Promise.all([getLiveOpsSnapshot(), listAdminAuditLogs(50)]);
       return NextResponse.json(
         { ok: true, ...snapshot, logs },
+        { headers: { "cache-control": "no-store" } },
+      );
+    }
+    if (view === "integrity") {
+      const report = await runCardIntegrityDiagnostic();
+      return NextResponse.json(
+        { ok: true, ...report },
         { headers: { "cache-control": "no-store" } },
       );
     }
@@ -93,6 +102,8 @@ export async function POST(req: NextRequest): Promise<Response> {
     scope?: BulkScope;
     zeni?: number;
     shards?: number;
+    tickets?: number;
+    delta?: number;
     packId?: string;
     packQty?: number;
     maxHp?: number;
@@ -185,11 +196,29 @@ export async function POST(req: NextRequest): Promise<Response> {
       const count = await previewBulkRecipients(body.scope ?? "active7d");
       return NextResponse.json({ ok: true, count });
     }
+    case "grant_tickets": {
+      const uid = String(body.userId ?? "").trim();
+      const total = uid ? await adjustPlayerTickets(uid, Number(body.delta ?? 1)) : null;
+      if (total !== null) {
+        await logAdminAudit({
+          adminId,
+          adminName,
+          action: "grant_tickets",
+          target: uid,
+          summary: `delta=${body.delta ?? 1} -> total=${total}`,
+        });
+      }
+      return NextResponse.json(
+        { ok: total !== null, tickets: total },
+        { status: total !== null ? 200 : 400 },
+      );
+    }
     case "bulk_grant": {
       const res = await sendBulkCompensation({
         scope: body.scope ?? "active7d",
         zeni: body.zeni,
         shards: body.shards,
+        tickets: body.tickets,
         packId: body.packId,
         packQty: body.packQty,
       });

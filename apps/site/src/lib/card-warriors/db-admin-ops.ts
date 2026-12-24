@@ -11,7 +11,8 @@ import {
   rowsOf,
 } from "./db-core";
 import { normalizeDojoId, type DojoId } from "./dojos";
-import { getCurrentTenkaichiTournament } from "./db-extras";
+import { CARD_BY_ID, CARD_LIST } from "./catalog";
+import { getCurrentTenkaichiTournament, listCustomCards } from "./db-extras";
 import { getWorldBossState } from "./db-pass";
 import { getPackDefinition } from "./packs";
 import type { PackId } from "./types";
@@ -459,18 +460,71 @@ export async function previewBulkRecipients(scope: BulkScope): Promise<number> {
   return (await resolveBulkRecipients(scope)).length;
 }
 
+export async function adjustPlayerTickets(userId: string, delta: number): Promise<number | null> {
+  await ensureCardWarriorsSchema();
+  const safe = Math.max(-50, Math.min(50, Math.trunc(delta)));
+  const res = await db.execute(sql`
+    UPDATE public.card_warriors_profiles
+    SET booster_tickets = GREATEST(0, COALESCE(booster_tickets, 0) + ${safe}),
+        updated_at = CURRENT_TIMESTAMP
+    WHERE user_id = ${userId}
+    RETURNING booster_tickets
+  `);
+  const row = rowsOf<{ booster_tickets: number }>(res)[0];
+  return row ? num(row.booster_tickets, 0) : null;
+}
+
+export interface CardIntegrityIssue {
+  cardId: number;
+  name: string;
+  severity: "warn" | "error";
+  code: string;
+}
+
+export async function runCardIntegrityDiagnostic(): Promise<{
+  totalScanned: number;
+  issues: CardIntegrityIssue[];
+}> {
+  const custom = await listCustomCards().catch(() => []);
+  const all = [...CARD_LIST, ...custom];
+  const issues: CardIntegrityIssue[] = [];
+  for (const c of all) {
+    if (c.rarity < 1 || c.rarity > 5) {
+      issues.push({ cardId: c.id, name: c.name, severity: "error", code: "invalid_rarity" });
+    }
+    if (c.type === "Character" && ((c.attack ?? 0) <= 0 || (c.hp ?? 0) <= 0)) {
+      issues.push({ cardId: c.id, name: c.name, severity: "error", code: "zero_stats" });
+    }
+    if (c.type === "Event" && c.effects.length === 0) {
+      issues.push({ cardId: c.id, name: c.name, severity: "warn", code: "empty_event_effects" });
+    }
+    if (c.effects.some((e) => !e.description?.trim())) {
+      issues.push({ cardId: c.id, name: c.name, severity: "warn", code: "blank_effect_desc" });
+    }
+    if (c.type === "Special" && c.effects.length === 0) {
+      issues.push({ cardId: c.id, name: c.name, severity: "warn", code: "empty_sp_effects" });
+    }
+    if (c.isCustom && !c.imageUrl && !CARD_BY_ID.has(c.id)) {
+      issues.push({ cardId: c.id, name: c.name, severity: "warn", code: "missing_custom_art" });
+    }
+  }
+  return { totalScanned: all.length, issues: issues.slice(0, 80) };
+}
+
 export async function sendBulkCompensation(params: {
   scope: BulkScope;
   zeni?: number;
   shards?: number;
+  tickets?: number;
   packId?: string;
   packQty?: number;
 }): Promise<{ ok: true; recipients: number } | { ok: false; error: string }> {
   const zeni = Math.max(0, Math.min(250_000, Math.trunc(params.zeni ?? 0)));
   const shards = Math.max(0, Math.min(5_000, Math.trunc(params.shards ?? 0)));
+  const tickets = Math.max(0, Math.min(10, Math.trunc(params.tickets ?? 0)));
   const packQty = Math.max(0, Math.min(10, Math.trunc(params.packQty ?? 0)));
   const packDef = params.packId && packQty > 0 ? getPackDefinition(params.packId as PackId) : null;
-  if (zeni === 0 && shards === 0 && !packDef) {
+  if (zeni === 0 && shards === 0 && tickets === 0 && !packDef) {
     return { ok: false, error: "empty_compensation" };
   }
   const recipients = await resolveBulkRecipients(params.scope);
@@ -478,10 +532,12 @@ export async function sendBulkCompensation(params: {
     if (zeni > 0) {
       await creditMemberZeni(r.userId, r.discordId, zeni, `admin-bulk:${params.scope}`);
     }
-    if (shards > 0) {
+    if (shards > 0 || tickets > 0) {
       await db.execute(sql`
         UPDATE public.card_warriors_profiles
-        SET ki_shards = COALESCE(ki_shards, 0) + ${shards}, updated_at = CURRENT_TIMESTAMP
+        SET ki_shards = COALESCE(ki_shards, 0) + ${shards},
+            booster_tickets = COALESCE(booster_tickets, 0) + ${tickets},
+            updated_at = CURRENT_TIMESTAMP
         WHERE user_id = ${r.userId}
       `);
     }
