@@ -372,6 +372,8 @@ export async function ensureCardWarriorsSchema(): Promise<void> {
         ADD COLUMN IF NOT EXISTS pvp_losses INTEGER NOT NULL DEFAULT 0,
         ADD COLUMN IF NOT EXISTS seen_card_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
         ADD COLUMN IF NOT EXISTS foil_card_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+        ADD COLUMN IF NOT EXISTS booster_tickets INTEGER NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS pity_state JSONB NOT NULL DEFAULT '{}'::jsonb,
         ADD COLUMN IF NOT EXISTS active_solo_save JSONB,
         ADD COLUMN IF NOT EXISTS wishlist_cards JSONB NOT NULL DEFAULT '[]'::jsonb
     `);
@@ -1207,7 +1209,7 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
                WHERE c.user_id = p.user_id
              ), 0)
            ) AS ai_level_cleared,
-           p.defeated_bosses, p.seen_card_ids, p.foil_card_ids, p.active_solo_save, p.ki_shards, p.packs_opened, p.starter_claimed,
+           p.defeated_bosses, p.seen_card_ids, p.foil_card_ids, p.booster_tickets, p.pity_state, p.active_solo_save, p.ki_shards, p.packs_opened, p.starter_claimed,
            clock_timestamp() AS _fresh
     FROM public.card_warriors_profiles p
     WHERE p.user_id = ${actor.userId}
@@ -1229,6 +1231,8 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
     defeated_bosses: unknown;
     seen_card_ids: unknown;
     foil_card_ids: unknown;
+    booster_tickets: number;
+    pity_state: unknown;
     active_solo_save: unknown;
     ki_shards: number;
     packs_opened: number;
@@ -1321,6 +1325,8 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
     foilCardIds: parseJson<number[]>(prof?.foil_card_ids, [])
       .map((x) => Math.trunc(Number(x)))
       .filter((x) => Number.isFinite(x) && x > 0),
+    boosterTickets: Math.max(0, num(prof?.booster_tickets, 0)),
+    pityState: parseJson<Record<string, { leg: number; sup: number }>>(prof?.pity_state, {}),
     claimedSeenMilestones,
     activeSoloSave: parseJson<ActiveSoloSave | null>(prof?.active_solo_save, null),
     puzzleCompletedToday,
@@ -1611,7 +1617,12 @@ export async function buyBoosterPack(params: {
     };
   }
 
-  const pulled = rollBoosterPack(def, packSize, season);
+  const allPityBuy = await readUserPity(params.actor.userId);
+  const curPityBuy = allPityBuy[def.id] ?? { leg: 0, sup: 0 };
+  const pulled = rollBoosterPack(def, packSize, season, {
+    legCounter: curPityBuy.leg,
+    supCounter: curPityBuy.sup,
+  });
   const pulledCards: { card: CwCard; isNew: boolean; foil: boolean }[] = [];
   const foilHits: number[] = [];
   for (const card of pulled) {
@@ -1627,6 +1638,7 @@ export async function buyBoosterPack(params: {
     pulledCards.push({ card, isNew: prevQty === 0, foil: isFoil });
   }
   await recordFoilCardIds(params.actor.userId, foilHits).catch(() => {});
+  await updateUserPityAndFeed({ actor: params.actor, packId: def.id, pulledCards }).catch(() => {});
 
   const xpGain = packSize === 10 ? 50 : packSize === 5 ? 25 : 8;
   await db.execute(sql`
@@ -1646,6 +1658,213 @@ export async function buyBoosterPack(params: {
     pulledCards,
     storedSealed: 0,
   };
+}
+
+async function ensurePullFeedTable(): Promise<void> {
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS public.card_warriors_pull_feed (
+      id TEXT PRIMARY KEY,
+      username TEXT NOT NULL,
+      card_id INTEGER NOT NULL,
+      rarity INTEGER NOT NULL,
+      is_foil BOOLEAN NOT NULL DEFAULT FALSE,
+      pack_id TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+}
+
+export async function listRecentEpicPulls(
+  limit = 6,
+): Promise<
+  {
+    id: string;
+    username: string;
+    cardId: number;
+    rarity: number;
+    isFoil: boolean;
+    packId: string;
+    createdAt: string;
+  }[]
+> {
+  try {
+    await ensurePullFeedTable();
+    const res = await db.execute(sql`
+      SELECT id, username, card_id, rarity, is_foil, pack_id, created_at, clock_timestamp() AS _fresh
+      FROM public.card_warriors_pull_feed
+      ORDER BY created_at DESC
+      LIMIT ${Math.max(1, Math.min(20, limit))}
+    `);
+    return rowsOf<{
+      id: string;
+      username: string;
+      card_id: number;
+      rarity: number;
+      is_foil: boolean;
+      pack_id: string;
+      created_at: string | Date;
+    }>(res).map((r) => ({
+      id: r.id,
+      username: r.username,
+      cardId: num(r.card_id),
+      rarity: num(r.rarity),
+      isFoil: Boolean(r.is_foil),
+      packId: r.pack_id,
+      createdAt: new Date(r.created_at).toISOString(),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+async function readUserPity(userId: string): Promise<Record<string, { leg: number; sup: number }>> {
+  const res = await db.execute(sql`
+    SELECT pity_state, clock_timestamp() AS _fresh
+    FROM public.card_warriors_profiles
+    WHERE user_id = ${userId}
+    LIMIT 1
+  `);
+  return parseJson<Record<string, { leg: number; sup: number }>>(
+    rowsOf<{ pity_state: unknown }>(res)[0]?.pity_state,
+    {},
+  );
+}
+
+async function updateUserPityAndFeed(params: {
+  actor: CwActor;
+  packId: PackId;
+  pulledCards: { card: CwCard; isNew: boolean; foil: boolean }[];
+}): Promise<{ leg: number; sup: number }> {
+  const allPity = await readUserPity(params.actor.userId);
+  const cur = allPity[params.packId] ?? { leg: 0, sup: 0 };
+  const hasSup = params.pulledCards.some((p) => p.card.rarity >= 5);
+  const hasLeg = params.pulledCards.some((p) => p.card.rarity >= 4);
+  const next = {
+    leg: hasLeg ? 0 : cur.leg + 1,
+    sup: hasSup ? 0 : cur.sup + 1,
+  };
+  allPity[params.packId] = next;
+  await db.execute(sql`
+    UPDATE public.card_warriors_profiles
+    SET pity_state = ${JSON.stringify(allPity)}::jsonb, updated_at = CURRENT_TIMESTAMP
+    WHERE user_id = ${params.actor.userId}
+  `);
+  const epicHits = params.pulledCards.filter((p) => p.card.rarity >= 4 || p.foil);
+  if (epicHits.length > 0) {
+    try {
+      await ensurePullFeedTable();
+      for (const hit of epicHits.slice(0, 2)) {
+        await db.execute(sql`
+          INSERT INTO public.card_warriors_pull_feed (id, username, card_id, rarity, is_foil, pack_id)
+          VALUES (${crypto.randomUUID()}, ${params.actor.username}, ${hit.card.id}, ${hit.card.rarity}, ${hit.foil}, ${params.packId})
+        `);
+      }
+    } catch {
+      // non-fatal feed write
+    }
+  }
+  return next;
+}
+
+export async function buyWeeklyBundle5Plus1(
+  actor: CwActor,
+  packId: PackId,
+): Promise<
+  | { ok: true; pricePaid: number; newBalance: number; storedSealed: number }
+  | { ok: false; error: string }
+> {
+  await ensureMemberProfile(actor);
+  const def = getPackDefinition(packId);
+  if (!def) return { ok: false, error: "invalid_pack" };
+  const season = getCurrentSeasonInfo();
+  if (!season.availablePackIds.includes(def.id)) {
+    return { ok: false, error: "pack_out_of_season" };
+  }
+  const key = `bundle-5p1:s${season.seasonNumber}:${def.id}`;
+  const lock = await db.execute(sql`
+    INSERT INTO public.card_warriors_promo_redemptions (code_id, user_id)
+    VALUES (${key}, ${actor.userId})
+    ON CONFLICT (code_id, user_id) DO NOTHING
+    RETURNING code_id
+  `);
+  if (rowsOf(lock).length === 0) return { ok: false, error: "bundle_already_claimed" };
+
+  const recentRes = await db.execute(sql`
+    SELECT COUNT(*)::int AS cnt FROM public.card_warriors_pack_events
+    WHERE pack_id = ${def.id} AND created_at >= NOW() - INTERVAL '24 hours'
+  `);
+  const recent = num(rowsOf<{ cnt: number }>(recentRes)[0]?.cnt, 0);
+  const quote = computeDynamicPackQuote(def, recent, Date.now(), season);
+  const discountPct = await readActiveFlashEventDiscountPct();
+  const unitPrice = applyDiscountToPrice(quote.sizePrices[5], discountPct);
+  const bundleCost = unitPrice * 5;
+  const debit = await debitMemberZeni(
+    actor.userId,
+    actor.discordId,
+    bundleCost,
+    `bundle-5p1:${def.id}`,
+  );
+  if (!debit.ok) {
+    await db
+      .execute(sql`
+      DELETE FROM public.card_warriors_promo_redemptions WHERE code_id = ${key} AND user_id = ${actor.userId}
+    `)
+      .catch(() => {});
+    return { ok: false, error: debit.error ?? "insufficient_zeni" };
+  }
+  await addPackToInventory(actor.userId, def.id, 6);
+  return { ok: true, pricePaid: bundleCost, newBalance: debit.balance, storedSealed: 6 };
+}
+
+export async function redeemBoosterTicket(
+  actor: CwActor,
+  packId: PackId,
+): Promise<
+  | {
+      ok: true;
+      pulledCards: { card: CwCard; isNew: boolean; foil: boolean }[];
+      pity: { leg: number; sup: number };
+    }
+  | { ok: false; error: string }
+> {
+  await ensureMemberProfile(actor);
+  const def = getPackDefinition(packId);
+  if (!def) return { ok: false, error: "invalid_pack" };
+  const season = getCurrentSeasonInfo();
+  if (!season.availablePackIds.includes(def.id)) {
+    return { ok: false, error: "pack_out_of_season" };
+  }
+  const dec = await db.execute(sql`
+    UPDATE public.card_warriors_profiles
+    SET booster_tickets = booster_tickets - 1, updated_at = CURRENT_TIMESTAMP
+    WHERE user_id = ${actor.userId} AND COALESCE(booster_tickets, 0) >= 1
+    RETURNING booster_tickets
+  `);
+  if (rowsOf(dec).length === 0) return { ok: false, error: "no_ticket" };
+
+  const allPity = await readUserPity(actor.userId);
+  const curPity = allPity[def.id] ?? { leg: 0, sup: 0 };
+  const pulled = rollBoosterPack(def, 5, season, {
+    legCounter: curPity.leg,
+    supCounter: curPity.sup,
+  });
+  const pulledCards: { card: CwCard; isNew: boolean; foil: boolean }[] = [];
+  const foilHits: number[] = [];
+  for (const card of pulled) {
+    const existingRes = await db.execute(sql`
+      SELECT quantity FROM public.card_warriors_inventory
+      WHERE user_id = ${actor.userId} AND card_id = ${card.id}
+      LIMIT 1
+    `);
+    const prevQty = num(rowsOf<{ quantity: number }>(existingRes)[0]?.quantity, 0);
+    await addCardToInventory(actor.userId, card.id, 1);
+    const isFoil = Math.random() < (card.rarity >= 4 ? 0.14 : 0.08);
+    if (isFoil) foilHits.push(card.id);
+    pulledCards.push({ card, isNew: prevQty === 0, foil: isFoil });
+  }
+  await recordFoilCardIds(actor.userId, foilHits).catch(() => {});
+  const pity = await updateUserPityAndFeed({ actor, packId: def.id, pulledCards });
+  return { ok: true, pulledCards, pity };
 }
 
 /** Opens one sealed booster pack already held in the member's inventory. */

@@ -28,13 +28,28 @@ export const WEEKLY_RULES: readonly WeeklyRuleDef[] = [
 const WEEK_MS = 7 * 24 * 3_600_000;
 const EPOCH_MS = Date.UTC(2026, 11, 21, 0, 0, 0);
 
+let weeklyRuleOverrideId: WeeklyRuleId | null = null;
+
+export function setWeeklyRuleOverride(raw: string | null | undefined): void {
+  if (!raw) {
+    weeklyRuleOverrideId = null;
+    return;
+  }
+  const found = WEEKLY_RULES.find((r) => r.id === raw);
+  weeklyRuleOverrideId = found ? found.id : null;
+}
+
 export function getActiveWeeklyRule(nowMs = Date.now()): {
   rule: WeeklyRuleDef;
   weekIndex: number;
   endsAtIso: string;
 } {
   const weekIndex = Math.max(0, Math.floor((nowMs - EPOCH_MS) / WEEK_MS));
-  const rule = WEEKLY_RULES[weekIndex % WEEKLY_RULES.length]!;
+  const autoRule = WEEKLY_RULES[weekIndex % WEEKLY_RULES.length]!;
+  const overrideRule = weeklyRuleOverrideId
+    ? WEEKLY_RULES.find((r) => r.id === weeklyRuleOverrideId)
+    : undefined;
+  const rule = overrideRule ?? autoRule;
   const endsAtIso = new Date(EPOCH_MS + (weekIndex + 1) * WEEK_MS).toISOString();
   return { rule, weekIndex, endsAtIso };
 }

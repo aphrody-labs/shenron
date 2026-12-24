@@ -274,6 +274,19 @@ const PACK_ORIGINALS = new Map(
  * Applies admin-tunable booster prices (global % and per-pack %) and drop rates in place.
  * Always recomputed from the original lineup so removing an override restores the defaults.
  */
+let seasonPackOverride: PackId[] | null = null;
+
+export function setSeasonPackIdsOverride(ids: string[] | null | undefined): void {
+  if (!Array.isArray(ids) || ids.length === 0) {
+    seasonPackOverride = null;
+    return;
+  }
+  const valid = ids
+    .filter((x): x is PackId => PACK_BY_ID.has(x as PackId))
+    .slice(0, MAX_ACTIVE_PACKS_PER_SEASON);
+  seasonPackOverride = valid.length > 0 ? valid : null;
+}
+
 export function applyPackSettings(
   globalPricePercent: number,
   overrides: Partial<
@@ -330,10 +343,9 @@ export function getCurrentSeasonInfo(nowMs = Date.now()): SeasonInfo {
   const startsMs = SEASON_ANCHOR_MS + weeksElapsed * WEEK_MS;
   const endsMs = startsMs + WEEK_MS;
 
-  const availablePackIds = [...SEASON_PACK_SLATES[cycleIndex]].slice(
-    0,
-    MAX_ACTIVE_PACKS_PER_SEASON,
-  );
+  const availablePackIds = seasonPackOverride
+    ? [...seasonPackOverride]
+    : [...SEASON_PACK_SLATES[cycleIndex]].slice(0, MAX_ACTIVE_PACKS_PER_SEASON);
 
   // Vault 1 in 4 high-rarity (SR/L) cards each week deterministically so cards become seasonally rare
   const vaultedCardIds: number[] = [];
@@ -577,12 +589,25 @@ function rollRarity(rates: PackDropRates): CardRarity {
  * - Pack of 5: 4 standard + 5th slot uses `guaranteedLastRates` when defined.
  * - Pack of 10: 8 standard + 9th guaranteed Rare+ + 10th boosted Super Rare / Legendary thriller slot!
  */
+export function getWeeklyFocusCardIds(season = getCurrentSeasonInfo()): number[] {
+  const highPool = CARD_LIST.filter((c) => c.rarity >= 4 && c.type !== "Support");
+  if (highPool.length === 0) return [];
+  const base = (season.seasonNumber * 7) % highPool.length;
+  return [
+    highPool[base % highPool.length]!.id,
+    highPool[(base + 5) % highPool.length]!.id,
+    highPool[(base + 11) % highPool.length]!.id,
+  ];
+}
+
 export function rollBoosterPack(
   pack: PackDefinition,
   size: PackSize = 5,
   season = getCurrentSeasonInfo(),
+  pity?: { legCounter?: number; supCounter?: number },
 ): CwCard[] {
   const eligible = getPackEligiblePool(pack, season);
+  const focusSet = new Set(getWeeklyFocusCardIds(season));
   const byRarity = new Map<CardRarity, CwCard[]>([
     [1, []],
     [2, []],
@@ -591,7 +616,10 @@ export function rollBoosterPack(
     [5, []],
   ]);
   for (const card of eligible) {
-    byRarity.get(card.rarity)?.push(card);
+    const list = byRarity.get(card.rarity);
+    if (!list) continue;
+    list.push(card);
+    if (focusSet.has(card.id)) list.push(card);
   }
 
   const pickCard = (rarity: CardRarity): CwCard => {
@@ -622,6 +650,24 @@ export function rollBoosterPack(
       rates = megaSlotRates;
     }
     pulled.push(pickCard(rollRarity(rates)));
+  }
+
+  // Enforce server-side Pity Guarantee (4★+ every 10 packs, 5★ Suprêmatique every 30 packs)
+  const hasSup = pulled.some((c) => c.rarity >= 5);
+  const hasLeg = pulled.some((c) => c.rarity >= 4);
+  if ((pity?.supCounter ?? 0) >= 29 && !hasSup && pulled.length > 0) {
+    const supPool = byRarity.get(5);
+    const legPool = byRarity.get(4);
+    if (supPool && supPool.length > 0) {
+      pulled[pulled.length - 1] = supPool[Math.floor(cryptoRandomUnit() * supPool.length)]!;
+    } else if (legPool && legPool.length > 0) {
+      pulled[pulled.length - 1] = legPool[Math.floor(cryptoRandomUnit() * legPool.length)]!;
+    }
+  } else if ((pity?.legCounter ?? 0) >= 9 && !hasLeg && pulled.length > 0) {
+    const legPool = byRarity.get(4);
+    if (legPool && legPool.length > 0) {
+      pulled[pulled.length - 1] = legPool[Math.floor(cryptoRandomUnit() * legPool.length)]!;
+    }
   }
 
   return pulled;

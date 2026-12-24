@@ -21,6 +21,7 @@ import {
   syncCustomCardsIntoCatalog,
 } from "@/lib/card-warriors/db-extras";
 import { getGameSettings } from "@/lib/card-warriors/db-settings";
+import { applyGameSettingsRuntime } from "@/lib/card-warriors/game-settings-runtime";
 import { buildDailyMissionsState } from "@/lib/card-warriors/economy-extras";
 import { computeZeniMarketIndex, getCurrentSeasonInfo } from "@/lib/card-warriors/packs";
 import { listOpenPvpRooms } from "@/lib/card-warriors/db-pvp";
@@ -36,6 +37,7 @@ export async function GET(): Promise<Response> {
     const customCards = await syncCustomCardsIntoCatalog().catch(() => []);
     const cardOverrides = await listCardOverrides().catch(() => []);
     const settings = await getGameSettings(true);
+    applyGameSettingsRuntime(settings);
     const season = getCurrentSeasonInfo();
     const quotes = await getDynamicPackQuotes();
     const zeniIndex = computeZeniMarketIndex(quotes);

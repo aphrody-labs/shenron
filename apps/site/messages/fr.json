@@ -17097,6 +17097,11 @@
     "boosterFlip": "Révéler",
     "boosterRevealAll": "Tout révéler",
     "boosterAddToCollection": "Ajouter à ma collection",
+    "boosterSummaryNew": "{count} Nouvelle(s)",
+    "boosterSummaryFoil": "{count} Prismatique(s)",
+    "boosterSummaryDups": "{count} Doublon(s)",
+    "boosterRecycleDupsBtn": "Recycler doublons (>3)",
+    "boosterRecycledSummary": "{cards} doublon(s) recyclé(s) (+{shards} Éclats)",
     "sealedInventoryTitle": "Tes Boosters Scellés en Inventaire",
     "sealedAvailableCount": "{count} disponible(s)",
     "btnOpenNow": "Ouvrir",
@@ -19370,6 +19375,78 @@
       "auditDesc": "Historique des 50 dernières actions d'administration Card Warriors.",
       "auditEmpty": "Aucune action d'audit enregistrée.",
       "errAction": "Action Live Ops impossible."
+    },
+    "deckStrategy": {
+      "vignettesTitle": "Création stratégique par style / faction",
+      "completeBtn": "Compléter mon deck",
+      "costHintBtn": "Coût idéal",
+      "builtToast": "Équipe {style} générée ({synergy} cartes clés, coût moy. {avg}).",
+      "completedToast": "Deck complété stratégiquement autour de tes cartes.",
+      "blueprintHint": "Éclats manquants pour la version idéale : {cost} Éclats.",
+      "blueprintOwnedMeta": "{owned}/25 · {shards} Éclats",
+      "rolesTitle": "Rôles :",
+      "foilOnlyBtn": "Prismatiques",
+      "synergyOnlyBtn": "Synergie deck",
+      "compareBtn": "Comparer A/B",
+      "compareTitle": "Comparateur de decks A/B",
+      "pinToggleAria": "Épingler cette carte en favori",
+      "pinnedShort": "★",
+      "pinShort": "☆",
+      "diagTitle": "Diagnostic SP & Pastilles",
+      "sideDeckTitle": "Side Deck (prépa Bo3)",
+      "sideDeckAddBtn": "+ Ajouter",
+      "testDeckBtn": "Tester ce deck (Bot sans Elo)",
+      "testStartedToast": "Duel d'essai lancé : aucun impact sur l'Elo ni les stats.",
+      "styles": {
+        "saiyan": "Saiyan",
+        "majin": "Majin",
+        "namek": "Namek",
+        "frieza": "Démon du Froid",
+        "android": "Cyborg / Cell",
+        "earthling": "Terrien",
+        "fusion": "Fusion / Potala",
+        "hybrid": "Métis / Gohan"
+      },
+      "blueprints": {
+        "aggro_saiyan": "Aggro Saiyan",
+        "control_namek": "Contrôle Namek",
+        "midrange_android": "Midrange Cyborg",
+        "ramp_majin": "Ramp Majin"
+      },
+      "roles": {
+        "guard": "Garde",
+        "pierce": "Perce",
+        "regen": "Régén",
+        "draw": "Pioche",
+        "bank": "Banque",
+        "removal": "Retrait",
+        "buff": "Buff",
+        "finisher": "Finisher"
+      },
+      "spLevel": {
+        "easy": "Facile ({have}/{need})",
+        "medium": "Moyen ({have}/{need})",
+        "hard": "Difficile ({have}/{need})"
+      },
+      "warnings": {
+        "curve_heavy": "Courbe lourde : coût moyen > 4.6.",
+        "low_guards": "Peu de Gardes (< 2) : vulnérable à l'aggro.",
+        "surge_no_bank": "Cartes Surge sans assez de banques d'énergie.",
+        "saiyan_low": "Synergies Saiyan avec moins de 6 cartes Saiyan."
+      }
+    },
+    "shopExtras": {
+      "focusTitle": "Bannière Focus de la semaine",
+      "focusBadge": "Taux ×2",
+      "hofTitle": "Hall of Fame — Derniers gros tirages",
+      "pityLeg": "4★+ garantie dans {left}",
+      "pitySup": "5★ garantie dans {left}",
+      "bundle5p1Btn": "Lot 5+1 offert (1×/sem.)",
+      "bundleSuccessToast": "Lot 5+1 ajouté : 6 boosters scellés reçus !",
+      "bundleClaimedErr": "Tu as déjà profité du Lot 5+1 pour ce booster cette semaine.",
+      "useTicketBtn": "Ouvrir (1 Ticket · {count})",
+      "missingOnlyBtn": "Manquantes",
+      "poolOwnedProgress": "Possédées : {owned} / {total}"
     },
     "weeklyRules": {
       "no_legendaries": {

@@ -208,6 +208,7 @@ export function CardWarriorsClient() {
   const [localClearedLevel, setLocalClearedLevel] = useState(0);
   const [localSeenCardIds, setLocalSeenCardIds] = useState<number[]>([]);
   const [isPuzzleActive, setIsPuzzleActive] = useState(false);
+  const [isDeckTestActive, setIsDeckTestActive] = useState(false);
   const [seasonPassOpen, setSeasonPassOpen] = useState(false);
   const [worldBossOpen, setWorldBossOpen] = useState(false);
   const [dojoOpen, setDojoOpen] = useState(false);
@@ -457,7 +458,7 @@ export function CardWarriorsClient() {
 
   // Auto-save active Solo battle state so reloads or switching phones never lose an ongoing match
   useEffect(() => {
-    if (!soloBattle || isPuzzleActive || soloBattle.phase !== "main") return;
+    if (!soloBattle || isPuzzleActive || isDeckTestActive || soloBattle.phase !== "main") return;
     const tokenEntry = soloTokensByBattleRef.current.get(soloBattle.id);
     const payload: ActiveSoloSave = {
       battle: soloBattle,
@@ -2030,6 +2031,41 @@ export function CardWarriorsClient() {
                 setMarketFocusCardId(cardId);
                 setTab("market");
               }}
+              onTestDeck={(testMain, testSp, testName) => {
+                const botLevel = AI_CAMPAIGN_LEVELS[4] ?? AI_CAMPAIGN_LEVELS[0]!;
+                const botDeck = buildCampaignLevelDeck(botLevel);
+                const match = createBattleState({
+                  id: `deck-test-${Date.now()}`,
+                  p0StartingHp: botLevel.startingHp,
+                  p1StartingHp: botLevel.startingHp,
+                  p0: {
+                    userId: profile?.userId ?? "guest-test",
+                    discordId: profile?.discordId ?? null,
+                    username: `${profile?.username ?? t("guestWarriorName")} — ${testName}`,
+                    avatar: profile?.avatar ?? null,
+                    mainCards: testMain,
+                    spCards: testSp,
+                    sleeve: "0000",
+                  },
+                  p1: {
+                    userId: "ai-bot-test",
+                    username: t(`campaign.${botLevel.key}.title`),
+                    avatar: cardThumbUrl(botLevel.bossCardId),
+                    mainCards: botDeck.mainCards,
+                    spCards: botDeck.spCards,
+                    sleeve: botDeck.sleeve,
+                  },
+                });
+                cwAudio.playSpSummon();
+                setIsPuzzleActive(false);
+                setIsDeckTestActive(true);
+                setActiveTrainingTier(null);
+                setActiveLevel(null);
+                setSoloRecorded(true);
+                setSoloBattle(match);
+                setTab("battle");
+                notify(t("deckStrategy.testStartedToast"));
+              }}
             />
           )}
 
@@ -2037,6 +2073,8 @@ export function CardWarriorsClient() {
             <CwBoosterShopView
               authenticated={authenticated}
               zeni={profile?.zeni ?? 0}
+              boosterTickets={profile?.boosterTickets ?? 0}
+              pityState={profile?.pityState ?? {}}
               season={fallbackSeason}
               zeniIndex={fallbackZeniIndex}
               quotes={fallbackQuotes}

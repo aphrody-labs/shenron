@@ -17097,6 +17097,11 @@
     "boosterFlip": "めくる",
     "boosterRevealAll": "すべて公開",
     "boosterAddToCollection": "コレクションへ追加",
+    "boosterSummaryNew": "新規 {count}",
+    "boosterSummaryFoil": "プリズマ {count}",
+    "boosterSummaryDups": "重複 {count}",
+    "boosterRecycleDupsBtn": "余剰重複を分解 (>3)",
+    "boosterRecycledSummary": "{cards}枚分解（+{shards}欠片）",
     "sealedInventoryTitle": "所持中の未開封パック",
     "sealedAvailableCount": "{count}個 所持",
     "btnOpenNow": "開封する",
@@ -19370,6 +19375,78 @@
       "auditDesc": "直近50件のCard Warriors管理操作履歴。",
       "auditEmpty": "監査ログはまだありません。",
       "errAction": "Live Ops操作に失敗しました。"
+    },
+    "deckStrategy": {
+      "vignettesTitle": "勢力・スタイル別 自動構築",
+      "completeBtn": "デッキを自動補完",
+      "costHintBtn": "理想コスト",
+      "builtToast": "{style} デッキを構築（関連 {synergy}枚 / 平均コスト {avg}）。",
+      "completedToast": "選択中のカードを中心にデッキを補完しました。",
+      "blueprintHint": "理想構成までに必要な欠片：{cost}。",
+      "blueprintOwnedMeta": "{owned}/25 · {shards} 欠片",
+      "rolesTitle": "役割:",
+      "foilOnlyBtn": "プリズマ",
+      "synergyOnlyBtn": "相性優先",
+      "compareBtn": "A/B比較",
+      "compareTitle": "デッキ A/B 比較",
+      "pinToggleAria": "お気に入りにピン留め",
+      "pinnedShort": "★",
+      "pinShort": "☆",
+      "diagTitle": "SP到達度 & 診断",
+      "sideDeckTitle": "サイドデッキ (Bo3準備)",
+      "sideDeckAddBtn": "+ 追加",
+      "testDeckBtn": "このデッキを試運転 (非ランク)",
+      "testStartedToast": "試運転を開始：レートや戦績には影響しません。",
+      "styles": {
+        "saiyan": "サイヤ人",
+        "majin": "魔人",
+        "namek": "ナメック星人",
+        "frieza": "フリーザ一族",
+        "android": "人造人間 / セル",
+        "earthling": "地球人",
+        "fusion": "フュージョン",
+        "hybrid": "混血 / 悟飯"
+      },
+      "blueprints": {
+        "aggro_saiyan": "アグロ・サイヤ人",
+        "control_namek": "コントロール・ナメック",
+        "midrange_android": "ミッドレンジ人造人間",
+        "ramp_majin": "ランプ魔人"
+      },
+      "roles": {
+        "guard": "ガード",
+        "pierce": "貫通",
+        "regen": "再生",
+        "draw": "ドロー",
+        "bank": "気力貯蔵",
+        "removal": "除去",
+        "buff": "強化",
+        "finisher": "切り札"
+      },
+      "spLevel": {
+        "easy": "容易 ({have}/{need})",
+        "medium": "普通 ({have}/{need})",
+        "hard": "困難 ({have}/{need})"
+      },
+      "warnings": {
+        "curve_heavy": "コスト曲線が重めです（平均 > 4.6）。",
+        "low_guards": "ガード不足（< 2枚）。",
+        "surge_no_bank": "サージ持ちに対して気力補助が不足。",
+        "saiyan_low": "サイヤ人シナジーに対してサイヤ人が6枚未満。"
+      }
+    },
+    "shopExtras": {
+      "focusTitle": "今週のピックアップバナー",
+      "focusBadge": "排出率 ×2",
+      "hofTitle": "殿堂入り — 最新の神引き",
+      "pityLeg": "4★+確定まで {left}",
+      "pitySup": "5★確定まで {left}",
+      "bundle5p1Btn": "5+1パックお得セット (週1)",
+      "bundleSuccessToast": "5+1セット購入完了：未開封6パック付与！",
+      "bundleClaimedErr": "今週このパックの5+1セットは購入済みです。",
+      "useTicketBtn": "チケット開封 ({count})",
+      "missingOnlyBtn": "未所持のみ",
+      "poolOwnedProgress": "所持: {owned} / {total}"
     },
     "weeklyRules": {
       "no_legendaries": {

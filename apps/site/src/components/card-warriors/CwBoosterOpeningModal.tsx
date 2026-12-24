@@ -52,6 +52,35 @@ export function CwBoosterOpeningModal({
 
   const maxRarity = pulls.reduce((m, p) => Math.max(m, p.card.rarity), 1);
   const allRevealed = revealed.every(Boolean);
+  const [recycling, setRecycling] = useState(false);
+  const [recycleNote, setRecycleNote] = useState<string | null>(null);
+  const fakeoutUpgrade = maxRarity >= 4 && pulls.length >= 5;
+  const newCount = pulls.filter((p) => p.isNew).length;
+  const foilCount = pulls.filter((p) => p.foil).length;
+  const dupCount = pulls.length - newCount;
+
+  const handleRecycleSurplus = async () => {
+    setRecycling(true);
+    try {
+      const r = await fetch("/api/card-warriors/forge", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "recycle_surplus" }),
+      });
+      const d = (await r.json()) as { ok?: boolean; recycled?: number; shardsEarned?: number };
+      if (d.ok) {
+        cwAudio.playCard();
+        setRecycleNote(
+          t("boosterRecycledSummary", {
+            cards: d.recycled ?? 0,
+            shards: d.shardsEarned ?? 0,
+          }),
+        );
+      }
+    } finally {
+      setRecycling(false);
+    }
+  };
 
   const handleTear = () => {
     cwAudio.playPackTear();
@@ -118,6 +147,7 @@ export function CwBoosterOpeningModal({
       >
         {stage === "slashing" && (
           <>
+            {fakeoutUpgrade && <div className="cw-fakeout-crack" aria-hidden="true" />}
             <div className="cw-gacha-pillar" style={{ background: pillarColor }} />
             <div className="cw-slash-beam" />
             <div className="cw-burst-ring" />
@@ -281,7 +311,32 @@ export function CwBoosterOpeningModal({
               })}
             </div>
 
-            {/* Action Bar: Reveal All + Spam Open Again + Close */}
+            {/* Action Bar: Loot Summary + Recycle Surplus + Reveal All + Spam Open Again + Close */}
+            {allRevealed && (
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-2 rounded-xl border border-white/15 bg-slate-950/75 px-3 py-2 text-xs font-bold">
+                <span className="rounded bg-lime-500/20 px-2 py-0.5 text-lime-300">
+                  {t("boosterSummaryNew", { count: newCount })}
+                </span>
+                <span className="rounded bg-fuchsia-500/20 px-2 py-0.5 text-fuchsia-300">
+                  {t("boosterSummaryFoil", { count: foilCount })}
+                </span>
+                <span className="rounded bg-slate-700/70 px-2 py-0.5 text-slate-200">
+                  {t("boosterSummaryDups", { count: dupCount })}
+                </span>
+                {dupCount > 0 && (
+                  <button
+                    type="button"
+                    disabled={recycling}
+                    onClick={() => void handleRecycleSurplus()}
+                    className="cw-btn-ghost px-2.5 py-1 text-[10px]"
+                  >
+                    {recycling ? t("loading") : t("boosterRecycleDupsBtn")}
+                  </button>
+                )}
+                {recycleNote && <span className="text-amber-300">{recycleNote}</span>}
+              </div>
+            )}
+
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3 border-t border-white/15 pt-4">
               {!allRevealed && (
                 <button

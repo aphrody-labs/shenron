@@ -30,6 +30,17 @@ import {
   decodeDeckCode,
   encodeDeckCode,
 } from "@/lib/card-warriors/deck-extras";
+import {
+  ALL_TACTICAL_ROLES,
+  analyzeDeckSpDiagnostics,
+  ARCHETYPE_BLUEPRINTS,
+  buildStrategicFactionDeck,
+  detectCardRoles,
+  scoreCardSynergyWithDeck,
+  TEAM_STYLE_PRESETS,
+  type TacticalRole,
+  type TeamStyleId,
+} from "@/lib/card-warriors/deck-strategy";
 import { SET_ALBUMS } from "@/lib/card-warriors/albums";
 import { getCraftCost, getRecycleYield } from "@/lib/card-warriors/economy-extras";
 import { DECK_PERKS, PERK_BY_ID } from "@/lib/card-warriors/perks";
@@ -58,6 +69,8 @@ interface CwCollectionDeckViewProps {
   onGoToShop?: () => void;
   /** Opens the Market tab on the owners/price panel of a given card (owners are market-only). */
   onViewOnMarket?: (cardId: number) => void;
+  /** Launches a zero-stakes quick bot test battle (3 turns) with the current draft deck. */
+  onTestDeck?: (mainCards: number[], spCards: number[], name: string) => void;
 }
 
 const POCKETS_PER_LEAF = 12;
@@ -85,6 +98,7 @@ export function CwCollectionDeckView({
   onNotify,
   onGoToShop,
   onViewOnMarket,
+  onTestDeck,
 }: CwCollectionDeckViewProps) {
   const t = useTranslations("cardWarriors");
   const locale = useLocale();
@@ -98,6 +112,45 @@ export function CwCollectionDeckView({
   const [filterType, setFilterType] = useState<string>("all");
   const [filterIcon, setFilterIcon] = useState<string>("all");
   const [filterSet, setFilterSet] = useState<string>("all");
+  const [roleFilter, setRoleFilter] = useState<"all" | TacticalRole>("all");
+  const [synergyOnly, setSynergyOnly] = useState(false);
+  const [foilOnly, setFoilOnly] = useState(false);
+  const [pinnedIds, setPinnedIds] = useState<number[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const raw = localStorage.getItem("cw-pinned-cards-v1");
+      const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+      return Array.isArray(parsed) ? parsed.filter((x): x is number => typeof x === "number") : [];
+    } catch {
+      return [];
+    }
+  });
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [compareA, setCompareA] = useState<string>(decks[0]?.id ?? "");
+  const [compareB, setCompareB] = useState<string>(decks[1]?.id ?? decks[0]?.id ?? "");
+  const [styleBusyId, setStyleBusyId] = useState<TeamStyleId | null>(null);
+  const [sideDeckMap, setSideDeckMap] = useState<Record<string, number[]>>(() => {
+    if (typeof window === "undefined") return {};
+    try {
+      const raw = localStorage.getItem("cw-side-decks-v1");
+      return raw ? (JSON.parse(raw) as Record<string, number[]>) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const togglePinCard = (cardId: number) => {
+    setPinnedIds((prev) => {
+      const next = prev.includes(cardId) ? prev.filter((id) => id !== cardId) : [cardId, ...prev];
+      try {
+        localStorage.setItem("cw-pinned-cards-v1", JSON.stringify(next.slice(0, 60)));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+  const pinnedSet = useMemo(() => new Set(pinnedIds), [pinnedIds]);
   const [quickFilter, setQuickFilter] = useState<
     "none" | "guard" | "swift" | "pierce" | "low_cost" | "exclusive" | "suprematique"
   >("none");
@@ -304,6 +357,16 @@ export function CwCollectionDeckView({
       if (quickFilter === "low_cost" && (c.cost < 1 || c.cost > 3)) return false;
       if (quickFilter === "exclusive" && !c.isExclusive) return false;
       if (quickFilter === "suprematique" && c.rarity !== 5) return false;
+      if (foilOnly && !foilSet.has(c.id)) return false;
+      if (roleFilter !== "all" && !detectCardRoles(c).includes(roleFilter)) return false;
+      if (
+        synergyOnly &&
+        subMode === "deckbuilder" &&
+        mainCards.length + spCards.length > 0 &&
+        scoreCardSynergyWithDeck(c, mainCards, spCards) <= 0
+      ) {
+        return false;
+      }
       if (q) {
         const frName = translateCardName(c.name, locale);
         const hay =
@@ -329,6 +392,20 @@ export function CwCollectionDeckView({
         return a.id - b.id;
       });
     }
+    if (pinnedSet.size > 0 || (synergyOnly && subMode === "deckbuilder")) {
+      return list.toSorted((a, b) => {
+        const pa = pinnedSet.has(a.id) ? 1 : 0;
+        const pb = pinnedSet.has(b.id) ? 1 : 0;
+        if (pb !== pa) return pb - pa;
+        if (synergyOnly && subMode === "deckbuilder") {
+          return (
+            scoreCardSynergyWithDeck(b, mainCards, spCards) -
+            scoreCardSynergyWithDeck(a, mainCards, spCards)
+          );
+        }
+        return 0;
+      });
+    }
     return list;
   }, [
     search,
@@ -340,6 +417,13 @@ export function CwCollectionDeckView({
     filterIcon,
     filterSet,
     quickFilter,
+    foilOnly,
+    foilSet,
+    roleFilter,
+    synergyOnly,
+    mainCards,
+    spCards,
+    pinnedSet,
     ownedQtyMap,
     ownedMap,
     forgeOnlyRecyclable,
@@ -715,6 +799,22 @@ export function CwCollectionDeckView({
               {`${inDeck}/${card.type === "Special" ? 1 : MAX_COPIES_PER_CARD}`}
             </span>
           )}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              cwAudio.playClick();
+              togglePinCard(card.id);
+            }}
+            aria-label={t("deckStrategy.pinToggleAria")}
+            className={`absolute bottom-1 left-1 z-20 rounded-full px-1.5 py-0.5 text-[9px] font-black transition ${
+              pinnedSet.has(card.id)
+                ? "bg-amber-400 text-slate-950 shadow"
+                : "bg-slate-950/75 text-slate-300 opacity-75 hover:opacity-100"
+            }`}
+          >
+            {pinnedSet.has(card.id) ? t("deckStrategy.pinnedShort") : t("deckStrategy.pinShort")}
+          </button>
         </div>
         <div className="mt-0.5 text-center text-[8px] font-black tracking-wide text-amber-200/80">
           {cardNumberInfo(card).label}
@@ -1182,6 +1282,77 @@ export function CwCollectionDeckView({
               ? t("bestiary.filterUnseen")
               : t("bestiary.filterAll")}
         </button>
+      </div>
+
+      {/* Tactical Roles + Foil + Synergy Filter Strip */}
+      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-white/10 bg-slate-950/60 px-2.5 py-1.5">
+        <span className="text-[10px] font-black uppercase text-amber-300">
+          {t("deckStrategy.rolesTitle")}
+        </span>
+        {ALL_TACTICAL_ROLES.map((rk) => (
+          <button
+            key={rk}
+            type="button"
+            onClick={() => {
+              cwAudio.playClick();
+              setRoleFilter((prev) => (prev === rk ? "all" : rk));
+              setPage(0);
+            }}
+            className={`rounded-full border px-2 py-0.5 text-[10px] font-bold transition ${
+              roleFilter === rk
+                ? "border-sky-400 bg-sky-400/25 text-sky-200"
+                : "border-white/15 bg-slate-900 text-slate-300 hover:border-white/35"
+            }`}
+          >
+            {t(`deckStrategy.roles.${rk}`)}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={() => {
+            cwAudio.playClick();
+            setFoilOnly((v) => !v);
+            setPage(0);
+          }}
+          className={`rounded-full border px-2 py-0.5 text-[10px] font-black transition ${
+            foilOnly
+              ? "border-fuchsia-400 bg-fuchsia-400/25 text-fuchsia-200"
+              : "border-white/15 bg-slate-900 text-slate-300"
+          }`}
+        >
+          {t("deckStrategy.foilOnlyBtn")}
+        </button>
+        {subMode === "deckbuilder" && (
+          <button
+            type="button"
+            onClick={() => {
+              cwAudio.playClick();
+              setSynergyOnly((v) => !v);
+              setPage(0);
+            }}
+            className={`rounded-full border px-2 py-0.5 text-[10px] font-black transition ${
+              synergyOnly
+                ? "border-lime-400 bg-lime-400/25 text-lime-200"
+                : "border-white/15 bg-slate-900 text-slate-300"
+            }`}
+          >
+            {t("deckStrategy.synergyOnlyBtn")}
+          </button>
+        )}
+        {decks.length >= 2 && (
+          <button
+            type="button"
+            onClick={() => {
+              cwAudio.playClick();
+              setCompareA(decks[0]?.id ?? "");
+              setCompareB(decks[1]?.id ?? "");
+              setCompareOpen(true);
+            }}
+            className="ml-auto rounded-full border border-amber-400/50 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-black text-amber-200 hover:bg-amber-500/25"
+          >
+            {t("deckStrategy.compareBtn")}
+          </button>
+        )}
       </div>
 
       {/* Bestiary / Seen Cards Encyclopedia Strip + Claimable Milestones */}
@@ -1882,6 +2053,242 @@ export function CwCollectionDeckView({
                   ))}
                 </div>
               </div>
+
+              {/* Strategic Faction Style Vignettes (Saiyan, Majin, Namek, Frieza, Android, Earthling, Fusion, Hybrid) */}
+              <div className="space-y-1.5 rounded-xl border border-amber-400/30 bg-slate-950/75 p-2">
+                <div className="text-[10px] font-black uppercase text-amber-300">
+                  {t("deckStrategy.vignettesTitle")}
+                </div>
+                <div className="grid grid-cols-2 gap-1">
+                  {TEAM_STYLE_PRESETS.map((st) => {
+                    const active = styleBusyId === st.id;
+                    return (
+                      <button
+                        key={st.id}
+                        type="button"
+                        onClick={() => {
+                          cwAudio.playCard();
+                          setStyleBusyId(st.id);
+                          const res = buildStrategicFactionDeck(ownedQtyMap, st.id);
+                          setMainCards(res.mainCards);
+                          setSpCards(res.spCards);
+                          setDeckName(t(`deckStrategy.styles.${st.id}`));
+                          onNotify(
+                            t("deckStrategy.builtToast", {
+                              style: t(`deckStrategy.styles.${st.id}`),
+                              synergy: res.styleMatchesCount,
+                              avg: res.report.avgCost,
+                            }),
+                          );
+                        }}
+                        style={{
+                          background: st.accentBg,
+                          borderColor: active ? st.color : "rgba(255,255,255,0.16)",
+                        }}
+                        className="flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-left text-[10px] font-black text-white transition hover:scale-[1.02]"
+                      >
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: st.color }}
+                        />
+                        <span className="truncate">{t(`deckStrategy.styles.${st.id}`)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex flex-wrap gap-1 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      cwAudio.playCard();
+                      const res = buildStrategicFactionDeck(
+                        ownedQtyMap,
+                        styleBusyId ?? "saiyan",
+                        mainCards,
+                        spCards,
+                      );
+                      setMainCards(res.mainCards);
+                      setSpCards(res.spCards);
+                      onNotify(t("deckStrategy.completedToast"));
+                    }}
+                    className="cw-btn-lime flex-1 py-1 text-[10px]"
+                  >
+                    {t("deckStrategy.completeBtn")}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={mainCards.length < 10}
+                    onClick={() => {
+                      cwAudio.playClick();
+                      onNotify(
+                        t("deckStrategy.blueprintHint", {
+                          cost: buildStrategicFactionDeck(
+                            ownedQtyMap,
+                            styleBusyId ?? "saiyan",
+                            [],
+                            [],
+                            true,
+                          ).missingShards.toLocaleString(locale),
+                        }),
+                      );
+                    }}
+                    className="cw-btn-ghost px-2 py-1 text-[10px]"
+                  >
+                    {t("deckStrategy.costHintBtn")}
+                  </button>
+                </div>
+              </div>
+
+              {/* Archetype Blueprints with Owned X/25 + Shard Cost */}
+              <div className="grid grid-cols-2 gap-1">
+                {ARCHETYPE_BLUEPRINTS.map((bp) => {
+                  const preview = buildStrategicFactionDeck(ownedQtyMap, bp.styleId, [], [], true);
+                  const ownedCnt = preview.mainCards.filter(
+                    (id) => (ownedQtyMap.get(id) ?? 0) > 0,
+                  ).length;
+                  return (
+                    <button
+                      key={bp.id}
+                      type="button"
+                      onClick={() => {
+                        const res = buildStrategicFactionDeck(ownedQtyMap, bp.styleId);
+                        setMainCards(res.mainCards);
+                        setSpCards(res.spCards);
+                        setDeckName(t(`deckStrategy.blueprints.${bp.id}`));
+                      }}
+                      className="rounded-lg border border-white/10 bg-slate-950/70 px-2 py-1 text-left text-[9px] font-bold text-slate-200 hover:border-amber-400/50"
+                    >
+                      <div className="truncate font-black text-amber-200">
+                        {t(`deckStrategy.blueprints.${bp.id}`)}
+                      </div>
+                      <div className="text-slate-400">
+                        {t("deckStrategy.blueprintOwnedMeta", {
+                          owned: ownedCnt,
+                          shards: preview.missingShards.toLocaleString(locale),
+                        })}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Live SP Reachability Diagnostics & Dead-Effect Warnings */}
+              {(() => {
+                const diag = analyzeDeckSpDiagnostics(mainCards, spCards);
+                if (diag.spItems.length === 0 && diag.warnings.length === 0) return null;
+                return (
+                  <div className="space-y-1.5 rounded-xl border border-sky-400/25 bg-slate-950/85 p-2 text-[10px]">
+                    <div className="font-black uppercase text-sky-300">
+                      {t("deckStrategy.diagTitle")}
+                    </div>
+                    {diag.spItems.map((si) => {
+                      const sc = CARD_BY_ID.get(si.cardId);
+                      return (
+                        <div key={si.cardId} className="flex items-center justify-between gap-1">
+                          <span className="truncate font-bold text-slate-200">
+                            {sc ? translateCardName(sc.name, locale) : `#${si.cardId}`}
+                          </span>
+                          <span
+                            className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-black ${
+                              si.level === "easy"
+                                ? "bg-emerald-500/20 text-emerald-300"
+                                : si.level === "medium"
+                                  ? "bg-amber-500/20 text-amber-300"
+                                  : "bg-rose-500/25 text-rose-300"
+                            }`}
+                          >
+                            {t(`deckStrategy.spLevel.${si.level}`, {
+                              have: si.colorHave,
+                              need: si.colorNeed,
+                            })}
+                          </span>
+                        </div>
+                      );
+                    })}
+                    {diag.warnings.map((w) => (
+                      <div
+                        key={w}
+                        className="rounded bg-rose-950/70 px-2 py-0.5 text-[9px] font-bold text-rose-200"
+                      >
+                        {t(`deckStrategy.warnings.${w}`)}
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
+
+              {/* Side Deck (5 slots for future Bo3 prep) */}
+              <div className="space-y-1 rounded-xl border border-white/10 bg-slate-950/75 p-2">
+                <div className="flex items-center justify-between text-[10px] font-black text-slate-300">
+                  <span>{t("deckStrategy.sideDeckTitle")}</span>
+                  <span className="text-amber-300">
+                    {`${(sideDeckMap[editingDeckId ?? "draft"] ?? []).length}/5`}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {(sideDeckMap[editingDeckId ?? "draft"] ?? []).map((cid, i) => {
+                    const sc = CARD_BY_ID.get(cid);
+                    return (
+                      <button
+                        key={`side-${cid}-${i}`}
+                        type="button"
+                        onClick={() => {
+                          const key = editingDeckId ?? "draft";
+                          setSideDeckMap((prev) => {
+                            const arr = [...(prev[key] ?? [])];
+                            arr.splice(i, 1);
+                            const next = { ...prev, [key]: arr };
+                            try {
+                              localStorage.setItem("cw-side-decks-v1", JSON.stringify(next));
+                            } catch {
+                              // ignore
+                            }
+                            return next;
+                          });
+                        }}
+                        className="rounded bg-slate-800 px-1.5 py-0.5 text-[9px] font-bold text-slate-200 hover:bg-rose-900"
+                      >
+                        {sc ? translateCardName(sc.name, locale) : `#${cid}`}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const pick = mainCards[mainCards.length - 1];
+                      if (!pick) return;
+                      const key = editingDeckId ?? "draft";
+                      setSideDeckMap((prev) => {
+                        const cur = prev[key] ?? [];
+                        if (cur.length >= 5) return prev;
+                        const next = { ...prev, [key]: [...cur, pick] };
+                        try {
+                          localStorage.setItem("cw-side-decks-v1", JSON.stringify(next));
+                        } catch {
+                          // ignore
+                        }
+                        return next;
+                      });
+                    }}
+                    className="rounded border border-white/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-200 hover:bg-white/10"
+                  >
+                    {t("deckStrategy.sideDeckAddBtn")}
+                  </button>
+                </div>
+              </div>
+
+              {/* Quick 3-Turn Test vs Bot Button */}
+              {onTestDeck && validation.valid && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onTestDeck(mainCards, spCards, deckName.trim() || t("deckPanelTitle"))
+                  }
+                  className="cw-btn-gold w-full py-1.5 text-[11px]"
+                >
+                  {t("deckStrategy.testDeckBtn")}
+                </button>
+              )}
 
               {/* Live Deck Synergy Analytics (Symbols, Keywords, Average Cost & SP Readiness) */}
               <div className="space-y-2 rounded-xl border border-white/10 bg-slate-950/90 p-2.5">
@@ -2673,6 +3080,80 @@ export function CwCollectionDeckView({
                       })}
                     </div>
                   </div>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+      {/* A/B Deck Comparator Modal */}
+      {compareOpen &&
+        (() => {
+          const deckA = decks.find((d) => d.id === compareA) ?? decks[0];
+          const deckB = decks.find((d) => d.id === compareB) ?? decks[1] ?? decks[0];
+          const repA = deckA ? analyzeDeckSynergy(deckA.mainCards, deckA.spCards) : null;
+          const repB = deckB ? analyzeDeckSynergy(deckB.mainCards, deckB.spCards) : null;
+          return (
+            <div
+              className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-950/85 p-3 backdrop-blur-sm"
+              onClick={() => setCompareOpen(false)}
+            >
+              <div
+                role="dialog"
+                aria-modal="true"
+                className="cw-panel-accent cw-modal-pop w-full max-w-2xl space-y-4 p-5"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between gap-2 border-b border-white/15 pb-2.5">
+                  <h3 className="cw-comic-title text-xl text-amber-300">
+                    {t("deckStrategy.compareTitle")}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setCompareOpen(false)}
+                    className="cw-btn-ghost px-3 py-1 text-xs"
+                  >
+                    {t("close")}
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  {(
+                    [
+                      { deck: deckA, rep: repA, val: compareA, setVal: setCompareA },
+                      { deck: deckB, rep: repB, val: compareB, setVal: setCompareB },
+                    ] as const
+                  ).map((side, idx) => (
+                    <div
+                      key={idx}
+                      className="space-y-2 rounded-xl border border-white/15 bg-slate-950/85 p-3 text-xs"
+                    >
+                      <select
+                        value={side.val}
+                        onChange={(e) => side.setVal(e.target.value)}
+                        className="w-full rounded border border-white/20 bg-slate-900 px-2 py-1.5 text-xs font-bold text-white"
+                      >
+                        {decks.map((dk) => (
+                          <option key={dk.id} value={dk.id}>
+                            {dk.name}
+                          </option>
+                        ))}
+                      </select>
+                      {side.rep && (
+                        <div className="space-y-1 text-[11px] font-bold text-slate-200">
+                          <div>{t("deckAvgCost", { cost: side.rep.avgCost })}</div>
+                          <div>
+                            {t("deckStatsBreakdown", {
+                              chars: side.rep.characters,
+                              events: side.rep.events,
+                              sp: side.deck?.spCards.length ?? 0,
+                            })}
+                          </div>
+                          <div>{`${t("kwShort.guard")} ${side.rep.guards} · ${t("kwShort.swift")} ${side.rep.swifts}`}</div>
+                          <div>{`${t("kwShort.pierce")} ${side.rep.piercers} · ${t("kwShort.regen")} ${side.rep.regens}`}</div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>

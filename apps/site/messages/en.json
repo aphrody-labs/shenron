@@ -17097,6 +17097,11 @@
     "boosterFlip": "Flip",
     "boosterRevealAll": "Reveal All",
     "boosterAddToCollection": "Add to Collection",
+    "boosterSummaryNew": "{count} New",
+    "boosterSummaryFoil": "{count} Prismatic",
+    "boosterSummaryDups": "{count} Duplicate(s)",
+    "boosterRecycleDupsBtn": "Recycle dupes (>3)",
+    "boosterRecycledSummary": "{cards} dupes recycled (+{shards} Shards)",
     "sealedInventoryTitle": "Your Sealed Booster Packs",
     "sealedAvailableCount": "{count} available",
     "btnOpenNow": "Open",
@@ -19370,6 +19375,78 @@
       "auditDesc": "Last 50 Card Warriors administrative actions.",
       "auditEmpty": "No audit actions recorded yet.",
       "errAction": "Live Ops action failed."
+    },
+    "deckStrategy": {
+      "vignettesTitle": "Strategic build by faction / style",
+      "completeBtn": "Complete my deck",
+      "costHintBtn": "Ideal cost",
+      "builtToast": "{style} team built ({synergy} core cards, avg cost {avg}).",
+      "completedToast": "Deck strategically completed around your cards.",
+      "blueprintHint": "Missing Shards for ideal build: {cost} Shards.",
+      "blueprintOwnedMeta": "{owned}/25 · {shards} Shards",
+      "rolesTitle": "Roles:",
+      "foilOnlyBtn": "Prismatic",
+      "synergyOnlyBtn": "Deck synergy",
+      "compareBtn": "Compare A/B",
+      "compareTitle": "A/B Deck Comparator",
+      "pinToggleAria": "Pin favorite card",
+      "pinnedShort": "★",
+      "pinShort": "☆",
+      "diagTitle": "SP & Symbol Diagnostics",
+      "sideDeckTitle": "Side Deck (Bo3 prep)",
+      "sideDeckAddBtn": "+ Add",
+      "testDeckBtn": "Test this deck (Unranked Bot)",
+      "testStartedToast": "Test duel started: no Elo or stats impact.",
+      "styles": {
+        "saiyan": "Saiyan",
+        "majin": "Majin",
+        "namek": "Namekian",
+        "frieza": "Frost Demon",
+        "android": "Android / Cell",
+        "earthling": "Earthling",
+        "fusion": "Fusion / Potara",
+        "hybrid": "Hybrid / Gohan"
+      },
+      "blueprints": {
+        "aggro_saiyan": "Aggro Saiyan",
+        "control_namek": "Control Namek",
+        "midrange_android": "Midrange Android",
+        "ramp_majin": "Ramp Majin"
+      },
+      "roles": {
+        "guard": "Guard",
+        "pierce": "Pierce",
+        "regen": "Regen",
+        "draw": "Draw",
+        "bank": "Bank",
+        "removal": "Removal",
+        "buff": "Buff",
+        "finisher": "Finisher"
+      },
+      "spLevel": {
+        "easy": "Easy ({have}/{need})",
+        "medium": "Medium ({have}/{need})",
+        "hard": "Hard ({have}/{need})"
+      },
+      "warnings": {
+        "curve_heavy": "Heavy curve: average cost > 4.6.",
+        "low_guards": "Few Guards (< 2): vulnerable to aggro.",
+        "surge_no_bank": "Surge cards without enough energy banks.",
+        "saiyan_low": "Saiyan synergy with fewer than 6 Saiyans."
+      }
+    },
+    "shopExtras": {
+      "focusTitle": "Weekly Focus Banner",
+      "focusBadge": "×2 Rate",
+      "hofTitle": "Hall of Fame — Latest epic pulls",
+      "pityLeg": "4★+ guaranteed in {left}",
+      "pitySup": "5★ guaranteed in {left}",
+      "bundle5p1Btn": "Bundle 5+1 free (1×/wk)",
+      "bundleSuccessToast": "5+1 Bundle claimed: 6 sealed packs added!",
+      "bundleClaimedErr": "You already claimed this week's 5+1 bundle for this pack.",
+      "useTicketBtn": "Open (1 Ticket · {count})",
+      "missingOnlyBtn": "Missing only",
+      "poolOwnedProgress": "Owned: {owned} / {total}"
     },
     "weeklyRules": {
       "no_legendaries": {

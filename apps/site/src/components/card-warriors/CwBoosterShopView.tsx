@@ -27,6 +27,8 @@ import { CwZeniMarketChart } from "./CwZeniMarketChart";
 interface CwBoosterShopViewProps {
   authenticated: boolean;
   zeni: number;
+  boosterTickets?: number;
+  pityState?: Record<string, { leg: number; sup: number }>;
   season: SeasonInfo;
   zeniIndex: ZeniMarketIndex;
   quotes: DynamicPackQuote[];
@@ -121,6 +123,8 @@ function IllustratedPackThumb({
 export function CwBoosterShopView({
   authenticated,
   zeni,
+  boosterTickets = 0,
+  pityState = {},
   season,
   zeniIndex,
   quotes,
@@ -136,6 +140,38 @@ export function CwBoosterShopView({
   const [countdownText, setCountdownText] = useState("");
   const [inspectPoolPack, setInspectPoolPack] = useState<PackDefinition | null>(null);
   const [poolRarityFilter, setPoolRarityFilter] = useState<string>("all");
+  const [poolMissingOnly, setPoolMissingOnly] = useState(false);
+  const [focusCardIds, setFocusCardIds] = useState<number[]>([]);
+  const [pullFeed, setPullFeed] = useState<
+    { id: string; username: string; cardId: number; rarity: number; isFoil: boolean }[]
+  >([]);
+
+  useEffect(() => {
+    let active = true;
+    void fetch("/api/card-warriors/packs", { cache: "no-store" })
+      .then((r) => r.json())
+      .then(
+        (d: {
+          ok?: boolean;
+          focusCardIds?: number[];
+          pullFeed?: {
+            id: string;
+            username: string;
+            cardId: number;
+            rarity: number;
+            isFoil: boolean;
+          }[];
+        }) => {
+          if (!active || !d.ok) return;
+          if (Array.isArray(d.focusCardIds)) setFocusCardIds(d.focusCardIds);
+          if (Array.isArray(d.pullFeed)) setPullFeed(d.pullFeed);
+        },
+      )
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [zeni]);
   const [hoverCard, setHoverCard] = useState<CwCard | null>(null);
   const [pinnedCard, setPinnedCard] = useState<CwCard | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
@@ -269,6 +305,59 @@ export function CwBoosterShopView({
         reopenPrice: null,
         pulls: data.pulledCards,
       });
+      await onRefresh();
+    } finally {
+      setBusyPackId(null);
+    }
+  };
+
+  const handleUseTicket = async (packId: PackId) => {
+    const def = PACK_BY_ID.get(packId);
+    if (!def) return;
+    setBusyPackId(`ticket:${packId}`);
+    try {
+      const res = await fetch("/api/card-warriors/packs", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "use_ticket", packId }),
+      });
+      const data = (await res.json()) as {
+        ok: boolean;
+        pulledCards?: { card: CwCard; isNew: boolean; foil?: boolean }[];
+      };
+      if (!data.ok || !data.pulledCards) {
+        onNotify(t("errPackActionFailed"), true);
+        return;
+      }
+      setOpeningSession({ pack: def, packSize: 5, reopenPrice: null, pulls: data.pulledCards });
+      await onRefresh();
+    } finally {
+      setBusyPackId(null);
+    }
+  };
+
+  const handleBuyBundle = async (packId: PackId) => {
+    setBusyPackId(`bundle:${packId}`);
+    try {
+      const res = await fetch("/api/card-warriors/packs", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "buy_bundle_5p1", packId }),
+      });
+      const data = (await res.json()) as { ok: boolean; error?: string };
+      if (!data.ok) {
+        onNotify(
+          data.error === "bundle_already_claimed"
+            ? t("shopExtras.bundleClaimedErr")
+            : data.error === "insufficient_zeni"
+              ? t("errInsufficientZeni")
+              : t("errPackActionFailed"),
+          true,
+        );
+        return;
+      }
+      cwAudio.playVictory();
+      onNotify(t("shopExtras.bundleSuccessToast"));
       await onRefresh();
     } finally {
       setBusyPackId(null);
@@ -708,8 +797,23 @@ export function CwBoosterShopView({
                   </div>
                 </div>
 
-                {/* Glossy Invoke vs Keep Sealed */}
-                <div className="relative z-10 mt-4 grid grid-cols-2 gap-2.5">
+                {/* Pity Progress Strip */}
+                {(() => {
+                  const pt = pityState[quote.id] ?? { leg: 0, sup: 0 };
+                  return (
+                    <div className="relative z-10 mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-amber-400/20 bg-slate-950/70 px-2.5 py-1 text-[10px] font-bold">
+                      <span className="text-amber-300">
+                        {t("shopExtras.pityLeg", { left: Math.max(1, 10 - pt.leg) })}
+                      </span>
+                      <span className="text-fuchsia-300">
+                        {t("shopExtras.pitySup", { left: Math.max(1, 30 - pt.sup) })}
+                      </span>
+                    </div>
+                  );
+                })()}
+
+                {/* Glossy Invoke vs Keep Sealed + Ticket / Bundle 5+1 */}
+                <div className="relative z-10 mt-3 grid grid-cols-2 gap-2.5">
                   <button
                     type="button"
                     disabled={busyPackId !== null}
@@ -727,11 +831,95 @@ export function CwBoosterShopView({
                     {t("btnBuySealed")}
                   </button>
                 </div>
+                <div className="relative z-10 mt-2 flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    disabled={busyPackId !== null || !authenticated}
+                    onClick={() => void handleBuyBundle(quote.id)}
+                    className="cw-btn-sky flex-1 py-1 text-[10px]"
+                  >
+                    {t("shopExtras.bundle5p1Btn")}
+                  </button>
+                  {boosterTickets > 0 && (
+                    <button
+                      type="button"
+                      disabled={busyPackId !== null}
+                      onClick={() => void handleUseTicket(quote.id)}
+                      className="cw-btn-lime flex-1 py-1 text-[10px]"
+                    >
+                      {t("shopExtras.useTicketBtn", { count: boosterTickets })}
+                    </button>
+                  )}
+                </div>
               </div>
             );
           })}
         </div>
       </div>
+
+      {/* Weekly Focus Banner (x2 Rate) + Hall of Fame Server Pulls */}
+      {(focusCardIds.length > 0 || pullFeed.length > 0) && (
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          {focusCardIds.length > 0 && (
+            <div className="space-y-2 rounded-2xl border border-amber-400/45 bg-gradient-to-r from-amber-950/50 via-slate-950 to-fuchsia-950/40 p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-black uppercase text-amber-300">
+                  {t("shopExtras.focusTitle")}
+                </span>
+                <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[9px] font-black uppercase text-slate-950">
+                  {t("shopExtras.focusBadge")}
+                </span>
+              </div>
+              <div className="flex flex-wrap justify-around gap-2">
+                {focusCardIds.map((cid) => {
+                  const fc = CARD_BY_ID.get(cid);
+                  if (!fc) return null;
+                  return (
+                    <button
+                      key={cid}
+                      type="button"
+                      onClick={() => setPinnedCard(fc)}
+                      className="flex items-center gap-2 rounded-xl border border-white/15 bg-slate-950/80 px-2 py-1.5 text-left hover:border-amber-400"
+                    >
+                      <img
+                        src={cardThumbUrl(fc.id)}
+                        alt=""
+                        className="h-10 w-8 rounded object-cover"
+                      />
+                      <span className="max-w-[110px] truncate text-[10px] font-black text-white">
+                        {translateCardName(fc.name, locale)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          {pullFeed.length > 0 && (
+            <div className="space-y-2 rounded-2xl border border-fuchsia-400/35 bg-slate-950/85 p-3.5">
+              <div className="text-xs font-black uppercase text-fuchsia-300">
+                {t("shopExtras.hofTitle")}
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 text-[10px]">
+                {pullFeed.slice(0, 6).map((hit) => {
+                  const hc = CARD_BY_ID.get(hit.cardId);
+                  return (
+                    <div
+                      key={hit.id}
+                      className="flex items-center justify-between gap-1.5 rounded-lg border border-white/10 bg-slate-900/80 px-2 py-1"
+                    >
+                      <span className="truncate font-bold text-slate-200">{hit.username}</span>
+                      <span className="shrink-0 truncate font-black text-amber-300">
+                        {hc ? translateCardName(hc.name, locale) : `#${hit.cardId}`}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Vaulted / Out-of-Season Boosters Section (Creates Weekly Scarcity) */}
       {vaultedQuotes.length > 0 && (
@@ -807,6 +995,21 @@ export function CwBoosterShopView({
                 >
                   {t("btnGuideInfo")}
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setPoolMissingOnly((v) => !v)}
+                  className={`rounded-lg px-2.5 py-1 text-xs font-bold ${
+                    poolMissingOnly ? "cw-btn-lime" : "cw-btn-ghost"
+                  }`}
+                >
+                  {t("shopExtras.missingOnlyBtn")}
+                </button>
+                <span className="rounded bg-slate-900 px-2 py-1 text-[10px] font-black text-sky-300">
+                  {t("shopExtras.poolOwnedProgress", {
+                    owned: inspectedPoolCards.filter((c) => ownedSet.has(c.id)).length,
+                    total: inspectedPoolCards.length,
+                  })}
+                </span>
                 {(["all", "5", "4", "3", "2", "1"] as const).map((r) => (
                   <button
                     key={r}
@@ -830,31 +1033,33 @@ export function CwBoosterShopView({
             </div>
 
             <div className="mt-4 grid flex-1 grid-cols-2 place-items-center gap-3 overflow-y-auto pr-1 sm:grid-cols-4 md:grid-cols-6">
-              {inspectedPoolCards.map((card) => {
-                const rm = rarityMeta(card.rarity);
-                const owned = ownedSet.has(card.id);
-                return (
-                  <div
-                    key={card.id}
-                    className="flex flex-col items-center gap-1"
-                    onMouseEnter={() => setHoverCard(card)}
-                    onMouseLeave={() => setHoverCard(null)}
-                  >
-                    <CwCardVisual
-                      card={card}
-                      size="sm"
-                      badgeText={owned ? t("poolOwnedBadge") : null}
-                      onClick={() => setPinnedCard(card)}
-                    />
-                    <span className="max-w-[96px] truncate text-[11px] font-bold text-white">
-                      {translateCardName(card.name, locale)}
-                    </span>
-                    <span className="text-[10px] font-black" style={{ color: rm.color }}>
-                      {t(`rarity.${card.rarity}`)}
-                    </span>
-                  </div>
-                );
-              })}
+              {inspectedPoolCards
+                .filter((card) => !poolMissingOnly || !ownedSet.has(card.id))
+                .map((card) => {
+                  const rm = rarityMeta(card.rarity);
+                  const owned = ownedSet.has(card.id);
+                  return (
+                    <div
+                      key={card.id}
+                      className="flex flex-col items-center gap-1"
+                      onMouseEnter={() => setHoverCard(card)}
+                      onMouseLeave={() => setHoverCard(null)}
+                    >
+                      <CwCardVisual
+                        card={card}
+                        size="sm"
+                        badgeText={owned ? t("poolOwnedBadge") : null}
+                        onClick={() => setPinnedCard(card)}
+                      />
+                      <span className="max-w-[96px] truncate text-[11px] font-bold text-white">
+                        {translateCardName(card.name, locale)}
+                      </span>
+                      <span className="text-[10px] font-black" style={{ color: rm.color }}>
+                        {t(`rarity.${card.rarity}`)}
+                      </span>
+                    </div>
+                  );
+                })}
             </div>
             <p className="mt-2 text-center text-[11px] font-bold text-sky-300">
               {t("hoverCardPreviewHint")}

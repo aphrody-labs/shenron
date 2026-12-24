@@ -2202,5 +2202,38 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwAiAchTabSrc).toContain("test_webhook");
     expect(cwAdminStudioSrc).toContain("duplicateCustomCard");
     expect(cwAdminStudioSrc).toContain("settingsDirty");
+
+    // Card Warriors v31 guards: strategic faction auto-builder, SP reachability diagnostics,
+    // role/foil/synergy filters, deck A/B comparator, test-vs-bot duel, Live Ops runtime
+    // overrides (weekly rule + max-6 season packs), booster pity guarantees, focus x2 banner,
+    // Hall of Fame pull feed, tickets, weekly 5+1 bundle, fake-out animation, loot summary.
+    const cwDeckStrategySrc = readFileSync(
+      join(SITE_SRC, "lib", "card-warriors", "deck-strategy.ts"),
+      "utf8",
+    );
+    const cwPacksLibSrc = readFileSync(join(SITE_SRC, "lib", "card-warriors", "packs.ts"), "utf8");
+    const cwWeeklyRulesSrc = readFileSync(
+      join(SITE_SRC, "lib", "card-warriors", "weekly-rules.ts"),
+      "utf8",
+    );
+    const cwOpeningModalSrc = readFileSync(
+      join(SITE_SRC, "components", "card-warriors", "CwBoosterOpeningModal.tsx"),
+      "utf8",
+    );
+    expect(cwDeckStrategySrc).toContain("buildStrategicFactionDeck");
+    expect(cwDeckStrategySrc).toContain("analyzeDeckSpDiagnostics");
+    expect(cwCollectionSrc).toContain("TEAM_STYLE_PRESETS");
+    expect(cwCollectionSrc).toContain("compareOpen");
+    expect(cwCollectionSrc).toContain("onTestDeck");
+    expect(cwPacksLibSrc).toContain("getWeeklyFocusCardIds");
+    expect(cwPacksLibSrc).toContain("setSeasonPackIdsOverride");
+    expect(cwWeeklyRulesSrc).toContain("setWeeklyRuleOverride");
+    expect(cwDbCoreSrc).toContain("buyWeeklyBundle5Plus1");
+    expect(cwDbCoreSrc).toContain("redeemBoosterTicket");
+    expect(cwDbCoreSrc).toContain("card_warriors_pull_feed");
+    expect(cwShopSrc).toContain("handleBuyBundle");
+    expect(cwOpeningModalSrc).toContain("cw-fakeout-crack");
+    expect(cwOpeningModalSrc).toContain("handleRecycleSurplus");
+    expect(cwStateRouteSrc).toContain("applyGameSettingsRuntime(settings)");
   });
 });

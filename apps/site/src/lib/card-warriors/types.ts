@@ -733,6 +733,8 @@ export interface CwProfileSummary {
   defeatedBosses: string[];
   seenCardIds?: number[];
   foilCardIds?: number[];
+  boosterTickets?: number;
+  pityState?: Record<string, { leg: number; sup: number }>;
   claimedSeenMilestones?: number[];
   activeSoloSave?: ActiveSoloSave | null;
   puzzleCompletedToday?: boolean;
