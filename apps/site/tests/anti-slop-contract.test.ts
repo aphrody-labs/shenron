@@ -895,7 +895,8 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
 
     const vocalCmd = readFileSync(join(REPO_ROOT, "apps/bot/src/commands/vocal/Vocal.ts"), "utf8");
     expect(vocalCmd).toContain("resolveTempoRaceRoleIds");
-    expect(vocalCmd).toContain('getBool("activity.enabled", false)');
+    expect(vocalCmd).toContain("VoiceAgentService");
+    expect(vocalCmd).toContain("joinAndSummon");
     expect(vocalCmd).toContain("summonVoiceSanctuary");
 
     const voiceXp = readFileSync(join(REPO_ROOT, "apps/bot/src/events/VoiceXP.ts"), "utf8");

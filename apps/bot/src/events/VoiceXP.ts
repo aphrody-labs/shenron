@@ -3,6 +3,7 @@ import { Bot, Discord, On, Once, type ArgsOf } from "discordx";
 import type { Client, Guild, GuildMember, VoiceBasedChannel } from "discord.js";
 import { LevelService } from "~/services/LevelService";
 import { VocalTempoService, buildVocalControlPanel } from "~/services/VocalTempoService";
+import { VoiceAgentService } from "~/services/VoiceAgentService";
 import { dismissVoiceSanctuary } from "~/lib/voice-sanctuary";
 import { SettingsService } from "~/services/SettingsService";
 import { MessageTemplateService } from "~/services/MessageTemplateService";
@@ -433,6 +434,12 @@ export class VoiceXPEvent {
     if (!("guild" in channel) || !channel.guild || channel.guild.id !== env.GUILD_ID) return;
     this.cancelEmptyTimer(channel.id);
     dismissVoiceSanctuary(channel.id);
+    if (container.isRegistered(VoiceAgentService)) {
+      const voiceAgent = container.resolve(VoiceAgentService);
+      if (voiceAgent.isActiveInChannel(channel.guild.id, channel.id)) {
+        voiceAgent.leave(channel.guild.id);
+      }
+    }
     if (await this.vts.isTempo(channel.id)) {
       await this.vts.remove(channel.id);
     }
@@ -450,6 +457,9 @@ export class VoiceXPEvent {
     if (oldCh && (!newCh || oldCh.id !== newCh.id)) {
       this.sessions.delete(userId);
       await this.handleMaybeEmpty(oldCh);
+      if (container.isRegistered(VoiceAgentService)) {
+        container.resolve(VoiceAgentService).checkChannelOccupancy(oldCh.guild);
+      }
     }
 
     // JOIN / MOVE

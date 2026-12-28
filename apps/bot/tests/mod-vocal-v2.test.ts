@@ -8,6 +8,12 @@ import { CronRegistry } from "~/lib/cron-registry";
 import { env } from "~/lib/env";
 import { VocalCommands } from "~/commands/vocal/Vocal";
 import { VoiceXPEvent } from "~/events/VoiceXP";
+import {
+  decodeOpusToWav16k,
+  encodeWavPcm16,
+  parseWavPcm,
+  wavToDiscordOpusFrames,
+} from "~/lib/voice-audio";
 import { activeVoiceSanctuaries, getActiveVoiceSanctuary } from "~/lib/voice-sanctuary";
 import {
   DEFAULT_ENMA_ROLE_ID,
@@ -322,14 +328,14 @@ describe("Vocal Tempo v2 — naming, Enma isolation, and de-facto images", () =>
     expect(disconnectedReason).toContain("Enma");
   });
 
-  test("/voc invoke never calls launchActivity when activity.enabled is off and awakens the voice sanctuary", async () => {
+  test("/voc invoke defers immediately, awakens the voice sanctuary, and pure-TS Opus/WAV pipeline round-trips", async () => {
     activeVoiceSanctuaries.clear();
     const backend = BackendClient.withOptions({ transport: "direct", databaseUrl: "" });
     const vts = new VocalTempoService(backend);
     const cmd = new VocalCommands(vts);
 
-    let launchCalls = 0;
-    let replyPayload: Record<string, unknown> | null = null;
+    let deferred = false;
+    let editPayload: Record<string, unknown> | null = null;
     const voiceChannel = {
       id: "vc-999",
       type: ChannelType.GuildVoice,
@@ -348,21 +354,37 @@ describe("Vocal Tempo v2 — naming, Enma isolation, and de-facto images", () =>
       replied: false,
       deferred: false,
       inCachedGuild: () => false,
-      launchActivity: async () => {
-        launchCalls += 1;
-        throw new Error("should not be called while activity.enabled is false");
+      deferReply: async () => {
+        deferred = true;
       },
-      reply: async (payload: Record<string, unknown>) => {
-        replyPayload = payload;
+      editReply: async (payload: Record<string, unknown>) => {
+        editPayload = payload;
       },
     };
 
     await cmd.voc("invoke", undefined, interaction as never);
-    expect(launchCalls).toBe(0);
-    expect(replyPayload).not.toBeNull();
-    const reply = replyPayload as { components?: unknown[] } | null;
+    expect(deferred).toBe(true);
+    expect(editPayload).not.toBeNull();
+    const reply = editPayload as { components?: unknown[] } | null;
     expect(reply?.components?.length).toBe(2);
     expect(getActiveVoiceSanctuary("vc-999")?.persona).toBe("shenron");
+
+    // Pure-TS audio codec: 24 kHz sine wave WAV -> 48 kHz stereo Opus frames -> 16 kHz mono WAV.
+    const samples = new Int16Array(24_000); // 1 second
+    for (let i = 0; i < samples.length; i += 1) {
+      samples[i] = Math.round(Math.sin((2 * Math.PI * 440 * i) / 24_000) * 10_000);
+    }
+    const wav = encodeWavPcm16(samples, 24_000, 1);
+    const parsed = parseWavPcm(wav);
+    expect(parsed?.sampleRate).toBe(24_000);
+    expect(parsed?.channels).toBe(1);
+    const opusFrames = wavToDiscordOpusFrames(wav);
+    expect(opusFrames).not.toBeNull();
+    expect(opusFrames!.length).toBeGreaterThanOrEqual(50);
+    const decoded = decodeOpusToWav16k(opusFrames!);
+    expect(decoded).not.toBeNull();
+    expect(decoded!.durationMs).toBeGreaterThanOrEqual(900);
+    expect(decoded!.rms).toBeGreaterThan(0.05);
 
     // Switch persona to Whis via button, then dismiss.
     let updatedPayload: Record<string, unknown> | null = null;
@@ -370,6 +392,7 @@ describe("Vocal Tempo v2 — naming, Enma isolation, and de-facto images", () =>
       customId: "voc:shenron_persona:vc-999:whis",
       guildId: env.GUILD_ID,
       user: { id: "user-omar" },
+      inCachedGuild: () => false,
       update: async (p: Record<string, unknown>) => {
         updatedPayload = p;
       },

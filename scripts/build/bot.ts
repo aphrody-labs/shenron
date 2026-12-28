@@ -87,7 +87,7 @@ export function createBotBuildConfig(options: BotBuildConfigOptions): BuildConfi
     root: options.root,
     minify: { whitespace: true, syntax: true },
     naming: { asset: "[name].[ext]" },
-    external: [`@napi-rs/canvas-${spec.canvasPlatform}`],
+    external: [`@napi-rs/canvas-${spec.canvasPlatform}`, `@snazzah/davey-${spec.canvasPlatform}`],
     ...(options.mode === "bytecode" ? { bytecode: true, format: "esm" as const } : {}),
     plugins: [
       createBotAotPlugin({
@@ -126,6 +126,14 @@ async function runBotBuild(): Promise<void> {
   const canvas = Bun.resolveSync("@napi-rs/canvas", BOT);
   const canvasPlatform = spec.canvasPlatform;
   const canvasBinding = Bun.resolveSync(`@napi-rs/canvas-${canvasPlatform}`, dirname(canvas));
+  let davey: string | null = null;
+  let daveyBinding: string | null = null;
+  try {
+    davey = Bun.resolveSync("@snazzah/davey", BOT);
+    daveyBinding = Bun.resolveSync(`@snazzah/davey-${canvasPlatform}`, dirname(davey));
+  } catch {
+    // Optional on cross-targets where the target platform addon is not installed locally.
+  }
   const workerEntries = ["src/workers/render.ts"].filter((worker) => existsSync(join(BOT, worker)));
   const measuresPath = join(ROOT, "dist/bot/measures.jsonl");
   async function compile(mode: CompileMode): Promise<number> {
@@ -150,6 +158,7 @@ async function runBotBuild(): Promise<void> {
             ...workerEntries.map((worker) => join(BOT, worker)),
             canvas,
             canvasBinding,
+            ...(davey && daveyBinding ? [davey, daveyBinding] : []),
           ],
           root: BOT,
           outfile: exe,
@@ -197,6 +206,7 @@ async function runBotBuild(): Promise<void> {
         ...workerEntries,
         canvas,
         canvasBinding,
+        ...(davey && daveyBinding ? [davey, daveyBinding] : []),
         "--compile",
         // discordx, tsyringe and the workers run compiled; the canvas addon is a native require()
         // of NAPI_RS_NATIVE_LIBRARY_PATH beside the binary (src/lib/canvas-binding.ts): AOT must
@@ -212,6 +222,7 @@ async function runBotBuild(): Promise<void> {
         "--asset-naming=[name].[ext]",
         `--target=${bunTarget}`,
         `--external=@napi-rs/canvas-${canvasPlatform}`,
+        `--external=@snazzah/davey-${canvasPlatform}`,
         ...(process.env.SHENRON_COMPILE_BUN
           ? [`--compile-executable-path=${process.env.SHENRON_COMPILE_BUN}`]
           : []),
@@ -269,6 +280,9 @@ async function runBotBuild(): Promise<void> {
     // Keep the platform package beside the binary so the release tree carries it
     // into the runtime filesystem; this is required by Bun 1.4.5 as well as Linux.
     copyRuntimeFile(canvasBinding, join(out, `skia.${canvasPlatform}.node`));
+    if (daveyBinding) {
+      copyRuntimeFile(daveyBinding, join(out, `davey.${canvasPlatform}.node`));
+    }
     // Skia shapes the letter-spaced lettering of the cards with ICU data read next to the binary:
     // without `icudtl.dat` the first card drawn aborts the process (render workers included).
     const icuData = join(dirname(canvasBinding), "icudtl.dat");

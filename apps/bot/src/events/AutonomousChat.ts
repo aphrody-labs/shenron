@@ -7,6 +7,7 @@ import { generateLlmAnswer } from "~/lib/llm";
 import { logger } from "~/lib/logger";
 import { generateVoiceSanctuaryReply, getActiveVoiceSanctuary } from "~/lib/voice-sanctuary";
 import { SettingsService } from "~/services/SettingsService";
+import { VoiceAgentService } from "~/services/VoiceAgentService";
 
 const PROACTIVE_PERSONAS = new Set(["grandpretre"]);
 
@@ -194,6 +195,12 @@ export class ShenronAutonomousChat extends BaseAutonomousChat {
               text,
               persona: sanctuary.persona,
             });
+            if (container.isRegistered(VoiceAgentService)) {
+              void container
+                .resolve(VoiceAgentService)
+                .speak(message.guildId, answer)
+                .catch(() => {});
+            }
             await message
               .reply({ content: answer, allowedMentions: { parse: [], repliedUser: true } })
               .catch(() => {});

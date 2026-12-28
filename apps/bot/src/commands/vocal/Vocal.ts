@@ -52,6 +52,7 @@ import {
   type VoiceSanctuaryPersona,
 } from "~/lib/voice-sanctuary";
 import { SettingsService } from "~/services/SettingsService";
+import { VoiceAgentService } from "~/services/VoiceAgentService";
 
 type VocAction =
   | "kick"
@@ -89,29 +90,35 @@ function buildVoiceSanctuaryPanel(opts: {
   readonly channelId: string;
   readonly persona: VoiceSanctuaryPersona;
   readonly summonerId: string;
+  readonly inVoice?: boolean;
 }) {
   const personaLabel = SANCTUARY_PERSONA_LABELS[opts.persona];
+  const voiceStatus = opts.inVoice
+    ? `**${personaLabel}** a rejoint ${opts.channelMention} et **t'écoute en direct au micro** (invoqué par <@${opts.summonerId}>).`
+    : `**${personaLabel}** est éveillé dans ${opts.channelMention} (invoqué par <@${opts.summonerId}>).`;
   const embed = successEmbed(
     `Sanctuaire Vocal — ${personaLabel}`,
     [
-      `**${personaLabel}** est éveillé dans ${opts.channelMention} (invoqué par <@${opts.summonerId}>).`,
+      voiceStatus,
       "",
-      "Parle-lui directement dans le chat de ce salon vocal (sans mention) ou clique sur **Parler à l'agent** ci-dessous.",
+      opts.inVoice
+        ? "Parle directement dans le salon vocal : l'agent t'entend et te répond à voix haute. Tu peux aussi lui écrire dans le chat du salon."
+        : "Parle-lui directement dans le chat de ce salon vocal (sans mention) ou clique sur **Parler à l'agent** ci-dessous.",
     ].join("\n"),
-  ).setFooter({ text: "Agent vivant Shenron · ZeroClaw + RAG Canon" });
+  ).setFooter({ text: "Agent vocal vivant Shenron · ZeroClaw + RAG Canon + Voix" });
 
   const row1 = new ActionRowBuilder<ButtonBuilder>().addComponents(
     new ButtonBuilder()
       .setCustomId(`voc:shenron_wish:${opts.channelId}`)
-      .setLabel("Parler à l'agent")
+      .setLabel("Parler par écrit")
       .setStyle(ButtonStyle.Success),
     new ButtonBuilder()
-      .setCustomId(`voc:shenron_activity:${opts.channelId}`)
-      .setLabel("Ouvrir l'Activité Vocale")
-      .setStyle(ButtonStyle.Primary),
+      .setCustomId(`voc:shenron_stop:${opts.channelId}`)
+      .setLabel("Interrompre")
+      .setStyle(ButtonStyle.Secondary),
     new ButtonBuilder()
       .setCustomId(`voc:shenron_dismiss:${opts.channelId}`)
-      .setLabel("Renvoyer")
+      .setLabel(opts.inVoice ? "Quitter le vocal" : "Renvoyer")
       .setStyle(ButtonStyle.Danger),
   );
 
@@ -297,46 +304,59 @@ export class VocalCommands {
         return;
       }
 
+      // Defer immediately so the Discord voice handshake never races the 3-second interaction cap.
+      await interaction.deferReply();
+
+      const summonerName = interaction.inCachedGuild()
+        ? interaction.member.displayName
+        : interaction.user.username;
+
       const session = summonVoiceSanctuary({
         channelId: voiceChannel.id,
         guildId: guild?.id ?? interaction.guildId ?? "",
         summonedBy: interaction.user.id,
       });
 
-      // Only attempt native Discord Activity launch when `activity.enabled` is explicitly active;
-      // otherwise Discord rejects `type: 12` and triggers "Échec de l'interaction".
-      let activityEnabled = false;
-      try {
-        if (container.isRegistered(SettingsService)) {
-          activityEnabled = await container
-            .resolve(SettingsService)
-            .getBool("activity.enabled", false);
-        }
-      } catch {
-        activityEnabled = false;
-      }
-
-      if (activityEnabled && typeof interaction.launchActivity === "function") {
+      let inVoice = false;
+      let joinError: string | null = null;
+      if (guild?.voiceAdapterCreator) {
         try {
-          await interaction.launchActivity();
-          return;
+          const voiceAgent = container.isRegistered(VoiceAgentService)
+            ? container.resolve(VoiceAgentService)
+            : new VoiceAgentService(
+                container.isRegistered(SettingsService)
+                  ? container.resolve(SettingsService)
+                  : undefined,
+              );
+          await voiceAgent.joinAndSummon({
+            channel: voiceChannel,
+            summoner: { id: interaction.user.id, name: summonerName },
+            persona: session.persona,
+          });
+          inVoice = true;
         } catch (err) {
+          joinError = err instanceof Error ? err.message : String(err);
           logger.warn(
-            { err, userId: interaction.user.id, channelId: voiceChannel.id },
-            "[voc] Discord refused Activity launch for Shenron voice agent; showing sanctuary panel",
+            { err: joinError, userId: interaction.user.id, channelId: voiceChannel.id },
+            "[voc] VoiceAgentService failed to join voice channel; keeping text sanctuary active",
           );
         }
       }
 
-      if (interaction.replied || interaction.deferred) return;
-      await interaction.reply(
-        buildVoiceSanctuaryPanel({
-          channelMention: `${voiceChannel}`,
-          channelId: voiceChannel.id,
-          persona: session.persona,
-          summonerId: session.summonedBy,
-        }),
-      );
+      const panel = buildVoiceSanctuaryPanel({
+        channelMention: `${voiceChannel}`,
+        channelId: voiceChannel.id,
+        persona: session.persona,
+        summonerId: session.summonedBy,
+        inVoice,
+      });
+      if (joinError && panel.embeds[0]) {
+        panel.embeds[0].addFields({
+          name: "Connexion vocale",
+          value: `Repli chat vocal actif (${joinError.slice(0, 180)}). Vérifie que le bot a les permissions **Se connecter** et **Parler** dans ${voiceChannel}.`,
+        });
+      }
+      await interaction.editReply(panel);
       return;
     }
 
@@ -841,33 +861,14 @@ export class VocalCommands {
     await interaction.showModal(modal);
   }
 
-  @ButtonComponent({ id: /^voc:shenron_activity(?::\d+)?$/ })
-  async onShenronActivityButton(interaction: ButtonInteraction) {
-    let activityEnabled = false;
-    try {
-      if (container.isRegistered(SettingsService)) {
-        activityEnabled = await container
-          .resolve(SettingsService)
-          .getBool("activity.enabled", false);
-      }
-    } catch {
-      activityEnabled = false;
-    }
-    if (activityEnabled && typeof interaction.launchActivity === "function") {
-      try {
-        await interaction.launchActivity();
-        return;
-      } catch (err) {
-        logger.warn({ err, userId: interaction.user.id }, "[voc] Activity button launch refused");
-      }
+  @ButtonComponent({ id: /^voc:shenron_stop(?::\d+)?$/ })
+  async onShenronStopButton(interaction: ButtonInteraction) {
+    const guildId = interaction.guildId;
+    if (guildId && container.isRegistered(VoiceAgentService)) {
+      container.resolve(VoiceAgentService).interrupt(guildId);
     }
     await interaction.reply({
-      embeds: [
-        errorEmbed(
-          "Activité Discord en attente d'activation",
-          "L'Activité embarquée n'est pas encore activée (`activity.enabled = false`). L'agent vivant reste actif directement dans le chat de ton salon vocal et via le bouton **Parler à l'agent**.",
-        ),
-      ],
+      embeds: [successEmbed("Parole interrompue", "L'agent s'est tu et reste à ton écoute.")],
       flags: MessageFlags.Ephemeral,
     });
   }
@@ -885,12 +886,24 @@ export class VocalCommands {
         summonedBy: interaction.user.id,
         persona,
       });
+    let inVoice = false;
+    if (interaction.guildId && container.isRegistered(VoiceAgentService)) {
+      const voiceAgent = container.resolve(VoiceAgentService);
+      inVoice = voiceAgent.isActiveInChannel(interaction.guildId, channelId);
+      if (inVoice) {
+        const actorName = interaction.inCachedGuild()
+          ? interaction.member.displayName
+          : interaction.user.username;
+        void voiceAgent.switchPersona(interaction.guildId, persona, actorName).catch(() => {});
+      }
+    }
     await interaction.update(
       buildVoiceSanctuaryPanel({
         channelMention: `<#${channelId}>`,
         channelId,
         persona: session.persona,
         summonerId: session.summonedBy,
+        inVoice,
       }),
     );
   }
@@ -898,11 +911,14 @@ export class VocalCommands {
   @ButtonComponent({ id: /^voc:shenron_dismiss(?::\d+)?$/ })
   async onShenronDismissButton(interaction: ButtonInteraction) {
     const channelId = interaction.customId.split(":")[2] ?? interaction.channelId ?? "";
+    if (interaction.guildId && container.isRegistered(VoiceAgentService)) {
+      container.resolve(VoiceAgentService).leave(interaction.guildId);
+    }
     if (channelId) dismissVoiceSanctuary(channelId);
     await interaction.update({
       embeds: [
         successEmbed(
-          "Shenron s'est retiré",
+          "Shenron a quitté le salon vocal",
           "Les sept Dragon Balls se dispersent. Relance `/voc action:invoquer` pour rappeler l'agent en vocal.",
         ),
       ],
@@ -935,6 +951,12 @@ export class VocalCommands {
         text: wish,
         persona,
       });
+      if (interaction.guildId && container.isRegistered(VoiceAgentService)) {
+        void container
+          .resolve(VoiceAgentService)
+          .speak(interaction.guildId, answer)
+          .catch(() => {});
+      }
       await interaction.editReply({
         embeds: [
           successEmbed(
