@@ -116,19 +116,53 @@ export class AdminCommands {
   async logsControl(
     @SlashChoice({ name: "status", value: "status" })
     @SlashChoice({ name: "autobind", value: "autobind" })
+    @SlashChoice({ name: "lock", value: "lock" })
     @SlashChoice({ name: "test", value: "test" })
     @SlashChoice({ name: "digest", value: "digest" })
     @SlashOption({
       name: "action",
-      description: "Afficher l'état, auto-lier, envoyer un test ou publier le bilan quotidien",
+      description:
+        "État, auto-lier, verrouiller la suppression (admins seuls), tester ou bilan quotidien",
       type: ApplicationCommandOptionType.String,
       required: false,
     })
-    action: "status" | "autobind" | "test" | "digest" | undefined,
+    action: "status" | "autobind" | "lock" | "test" | "digest" | undefined,
     interaction: CommandInteraction,
   ) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const mode = action ?? "status";
+
+    if (mode === "lock") {
+      const res = await this.logs.lockLogChannels(interaction.client);
+      const lines = [
+        res.lockedChannels.length > 0
+          ? `**Salons verrouillés (${res.lockedChannels.length}) :**\n${res.lockedChannels.map((c) => `• <#${c.channelId}> (${c.deniedCount} permission(s) retirée(s))`).join("\n")}`
+          : "Aucun nouveau salon à verrouiller.",
+        res.alreadyLocked.length > 0
+          ? `\n**Déjà protégés (${res.alreadyLocked.length}) :** ${res.alreadyLocked.map((c) => `<#${c.channelId}>`).join(", ")}`
+          : "",
+        res.failedChannels.length > 0
+          ? `\n**Échecs (${res.failedChannels.length}) :**\n${res.failedChannels.map((c) => `• <#${c.channelId}> : ${c.reason}`).join("\n")}`
+          : "",
+      ]
+        .filter(Boolean)
+        .join("\n");
+
+      await interaction.editReply({
+        embeds: [
+          shenronEmbed({
+            header: "LOGS SERVEUR",
+            title: "Protection anti-suppression des logs",
+            color: res.failedChannels.length > 0 ? COLORS.warning : COLORS.success,
+            description: truncate(
+              `${lines}\n\nSeuls les membres disposant de la permission **Administrateur** peuvent désormais supprimer des messages dans ces salons.`,
+              3900,
+            ),
+          }),
+        ],
+      });
+      return;
+    }
 
     if (mode === "digest") {
       const res = await this.logs.maybeSendDailyDigest(interaction.client, { force: true });

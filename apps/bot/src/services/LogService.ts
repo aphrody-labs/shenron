@@ -12,6 +12,7 @@ import {
   MediaGalleryBuilder,
   MediaGalleryItemBuilder,
   MessageFlags,
+  OverwriteType,
   PermissionFlagsBits,
   SectionBuilder,
   SeparatorBuilder,
@@ -680,6 +681,7 @@ export function buildLogContainerV2(
   return {
     flags: MessageFlags.IsComponentsV2,
     components: [card],
+    allowedMentions: { parse: [] },
     ...(files.length > 0 ? { files } : {}),
   };
 }
@@ -1145,6 +1147,121 @@ export class LogService {
     return { bound, alreadyConfigured, unmatched };
   }
 
+  /**
+   * Returns non-admin role/member IDs whose effective permissions currently allow deleting
+   * messages (`ManageMessages`) in the given guild channel.
+   */
+  static findDeleteRiskOverwrites(channel: TextChannel): {
+    roleIds: string[];
+    memberIds: string[];
+    everyoneRisk: boolean;
+  } {
+    const guild = channel.guild;
+    const roleIds = new Set<string>();
+    const memberIds = new Set<string>();
+    const everyoneOw = channel.permissionOverwrites.cache.get(guild.roles.everyone.id);
+    const everyoneRisk = !everyoneOw?.deny.has(PermissionFlagsBits.ManageMessages);
+
+    for (const role of guild.roles.cache.values()) {
+      if (role.id === guild.roles.everyone.id) continue;
+      if (role.permissions.has(PermissionFlagsBits.Administrator)) continue;
+      if (role.managed) continue;
+      const ow = channel.permissionOverwrites.cache.get(role.id);
+      const allowsHere = Boolean(ow?.allow.has(PermissionFlagsBits.ManageMessages));
+      const deniesHere = Boolean(ow?.deny.has(PermissionFlagsBits.ManageMessages));
+      if (allowsHere || (role.permissions.has(PermissionFlagsBits.ManageMessages) && !deniesHere)) {
+        roleIds.add(role.id);
+      }
+    }
+
+    for (const ow of channel.permissionOverwrites.cache.values()) {
+      if (ow.type === OverwriteType.Member && ow.allow.has(PermissionFlagsBits.ManageMessages)) {
+        const member = guild.members.cache.get(ow.id);
+        if (member?.permissions.has(PermissionFlagsBits.Administrator)) continue;
+        memberIds.add(ow.id);
+      }
+    }
+
+    return {
+      roleIds: [...roleIds],
+      memberIds: [...memberIds],
+      everyoneRisk,
+    };
+  }
+
+  /**
+   * Denies `ManageMessages` on every resolved log channel for `@everyone` and every
+   * non-Administrator role (and member overwrite) that could otherwise delete log messages.
+   */
+  async lockLogChannels(client: Client): Promise<{
+    lockedChannels: Array<{ channelId: string; channelName: string; deniedCount: number }>;
+    alreadyLocked: Array<{ channelId: string; channelName: string }>;
+    failedChannels: Array<{ channelId: string; channelName: string; reason: string }>;
+  }> {
+    const routes = await this.inspectAll(client);
+    const guild = client.guilds.cache.get(env.GUILD_ID);
+    const lockedChannels: Array<{ channelId: string; channelName: string; deniedCount: number }> =
+      [];
+    const alreadyLocked: Array<{ channelId: string; channelName: string }> = [];
+    const failedChannels: Array<{ channelId: string; channelName: string; reason: string }> = [];
+    if (!guild) return { lockedChannels, alreadyLocked, failedChannels };
+
+    const reason = "Shenron: prevent non-administrators from deleting server logs";
+    const seen = new Set<string>();
+    for (const r of routes) {
+      if (!r.channelId || seen.has(r.channelId)) continue;
+      seen.add(r.channelId);
+
+      const ch = guild.channels.cache.get(r.channelId);
+      if (!ch || !("permissionOverwrites" in ch) || !("name" in ch)) continue;
+      const textCh = ch as TextChannel;
+      const me = guild.members.me;
+      const myPerms = me ? textCh.permissionsFor(me) : null;
+      if (myPerms && !myPerms.has(PermissionFlagsBits.ManageRoles)) {
+        failedChannels.push({
+          channelId: textCh.id,
+          channelName: textCh.name,
+          reason: "Permission ManageRoles manquante pour le bot",
+        });
+        continue;
+      }
+
+      const risks = LogService.findDeleteRiskOverwrites(textCh);
+      const targets: string[] = [
+        ...(risks.everyoneRisk ? [guild.roles.everyone.id] : []),
+        ...risks.roleIds,
+        ...risks.memberIds,
+      ];
+      if (targets.length === 0) {
+        alreadyLocked.push({ channelId: textCh.id, channelName: textCh.name });
+        continue;
+      }
+
+      let deniedCount = 0;
+      const errors: string[] = [];
+      for (const targetId of targets) {
+        try {
+          await textCh.permissionOverwrites.edit(targetId, { ManageMessages: false }, { reason });
+          deniedCount++;
+        } catch (err) {
+          errors.push(err instanceof Error ? err.message : String(err));
+        }
+      }
+      if (deniedCount > 0) {
+        lockedChannels.push({ channelId: textCh.id, channelName: textCh.name, deniedCount });
+      }
+      if (errors.length > 0) {
+        failedChannels.push({
+          channelId: textCh.id,
+          channelName: textCh.name,
+          reason: errors[0] ?? "Échec de mise à jour des permissions",
+        });
+      }
+    }
+
+    return { lockedChannels, alreadyLocked, failedChannels };
+  }
+
   async send(
     client: Client,
     category: LogCategory,
@@ -1205,6 +1322,7 @@ export class LogService {
         );
         await (ch as TextChannel).send({
           embeds: [embed],
+          allowedMentions: { parse: [] },
           ...(files?.length ? { files } : {}),
           ...(components?.length ? { components } : {}),
         });

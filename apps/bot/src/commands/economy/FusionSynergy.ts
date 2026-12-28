@@ -3,9 +3,12 @@ import { injectable, inject } from "tsyringe";
 import { Bot, ButtonComponent, Discord, Guard, Slash } from "discordx";
 import {
   ActionRowBuilder,
+  AttachmentBuilder,
   ButtonBuilder,
   ButtonStyle,
   ContainerBuilder,
+  MediaGalleryBuilder,
+  MediaGalleryItemBuilder,
   MessageFlags,
   SeparatorBuilder,
   SeparatorSpacingSize,
@@ -15,11 +18,14 @@ import {
 } from "discord.js";
 import { GuildOnly } from "~/guards/GuildOnly";
 import { FusionSynergyService } from "~/services/FusionSynergyService";
+import { LeaderboardService, type LeaderboardEntry } from "~/services/LeaderboardService";
+import { discordEmbedAvatar } from "@aphrody/shenron-config/public-urls";
 import {
   SENZU_FUSION_BOOST_MULTIPLIER,
   SENZU_FUSION_BOOST_SYNERGY_PTS,
   SENZU_FUSION_GIFT_SYNERGY_PTS,
   formatSenzuBoostRemaining,
+  fusionPairKey,
   isSenzuFusionBoostActive,
   isoWeekKey,
   resolveFusionRank,
@@ -33,7 +39,10 @@ import { formatZeni } from "@aphrody/shenron-config/zeni";
 @Guard(GuildOnly)
 @injectable()
 export class FusionSynergyCommands {
-  constructor(@inject(FusionSynergyService) private synergy: FusionSynergyService) {}
+  constructor(
+    @inject(FusionSynergyService) private synergy: FusionSynergyService,
+    @inject(LeaderboardService) private leaderboard: LeaderboardService,
+  ) {}
 
   private async buildSynergyContainer(userId: string) {
     const duo = await this.synergy.getActivePartner(userId);
@@ -134,6 +143,7 @@ export class FusionSynergyCommands {
     await interaction.reply({
       flags: MessageFlags.IsComponentsV2,
       components: [container],
+      allowedMentions: { parse: [] },
     });
   }
 
@@ -142,23 +152,110 @@ export class FusionSynergyCommands {
     description: "Classement des meilleures Fusions du serveur (Synergie & longévité)",
   })
   async topFusions(interaction: CommandInteraction) {
+    await interaction.deferReply();
     const rows = await this.synergy.topFusions(10);
+    if (rows.length === 0) {
+      const emptyContainer = new ContainerBuilder()
+        .setAccentColor(0xf59e0b)
+        .addTextDisplayComponents(
+          new TextDisplayBuilder().setContent(
+            "### 👑 Classement des Meilleures Fusions\n*Aucune fusion active pour le moment. Tape `/fusion` pour former le premier duo !*",
+          ),
+        );
+      await interaction.editReply({
+        flags: MessageFlags.IsComponentsV2,
+        components: [emptyContainer],
+        allowedMentions: { parse: [] },
+      });
+      return;
+    }
+
+    const resolveMemberInfo = async (userId: string): Promise<{ name: string; avatar: string }> => {
+      const cachedMember = interaction.guild?.members?.cache?.get(userId);
+      if (cachedMember) {
+        return {
+          name: cachedMember.displayName || cachedMember.user.username,
+          avatar: cachedMember.user.displayAvatarURL({
+            extension: "png",
+            size: 256,
+            forceStatic: true,
+          }),
+        };
+      }
+      try {
+        const user = await interaction.client.users.fetch(userId);
+        return {
+          name: user.displayName ?? user.username,
+          avatar: user.displayAvatarURL({ extension: "png", size: 256, forceStatic: true }),
+        };
+      } catch {
+        return { name: `Saiyan #${userId.slice(-4)}`, avatar: discordEmbedAvatar(0) };
+      }
+    };
+
+    const entries: LeaderboardEntry[] = await Promise.all(
+      rows.map(async (r) => {
+        const [u1, u2] = await Promise.all([
+          resolveMemberInfo(r.user1Id),
+          resolveMemberInfo(r.user2Id),
+        ]);
+        return {
+          id: fusionPairKey(r.user1Id, r.user2Id),
+          username: `${u1.name} & ${u2.name}`,
+          avatarURL: u1.avatar,
+          xp: r.points,
+          zeni: 0,
+          caption: `Rang ${r.rank.rank} · ${r.rank.name} · ${r.daysTogether} j`,
+        };
+      }),
+    );
+
+    const requesterDuo = await this.synergy.getActivePartner(interaction.user.id).catch(() => null);
+    let file: AttachmentBuilder | null = null;
+    try {
+      const buffer = await this.leaderboard.render(entries, {
+        title: "TOP FUSIONS",
+        subtitle: interaction.guild?.name ?? "Dragon Ball FR",
+        page: 1,
+        totalPages: 1,
+        total: rows.length,
+        metric: "xp",
+        requesterId: requesterDuo?.pairKey,
+        text: {
+          unit: "PTS",
+          total: (count) => `${count} fusion${count > 1 ? "s" : ""} active${count > 1 ? "s" : ""}`,
+        },
+      });
+      file = new AttachmentBuilder(buffer, { name: "top-fusions.png" });
+    } catch {
+      file = null;
+    }
+
     const medals = ["🥇", "🥈", "🥉"];
-    const body =
-      rows.length === 0
-        ? "*Aucune fusion active pour le moment. Tape `/fusion` pour former le premier duo !*"
-        : rows
-            .map((r, i) => {
-              const badge = medals[i] ?? `**#${i + 1}**`;
-              return `${badge} <@${r.user1Id}> & <@${r.user2Id}> — ${r.rank.emoji} **${r.rank.name}** · **${r.points.toLocaleString("fr-FR")} pts** · ${r.daysTogether} j`;
-            })
-            .join("\n");
+    const summaryLines = rows
+      .map((r, i) => {
+        const badge = medals[i] ?? `**#${i + 1}**`;
+        return `${badge} **${entries[i]!.username}** — ${r.rank.emoji} **${r.rank.name}** · **${r.points.toLocaleString("fr-FR")} pts** · ${r.daysTogether} j`;
+      })
+      .join("\n");
 
     const container = new ContainerBuilder()
       .setAccentColor(0xf59e0b)
       .addTextDisplayComponents(
-        new TextDisplayBuilder().setContent(`### 👑 Classement des Meilleures Fusions\n${body}`),
-      )
+        new TextDisplayBuilder().setContent(
+          `### 👑 Classement des Meilleures Fusions\n${summaryLines}`,
+        ),
+      );
+
+    if (file) {
+      container.addMediaGalleryComponents(
+        new MediaGalleryBuilder().addItems(
+          new MediaGalleryItemBuilder().setURL("attachment://top-fusions.png"),
+        ),
+      );
+    }
+
+    container
       .addSeparatorComponents(
         new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small),
       )
@@ -172,7 +269,12 @@ export class FusionSynergyCommands {
         ),
       );
 
-    await interaction.reply({ flags: MessageFlags.IsComponentsV2, components: [container] });
+    await interaction.editReply({
+      flags: MessageFlags.IsComponentsV2,
+      components: [container],
+      allowedMentions: { parse: [] },
+      ...(file ? { files: [file] } : {}),
+    });
   }
 
   @ButtonComponent({ id: /^fusionsyn:coop:\d+$/ })
@@ -194,7 +296,11 @@ export class FusionSynergyCommands {
       return;
     }
     const container = await this.buildSynergyContainer(ownerId);
-    await interaction.update({ flags: MessageFlags.IsComponentsV2, components: [container] });
+    await interaction.update({
+      flags: MessageFlags.IsComponentsV2,
+      components: [container],
+      allowedMentions: { parse: [] },
+    });
   }
 
   @ButtonComponent({ id: /^fusionsyn:boost:\d+$/ })
@@ -216,7 +322,11 @@ export class FusionSynergyCommands {
       return;
     }
     const container = await this.buildSynergyContainer(ownerId);
-    await interaction.update({ flags: MessageFlags.IsComponentsV2, components: [container] });
+    await interaction.update({
+      flags: MessageFlags.IsComponentsV2,
+      components: [container],
+      allowedMentions: { parse: [] },
+    });
     const rem = res.boostUntilMs ? formatSenzuBoostRemaining(res.boostUntilMs) : "2h00";
     await interaction.followUp({
       content: `🔥 **Éveil Senzu de Fusion activé** pour toi et <@${res.partnerId}> ! **×1,5 XP** (écrit & vocal) pendant **${rem}** + **+${res.synergyPoints ?? SENZU_FUSION_BOOST_SYNERGY_PTS} pts de Synergie** !`,
@@ -243,7 +353,11 @@ export class FusionSynergyCommands {
       return;
     }
     const container = await this.buildSynergyContainer(ownerId);
-    await interaction.update({ flags: MessageFlags.IsComponentsV2, components: [container] });
+    await interaction.update({
+      flags: MessageFlags.IsComponentsV2,
+      components: [container],
+      allowedMentions: { parse: [] },
+    });
     await interaction.followUp({
       content: `🌿 Tu as lancé **1 Haricot Senzu** à ton partenaire <@${res.partnerId}> (+${res.synergyPoints ?? SENZU_FUSION_GIFT_SYNERGY_PTS} pts de Synergie) !`,
       flags: MessageFlags.Ephemeral,

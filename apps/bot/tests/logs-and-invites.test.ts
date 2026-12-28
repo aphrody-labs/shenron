@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 import "./setup"; // must be first
 import { describe, expect, mock, test } from "bun:test";
-import { AttachmentBuilder, ChannelType, Collection, MessageFlags } from "discord.js";
+import {
+  AttachmentBuilder,
+  ChannelType,
+  Collection,
+  MessageFlags,
+  OverwriteType,
+  PermissionFlagsBits,
+  PermissionsBitField,
+} from "discord.js";
 import {
   CATEGORY_VISUALS,
   LOG_CATEGORIES,
@@ -623,6 +631,7 @@ describe("Components V2 log card renderer (buildLogContainerV2)", () => {
     );
 
     const payload = buildLogContainerV2("sanction", sanctionEmbed, { userLookup: lookup });
+    expect(payload.allowedMentions).toEqual({ parse: [] });
     const json = (payload.components![0] as any).toJSON();
     // Auto-attaches avatar thumbnail when embed had none
     const section = json.components.find((c: any) => c.type === 9);
@@ -788,5 +797,95 @@ describe("BioRole (.gg/dragonballfr supporter role 935209498862317698) & AutoMod
     });
     expect(risky.score).toBeGreaterThanOrEqual(65);
     expect(risky.reasons.length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("LogService anti-ping & admin-only deletion guard", () => {
+  test("findDeleteRiskOverwrites flags @everyone and non-admin roles/members with ManageMessages while skipping admins and managed roles", () => {
+    const everyoneRole = {
+      id: "guild-1",
+      permissions: new PermissionsBitField(),
+      managed: false,
+    };
+    const modRole = {
+      id: "role-mod",
+      permissions: new PermissionsBitField([PermissionFlagsBits.ManageMessages]),
+      managed: false,
+    };
+    const adminRole = {
+      id: "role-admin",
+      permissions: new PermissionsBitField([
+        PermissionFlagsBits.Administrator,
+        PermissionFlagsBits.ManageMessages,
+      ]),
+      managed: false,
+    };
+    const botRole = {
+      id: "role-bot",
+      permissions: new PermissionsBitField([PermissionFlagsBits.ManageMessages]),
+      managed: true,
+    };
+    const alreadyDeniedRole = {
+      id: "role-denied",
+      permissions: new PermissionsBitField([PermissionFlagsBits.ManageMessages]),
+      managed: false,
+    };
+
+    const channel = {
+      guild: {
+        roles: {
+          everyone: everyoneRole,
+          cache: new Collection<string, any>([
+            [everyoneRole.id, everyoneRole],
+            [modRole.id, modRole],
+            [adminRole.id, adminRole],
+            [botRole.id, botRole],
+            [alreadyDeniedRole.id, alreadyDeniedRole],
+          ]),
+        },
+        members: {
+          cache: new Collection<string, any>([
+            ["u-admin", { permissions: new PermissionsBitField([PermissionFlagsBits.Administrator]) }],
+            ["u-mod", { permissions: new PermissionsBitField() }],
+          ]),
+        },
+      },
+      permissionOverwrites: {
+        cache: new Collection<string, any>([
+          [
+            alreadyDeniedRole.id,
+            {
+              id: alreadyDeniedRole.id,
+              type: OverwriteType.Role,
+              allow: new PermissionsBitField(),
+              deny: new PermissionsBitField([PermissionFlagsBits.ManageMessages]),
+            },
+          ],
+          [
+            "u-mod",
+            {
+              id: "u-mod",
+              type: OverwriteType.Member,
+              allow: new PermissionsBitField([PermissionFlagsBits.ManageMessages]),
+              deny: new PermissionsBitField(),
+            },
+          ],
+          [
+            "u-admin",
+            {
+              id: "u-admin",
+              type: OverwriteType.Member,
+              allow: new PermissionsBitField([PermissionFlagsBits.ManageMessages]),
+              deny: new PermissionsBitField(),
+            },
+          ],
+        ]),
+      },
+    };
+
+    const risks = LogService.findDeleteRiskOverwrites(channel as never);
+    expect(risks.everyoneRisk).toBe(true);
+    expect(risks.roleIds).toEqual(["role-mod"]);
+    expect(risks.memberIds).toEqual(["u-mod"]);
   });
 });

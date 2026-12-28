@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-import { describe, expect, test } from "bun:test";
+import "./setup"; // must be first
+import { describe, expect, mock, test } from "bun:test";
+import { MessageFlags } from "discord.js";
+import { FusionSynergyCommands } from "../src/commands/economy/FusionSynergy";
 import {
   FUSION_ANNIVERSARIES,
   FUSION_RANKS,
@@ -71,5 +74,73 @@ describe("fusion-synergy", () => {
     expect(isSenzuFusionBoostActive(now + SENZU_FUSION_BOOST_DURATION_MS, now)).toBe(true);
     expect(formatSenzuBoostRemaining(now + 90 * 60_000, now)).toBe("1h30");
     expect(formatSenzuBoostRemaining(now + 15 * 60_000, now)).toBe("15 min");
+  });
+
+  test("topFusions renders a canvas attachment without pinging members", async () => {
+    const synergy = {
+      topFusions: mock(async () => [
+        {
+          pairKey: "111_222",
+          user1Id: "111",
+          user2Id: "222",
+          points: 4200,
+          daysTogether: 18,
+          rank: { rank: 3, name: "Fusion Métamol", emoji: "✨", minPoints: 2500, shareRatio: 0.15 },
+        },
+      ]),
+      getActivePartner: mock(async () => ({ pairKey: "111_222" })),
+    };
+    const leaderboard = {
+      render: mock(async () => Buffer.from("fake-png")),
+    };
+    const cmd = new FusionSynergyCommands(synergy as never, leaderboard as never);
+
+    let replyPayload: any = null;
+    const interaction = {
+      user: { id: "111" },
+      guild: {
+        name: "Dragon Ball FR",
+        members: {
+          cache: new Map([
+            [
+              "111",
+              {
+                displayName: "Goku",
+                user: {
+                  username: "goku",
+                  displayAvatarURL: () => "https://cdn.dragonballfr.com/goku.png",
+                },
+              },
+            ],
+            [
+              "222",
+              {
+                displayName: "Vegeta",
+                user: {
+                  username: "vegeta",
+                  displayAvatarURL: () => "https://cdn.dragonballfr.com/vegeta.png",
+                },
+              },
+            ],
+          ]),
+        },
+      },
+      client: { users: { fetch: mock(async () => null) } },
+      deferReply: mock(async () => {}),
+      editReply: mock(async (payload: unknown) => {
+        replyPayload = payload;
+      }),
+    };
+
+    await cmd.topFusions(interaction as never);
+    expect(leaderboard.render).toHaveBeenCalledTimes(1);
+    expect(replyPayload.flags).toBe(MessageFlags.IsComponentsV2);
+    expect(replyPayload.allowedMentions).toEqual({ parse: [] });
+    expect(replyPayload.files).toHaveLength(1);
+    expect(replyPayload.files[0].name).toBe("top-fusions.png");
+    const serialized = JSON.stringify(replyPayload.components[0].toJSON());
+    expect(serialized).not.toContain("<@111>");
+    expect(serialized).not.toContain("<@222>");
+    expect(serialized).toContain("attachment://top-fusions.png");
   });
 });

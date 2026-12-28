@@ -137,6 +137,7 @@ export class InvitationsCommand {
       });
 
       await interaction.editReply({
+        allowedMentions: { parse: [] },
         embeds: [
           brandedEmbed({
             title: "🏆 Top 10 des recruteurs",
