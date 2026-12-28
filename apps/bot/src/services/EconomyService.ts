@@ -1,5 +1,6 @@
 import { container, singleton, inject } from "tsyringe";
-import type { GuildMember } from "discord.js";
+import { Client, type GuildMember } from "discord.js";
+import { formatZeni } from "@aphrody/shenron-config/zeni";
 import type {
   AchievementRow,
   BotUserRow,
@@ -17,6 +18,7 @@ import { AntiCheatService, type ZeniSource } from "~/services/AntiCheatService";
 import { InflationService } from "~/services/InflationService";
 
 export const ZENI_MAX = Number.MAX_SAFE_INTEGER;
+export const DEFAULT_ECONOMY_LOG_THRESHOLD = 10_000;
 
 export type { AchievementRow, BotUserRow, CosmeticType, FusionRow, InventoryRow, ShopItemRow };
 
@@ -124,7 +126,39 @@ export class EconomyService {
       }
     }
 
+    // Log large non-game/non-admin Zeni credits to `economy` (games log to `games`, admin logs directly).
+    if (res.credited > 0 && source !== "admin" && source !== "game" && !isStake) {
+      const minLog = await this.settings
+        .getInt("logs.economy.min_amount", DEFAULT_ECONOMY_LOG_THRESHOLD)
+        .catch(() => DEFAULT_ECONOMY_LOG_THRESHOLD);
+      if (res.credited >= minLog) {
+        void this.emitEconomyLog("💰 Crédit Zénis important", 0xf59e0b, [
+          { name: "Membre", value: `<@${userId}> (\`${userId}\`)`, inline: true },
+          { name: "Source", value: `\`${source}\``, inline: true },
+          { name: "Montant", value: `**+${formatZeni(res.credited, "fr")}**`, inline: true },
+          { name: "Solde après", value: `**${formatZeni(res.balanceAfter, "fr")}**`, inline: true },
+        ]);
+      }
+    }
+
     return { credited: res.credited, fusionBonus: res.fusionBonus };
+  }
+
+  private async emitEconomyLog(
+    title: string,
+    color: number,
+    fields: Array<{ name: string; value: string; inline?: boolean }>,
+  ): Promise<void> {
+    try {
+      const { LogService } = await import("~/services/LogService");
+      if (!container.isRegistered(LogService) || !container.isRegistered(Client)) return;
+      const client = container.resolve(Client);
+      const logs = container.resolve(LogService);
+      const embed = logs.makeEmbed(title, color).addFields(...fields);
+      await logs.send(client, "economy", embed);
+    } catch {
+      // Best-effort log: never break economy transactions.
+    }
   }
 
   async removeZeni(userId: string, amount: number): Promise<boolean> {
@@ -211,11 +245,47 @@ export class EconomyService {
     const item = await this.getShopItem(itemKey);
     if (!item || !item.enabled) return { ok: false, reason: "Objet introuvable" };
     const price = await this.priceOf(item.price);
-    return this.backend.rpcOr(
+    const result = await this.backend.rpcOr<{
+      ok: boolean;
+      reason?: string;
+      price?: number;
+      roleId?: string | null;
+      name?: string;
+      type?: CosmeticType;
+    }>(
       "economy.purchase",
       { userId, itemKey, price },
-      { ok: false, reason: "Service boutique indisponible" },
+      {
+        ok: false,
+        reason: "Service boutique indisponible",
+      },
     );
+    if (result.ok) {
+      const balanceAfter = await this.getBalance(userId).catch(() => null);
+      void this.emitEconomyLog("🛒 Achat boutique", 0x38bdf8, [
+        { name: "Acheteur", value: `<@${userId}> (\`${userId}\`)`, inline: true },
+        {
+          name: "Article",
+          value: `**${result.name ?? item.name}** (\`${item.type}\`)`,
+          inline: true,
+        },
+        {
+          name: "Prix payé",
+          value: `**−${formatZeni(result.price ?? price, "fr")}**`,
+          inline: true,
+        },
+        ...(balanceAfter !== null
+          ? [
+              {
+                name: "Solde restant",
+                value: `**${formatZeni(balanceAfter, "fr")}**`,
+                inline: true,
+              },
+            ]
+          : []),
+      ]);
+    }
+    return result;
   }
 
   async listInventory(userId: string): Promise<InventoryRow[]> {

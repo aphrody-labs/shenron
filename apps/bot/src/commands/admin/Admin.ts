@@ -22,6 +22,7 @@ import { AchievementService } from "~/services/AchievementService";
 import { CommandPermissionsService } from "~/services/CommandPermissionsService";
 import { GuideNoticeService } from "~/services/GuideNoticeService";
 import { LogService, type LogResolutionSource } from "~/services/LogService";
+import { NameHistoryService, buildNameHistoryV2 } from "~/services/NameHistoryService";
 import botPkg from "../../../package.json";
 import {
   brandedEmbed,
@@ -59,7 +60,37 @@ export class AdminCommands {
     @inject(GuideNoticeService) private guideNotice: GuideNoticeService,
     @inject(CronRegistry) private crons: CronRegistry,
     @inject(LogService) private logs: LogService,
+    @inject(NameHistoryService) private nameHistory: NameHistoryService,
   ) {}
+
+  @Slash({
+    name: "pseudos",
+    description: "Voir tous les pseudos et noms d'utilisateur précédents d'un compte",
+  })
+  async pseudosHistory(
+    @SlashOption(
+      {
+        name: "membre",
+        description: "Membre (mention ou ID Discord, même s'il a quitté le serveur)",
+        type: ApplicationCommandOptionType.User,
+        required: true,
+      },
+      userTransformer,
+    )
+    target: User,
+    interaction: CommandInteraction,
+  ) {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const member = interaction.guild
+      ? await interaction.guild.members.fetch(target.id).catch(() => null)
+      : null;
+    const entries = await this.nameHistory.getHistory(target.id);
+    const payload = buildNameHistoryV2({ user: target, member, entries });
+    await interaction.editReply({
+      flags: payload.flags,
+      components: payload.components,
+    });
+  }
 
   @Slash({
     name: "logs",

@@ -7,7 +7,7 @@
  *   • `voice`    (`🔊・logs-vocal`)        — voice join/leave (with duration), moves (voluntary vs mod),
  *                                            voice kicks, server mute/unmute, server deaf/undeaf
  */
-import { singleton, inject } from "tsyringe";
+import { container, singleton, inject } from "tsyringe";
 import { Bot, Discord, On, type ArgsOf } from "discordx";
 import {
   AuditLogEvent,
@@ -19,6 +19,7 @@ import {
 import { LogService } from "~/services/LogService";
 import { logger } from "~/lib/logger";
 import { ModerationService } from "~/services/ModerationService";
+import { NameHistoryService, formatWrittenIdentity } from "~/services/NameHistoryService";
 import { env } from "~/lib/env";
 
 // Track voice join timestamps to display exact session duration on leave.
@@ -215,11 +216,32 @@ export class AuditLogEventHandler {
         : AuditLogEvent.MemberUpdate;
     const exec = await this.fetchExecutor(newM.guild, auditType, newM.id);
 
+    if (nickChanged && container.isRegistered(NameHistoryService)) {
+      await container
+        .resolve(NameHistoryService)
+        .recordChange(newM.id, {
+          kind: "nick",
+          before: oldM.nickname ?? oldM.user.username,
+          after: newM.nickname ?? null,
+          by: exec?.id ?? null,
+        })
+        .catch(() => null);
+    }
+
     const embed = this.logs
       .makeEmbed("👤 Membre modifié", timeoutChanged ? 0xf97316 : 0xfbbf24)
       .setThumbnail(newM.user.displayAvatarURL())
       .addFields(
-        { name: "Membre", value: `${newM} (${newM.id})`, inline: true },
+        {
+          name: "Membre",
+          value: formatWrittenIdentity({
+            id: newM.id,
+            username: newM.user.username,
+            globalName: newM.user.globalName,
+            displayName: newM.displayName,
+          }),
+          inline: true,
+        },
         { name: "Par", value: exec ? `<@${exec.id}>` : "Membre / système", inline: true },
         ...fields,
       );
@@ -229,6 +251,72 @@ export class AuditLogEventHandler {
     if (timeoutChanged && exec && exec.id !== newM.client.user?.id) {
       await this.logs.send(newM.client, "sanction", embed);
     }
+  }
+
+  // ── Changements globaux de @username / nom d'affichage Discord → members ──
+  @On({ event: "userUpdate" })
+  async onUserUpdate([oldU, newU]: ArgsOf<"userUpdate">) {
+    if (newU.bot) return;
+    if (oldU.partial) return;
+    const usernameChanged = Boolean(oldU.username && oldU.username !== newU.username);
+    const globalChanged = oldU.globalName !== newU.globalName;
+    if (!usernameChanged && !globalChanged) return;
+
+    const guild = newU.client.guilds.cache.get(env.GUILD_ID);
+    if (!guild || !guild.members.cache.has(newU.id)) return;
+
+    const historySvc = container.isRegistered(NameHistoryService)
+      ? container.resolve(NameHistoryService)
+      : null;
+
+    const fields: { name: string; value: string; inline?: boolean }[] = [];
+    if (usernameChanged) {
+      fields.push({
+        name: "🪪 Nom @utilisateur",
+        value: `\`@${oldU.username}\` → \`@${newU.username}\``,
+        inline: false,
+      });
+      await historySvc
+        ?.recordChange(newU.id, {
+          kind: "username",
+          before: oldU.username,
+          after: newU.username,
+        })
+        .catch(() => null);
+    }
+    if (globalChanged) {
+      fields.push({
+        name: "🏷️ Nom global Discord",
+        value: `\`${oldU.globalName ?? "*(aucun)*"}\` → \`${newU.globalName ?? "*(aucun)*"}\``,
+        inline: false,
+      });
+      await historySvc
+        ?.recordChange(newU.id, {
+          kind: "globalName",
+          before: oldU.globalName ?? null,
+          after: newU.globalName ?? null,
+        })
+        .catch(() => null);
+    }
+
+    const member = guild.members.cache.get(newU.id);
+    const embed = this.logs
+      .makeEmbed("🪪 Changement de pseudo Discord", 0x38bdf8)
+      .setThumbnail(newU.displayAvatarURL())
+      .addFields(
+        {
+          name: "Membre",
+          value: formatWrittenIdentity({
+            id: newU.id,
+            username: newU.username,
+            globalName: newU.globalName,
+            displayName: member?.displayName ?? newU.globalName ?? newU.username,
+          }),
+          inline: true,
+        },
+        ...fields,
+      );
+    await this.logs.send(newU.client, "members", embed);
   }
 
   // ── Salons → structure ─────────────────────────────────────────────

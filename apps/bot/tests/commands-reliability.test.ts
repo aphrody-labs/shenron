@@ -418,6 +418,7 @@ describe("/arene Arena Blitz, Context Menus & /admin health", () => {
         send: mock(async () => true),
         makeEmbed: mock(() => ({ setDescription: () => ({ addFields: () => ({}) }) })),
       } as never,
+      { getHistory: mock(async () => []) } as never,
     );
     const fx = makeFakeInteraction();
     await admin.health(fx.interaction);

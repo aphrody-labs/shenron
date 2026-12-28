@@ -1231,7 +1231,15 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(logService).toContain("buildLogContainerV2");
     expect(logService).toContain("CATEGORY_VISUALS");
     expect(logService).toContain("MessageFlags.IsComponentsV2");
+    expect(logService).toContain("enrichMentionsWithWrittenNames");
+    expect(logService).toContain("Voir profil DBFR");
     expect(levelSvc).toContain('"levelRole"');
+    const nameHistSvc = readFileSync(
+      join(REPO_ROOT, "apps", "bot", "src", "services", "NameHistoryService.ts"),
+      "utf8",
+    );
+    expect(nameHistSvc).toContain("buildNameHistoryV2");
+    expect(nameHistSvc).toContain("formatWrittenIdentity");
     // Rust bot_rpc save_guild_settings must write bigint epoch ms (never timestamp `now()`),
     // and Hyperdrive admin reads must bypass stale read cache with `clock_timestamp()`.
     const botRpcRs = readFileSync(

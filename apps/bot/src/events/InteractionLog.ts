@@ -5,6 +5,7 @@ import { BackendClient } from "~/lib/backend-client";
 import { logger } from "~/lib/logger";
 import { auditInputs, neutralize, type InputAudit } from "~/lib/input-audit";
 import { LogService } from "~/services/LogService";
+import { formatWrittenIdentity } from "~/services/NameHistoryService";
 import { SettingsService } from "~/services/SettingsService";
 import { COLORS } from "~/lib/embeds";
 
@@ -145,7 +146,12 @@ export class InteractionLogEvent {
         .addFields(
           {
             name: "Membre",
-            value: `<@${interaction.user.id}> (\`${interaction.user.id}\`)`,
+            value: formatWrittenIdentity({
+              id: interaction.user.id,
+              username: interaction.user.username,
+              globalName: interaction.user.globalName,
+              displayName: interaction.user.globalName ?? interaction.user.username,
+            }),
             inline: true,
           },
           {

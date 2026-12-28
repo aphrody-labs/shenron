@@ -4,6 +4,7 @@ import { AttachmentBuilder, AuditLogEvent } from "discord.js";
 import { NotBot } from "@aphrody/shenron-discord-kit";
 import { Bot, Discord, Guard, On, type ArgsOf } from "discordx";
 import { LogService } from "~/services/LogService";
+import { formatWrittenIdentity } from "~/services/NameHistoryService";
 import { env } from "~/lib/env";
 import { logger } from "~/lib/logger";
 
@@ -101,7 +102,14 @@ export class MessageLogEvent {
       .addFields(
         {
           name: "Auteur",
-          value: message.author ? `${message.author} (\`${message.author.id}\`)` : "Inconnu",
+          value: message.author
+            ? formatWrittenIdentity({
+                id: message.author.id,
+                username: message.author.username,
+                globalName: message.author.globalName,
+                displayName: message.member?.displayName ?? message.author.globalName,
+              })
+            : "Inconnu",
           inline: true,
         },
         { name: "Salon", value: `<#${message.channelId}>`, inline: true },
@@ -236,7 +244,14 @@ export class MessageLogEvent {
       .addFields(
         {
           name: "Auteur",
-          value: newM.author ? `${newM.author} (\`${newM.author.id}\`)` : "Inconnu",
+          value: newM.author
+            ? formatWrittenIdentity({
+                id: newM.author.id,
+                username: newM.author.username,
+                globalName: newM.author.globalName,
+                displayName: newM.member?.displayName ?? newM.author.globalName,
+              })
+            : "Inconnu",
           inline: true,
         },
         {

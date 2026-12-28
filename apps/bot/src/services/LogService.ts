@@ -27,6 +27,7 @@ import {
 import { env } from "~/lib/env";
 import { logger } from "~/lib/logger";
 import { SettingsService } from "./SettingsService";
+import { formatWrittenIdentity } from "./NameHistoryService";
 
 export type LogCategory =
   | "message"
@@ -365,7 +366,79 @@ const IMAGE_FILE_RE = /\.(?:png|jpe?g|gif|webp)$/i;
 const MESSAGE_LINK_RE =
   /\s*·?\s*\[([^\]]+)\]\((https:\/\/(?:ptb\.|canary\.)?discord\.com\/channels\/\d+\/\d+\/\d+)\)/;
 const QUOTED_FIELD_RE = /^(?:avant|apr[eè]s|contenu|raison|motif|raison de base|aper[cç]u)/i;
+const TARGET_USER_FIELD_RE =
+  /^(?:cible|membre|membre arriv[eé]|membre parti|joueur|recruteur|auteur|compte|acheteur|b[eé]n[eé]ficiaire)/i;
+const PROFILE_BUTTON_CATEGORIES: ReadonlySet<LogCategory> = new Set([
+  "sanction",
+  "joinLeave",
+  "members",
+  "invites",
+  "modNotify",
+  "levelRole",
+  "economy",
+]);
+const SITE_PROFILE_BASE = "https://dragonballfr.com/profile";
 const V2_MAX_TEXT_BUDGET = 3_750;
+
+export type LogUserLookup = (userId: string) => {
+  id: string;
+  username?: string | null;
+  globalName?: string | null;
+  displayName?: string | null;
+  avatarUrl?: string | null;
+} | null;
+
+/**
+ * Enriches plain `<@userId>` mentions with their written display name + `@username` + ID
+ * so historical logs remain searchable and readable even if the user renames or leaves.
+ */
+export function enrichMentionsWithWrittenNames(text: string, lookup?: LogUserLookup): string {
+  if (!lookup || !text.includes("<@")) return text;
+  // Match `<@123...>` plus an optional immediate `(\`123...\`)` or `(123...)` suffix,
+  // skipping mentions that are already followed by a written name (`· **` or `(@`).
+  return text.replace(
+    /<@!?(\d{17,20})>(?:\s*\(`?\1`?\))?(?!\s*(?:·\s*\*\*|\(@))/g,
+    (full, id: string) => {
+      const info = lookup(id);
+      if (!info || (!info.username && !info.displayName && !info.globalName)) return full;
+      return formatWrittenIdentity(info);
+    },
+  );
+}
+
+/** Extracts the primary target Discord user ID from log fields or description for quick profile links. */
+export function extractTargetUserId(
+  fields: ReadonlyArray<{ name: string; value: string }>,
+  description?: string,
+): string | null {
+  for (const f of fields) {
+    if (!TARGET_USER_FIELD_RE.test(f.name)) continue;
+    const m = /<@!?(\d{17,20})>/.exec(f.value);
+    if (m?.[1]) return m[1];
+  }
+  if (description) {
+    const m = /<@!?(\d{17,20})>/.exec(description);
+    if (m?.[1]) return m[1];
+  }
+  return null;
+}
+
+function makeClientUserLookup(client?: Client): LogUserLookup | undefined {
+  if (!client) return undefined;
+  const guild = client.guilds?.cache?.get(env.GUILD_ID);
+  return (userId: string) => {
+    const member = guild?.members?.cache?.get(userId);
+    const user = member?.user ?? client.users?.cache?.get(userId);
+    if (!user && !member) return null;
+    return {
+      id: userId,
+      username: user?.username ?? null,
+      globalName: user?.globalName ?? null,
+      displayName: member?.displayName ?? user?.globalName ?? user?.username ?? null,
+      avatarUrl: typeof user?.displayAvatarURL === "function" ? user.displayAvatarURL() : null,
+    };
+  };
+}
 
 function trimText(value: string, max: number): string {
   if (value.length <= max) return value;
@@ -400,11 +473,13 @@ export function buildLogContainerV2(
   options: {
     files?: AttachmentBuilder[];
     components?: ActionRowBuilder<ButtonBuilder>[];
+    userLookup?: LogUserLookup;
   } = {},
 ): MessageCreateOptions {
   const data = embed.toJSON();
   const visual = CATEGORY_VISUALS[category];
   const accent = resolveNumericColor(data.color, visual.defaultColor);
+  const lookup = options.userLookup;
 
   const tsMs = data.timestamp ? Date.parse(data.timestamp) : Date.now();
   const unix = Math.floor((Number.isFinite(tsMs) ? tsMs : Date.now()) / 1000);
@@ -419,7 +494,8 @@ export function buildLogContainerV2(
     return out;
   };
 
-  // Extract optional Discord jump link from fields so it becomes a crisp Link button.
+  // Extract optional Discord jump link from fields so it becomes a crisp Link button,
+  // and enrich user mentions with their written username/displayName.
   let jumpLink: { label: string; url: string } | null = null;
   const rawFields: Array<{ name: string; value: string; inline: boolean }> = [];
   for (const f of data.fields ?? []) {
@@ -431,8 +507,18 @@ export function buildLogContainerV2(
         val = val.replace(MESSAGE_LINK_RE, "").trim() || "—";
       }
     }
+    if (lookup && !QUOTED_FIELD_RE.test(f.name)) {
+      val = enrichMentionsWithWrittenNames(val, lookup);
+    }
     rawFields.push({ name: f.name, value: val, inline: Boolean(f.inline) });
   }
+
+  const enrichedDescription =
+    data.description?.trim() && lookup
+      ? enrichMentionsWithWrittenNames(data.description.trim(), lookup)
+      : data.description?.trim();
+
+  const targetUserId = extractTargetUserId(rawFields, enrichedDescription);
 
   // Partition fields: short inline metadata stays compact near the header; long/block fields
   // sit cleanly below a subtle separator.
@@ -442,7 +528,7 @@ export function buildLogContainerV2(
     const isLong =
       !field.inline ||
       field.value.includes("\n") ||
-      field.value.length > 72 ||
+      field.value.length > 120 ||
       QUOTED_FIELD_RE.test(field.name);
     if (isLong) detailBlocks.push({ name: field.name, value: field.value });
     else compactMeta.push({ name: field.name, value: field.value });
@@ -451,8 +537,8 @@ export function buildLogContainerV2(
   const eyebrow = `-# ${visual.badge} ${visual.shortLabel} · <t:${unix}:T> · <t:${unix}:R>`;
   const heading = data.title ? `### ${data.title}` : `### ${visual.badge} ${visual.shortLabel}`;
   const headerLines = [eyebrow, heading];
-  if (data.description?.trim()) {
-    headerLines.push(trimText(data.description.trim(), 900));
+  if (enrichedDescription) {
+    headerLines.push(trimText(enrichedDescription, 900));
   }
 
   // Group compact inline fields into neat 2-column-like lines separated by ` · `.
@@ -472,7 +558,9 @@ export function buildLogContainerV2(
   }
 
   const headerText = consume(headerLines.join("\n"), 1_800);
-  const thumbUrl = data.thumbnail?.url;
+  const autoAvatar =
+    !data.thumbnail?.url && targetUserId ? lookup?.(targetUserId)?.avatarUrl : null;
+  const thumbUrl = data.thumbnail?.url || autoAvatar || undefined;
   const hasValidThumb = Boolean(thumbUrl && /^https?:\/\//.test(thumbUrl));
 
   if (hasValidThumb && thumbUrl) {
@@ -536,19 +624,40 @@ export function buildLogContainerV2(
     card.addFileComponents(new FileBuilder().setURL(url));
   }
 
-  // Action rows (staff buttons + optional extracted jump-to-message link button).
+  // Action rows (staff buttons + optional jump-to-message & DBFR profile link buttons).
   const actionRows: ActionRowBuilder<ButtonBuilder>[] = [...(options.components ?? [])];
-  if (jumpLink) {
-    const jumpBtn = new ButtonBuilder()
-      .setStyle(ButtonStyle.Link)
-      .setLabel(jumpLink.label === "Aller au message" ? "Voir le message" : jumpLink.label)
-      .setEmoji("🔗")
-      .setURL(jumpLink.url);
+  const appendButton = (btn: ButtonBuilder) => {
     const lastRow = actionRows.at(-1);
     if (lastRow && lastRow.components.length < 5) {
-      lastRow.addComponents(jumpBtn);
+      lastRow.addComponents(btn);
     } else if (actionRows.length < 2) {
-      actionRows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(jumpBtn));
+      actionRows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(btn));
+    }
+  };
+  if (jumpLink) {
+    appendButton(
+      new ButtonBuilder()
+        .setStyle(ButtonStyle.Link)
+        .setLabel(jumpLink.label === "Aller au message" ? "Voir le message" : jumpLink.label)
+        .setEmoji("🔗")
+        .setURL(jumpLink.url),
+    );
+  }
+  if (targetUserId && PROFILE_BUTTON_CATEGORIES.has(category)) {
+    const alreadyHasProfile = actionRows.some((row) =>
+      row.components.some((c) => {
+        const j = c.toJSON() as { url?: string };
+        return typeof j.url === "string" && j.url.includes("/profile/");
+      }),
+    );
+    if (!alreadyHasProfile) {
+      appendButton(
+        new ButtonBuilder()
+          .setStyle(ButtonStyle.Link)
+          .setLabel("Voir profil DBFR")
+          .setEmoji("🐉")
+          .setURL(`${SITE_PROFILE_BASE}/${targetUserId}?member=1`),
+      );
     }
   }
 
@@ -842,9 +951,15 @@ export class LogService {
     const override = await settings.getSnowflake(map.settingKey).catch(() => undefined);
     if (override) return { channelId: override, source: "setting" };
 
+    const guild = client?.guilds?.cache?.get(env.GUILD_ID);
+    // When a dedicated `logs-alertes` channel exists in the server, prefer it over legacy MOD_NOTIFY_CHANNEL_ID.
+    if (category === "modNotify") {
+      const autoAlert = this.resolveDirectChannelFromGuild(guild, category);
+      if (autoAlert) return { channelId: autoAlert.id, source: "auto" };
+    }
+
     if (map.envFallback) return { channelId: map.envFallback, source: "env" };
 
-    const guild = client?.guilds?.cache?.get(env.GUILD_ID);
     const auto = this.resolveDirectChannelFromGuild(guild, category);
     if (auto) return { channelId: auto.id, source: "auto" };
 
@@ -1076,7 +1191,11 @@ export class LogService {
           }
         }
       }
-      const v2Payload = buildLogContainerV2(category, embed, { files, components });
+      const v2Payload = buildLogContainerV2(category, embed, {
+        files,
+        components,
+        userLookup: makeClientUserLookup(client),
+      });
       try {
         await (ch as TextChannel).send(v2Payload);
       } catch (v2Err) {

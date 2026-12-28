@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { injectable, inject } from "tsyringe";
+import { container, injectable, inject } from "tsyringe";
 import { Bot, Discord, On, Once, type ArgsOf } from "discordx";
 import {
   ActionRowBuilder,
@@ -14,6 +14,7 @@ import {
 import { renderWelcomeCard } from "~/lib/welcome-card";
 import { GUIDE_NOTICE_DEFAULT_CHANNEL_ID } from "~/lib/guide-notice";
 import { LogService, buildLogModActionRow, buildRaidLockdownRow } from "~/services/LogService";
+import { NameHistoryService, formatWrittenIdentity } from "~/services/NameHistoryService";
 import { InviteTracker } from "~/services/InviteTracker";
 import { MessageTemplateService } from "~/services/MessageTemplateService";
 import { SettingsService } from "~/services/SettingsService";
@@ -236,6 +237,16 @@ export class JoinLeaveEvent {
   async onJoin([member]: ArgsOf<"guildMemberAdd">) {
     if (member.guild?.id && member.guild.id !== env.GUILD_ID) return;
     await this.backend.economy.ensureUser(member.id).catch(() => null);
+    if (container.isRegistered(NameHistoryService)) {
+      const initialLabel =
+        member.displayName && member.displayName !== member.user.username
+          ? `${member.displayName} (@${member.user.username})`
+          : `@${member.user.username}`;
+      await container
+        .resolve(NameHistoryService)
+        .ensureInitialSnapshot(member.id, initialLabel)
+        .catch(() => null);
+    }
 
     // Anti-raid join velocity detector (rolling 60s window)
     const now = Date.now();
@@ -374,11 +385,17 @@ export class JoinLeaveEvent {
           ? `<@${detected.inviterId}> · code \`discord.gg/${detected.code ?? "?"}\`\n🏆 **${totalInvites}** invitation(s) au total (**${activeInvites}** actif(s) · **${leftCount}** parti(s) · **${weekInvites}** sur 7j)${farmWarning}`
           : "Inconnu (lien expiré, widget ou découverte)";
 
+    const memberIdentity = formatWrittenIdentity({
+      id: member.id,
+      username: member.user.username,
+      globalName: member.user.globalName,
+      displayName: member.displayName,
+    });
     const embed = this.logs
       .makeEmbed("🟢 Nouveau membre", accountAgeDays < 7 ? 0xf59e0b : 0x22c55e)
       .setThumbnail(member.user.displayAvatarURL())
       .addFields(
-        { name: "Membre", value: `${member} (\`${member.id}\`)`, inline: true },
+        { name: "Membre", value: memberIdentity, inline: true },
         {
           name: "Compte créé",
           value: `<t:${Math.floor(member.user.createdTimestamp / 1000)}:R>${freshWarning}`,
@@ -435,7 +452,7 @@ export class JoinLeaveEvent {
         )
         .setThumbnail(member.user.displayAvatarURL())
         .addFields(
-          { name: "Membre arrivé", value: `${member} (\`${member.id}\`)`, inline: true },
+          { name: "Membre arrivé", value: memberIdentity, inline: true },
           {
             name: "Invité par",
             value: detected.inviterId
@@ -642,13 +659,19 @@ export class JoinLeaveEvent {
       activeInvites = Math.max(0, totalInvites - leftCount);
     }
 
+    const leftIdentity = formatWrittenIdentity({
+      id: member.id,
+      username: member.user.username,
+      globalName: member.user.globalName,
+      displayName: member.displayName,
+    });
     const embed = this.logs
       .makeEmbed("🔴 Départ d'un membre", 0xef4444)
       .setThumbnail(member.user.displayAvatarURL())
       .addFields(
         {
           name: "Membre",
-          value: `${member.user.username} (<@${member.id}> · \`${member.id}\`)`,
+          value: leftIdentity,
           inline: true,
         },
         {

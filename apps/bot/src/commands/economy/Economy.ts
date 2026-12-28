@@ -23,6 +23,7 @@ import { FeatureEnabled } from "~/guards/FeatureEnabled";
 import { EconomyService, type CosmeticType } from "~/services/EconomyService";
 import { FusionService } from "~/services/FusionService";
 import { FusionRoleService } from "~/services/FusionRoleService";
+import { LogService } from "~/services/LogService";
 import { fusionBonusLabel, fusionName } from "~/lib/fusion-names";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 import { COLORS, SHENRON_THEME, SHENRON_SEPARATORS } from "~/lib/embeds";
@@ -47,6 +48,7 @@ export class EconomyCommands {
     @inject(EconomyService) private eco: EconomyService,
     @inject(FusionService) private fusionCanvas: FusionService,
     @inject(FusionRoleService) private fusionRoles: FusionRoleService,
+    @inject(LogService) private logs: LogService,
   ) {}
 
   // /fusion (gardé par features.fusion ; /defusion reste libre pour défusionner même feature off)
@@ -508,6 +510,22 @@ export class EconomyCommands {
       const delta =
         action === "give" ? `+${formatZeni(moved, "fr")}` : `−${formatZeni(moved, "fr")}`;
       const partial = action === "remove" && moved < amount ? " *(plafonné au solde)*" : "";
+      const newBal = await this.eco.getBalance(user.id).catch(() => null);
+      const ecoEmbed = this.logs
+        .makeEmbed(
+          action === "give" ? "💰 Attribution admin de Zénis" : "💸 Retrait admin de Zénis",
+          action === "give" ? 0x22c55e : 0xf97316,
+        )
+        .setThumbnail(user.displayAvatarURL())
+        .addFields(
+          { name: "Membre", value: `<@${user.id}> (\`${user.id}\`)`, inline: true },
+          { name: "Par", value: `<@${interaction.user.id}>`, inline: true },
+          { name: "Montant", value: `**${delta}**${partial}`, inline: true },
+          ...(newBal !== null
+            ? [{ name: "Solde après", value: `**${formatZeni(newBal, "fr")}**`, inline: true }]
+            : []),
+        );
+      await this.logs.send(interaction.client, "economy", ecoEmbed).catch(() => null);
       await interaction.editReply({ content: `✅ ${user} : ${delta}${partial}` });
       return;
     }
@@ -527,6 +545,21 @@ export class EconomyCommands {
     }
     let moved = 0;
     for (const id of targets) moved += await apply(id);
+    const bulkEcoEmbed = this.logs
+      .makeEmbed(
+        action === "give" ? "💰 Distribution groupée de Zénis" : "💸 Retrait groupé de Zénis",
+        action === "give" ? 0x22c55e : 0xf97316,
+      )
+      .addFields(
+        { name: "Par", value: `<@${interaction.user.id}>`, inline: true },
+        { name: "Portée", value: `${targets.length} ${scope}`, inline: true },
+        {
+          name: "Montant total",
+          value: `**${action === "give" ? "+" : "−"}${formatZeni(moved, "fr")}** (${formatZeni(amount, "fr")}/membre)`,
+          inline: false,
+        },
+      );
+    await this.logs.send(interaction.client, "economy", bulkEcoEmbed).catch(() => null);
     await interaction.editReply({ content: summary(targets.length, moved, scope) });
   }
 
@@ -618,6 +651,23 @@ export class EconomyCommands {
         else await this.eco.removeItem(uid, type, key);
       }
     }
+    const customEcoEmbed = this.logs
+      .makeEmbed(
+        action === "give"
+          ? "🎁 Attribution admin d'objet custom"
+          : "🗑️ Retrait admin d'objet custom",
+        action === "give" ? 0xa855f7 : 0xf97316,
+      )
+      .addFields(
+        { name: "Par", value: `<@${interaction.user.id}>`, inline: true },
+        {
+          name: user ? "Membre" : "Cibles",
+          value: user ? `<@${user.id}> (\`${user.id}\`)` : `${targets.length} membre(s)`,
+          inline: true,
+        },
+        { name: "Objet", value: `\`${type}\` · **${key}**`, inline: true },
+      );
+    await this.logs.send(interaction.client, "economy", customEcoEmbed).catch(() => null);
     await interaction.editReply({
       content: `✅ ${type}:${key} ${action === "give" ? "donné" : "retiré"} à ${targets.length} membre(s).`,
     });

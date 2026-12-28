@@ -9,12 +9,19 @@ import {
   buildLogContainerV2,
   buildLogModActionRow,
   buildRaidLockdownRow,
+  enrichMentionsWithWrittenNames,
+  extractTargetUserId,
   matchChannelByName,
   normalizeChannelName,
   parisDateKey,
   parisHourMinute,
   parseSnowflakeList,
 } from "../src/services/LogService";
+import {
+  NameHistoryService,
+  buildNameHistoryV2,
+  formatWrittenIdentity,
+} from "../src/services/NameHistoryService";
 import { InviteTracker, diffInvites } from "../src/services/InviteTracker";
 import { INVITE_MILESTONES, JoinLeaveEvent } from "../src/events/JoinLeave";
 import { MessageLogEvent, buildBulkDeleteTranscript } from "../src/events/MessageLog";
@@ -575,5 +582,118 @@ describe("Components V2 log card renderer (buildLogContainerV2)", () => {
     expect(
       actionRow.components.some((b: any) => b.custom_id === "logact:dossier:1177739856307298485"),
     ).toBe(true);
+  });
+
+  test("enriches mentions with written pseudos, avoids double-enriching, and attaches Voir profil DBFR link button", () => {
+    const lookup = (id: string) =>
+      id === "1177739856307298485"
+        ? {
+            id,
+            username: "mementomori",
+            globalName: "Memento Mori",
+            displayName: "Memento SSJ",
+            avatarUrl: "https://cdn.dragonballfr.com/memento.png",
+          }
+        : null;
+
+    const raw = "<@1177739856307298485> (`1177739856307298485`)";
+    const enriched = enrichMentionsWithWrittenNames(raw, lookup);
+    expect(enriched).toBe(
+      "<@1177739856307298485> · **Memento SSJ** (`@mementomori` · `1177739856307298485`)",
+    );
+    // Idempotent when already enriched
+    expect(enrichMentionsWithWrittenNames(enriched, lookup)).toBe(enriched);
+
+    const svc = new LogService();
+    const sanctionEmbed = svc
+      .makeEmbed("🔨 Ban manuel", 0xef4444)
+      .addFields(
+        { name: "Cible", value: "<@1177739856307298485>", inline: true },
+        { name: "Raison", value: "Spam <@1177739856307298485>" },
+      );
+
+    expect(extractTargetUserId([{ name: "Cible", value: "<@1177739856307298485>" }])).toBe(
+      "1177739856307298485",
+    );
+
+    const payload = buildLogContainerV2("sanction", sanctionEmbed, { userLookup: lookup });
+    const json = (payload.components![0] as any).toJSON();
+    // Auto-attaches avatar thumbnail when embed had none
+    const section = json.components.find((c: any) => c.type === 9);
+    expect(section?.accessory?.media?.url).toBe("https://cdn.dragonballfr.com/memento.png");
+    expect(section?.components?.[0]?.content).toContain("**Memento SSJ** (`@mementomori`");
+
+    // Attaches Voir profil DBFR Link button automatically
+    const actionRow = json.components.find((c: any) => c.type === 1);
+    expect(
+      actionRow?.components?.some(
+        (b: any) => b.url === "https://dragonballfr.com/profile/1177739856307298485?member=1",
+      ),
+    ).toBe(true);
+  });
+});
+
+describe("NameHistoryService (persistent pseudo & username tracking)", () => {
+  test("records initial snapshot + nick/username/globalName changes, deduplicates rapid repeats, and builds V2 history card", async () => {
+    const store = new Map<string, string>();
+    const settings = {
+      getRaw: mock(async (k: string) => store.get(k)),
+      set: mock(async (k: string, v: string) => {
+        store.set(k, v);
+      }),
+    };
+    const svc = new NameHistoryService(settings as never);
+
+    await svc.ensureInitialSnapshot("999000111222333444", "SonGoku (@goku)", 1_000);
+    // Calling ensureInitialSnapshot again does not duplicate
+    await svc.ensureInitialSnapshot("999000111222333444", "Other", 2_000);
+    await svc.recordChange("999000111222333444", {
+      kind: "nick",
+      before: "SonGoku",
+      after: "Kakarot",
+      at: 10_000,
+      by: "281114294152724491",
+    });
+    // Rapid duplicate within 5s is ignored
+    await svc.recordChange("999000111222333444", {
+      kind: "nick",
+      before: "SonGoku",
+      after: "Kakarot",
+      at: 12_000,
+    });
+    await svc.recordChange("999000111222333444", {
+      kind: "username",
+      before: "goku",
+      after: "goku_ui",
+      at: 30_000,
+    });
+
+    const entries = await svc.getHistory("999000111222333444");
+    expect(entries).toHaveLength(3);
+    expect(entries.map((e) => e.kind)).toEqual(["initial", "nick", "username"]);
+
+    expect(
+      formatWrittenIdentity({
+        id: "999000111222333444",
+        username: "goku_ui",
+        displayName: "Kakarot",
+      }),
+    ).toBe("<@999000111222333444> · **Kakarot** (`@goku_ui` · `999000111222333444`)");
+
+    const v2 = buildNameHistoryV2({
+      user: {
+        id: "999000111222333444",
+        username: "goku_ui",
+        globalName: "Son Goku",
+        displayAvatarURL: () => "https://cdn.dragonballfr.com/goku.png",
+      },
+      member: { displayName: "Kakarot", nickname: "Kakarot" },
+      entries,
+    });
+    expect(v2.flags).toBe(MessageFlags.IsComponentsV2);
+    const serialized = JSON.stringify((v2.components![0] as any).toJSON());
+    expect(serialized).toContain("Kakarot");
+    expect(serialized).toContain("goku_ui");
+    expect(serialized).toContain("https://dragonballfr.com/profile/999000111222333444?member=1");
   });
 });

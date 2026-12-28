@@ -42,6 +42,7 @@ import { ModerationService } from "~/services/ModerationService";
 import { LogService } from "~/services/LogService";
 import { LevelService } from "~/services/LevelService";
 import { EconomyService } from "~/services/EconomyService";
+import { NameHistoryService, buildNameHistoryV2 } from "~/services/NameHistoryService";
 import { formatXP } from "@aphrody/shenron-config/xp";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 import { levelFromXp } from "~/lib/xp";
@@ -148,6 +149,7 @@ export class ModProCommands {
     @inject(LogService) private logs: LogService,
     @inject(LevelService) private levels: LevelService,
     @inject(EconomyService) private eco: EconomyService,
+    @inject(NameHistoryService) private nameHistory: NameHistoryService,
   ) {}
 
   private hasStaffAccess(
@@ -163,16 +165,19 @@ export class ModProCommands {
   }
 
   private async buildDossierPayload(guild: Guild, target: User) {
-    const [member, warns, jail, ban, notes, tempBans, userRow, zeni] = await Promise.all([
-      guild.members.fetch(target.id).catch(() => null),
-      this.mod.listActiveWarns(target.id),
-      this.mod.getActiveJail(target.id),
-      this.mod.getActiveBan(target.id),
-      loadStaffNotes(this.settings, target.id),
-      loadTempBans(this.settings),
-      this.levels.getUser(target.id).catch(() => undefined),
-      this.eco.getBalance(target.id).catch(() => 0),
-    ]);
+    const [member, warns, jail, ban, notes, tempBans, userRow, zeni, pastNames] = await Promise.all(
+      [
+        guild.members.fetch(target.id).catch(() => null),
+        this.mod.listActiveWarns(target.id),
+        this.mod.getActiveJail(target.id),
+        this.mod.getActiveBan(target.id),
+        loadStaffNotes(this.settings, target.id),
+        loadTempBans(this.settings),
+        this.levels.getUser(target.id).catch(() => undefined),
+        this.eco.getBalance(target.id).catch(() => 0),
+        this.nameHistory.getHistory(target.id).catch(() => []),
+      ],
+    );
     const xpVal = userRow?.xp ?? 0;
     const xpInfo = { xp: xpVal, level: levelFromXp(xpVal) };
 
@@ -209,8 +214,21 @@ export class ModProCommands {
             )
             .join("\n");
 
+    const namesSummary =
+      pastNames.length === 0
+        ? "Aucun changement enregistré."
+        : pastNames
+            .slice(-4)
+            .toReversed()
+            .map((e) =>
+              e.kind === "initial"
+                ? `• ${discordTime(new Date(e.at), "R")} : arrivée \`${e.after ?? "?"}\``
+                : `• ${discordTime(new Date(e.at), "R")} : \`${e.before ?? "—"}\` → \`${e.after ?? "(reset)"}\``,
+            )
+            .join("\n");
+
     const embed = brandedEmbed({
-      title: `🛡️ Casier unifié — ${target.username}`,
+      title: `🛡️ Casier unifié — ${member?.displayName ?? target.username} (@${target.username})`,
       description: [
         `Compte : <@${target.id}> (\`${target.id}\`)`,
         `Créé : ${discordTime(target.createdAt, "R")}${ageAlert}`,
@@ -239,6 +257,7 @@ export class ModProCommands {
           inline: true,
         },
         { name: `⚠️ Derniers warns (${warns.length})`, value: warnSummary },
+        { name: `🏷️ Historique pseudos (${pastNames.length})`, value: namesSummary },
         { name: `📝 Notes staff privées (${notes.length})`, value: notesSummary },
       )
       .setFooter({ text: `${BRAND_FOOTER} · Score risque ${riskScore}/100` });
@@ -260,6 +279,11 @@ export class ModProCommands {
         .setLabel("Ajouter une note")
         .setEmoji("📝")
         .setStyle(ButtonStyle.Primary),
+      new ButtonBuilder()
+        .setCustomId(`modpro:names:${target.id}`)
+        .setLabel("Pseudos")
+        .setEmoji("🏷️")
+        .setStyle(ButtonStyle.Secondary),
     );
 
     return { embeds: [embed], components: [actions] };
@@ -290,6 +314,34 @@ export class ModProCommands {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const payload = await this.buildDossierPayload(interaction.guild, target);
     await interaction.editReply(payload);
+  }
+
+  @ButtonComponent({ id: /^modpro:names:\d{17,20}$/ })
+  async onDossierNamesHistory(interaction: ButtonInteraction) {
+    if (!interaction.inCachedGuild()) return;
+    if (!this.hasStaffAccess(interaction)) {
+      await interaction.reply({
+        embeds: [errorEmbed("Accès staff requis", "Permission de modération manquante.")],
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+    const targetId = interaction.customId.split(":")[2]!;
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const target = await interaction.client.users.fetch(targetId).catch(() => null);
+    if (!target) {
+      await interaction.editReply({
+        embeds: [errorEmbed("Membre introuvable", `Impossible de charger \`${targetId}\`.`)],
+      });
+      return;
+    }
+    const member = await interaction.guild.members.fetch(target.id).catch(() => null);
+    const entries = await this.nameHistory.getHistory(target.id);
+    const payload = buildNameHistoryV2({ user: target, member, entries });
+    await interaction.editReply({
+      flags: payload.flags,
+      components: payload.components,
+    });
   }
 
   // ── One-click staff action buttons under alert logs (logact:*) ──────
