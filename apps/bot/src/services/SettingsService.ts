@@ -1743,6 +1743,14 @@ export const SETTINGS_KEYS: SettingDef[] = [
     description:
       "URL du pont vocal Shenron (STT + TTS + ZeroClaw) utilisé par l'agent vocal en salon Discord.",
   },
+  {
+    key: "voice.wake_word",
+    type: "string",
+    category: "advanced",
+    default: "",
+    description:
+      "Mot(s) d'activation vocal personnalisé(s) séparés par virgule (en plus du nom de l'entité : Shenron, Whis, Beerus...).",
+  },
 ];
 
 /**

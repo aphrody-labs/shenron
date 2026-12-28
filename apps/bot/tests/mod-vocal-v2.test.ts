@@ -15,6 +15,7 @@ import {
   wavToDiscordOpusFrames,
 } from "~/lib/voice-audio";
 import { smokeVoice } from "~/lib/voice-binding";
+import { parseVoiceCommand } from "~/lib/voice-wakeword";
 import { activeVoiceSanctuaries, getActiveVoiceSanctuary } from "~/lib/voice-sanctuary";
 import {
   DEFAULT_ENMA_ROLE_ID,
@@ -467,6 +468,73 @@ describe("Vocal Tempo v2 — naming, Enma isolation, and de-facto images", () =>
       update: async () => {},
     } as never);
     expect(getActiveVoiceSanctuary("vc-999")).toBeNull();
+  });
+
+  test("voice wake word ignores casual speech, arms standalone triggers, switches entities, and handles stop/leave", () => {
+    // Casual speech without wake word is ignored when unarmed.
+    expect(
+      parseVoiceCommand("on lance une partie ce soir ?", { activePersona: "shenron" }),
+    ).toEqual({ kind: "ignored" });
+
+    // Prefix wake word with greeting + accent/phonetic STT tolerance.
+    const q1 = parseVoiceCommand("Hey Chenron, quelle est la différence entre SSJ2 et SSJ3 ?", {
+      activePersona: "shenron",
+    });
+    expect(q1).toEqual({
+      kind: "command",
+      persona: "shenron",
+      query: "quelle est la différence entre SSJ2 et SSJ3 ?",
+      switchedPersona: false,
+    });
+
+    // Suffix wake word switches entity dynamically.
+    const q2 = parseVoiceCommand("Que penses-tu du pudding, Beerus ?", {
+      activePersona: "shenron",
+    });
+    expect(q2).toEqual({
+      kind: "command",
+      persona: "beerus",
+      query: "Que penses-tu du pudding",
+      switchedPersona: true,
+    });
+
+    // Standalone wake word arms a follow-up window; next sentence triggers immediately.
+    expect(parseVoiceCommand("Dis Whis !", { activePersona: "shenron" })).toEqual({
+      kind: "arm",
+      persona: "whis",
+      switchedPersona: true,
+    });
+    expect(
+      parseVoiceCommand("Explique l'Ultra Instinct.", { activePersona: "whis", armed: true }),
+    ).toEqual({
+      kind: "command",
+      persona: "whis",
+      query: "Explique l'Ultra Instinct.",
+      switchedPersona: false,
+    });
+
+    // Built-in voice controls: stop & leave.
+    expect(parseVoiceCommand("Shenron, tais-toi", { activePersona: "shenron" })).toEqual({
+      kind: "stop",
+      persona: "shenron",
+    });
+    expect(parseVoiceCommand("Shenron, quitte le vocal", { activePersona: "shenron" })).toEqual({
+      kind: "leave",
+      persona: "shenron",
+    });
+
+    // Custom wake word override via voice.wake_word setting.
+    expect(
+      parseVoiceCommand("Dragon, résume l'arc Namek", {
+        activePersona: "shenron",
+        customWakeWord: "dragon, oracle",
+      }),
+    ).toEqual({
+      kind: "command",
+      persona: "shenron",
+      query: "résume l'arc Namek",
+      switchedPersona: false,
+    });
   });
 });
 

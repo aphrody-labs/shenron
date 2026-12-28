@@ -9,8 +9,15 @@
  *  - Synthesizes a real voice (APHRODY Piper French neural voice + persona FX -> Gemini TTS ->
  *    OpenAI TTS) and streams 20 ms Opus frames straight back into the Discord voice channel!
  */
+import { Resolver, lookup } from "node:dns/promises";
+import { networkInterfaces } from "node:os";
 import { inject, singleton } from "tsyringe";
-import { PermissionFlagsBits, type Guild, type GuildMember, type VoiceBasedChannel } from "discord.js";
+import {
+  PermissionFlagsBits,
+  type Guild,
+  type GuildMember,
+  type VoiceBasedChannel,
+} from "discord.js";
 import {
   INJECTION_GUARD,
   PERSONAS,
@@ -21,6 +28,7 @@ import { generateLlmAnswer } from "~/lib/llm";
 import { logger } from "~/lib/logger";
 import { hybridSearch } from "~/lib/rag";
 import { configureVoiceBinding } from "~/lib/voice-binding";
+import { parseVoiceCommand } from "~/lib/voice-wakeword";
 import {
   createOpusPacketStream,
   decodeOpusToWav16k,
@@ -37,11 +45,31 @@ import { SettingsService } from "~/services/SettingsService";
 type VoiceModule = typeof import("@discordjs/voice");
 
 const DEFAULT_BRIDGE_URL = "http://voice.aphrody.wg:11438";
+const BRIDGE_CACHE_TTL_MS = 5 * 60_000;
+const DAVE_SETTLE_TIMEOUT_MS = 2_500;
+const DAVE_POST_READY_DELAY_MS = 300;
+const WAKE_ARMED_WINDOW_MS = 12_000;
 const SILENCE_END_MS = 900;
 const MIN_SPEECH_PACKETS = 18; // ~360 ms
 const MAX_SPEECH_PACKETS = 750; // ~15 s
 const MIN_SPEECH_RMS = 0.008;
 const EMPTY_CHANNEL_GRACE_MS = 15_000;
+
+const WAKE_ACK_LINES: Readonly<Record<VoiceSanctuaryPersona, string>> = {
+  shenron: "Je t'écoute, parle !",
+  whis: "Oui, je vous écoute ?",
+  beerus: "Quoi encore ? Parle vite.",
+  grandpretre: "Je vous écoute.",
+  kaio: "Oui, je te reçois !",
+};
+
+const FAREWELL_LINES: Readonly<Record<VoiceSanctuaryPersona, string>> = {
+  shenron: "Les Dragon Balls se dispersent. À bientôt !",
+  whis: "Ce fut un plaisir, au revoir !",
+  beerus: "Enfin du calme. Je retourne dormir.",
+  grandpretre: "Je prends congé. Que l'équilibre vous accompagne.",
+  kaio: "À la prochaine sur ma planète !",
+};
 
 const GEMINI_VOICE_BY_PERSONA: Readonly<Record<VoiceSanctuaryPersona, string>> = {
   shenron: "Charon",
@@ -75,8 +103,92 @@ export interface LiveVoiceSession {
   readonly activeCaptures: Set<string>;
   processing: boolean;
   destroyed: boolean;
+  armedUntil: number;
   emptyTimer: ReturnType<typeof setTimeout> | null;
+  lastVoiceSource: string | null;
+  lastTtsError: string | null;
   readonly recentTurns: Array<{ speaker: string; prompt: string; answer: string }>;
+}
+
+export interface VoiceSynthesisResult {
+  readonly frames: Uint8Array[];
+  readonly source: "aphrody-piper" | "gemini-tts" | "openai-tts";
+}
+
+/**
+ * Waits briefly for Discord's DAVE E2EE MLS session to report `ready` after `VoiceConnectionStatus.Ready`
+ * so the awakening greeting is never sent before clients can decrypt the bot's audio stream.
+ */
+async function waitForDaveReady(
+  connection: import("@discordjs/voice").VoiceConnection,
+): Promise<void> {
+  const deadline = Date.now() + DAVE_SETTLE_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    const state = connection.state as {
+      status?: string;
+      networking?: {
+        state?: {
+          dave?: { protocolVersion?: number; session?: { ready?: boolean } };
+        };
+      };
+    };
+    if (state.status === "destroyed" || state.status === "disconnected") return;
+    const dave = state.networking?.state?.dave;
+    if (!dave || dave.protocolVersion === 0 || dave.session?.ready === true) {
+      break;
+    }
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  await new Promise((r) => setTimeout(r, DAVE_POST_READY_DELAY_MS));
+}
+
+/**
+ * Resolves a `.wg` WireGuard hostname even when the host's `/etc/resolv.conf` points to an
+ * external resolver instead of the local WireGuard mesh DNS interface.
+ */
+async function resolveMeshUrl(rawUrl: string): Promise<string> {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return rawUrl;
+  }
+  if (!parsed.hostname.endsWith(".wg")) return rawUrl;
+
+  try {
+    await lookup(parsed.hostname);
+    return rawUrl;
+  } catch {
+    // System DNS does not resolve `.wg`; query local WireGuard interface IP(s) on port 53.
+  }
+
+  const meshDnsServers: string[] = [];
+  const ifaces = networkInterfaces();
+  for (const [name, addrs] of Object.entries(ifaces)) {
+    if (!addrs) continue;
+    for (const addr of addrs) {
+      if (addr.family !== "IPv4" || addr.internal) continue;
+      if (/^wg/i.test(name) || addr.address.startsWith("10.")) {
+        if (!meshDnsServers.includes(addr.address)) meshDnsServers.push(addr.address);
+      }
+    }
+  }
+
+  for (const dnsServer of meshDnsServers) {
+    try {
+      const resolver = new Resolver();
+      resolver.setServers([dnsServer]);
+      const ips = await resolver.resolve4(parsed.hostname);
+      const ip = ips[0];
+      if (ip) {
+        parsed.hostname = ip;
+        return parsed.toString().replace(/\/+$/, "");
+      }
+    } catch {
+      // Try next mesh interface.
+    }
+  }
+  return rawUrl;
 }
 
 let cachedVoiceModule: VoiceModule | null = null;
@@ -106,6 +218,7 @@ export function cleanTextForVoice(raw: string): string {
 @singleton()
 export class VoiceAgentService {
   private readonly sessions = new Map<string, LiveVoiceSession>(); // guildId -> session
+  private cachedBridge: { raw: string; resolved: string; expiresAt: number } | null = null;
 
   constructor(@inject(SettingsService) private readonly settings?: SettingsService) {}
 
@@ -118,16 +231,37 @@ export class VoiceAgentService {
     return Boolean(s && !s.destroyed && s.channelId === channelId);
   }
 
-  private async resolveBridgeUrl(): Promise<string> {
-    const fromEnv = process.env.SHENRON_VOICE_BRIDGE_URL?.trim();
-    if (fromEnv) return fromEnv.replace(/\/+$/, "");
+  async resolveWakeWord(): Promise<string> {
+    const fromEnv = process.env.SHENRON_VOICE_WAKE_WORD?.trim();
+    if (fromEnv) return fromEnv;
     if (this.settings) {
       const fromSetting = (
-        await this.settings.getRaw("voice.bridge_url").catch(() => undefined)
+        await this.settings.getRaw("voice.wake_word").catch(() => undefined)
       )?.trim();
-      if (fromSetting) return fromSetting.replace(/\/+$/, "");
+      if (fromSetting) return fromSetting;
     }
-    return DEFAULT_BRIDGE_URL;
+    return "";
+  }
+
+  private async resolveBridgeUrl(): Promise<string> {
+    let raw = process.env.SHENRON_VOICE_BRIDGE_URL?.trim();
+    if (!raw && this.settings) {
+      raw = (await this.settings.getRaw("voice.bridge_url").catch(() => undefined))?.trim();
+    }
+    const target = (raw || DEFAULT_BRIDGE_URL).replace(/\/+$/, "");
+    if (
+      this.cachedBridge &&
+      this.cachedBridge.raw === target &&
+      Date.now() < this.cachedBridge.expiresAt
+    ) {
+      return this.cachedBridge.resolved;
+    }
+    const resolved = await resolveMeshUrl(target);
+    this.cachedBridge = { raw: target, resolved, expiresAt: Date.now() + BRIDGE_CACHE_TTL_MS };
+    if (resolved !== target) {
+      logger.info({ target, resolved }, "[voice-agent] resolved WireGuard voice bridge URL");
+    }
+    return resolved;
   }
 
   /** Joins the Discord voice channel, starts listening to speakers, and greets aloud. */
@@ -149,13 +283,23 @@ export class VoiceAgentService {
         summonedBy: summoner.id,
         persona,
       });
-      void this.speak(guildId, AWAKENING_LINES[persona](summoner.name)).catch(() => {});
+      await this.speak(guildId, AWAKENING_LINES[persona](summoner.name)).catch(() => false);
       return existing;
     }
 
     if (existing) {
       this.leave(guildId);
     }
+
+    // Pre-synthesize the awakening greeting in parallel with the Discord voice + DAVE handshake.
+    const greetingPromise = this.synthesizeOpusFrames(
+      cleanTextForVoice(AWAKENING_LINES[persona](summoner.name)),
+      persona,
+    ).catch((err) => ({
+      frames: null as Uint8Array[] | null,
+      source: null as string | null,
+      error: err instanceof Error ? err.message : String(err),
+    }));
 
     const voice = await loadVoiceModule();
     const connection = voice.joinVoiceChannel({
@@ -169,7 +313,10 @@ export class VoiceAgentService {
     let lastConnectionError: string | null = null;
     const onBootError = (err: Error) => {
       lastConnectionError = err.message;
-      logger.warn({ err: err.message, guildId, channelId: channel.id }, "[voice-agent] connection error during handshake");
+      logger.warn(
+        { err: err.message, guildId, channelId: channel.id },
+        "[voice-agent] connection error during handshake",
+      );
     };
     connection.on("error", onBootError);
 
@@ -185,14 +332,16 @@ export class VoiceAgentService {
       }
       const detail =
         lastConnectionError ?? (err instanceof Error ? err.message : String(err));
-      throw new Error(
-        `Échec de connexion vocale (état: ${state}, détail: ${detail})`,
-        { cause: err },
-      );
+      throw new Error(`Échec de connexion vocale (état: ${state}, détail: ${detail})`, {
+        cause: err,
+      });
     }
     connection.off("error", onBootError);
     connection.on("error", (err) => {
-      logger.warn({ err: err.message, guildId, channelId: channel.id }, "[voice-agent] connection error");
+      logger.warn(
+        { err: err.message, guildId, channelId: channel.id },
+        "[voice-agent] connection error",
+      );
     });
 
     const player = voice.createAudioPlayer({
@@ -211,7 +360,10 @@ export class VoiceAgentService {
       activeCaptures: new Set(),
       processing: false,
       destroyed: false,
+      armedUntil: 0,
       emptyTimer: null,
+      lastVoiceSource: null,
+      lastTtsError: null,
       recentTurns: [],
     };
     this.sessions.set(guildId, session);
@@ -240,6 +392,7 @@ export class VoiceAgentService {
     });
 
     player.on("error", (err) => {
+      session.lastTtsError = err.message;
       logger.warn({ err: err.message, guildId }, "[voice-agent] AudioPlayer error");
     });
 
@@ -250,10 +403,24 @@ export class VoiceAgentService {
       });
     });
 
-    // Greet the voice channel aloud immediately upon arrival.
-    void this.speak(guildId, AWAKENING_LINES[persona](summoner.name)).catch((err) => {
-      logger.warn({ err, guildId }, "[voice-agent] awakening greeting speech failed");
-    });
+    // Wait for DAVE E2EE MLS readiness + synthesized greeting, then greet the voice channel aloud.
+    const [, greeting] = await Promise.all([waitForDaveReady(connection), greetingPromise]);
+    if (!session.destroyed) {
+      if (greeting && "frames" in greeting && greeting.frames && greeting.frames.length > 0) {
+        session.lastVoiceSource = greeting.source;
+        session.lastTtsError = null;
+        this.playOpusFrames(session, greeting.frames, voice);
+      } else {
+        session.lastVoiceSource = null;
+        session.lastTtsError =
+          (greeting && "error" in greeting && greeting.error) ||
+          "Aucune source TTS joignable (pont APHRODY / Gemini / OpenAI)";
+        logger.warn(
+          { guildId, err: session.lastTtsError },
+          "[voice-agent] awakening greeting could not be synthesized",
+        );
+      }
+    }
 
     return session;
   }
@@ -319,6 +486,18 @@ export class VoiceAgentService {
     }
   }
 
+  private playOpusFrames(
+    session: LiveVoiceSession,
+    opusFrames: readonly Uint8Array[],
+    voice: VoiceModule,
+  ): void {
+    const stream = createOpusPacketStream(opusFrames);
+    const resource = voice.createAudioResource(stream, {
+      inputType: voice.StreamType.Opus,
+    });
+    session.player.play(resource);
+  }
+
   /** Speaks a text string aloud into the active voice channel for `guildId`. */
   async speak(guildId: string, text: string): Promise<boolean> {
     const session = this.sessions.get(guildId);
@@ -326,15 +505,16 @@ export class VoiceAgentService {
     const clean = cleanTextForVoice(text);
     if (!clean) return false;
 
-    const opusFrames = await this.synthesizeOpusFrames(clean, session.persona);
-    if (!opusFrames || opusFrames.length === 0 || session.destroyed) return false;
+    const synth = await this.synthesizeOpusFrames(clean, session.persona);
+    if (!synth || !synth.frames || synth.frames.length === 0 || session.destroyed) {
+      session.lastTtsError = synth?.error ?? "Synthèse vocale indisponible";
+      return false;
+    }
 
+    session.lastVoiceSource = synth.source;
+    session.lastTtsError = null;
     const voice = await loadVoiceModule();
-    const stream = createOpusPacketStream(opusFrames);
-    const resource = voice.createAudioResource(stream, {
-      inputType: voice.StreamType.Opus,
-    });
-    session.player.play(resource);
+    this.playOpusFrames(session, synth.frames, voice);
     return true;
   }
 
@@ -420,13 +600,65 @@ export class VoiceAgentService {
         `[voice-agent] heard: ${transcript.slice(0, 120)}`,
       );
 
+      // Require the voice wake word (entity name or custom `voice.wake_word`) unless armed.
+      const customWakeWord = await this.resolveWakeWord();
+      const parsed = parseVoiceCommand(transcript, {
+        activePersona: session.persona,
+        customWakeWord,
+        armed: Date.now() < session.armedUntil,
+      });
+
+      if (parsed.kind === "ignored") return;
+
+      if (parsed.kind === "stop") {
+        session.armedUntil = 0;
+        session.player.stop(true);
+        return;
+      }
+
+      if (parsed.kind === "leave") {
+        session.armedUntil = 0;
+        session.persona = parsed.persona;
+        await this.speak(session.guildId, FAREWELL_LINES[session.persona]).catch(() => false);
+        setTimeout(() => this.leave(session.guildId), 2_800);
+        return;
+      }
+
+      if (parsed.kind === "arm") {
+        if (parsed.switchedPersona) {
+          session.persona = parsed.persona;
+          summonVoiceSanctuary({
+            channelId: session.channelId,
+            guildId: session.guildId,
+            summonedBy: session.summonedBy,
+            persona: parsed.persona,
+          });
+        }
+        session.armedUntil = Date.now() + WAKE_ARMED_WINDOW_MS;
+        session.player.stop(true);
+        await this.speak(session.guildId, WAKE_ACK_LINES[session.persona]).catch(() => false);
+        return;
+      }
+
+      // Active voice command triggered by wake word or armed follow-up.
+      session.armedUntil = 0;
+      if (parsed.switchedPersona) {
+        session.persona = parsed.persona;
+        summonVoiceSanctuary({
+          channelId: session.channelId,
+          guildId: session.guildId,
+          summonedBy: session.summonedBy,
+          persona: parsed.persona,
+        });
+      }
+
       // Stop any ongoing speech as soon as we have a real incoming turn (barge-in).
       session.player.stop(true);
 
-      const answer = await this.generateReply(session, speakerName, transcript);
+      const answer = await this.generateReply(session, speakerName, parsed.query);
       if (!answer || session.destroyed) return;
 
-      session.recentTurns.push({ speaker: speakerName, prompt: transcript, answer });
+      session.recentTurns.push({ speaker: speakerName, prompt: parsed.query, answer });
       if (session.recentTurns.length > 6) session.recentTurns.shift();
 
       await this.speak(session.guildId, answer);
@@ -440,7 +672,7 @@ export class VoiceAgentService {
               : session.persona.charAt(0).toUpperCase() + session.persona.slice(1);
         await session.channel
           .send({
-            content: `> **${speakerName}** : « ${transcript.slice(0, 220)} »\n**${personaTitle}** : ${answer.slice(0, 1500)}`,
+            content: `> **${speakerName}** : « ${parsed.query.slice(0, 220)} »\n**${personaTitle}** : ${answer.slice(0, 1500)}`,
             allowedMentions: { parse: [] },
           })
           .catch(() => null);
@@ -612,7 +844,12 @@ export class VoiceAgentService {
   async synthesizeOpusFrames(
     text: string,
     persona: VoiceSanctuaryPersona,
-  ): Promise<Uint8Array[] | null> {
+  ): Promise<{
+    readonly frames: Uint8Array[] | null;
+    readonly source: "aphrody-piper" | "gemini-tts" | "openai-tts" | null;
+    readonly error?: string;
+  }> {
+    const errors: string[] = [];
     const bridgeUrl = await this.resolveBridgeUrl();
     try {
       const res = await fetch(`${bridgeUrl}/v1/audio/speech`, {
@@ -624,13 +861,17 @@ export class VoiceAgentService {
       if (res.ok) {
         const wav = new Uint8Array(await res.arrayBuffer());
         const frames = wavToDiscordOpusFrames(wav);
-        if (frames && frames.length > 0) return frames;
+        if (frames && frames.length > 0) {
+          return { frames, source: "aphrody-piper" };
+        }
+        errors.push(`bridge WAV invalide (${wav.byteLength}o)`);
+      } else {
+        errors.push(`bridge HTTP ${res.status}`);
       }
     } catch (err) {
-      logger.warn(
-        { err: err instanceof Error ? err.message : String(err) },
-        "[voice-agent] bridge TTS unavailable",
-      );
+      const msg = err instanceof Error ? err.message : String(err);
+      errors.push(`bridge(${bridgeUrl}): ${msg}`);
+      logger.warn({ err: msg, bridgeUrl }, "[voice-agent] bridge TTS unavailable");
     }
 
     const geminiKey = (process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY ?? "").trim();
@@ -669,14 +910,16 @@ export class VoiceAgentService {
             const sampleCount = Math.floor(buf.byteLength / 2);
             const pcm = new Int16Array(sampleCount);
             for (let i = 0; i < sampleCount; i += 1) pcm[i] = buf.readInt16LE(i * 2);
-            return pcmToDiscordOpusFrames(pcm, 24_000, 1);
+            const frames = pcmToDiscordOpusFrames(pcm, 24_000, 1);
+            if (frames.length > 0) return { frames, source: "gemini-tts" };
           }
+        } else {
+          errors.push(`gemini HTTP ${res.status}`);
         }
       } catch (err) {
-        logger.warn(
-          { err: err instanceof Error ? err.message : String(err) },
-          "[voice-agent] Gemini TTS failed",
-        );
+        const msg = err instanceof Error ? err.message : String(err);
+        errors.push(`gemini: ${msg}`);
+        logger.warn({ err: msg }, "[voice-agent] Gemini TTS failed");
       }
     }
 
@@ -699,13 +942,20 @@ export class VoiceAgentService {
         });
         if (res.ok) {
           const wav = new Uint8Array(await res.arrayBuffer());
-          return wavToDiscordOpusFrames(wav);
+          const frames = wavToDiscordOpusFrames(wav);
+          if (frames && frames.length > 0) return { frames, source: "openai-tts" };
+        } else {
+          errors.push(`openai HTTP ${res.status}`);
         }
-      } catch {
-        // Ignore fallback failure.
+      } catch (err) {
+        errors.push(`openai: ${err instanceof Error ? err.message : String(err)}`);
       }
     }
 
-    return null;
+    return {
+      frames: null,
+      source: null,
+      error: errors.join(" | ") || "Aucun backend TTS configuré",
+    };
   }
 }

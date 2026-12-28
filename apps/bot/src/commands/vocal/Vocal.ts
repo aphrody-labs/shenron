@@ -91,21 +91,37 @@ function buildVoiceSanctuaryPanel(opts: {
   readonly persona: VoiceSanctuaryPersona;
   readonly summonerId: string;
   readonly inVoice?: boolean;
+  readonly wakeWord?: string;
+  readonly voiceSource?: string | null;
+  readonly ttsError?: string | null;
 }) {
   const personaLabel = SANCTUARY_PERSONA_LABELS[opts.persona];
+  const customWake = opts.wakeWord?.trim();
+  const wakeHint = customWake
+    ? `**${personaLabel}** ou **${customWake}**`
+    : `**${personaLabel}** (ou *Whis / Beerus / Grand Prêtre / Kaïo*)`;
   const voiceStatus = opts.inVoice
-    ? `**${personaLabel}** a rejoint ${opts.channelMention} et **t'écoute en direct au micro** (invoqué par <@${opts.summonerId}>).`
-    : `**${personaLabel}** est éveillé dans ${opts.channelMention} (invoqué par <@${opts.summonerId}>).`;
+    ? `**${personaLabel}** a rejoint ${opts.channelMention} et **t'écoute au micro** (réservé aux administrateurs · invoqué par <@${opts.summonerId}>).`
+    : `**${personaLabel}** est éveillé dans ${opts.channelMention} (réservé aux administrateurs · invoqué par <@${opts.summonerId}>).`;
   const embed = successEmbed(
     `Sanctuaire Vocal — ${personaLabel}`,
     [
       voiceStatus,
       "",
       opts.inVoice
-        ? "Parle directement dans le salon vocal : l'agent t'entend et te répond à voix haute. Tu peux aussi lui écrire dans le chat du salon."
-        : "Parle-lui directement dans le chat de ce salon vocal (sans mention) ou clique sur **Parler à l'agent** ci-dessous.",
+        ? `Mot d'activation vocal : dis ${wakeHint} avant ta question (ex. *« ${personaLabel}, c'est qui Broly ? »*, *« Hey ${personaLabel} »*, *« ${personaLabel}, stop »* ou *« ${personaLabel}, quitte le vocal »*).`
+        : "Parle-lui directement dans le chat de ce salon vocal ou clique sur **Parler par écrit** ci-dessous.",
     ].join("\n"),
   ).setFooter({ text: "Agent vocal vivant Shenron · ZeroClaw + RAG Canon + Voix" });
+
+  if (opts.inVoice && opts.voiceSource) {
+    embed.addFields({ name: "Synthèse vocale", value: `Active (\`${opts.voiceSource}\`)`, inline: true });
+  } else if (opts.inVoice && opts.ttsError) {
+    embed.addFields({
+      name: "Synthèse vocale",
+      value: `Indisponible (${opts.ttsError.slice(0, 220)})`,
+    });
+  }
 
   const row1 = new ActionRowBuilder<ButtonBuilder>().addComponents(
     new ButtonBuilder()
@@ -340,6 +356,9 @@ export class VocalCommands {
 
       let inVoice = false;
       let joinError: string | null = null;
+      let voiceSource: string | null = null;
+      let ttsError: string | null = null;
+      let wakeWord = "";
       if (guild?.voiceAdapterCreator) {
         try {
           const voiceAgent = container.isRegistered(VoiceAgentService)
@@ -349,12 +368,15 @@ export class VocalCommands {
                   ? container.resolve(SettingsService)
                   : undefined,
               );
-          await voiceAgent.joinAndSummon({
+          const live = await voiceAgent.joinAndSummon({
             channel: voiceChannel,
             summoner: { id: interaction.user.id, name: summonerName },
             persona: session.persona,
           });
           inVoice = true;
+          voiceSource = live.lastVoiceSource;
+          ttsError = live.lastTtsError;
+          wakeWord = await voiceAgent.resolveWakeWord();
         } catch (err) {
           joinError = err instanceof Error ? err.message : String(err);
           logger.warn(
@@ -370,6 +392,9 @@ export class VocalCommands {
         persona: session.persona,
         summonerId: session.summonedBy,
         inVoice,
+        wakeWord,
+        voiceSource,
+        ttsError,
       });
       if (joinError && panel.embeds[0]) {
         const missingVoicePerms =
