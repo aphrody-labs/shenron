@@ -14,6 +14,7 @@ import {
   parseWavPcm,
   wavToDiscordOpusFrames,
 } from "~/lib/voice-audio";
+import { smokeVoice } from "~/lib/voice-binding";
 import { activeVoiceSanctuaries, getActiveVoiceSanctuary } from "~/lib/voice-sanctuary";
 import {
   DEFAULT_ENMA_ROLE_ID,
@@ -328,21 +329,64 @@ describe("Vocal Tempo v2 — naming, Enma isolation, and de-facto images", () =>
     expect(disconnectedReason).toContain("Enma");
   });
 
-  test("/voc invoke defers immediately, awakens the voice sanctuary, and pure-TS Opus/WAV pipeline round-trips", async () => {
+  test("/voc invoke is admin-only, defers immediately, awakens sanctuary, and DAVE + Opus smoke pass with Skia env set", async () => {
     activeVoiceSanctuaries.clear();
     const backend = BackendClient.withOptions({ transport: "direct", databaseUrl: "" });
     const vts = new VocalTempoService(backend);
     const cmd = new VocalCommands(vts);
 
-    let deferred = false;
-    let editPayload: Record<string, unknown> | null = null;
     const voiceChannel = {
       id: "vc-999",
       type: ChannelType.GuildVoice,
       toString: () => "<#vc-999>",
     };
 
-    // Simulate uncached guild interaction (inCachedGuild() === false) with voiceStates cache.
+    const nonAdminPerms = { has: () => false };
+    const adminPerms = {
+      has: (bit: bigint) => bit === PermissionFlagsBits.Administrator,
+    };
+
+    // Non-admin must be refused ephemerally on /voc action:invoquer and on sanctuary buttons.
+    let refused = false;
+    await cmd.voc("invoke", undefined, {
+      guildId: env.GUILD_ID,
+      guild: {
+        id: env.GUILD_ID,
+        voiceStates: { cache: new Map([["user-member", { channel: voiceChannel }]]) },
+      },
+      client: { guilds: { cache: new Map() } },
+      user: { id: "user-member", username: "krillin" },
+      memberPermissions: nonAdminPerms,
+      inCachedGuild: () => false,
+      reply: async () => {
+        refused = true;
+      },
+      deferReply: async () => {
+        throw new Error("non-admin must not defer");
+      },
+    } as never);
+    expect(refused).toBe(true);
+    expect(getActiveVoiceSanctuary("vc-999")).toBeNull();
+
+    let buttonRefused = false;
+    await cmd.onShenronDismissButton({
+      customId: "voc:shenron_dismiss:vc-999",
+      channelId: "vc-999",
+      memberPermissions: nonAdminPerms,
+      inCachedGuild: () => false,
+      reply: async () => {
+        buttonRefused = true;
+      },
+      update: async () => {
+        throw new Error("non-admin must not dismiss");
+      },
+    } as never);
+    expect(buttonRefused).toBe(true);
+
+    let deferred = false;
+    let editPayload: Record<string, unknown> | null = null;
+
+    // Simulate uncached guild admin interaction (inCachedGuild() === false) with voiceStates cache.
     const interaction = {
       guildId: env.GUILD_ID,
       guild: {
@@ -351,6 +395,7 @@ describe("Vocal Tempo v2 — naming, Enma isolation, and de-facto images", () =>
       },
       client: { guilds: { cache: new Map() } },
       user: { id: "user-omar", username: "omar" },
+      memberPermissions: adminPerms,
       replied: false,
       deferred: false,
       inCachedGuild: () => false,
@@ -369,6 +414,19 @@ describe("Vocal Tempo v2 — naming, Enma isolation, and de-facto images", () =>
     expect(reply?.components?.length).toBe(2);
     expect(getActiveVoiceSanctuary("vc-999")?.persona).toBe("shenron");
 
+    // DAVE native addon + @discordjs/voice + AES-256-GCM + opusscript must pass even when Skia sets NAPI_RS_NATIVE_LIBRARY_PATH.
+    const prevNapi = process.env.NAPI_RS_NATIVE_LIBRARY_PATH;
+    process.env.NAPI_RS_NATIVE_LIBRARY_PATH = "/opt/shenron/current/skia.linux-x64-gnu.node";
+    try {
+      const voiceSmoke = await smokeVoice();
+      expect(voiceSmoke.daveProtocolVersion).toBeGreaterThanOrEqual(1);
+      expect(voiceSmoke.aes256Gcm).toBe(true);
+      expect(voiceSmoke.opusFrames).toBeGreaterThan(0);
+    } finally {
+      if (prevNapi === undefined) delete process.env.NAPI_RS_NATIVE_LIBRARY_PATH;
+      else process.env.NAPI_RS_NATIVE_LIBRARY_PATH = prevNapi;
+    }
+
     // Pure-TS audio codec: 24 kHz sine wave WAV -> 48 kHz stereo Opus frames -> 16 kHz mono WAV.
     const samples = new Int16Array(24_000); // 1 second
     for (let i = 0; i < samples.length; i += 1) {
@@ -386,12 +444,13 @@ describe("Vocal Tempo v2 — naming, Enma isolation, and de-facto images", () =>
     expect(decoded!.durationMs).toBeGreaterThanOrEqual(900);
     expect(decoded!.rms).toBeGreaterThan(0.05);
 
-    // Switch persona to Whis via button, then dismiss.
+    // Switch persona to Whis via admin button, then dismiss.
     let updatedPayload: Record<string, unknown> | null = null;
     await cmd.onShenronPersonaButton({
       customId: "voc:shenron_persona:vc-999:whis",
       guildId: env.GUILD_ID,
       user: { id: "user-omar" },
+      memberPermissions: adminPerms,
       inCachedGuild: () => false,
       update: async (p: Record<string, unknown>) => {
         updatedPayload = p;
@@ -403,6 +462,8 @@ describe("Vocal Tempo v2 — naming, Enma isolation, and de-facto images", () =>
     await cmd.onShenronDismissButton({
       customId: "voc:shenron_dismiss:vc-999",
       channelId: "vc-999",
+      memberPermissions: adminPerms,
+      inCachedGuild: () => false,
       update: async () => {},
     } as never);
     expect(getActiveVoiceSanctuary("vc-999")).toBeNull();

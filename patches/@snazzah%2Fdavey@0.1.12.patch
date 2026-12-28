@@ -1,0 +1,23 @@
+diff --git a/index.js b/index.js
+index 1111111111111111111111111111111111111111..2222222222222222222222222222222222222222 100644
+--- a/index.js
++++ b/index.js
+@@ -64,10 +64,16 @@ const isMuslFromChildProcess = () => {
+ }
+ 
+ function requireNative() {
+-  if (process.env.NAPI_RS_NATIVE_LIBRARY_PATH) {
++  if (process.env.SHENRON_DAVEY_LIBRARY_PATH) {
+     try {
+-      nativeBinding = require(process.env.NAPI_RS_NATIVE_LIBRARY_PATH);
++      return require(process.env.SHENRON_DAVEY_LIBRARY_PATH);
++    } catch (err) {
++      loadErrors.push(err)
++    }
++  } else if (process.env.NAPI_RS_NATIVE_LIBRARY_PATH && process.env.NAPI_RS_NATIVE_LIBRARY_PATH.includes('davey')) {
++    try {
++      return require(process.env.NAPI_RS_NATIVE_LIBRARY_PATH);
+     } catch (err) {
+       loadErrors.push(err)
+     }
+   } else if (process.platform === 'android') {

@@ -30,8 +30,9 @@
       "@napi-rs/canvas": "1.0.9",
       "@next/env": "16.5.0-canary.5",
       "@next/third-parties": "16.5.0-canary.5",
+      "@noble/ciphers": "^2.1.1",
       "@sglkc/kuromoji": "^1.1.0",
-      "@snazzah/davey": "^0.1.9",
+      "@snazzah/davey": "0.1.12",
       "@t3-oss/env-nextjs": "^0.13.11",
       "@tailwindcss/postcss": "^4.3.5",
       "@tanstack/react-query": "^5.107.1",
@@ -156,6 +157,7 @@
   },
   "patchedDependencies": {
     "@discordjs/rest@2.6.3": "patches/@discordjs%2Frest@2.6.3.patch",
+    "@snazzah/davey@0.1.12": "patches/@snazzah%2Fdavey@0.1.12.patch",
     "swiper@14.3.0": "patches/swiper@14.3.0.patch"
   },
   "trustedDependencies": [

@@ -1,6 +1,9 @@
 import "reflect-metadata";
 import { mock } from "bun:test";
 import { configureCanvasBinding } from "./canvas-binding";
+import { configureVoiceBinding } from "./voice-binding";
+
+configureVoiceBinding();
 
 // ─── Shim canvas pour environnements sans binding natif ─────────────────────
 // @napi-rs/canvas fournit Skia directement ; ses optionalDependencies

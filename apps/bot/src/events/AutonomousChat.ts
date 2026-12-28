@@ -1,5 +1,5 @@
 import { container, injectable } from "tsyringe";
-import { ChannelType } from "discord.js";
+import { ChannelType, PermissionFlagsBits } from "discord.js";
 import { NotBot } from "@aphrody/shenron-discord-kit";
 import { Bot, Discord, Guard, On, type ArgsOf } from "discordx";
 import { hybridSearch } from "~/lib/rag";
@@ -184,6 +184,9 @@ export class ShenronAutonomousChat extends BaseAutonomousChat {
     if (message.inGuild()) {
       const sanctuary = getActiveVoiceSanctuary(message.channelId);
       if (sanctuary) {
+        if (!message.member?.permissions?.has(PermissionFlagsBits.Administrator)) {
+          return;
+        }
         const text = (message.content || "").trim();
         if (text.length >= 2 && !text.startsWith("/")) {
           sanctuary.lastActiveAt = Date.now();

@@ -33,6 +33,8 @@ if (process.argv.includes("--smoke")) {
   await import("./lib/preload");
   const { smokeCanvas } = await import("./lib/canvas-smoke");
   const canvasPngBytes = await smokeCanvas();
+  const { smokeVoice } = await import("./lib/voice-binding");
+  const voiceSmoke = await smokeVoice();
   await import("reflect-metadata");
   const { MetadataStorage } = await import("discordx");
   const { getBotRuntimeInfo } = await import("@aphrody/shenron-discord-kit");
@@ -63,6 +65,7 @@ if (process.argv.includes("--smoke")) {
     JSON.stringify({
       smoke: "ok",
       canvasPngBytes,
+      voice: voiceSmoke,
       canvasFonts: CANVAS_FONT_FILES.length - canvasFontsMissing.length,
       canvasFontsMissing,
       renderAssetsMissing,

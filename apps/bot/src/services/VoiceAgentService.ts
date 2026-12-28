@@ -9,11 +9,8 @@
  *  - Synthesizes a real voice (APHRODY Piper French neural voice + persona FX -> Gemini TTS ->
  *    OpenAI TTS) and streams 20 ms Opus frames straight back into the Discord voice channel!
  */
-import { existsSync, realpathSync } from "node:fs";
-import { dirname, join } from "node:path";
 import { inject, singleton } from "tsyringe";
-import type { Guild, GuildMember, VoiceBasedChannel } from "discord.js";
-import { isCompiledBinary } from "@aphrody/shenron-discord-kit";
+import { PermissionFlagsBits, type Guild, type GuildMember, type VoiceBasedChannel } from "discord.js";
 import {
   INJECTION_GUARD,
   PERSONAS,
@@ -23,6 +20,7 @@ import {
 import { generateLlmAnswer } from "~/lib/llm";
 import { logger } from "~/lib/logger";
 import { hybridSearch } from "~/lib/rag";
+import { configureVoiceBinding } from "~/lib/voice-binding";
 import {
   createOpusPacketStream,
   decodeOpusToWav16k,
@@ -84,46 +82,14 @@ export interface LiveVoiceSession {
 let cachedVoiceModule: VoiceModule | null = null;
 
 /**
- * Loads `@discordjs/voice` safely inside a compiled Bun binary without colliding with
- * `@napi-rs/canvas`'s `NAPI_RS_NATIVE_LIBRARY_PATH` environment variable.
+ * Loads `@discordjs/voice` safely inside a compiled Bun binary with `SHENRON_DAVEY_LIBRARY_PATH`
+ * configured independently of `@napi-rs/canvas`'s `NAPI_RS_NATIVE_LIBRARY_PATH`.
  */
 async function loadVoiceModule(): Promise<VoiceModule> {
   if (cachedVoiceModule) return cachedVoiceModule;
-  const previousNapiPath = process.env.NAPI_RS_NATIVE_LIBRARY_PATH;
-  let swapped = false;
-  if (isCompiledBinary()) {
-    const target =
-      process.platform === "win32"
-        ? `win32-${process.arch}-msvc`
-        : process.platform === "linux"
-          ? `linux-${process.arch}-gnu`
-          : null;
-    if (target) {
-      const candidates = [dirname(process.execPath)];
-      try {
-        const realDir = dirname(realpathSync(process.execPath));
-        if (!candidates.includes(realDir)) candidates.push(realDir);
-      } catch {
-        // Ignore realpath failure on virtual paths.
-      }
-      const daveyPath = candidates
-        .map((dir) => join(dir, `davey.${target}.node`))
-        .find((path) => existsSync(path));
-      if (daveyPath) {
-        process.env.NAPI_RS_NATIVE_LIBRARY_PATH = daveyPath;
-        swapped = true;
-      }
-    }
-  }
-  try {
-    cachedVoiceModule = await import("@discordjs/voice");
-    return cachedVoiceModule;
-  } finally {
-    if (swapped) {
-      if (previousNapiPath === undefined) delete process.env.NAPI_RS_NATIVE_LIBRARY_PATH;
-      else process.env.NAPI_RS_NATIVE_LIBRARY_PATH = previousNapiPath;
-    }
-  }
+  configureVoiceBinding();
+  cachedVoiceModule = await import("@discordjs/voice");
+  return cachedVoiceModule;
 }
 
 export function cleanTextForVoice(raw: string): string {
@@ -200,19 +166,34 @@ export class VoiceAgentService {
       selfMute: false,
     });
 
+    let lastConnectionError: string | null = null;
+    const onBootError = (err: Error) => {
+      lastConnectionError = err.message;
+      logger.warn({ err: err.message, guildId, channelId: channel.id }, "[voice-agent] connection error during handshake");
+    };
+    connection.on("error", onBootError);
+
     try {
-      await voice.entersState(connection, voice.VoiceConnectionStatus.Ready, 12_000);
+      await voice.entersState(connection, voice.VoiceConnectionStatus.Ready, 15_000);
     } catch (err) {
+      const state = connection.state.status;
+      connection.off("error", onBootError);
       try {
         connection.destroy();
       } catch {
         // Ignore cleanup errors.
       }
+      const detail =
+        lastConnectionError ?? (err instanceof Error ? err.message : String(err));
       throw new Error(
-        `Impossible de rejoindre le salon vocal (${err instanceof Error ? err.message : String(err)})`,
+        `Échec de connexion vocale (état: ${state}, détail: ${detail})`,
         { cause: err },
       );
     }
+    connection.off("error", onBootError);
+    connection.on("error", (err) => {
+      logger.warn({ err: err.message, guildId, channelId: channel.id }, "[voice-agent] connection error");
+    });
 
     const player = voice.createAudioPlayer({
       behaviors: { noSubscriber: voice.NoSubscriberBehavior.Play },
@@ -384,7 +365,8 @@ export class VoiceAgentService {
     const member: GuildMember | null =
       session.channel.guild.members.cache.get(userId) ??
       (await session.channel.guild.members.fetch(userId).catch(() => null));
-    if (member?.user?.bot) return;
+    if (!member || member.user?.bot) return;
+    if (!member.permissions?.has(PermissionFlagsBits.Administrator)) return;
 
     session.activeCaptures.add(userId);
     const packets: Uint8Array[] = [];

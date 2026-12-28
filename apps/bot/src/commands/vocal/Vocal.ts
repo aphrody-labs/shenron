@@ -139,6 +139,23 @@ function isVoiceChannelType(type: ChannelType | undefined): boolean {
   return type === ChannelType.GuildVoice || type === ChannelType.GuildStageVoice;
 }
 
+/** Voice agent invocation and controls are strictly reserved to server administrators. */
+function isServerAdmin(
+  interaction: CommandInteraction | ButtonInteraction | ModalSubmitInteraction,
+): boolean {
+  if (interaction.inCachedGuild()) {
+    return interaction.member.permissions.has(PermissionFlagsBits.Administrator);
+  }
+  return Boolean(interaction.memberPermissions?.has(PermissionFlagsBits.Administrator));
+}
+
+function adminOnlyEmbed(): EmbedBuilder {
+  return errorEmbed(
+    "Réservé aux administrateurs",
+    "L'agent vocal Shenron est exclusivement réservé aux administrateurs du serveur.",
+  );
+}
+
 @Discord()
 @Bot("shenron")
 @Guard(GuildOnly)
@@ -293,6 +310,10 @@ export class VocalCommands {
       null;
 
     if (action === "invoke") {
+      if (!isServerAdmin(interaction)) {
+        await this.refuse(interaction, adminOnlyEmbed());
+        return;
+      }
       if (!voiceChannel || !isVoiceChannelType(voiceChannel.type)) {
         await this.refuse(
           interaction,
@@ -351,9 +372,14 @@ export class VocalCommands {
         inVoice,
       });
       if (joinError && panel.embeds[0]) {
+        const missingVoicePerms =
+          voiceChannel.joinable === false ||
+          ("speakable" in voiceChannel && voiceChannel.speakable === false);
         panel.embeds[0].addFields({
           name: "Connexion vocale",
-          value: `Repli chat vocal actif (${joinError.slice(0, 180)}). Vérifie que le bot a les permissions **Se connecter** et **Parler** dans ${voiceChannel}.`,
+          value: missingVoicePerms
+            ? `Repli chat vocal actif : le bot ne dispose pas des droits Discord **Se connecter** / **Parler** dans ${voiceChannel}.`
+            : `Repli chat vocal actif (${joinError.slice(0, 240)}).`,
         });
       }
       await interaction.editReply(panel);
@@ -845,6 +871,10 @@ export class VocalCommands {
 
   @ButtonComponent({ id: /^voc:shenron_wish(?::\d+)?$/ })
   async onShenronWishButton(interaction: ButtonInteraction) {
+    if (!isServerAdmin(interaction)) {
+      await this.refuse(interaction, adminOnlyEmbed());
+      return;
+    }
     const channelId = interaction.customId.split(":")[2] ?? interaction.channelId ?? "voice";
     const modal = new ModalBuilder()
       .setCustomId(`voc:shenron_wish_modal:${channelId}`)
@@ -863,6 +893,10 @@ export class VocalCommands {
 
   @ButtonComponent({ id: /^voc:shenron_stop(?::\d+)?$/ })
   async onShenronStopButton(interaction: ButtonInteraction) {
+    if (!isServerAdmin(interaction)) {
+      await this.refuse(interaction, adminOnlyEmbed());
+      return;
+    }
     const guildId = interaction.guildId;
     if (guildId && container.isRegistered(VoiceAgentService)) {
       container.resolve(VoiceAgentService).interrupt(guildId);
@@ -875,6 +909,10 @@ export class VocalCommands {
 
   @ButtonComponent({ id: /^voc:shenron_persona:\d+:(shenron|whis|beerus|grandpretre|kaio)$/ })
   async onShenronPersonaButton(interaction: ButtonInteraction) {
+    if (!isServerAdmin(interaction)) {
+      await this.refuse(interaction, adminOnlyEmbed());
+      return;
+    }
     const [, , channelId, rawPersona] = interaction.customId.split(":");
     const persona = rawPersona as VoiceSanctuaryPersona;
     if (!channelId) return;
@@ -910,6 +948,10 @@ export class VocalCommands {
 
   @ButtonComponent({ id: /^voc:shenron_dismiss(?::\d+)?$/ })
   async onShenronDismissButton(interaction: ButtonInteraction) {
+    if (!isServerAdmin(interaction)) {
+      await this.refuse(interaction, adminOnlyEmbed());
+      return;
+    }
     const channelId = interaction.customId.split(":")[2] ?? interaction.channelId ?? "";
     if (interaction.guildId && container.isRegistered(VoiceAgentService)) {
       container.resolve(VoiceAgentService).leave(interaction.guildId);
@@ -928,6 +970,10 @@ export class VocalCommands {
 
   @ModalComponent({ id: /^voc:shenron_wish_modal(?::\d+)?$/ })
   async onShenronWishModal(interaction: ModalSubmitInteraction) {
+    if (!isServerAdmin(interaction)) {
+      await this.refuse(interaction, adminOnlyEmbed());
+      return;
+    }
     const wish = interaction.fields.getTextInputValue("wish").trim();
     if (!wish) {
       await this.refuse(interaction, errorEmbed("Souhait vide", "Formule une requête claire."));

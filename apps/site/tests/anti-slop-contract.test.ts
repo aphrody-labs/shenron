@@ -898,6 +898,25 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(vocalCmd).toContain("VoiceAgentService");
     expect(vocalCmd).toContain("joinAndSummon");
     expect(vocalCmd).toContain("summonVoiceSanctuary");
+    expect(vocalCmd).toContain("isServerAdmin");
+
+    const voiceSvc = readFileSync(
+      join(REPO_ROOT, "apps/bot/src/services/VoiceAgentService.ts"),
+      "utf8",
+    );
+    expect(voiceSvc).toContain("configureVoiceBinding");
+    expect(voiceSvc).toContain("PermissionFlagsBits.Administrator");
+
+    const entryStandalone = readFileSync(
+      join(REPO_ROOT, "apps/bot/src/entry-standalone.ts"),
+      "utf8",
+    );
+    expect(entryStandalone).toContain("smokeVoice");
+
+    const rootPkg = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8"));
+    expect(rootPkg.patchedDependencies?.["@snazzah/davey@0.1.12"]).toBe(
+      "patches/@snazzah%2Fdavey@0.1.12.patch",
+    );
 
     const voiceXp = readFileSync(join(REPO_ROOT, "apps/bot/src/events/VoiceXP.ts"), "utf8");
     expect(voiceXp).toContain("sweepTempoChannels");
