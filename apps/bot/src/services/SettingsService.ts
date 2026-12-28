@@ -1735,6 +1735,14 @@ export const SETTINGS_KEYS: SettingDef[] = [
     default: "",
     description: "État interne : empreinte SHA-256 du dernier contenu publié par la notice.",
   },
+  {
+    key: "voice.bridge_url",
+    type: "string",
+    category: "advanced",
+    default: "http://voice.aphrody.wg:11438",
+    description:
+      "URL du pont vocal Shenron (STT + TTS + ZeroClaw) utilisé par l'agent vocal en salon Discord.",
+  },
 ];
 
 /**
@@ -1863,6 +1871,9 @@ export class SettingsService {
     }
     if (key === "bot.language" && !/^(fr|en|ja)$/.test(value)) {
       throw new Error(`${key} attend fr, en ou ja.`);
+    }
+    if (key === "voice.bridge_url" && value !== "" && !/^https?:\/\/\S+$/i.test(value)) {
+      throw new Error(`${key} attend une URL http:// ou https:// valide.`);
     }
     if (key === "xp.night.timezone") {
       try {
