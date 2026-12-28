@@ -2406,6 +2406,16 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     const footerSrc = readFileSync(join(SITE_SRC, "components", "SiteFooter.tsx"), "utf8");
     expect(footerSrc).toContain("CookieSettingsButton");
     expect(proxySrc).toContain("/ads.txt");
+
+    // Competitive SERP authority guards (Google News sitemap, OpenSearch, Wikidata KG, FAQPage Position-0).
+    expect(existsSync(join(SITE_SRC, "app", "news-sitemap.xml", "route.ts"))).toBe(true);
+    expect(existsSync(join(SITE_SRC, "app", "opensearch.xml", "route.ts"))).toBe(true);
+    const robotsSrc = readFileSync(join(SITE_SRC, "app", "robots.ts"), "utf8");
+    expect(robotsSrc).toContain("/news-sitemap.xml");
+    const siteJsonLdSrc = readFileSync(join(SITE_SRC, "components", "SiteJsonLd.tsx"), "utf8");
+    expect(siteJsonLdSrc).toContain("Q2020");
+    expect(siteJsonLdSrc).toContain("Q15051307");
+    expect(siteJsonLdSrc).toContain("Q208582");
   });
 
   it("guards RAG chat against empty thinking completions and FTS stopword starvation", () => {
@@ -2428,11 +2438,82 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     // so merge deposits never replace valid string-encoded pages with `[]`.
     for (const rel of [
       ["app", "api", "databooks", "[id]", "transcription", "route.ts"],
+      ["app", "api", "databooks", "[id]", "translation", "route.ts"],
       ["app", "api", "databooks", "[id]", "pages", "route.ts"],
       ["app", "api", "databooks", "[id]", "texts", "route.ts"],
     ]) {
       const src = readFileSync(join(SITE_SRC, ...rel), "utf8");
       expect(src.toLowerCase()).toContain("jsonb_typeof(d.pages) = 'string'");
     }
+
+    // Manga OCR deposit route allocates max(id)+1 under table lock (no DB sequence on id),
+    // and GPU vector backfill route enforces strict 768-dim separation.
+    const mangaOcrSrc = readFileSync(
+      join(SITE_SRC, "app", "api", "manga", "ocr", "route.ts"),
+      "utf8",
+    );
+    expect(mangaOcrSrc).toContain("hasValidApiToken(req)");
+    expect(mangaOcrSrc).toContain("LOCK TABLE bot.db_manga_pages IN SHARE ROW EXCLUSIVE MODE");
+    const gpuVecSrc = readFileSync(
+      join(SITE_SRC, "app", "api", "admin", "rag", "gpu-vectors", "route.ts"),
+      "utf8",
+    );
+    expect(gpuVecSrc).toContain("hasValidApiToken(req)");
+    expect(gpuVecSrc).toContain("EXPECTED_DIM = 768");
+  });
+
+  it("keeps refactored Dragon Ball surfaces on the mobile and Toriyama contract (44px targets, no glyph icons, no faux bevel, no 9-10px text)", () => {
+    // Files already brought onto the reference design (docs/design/DESIGN.md, learned-failure-modes.md).
+    // Append a file here when a page is refactored: the guard then keeps it there.
+    const refactored = [
+      ["components", "databooks", "DaizenshuuDragonFresco.tsx"],
+      ["components", "databooks", "DatabookGrid.tsx"],
+      ["components", "databooks", "DatabookReader.tsx"],
+      ["app", "wiki", "databooks", "[id]", "page.tsx"],
+      ["components", "wiki", "CardCatalogGridClient.tsx"],
+      ["components", "wiki", "CardCatalogSearchBar.tsx"],
+    ];
+    const hits: string[] = [];
+    for (const rel of refactored) {
+      const text = readFileSync(join(SITE_SRC, ...rel), "utf8");
+      const name = rel.at(-1);
+      // A bare `min-h-8|9|10` (no responsive prefix) is below the 44px mobile touch target.
+      if (/(?<![:\w-])min-h-(?:8|9|10)\b/.test(text)) hits.push(`${name}: bare min-h-8/9/10`);
+      // Sentences and labels never go under 11px; the fresco floor is text-xs.
+      if (/text-\[(?:9|10)px\]/.test(text)) hits.push(`${name}: text-[9px|10px]`);
+      // A typographic arrow rendered as text is a glyph used as an icon: use a lucide icon with
+      // aria-hidden. Comments may keep the arrow.
+      const rendered = text
+        .split("\n")
+        .filter((line) => !/^\s*(?:\/\/|\/\*|\*)/.test(line))
+        .join("\n");
+      if (rendered.includes("→")) hits.push(`${name}: arrow glyph`);
+      // Faux bevel on cover spines: a solid 2px bg-dbz-border strip replaces it.
+      if (/from-black\/50 via-white/.test(text)) hits.push(`${name}: faux-bevel spine`);
+      // Purple/fuchsia/violet palette is the AI default, not the Dragon Ball palette.
+      if (/(?:from|via|to)-(?:purple|violet|fuchsia|indigo)-\d{3}/.test(text)) {
+        hits.push(`${name}: purple gradient`);
+      }
+    }
+    expect(hits).toEqual([]);
+
+    // The databook reader keeps its 44px toolbar override and its `?page=N` entry point.
+    const overrides = readFileSync(
+      join(SITE_SRC, "components", "databooks", "databook-reader-overrides.css"),
+      "utf8",
+    );
+    expect(overrides).toContain("min-height: 44px");
+    expect(overrides).toContain("min-width: 44px");
+    const reader = readFileSync(join(SITE_SRC, "components", "databooks", "DatabookReader.tsx"), "utf8");
+    expect(reader).toContain("databook-reader-overrides.css");
+    expect(reader).toContain("initialPage");
+
+    // The mobile tab bar already reserves its own height on <body>: no page or footer adds a second reserve.
+    const barreNav = readFileSync(
+      join(REPO_ROOT, "packages", "ui", "src", "barre-nav.css"),
+      "utf8",
+    );
+    expect(barreNav).toContain("padding-bottom: var(--barre-nav-total)");
+    expect(barreNav).toContain("--barre-nav-total: calc(var(--barre-nav-h) + env(safe-area-inset-bottom))");
   });
 });
