@@ -5,6 +5,7 @@ import { Bot, Discord, Guard, On, type ArgsOf } from "discordx";
 import { hybridSearch } from "~/lib/rag";
 import { generateLlmAnswer } from "~/lib/llm";
 import { logger } from "~/lib/logger";
+import { generateVoiceSanctuaryReply, getActiveVoiceSanctuary } from "~/lib/voice-sanctuary";
 import { SettingsService } from "~/services/SettingsService";
 
 const PROACTIVE_PERSONAS = new Set(["grandpretre"]);
@@ -131,6 +132,7 @@ export class GrandPretreAutonomousChat extends BaseAutonomousChat {
   @On({ event: "messageCreate" })
   @Guard(NotBot)
   async onMessage([message]: ArgsOf<"messageCreate">) {
+    if (message.inGuild() && getActiveVoiceSanctuary(message.channelId)) return;
     await this.handleMessage(message);
   }
 }
@@ -146,6 +148,7 @@ export class WhisAutonomousChat extends BaseAutonomousChat {
   @On({ event: "messageCreate" })
   @Guard(NotBot)
   async onMessage([message]: ArgsOf<"messageCreate">) {
+    if (message.inGuild() && getActiveVoiceSanctuary(message.channelId)) return;
     await this.handleMessage(message);
   }
 }
@@ -161,6 +164,7 @@ export class BeerusAutonomousChat extends BaseAutonomousChat {
   @On({ event: "messageCreate" })
   @Guard(NotBot)
   async onMessage([message]: ArgsOf<"messageCreate">) {
+    if (message.inGuild() && getActiveVoiceSanctuary(message.channelId)) return;
     await this.handleMessage(message);
   }
 }
@@ -176,6 +180,30 @@ export class ShenronAutonomousChat extends BaseAutonomousChat {
   @On({ event: "messageCreate" })
   @Guard(NotBot)
   async onMessage([message]: ArgsOf<"messageCreate">) {
+    if (message.inGuild()) {
+      const sanctuary = getActiveVoiceSanctuary(message.channelId);
+      if (sanctuary) {
+        const text = (message.content || "").trim();
+        if (text.length >= 2 && !text.startsWith("/")) {
+          sanctuary.lastActiveAt = Date.now();
+          try {
+            await message.channel.sendTyping().catch(() => {});
+            const { answer } = await generateVoiceSanctuaryReply({
+              channelId: message.channelId,
+              speakerName: message.member?.displayName ?? message.author.username,
+              text,
+              persona: sanctuary.persona,
+            });
+            await message
+              .reply({ content: answer, allowedMentions: { parse: [], repliedUser: true } })
+              .catch(() => {});
+          } catch (err) {
+            logger.error(err as Error, "[VOICE SANCTUARY] Generation failed");
+          }
+          return;
+        }
+      }
+    }
     await this.handleMessage(message);
   }
 }

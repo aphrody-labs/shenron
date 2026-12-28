@@ -8,6 +8,7 @@ import { CronRegistry } from "~/lib/cron-registry";
 import { env } from "~/lib/env";
 import { VocalCommands } from "~/commands/vocal/Vocal";
 import { VoiceXPEvent } from "~/events/VoiceXP";
+import { activeVoiceSanctuaries, getActiveVoiceSanctuary } from "~/lib/voice-sanctuary";
 import {
   DEFAULT_ENMA_ROLE_ID,
   VocalTempoService,
@@ -319,6 +320,69 @@ describe("Vocal Tempo v2 — naming, Enma isolation, and de-facto images", () =>
       } as never,
     ]);
     expect(disconnectedReason).toContain("Enma");
+  });
+
+  test("/voc invoke never calls launchActivity when activity.enabled is off and awakens the voice sanctuary", async () => {
+    activeVoiceSanctuaries.clear();
+    const backend = BackendClient.withOptions({ transport: "direct", databaseUrl: "" });
+    const vts = new VocalTempoService(backend);
+    const cmd = new VocalCommands(vts);
+
+    let launchCalls = 0;
+    let replyPayload: Record<string, unknown> | null = null;
+    const voiceChannel = {
+      id: "vc-999",
+      type: ChannelType.GuildVoice,
+      toString: () => "<#vc-999>",
+    };
+
+    // Simulate uncached guild interaction (inCachedGuild() === false) with voiceStates cache.
+    const interaction = {
+      guildId: env.GUILD_ID,
+      guild: {
+        id: env.GUILD_ID,
+        voiceStates: { cache: new Map([["user-omar", { channel: voiceChannel }]]) },
+      },
+      client: { guilds: { cache: new Map() } },
+      user: { id: "user-omar", username: "omar" },
+      replied: false,
+      deferred: false,
+      inCachedGuild: () => false,
+      launchActivity: async () => {
+        launchCalls += 1;
+        throw new Error("should not be called while activity.enabled is false");
+      },
+      reply: async (payload: Record<string, unknown>) => {
+        replyPayload = payload;
+      },
+    };
+
+    await cmd.voc("invoke", undefined, interaction as never);
+    expect(launchCalls).toBe(0);
+    expect(replyPayload).not.toBeNull();
+    const reply = replyPayload as { components?: unknown[] } | null;
+    expect(reply?.components?.length).toBe(2);
+    expect(getActiveVoiceSanctuary("vc-999")?.persona).toBe("shenron");
+
+    // Switch persona to Whis via button, then dismiss.
+    let updatedPayload: Record<string, unknown> | null = null;
+    await cmd.onShenronPersonaButton({
+      customId: "voc:shenron_persona:vc-999:whis",
+      guildId: env.GUILD_ID,
+      user: { id: "user-omar" },
+      update: async (p: Record<string, unknown>) => {
+        updatedPayload = p;
+      },
+    } as never);
+    expect(updatedPayload).not.toBeNull();
+    expect(getActiveVoiceSanctuary("vc-999")?.persona).toBe("whis");
+
+    await cmd.onShenronDismissButton({
+      customId: "voc:shenron_dismiss:vc-999",
+      channelId: "vc-999",
+      update: async () => {},
+    } as never);
+    expect(getActiveVoiceSanctuary("vc-999")).toBeNull();
   });
 });
 

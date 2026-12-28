@@ -3,6 +3,7 @@ import { Bot, Discord, On, Once, type ArgsOf } from "discordx";
 import type { Client, Guild, GuildMember, VoiceBasedChannel } from "discord.js";
 import { LevelService } from "~/services/LevelService";
 import { VocalTempoService, buildVocalControlPanel } from "~/services/VocalTempoService";
+import { dismissVoiceSanctuary } from "~/lib/voice-sanctuary";
 import { SettingsService } from "~/services/SettingsService";
 import { MessageTemplateService } from "~/services/MessageTemplateService";
 import { FusionSynergyService } from "~/services/FusionSynergyService";
@@ -431,6 +432,7 @@ export class VoiceXPEvent {
   async onChannelDelete([channel]: ArgsOf<"channelDelete">) {
     if (!("guild" in channel) || !channel.guild || channel.guild.id !== env.GUILD_ID) return;
     this.cancelEmptyTimer(channel.id);
+    dismissVoiceSanctuary(channel.id);
     if (await this.vts.isTempo(channel.id)) {
       await this.vts.remove(channel.id);
     }
