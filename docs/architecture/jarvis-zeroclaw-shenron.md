@@ -26,7 +26,7 @@ Fichier live sur APHRODY : `C:\Users\aphro\.zeroclaw\config.toml`.
 
 - **Primaire cloud (`gemini.google`)** : `gemini-2.5-pro` avec `auth_mode = "o_auth"` (`oauth_mode = "per_user_quota"`), outils natifs, vision, raisonnement étendu (`think = true`), `fallback_models = ["gemini-2.5-flash"]`, et bascule automatique `fallback = ["llamacpp.gpu_mesh"]`.
 - **Rapide cloud (`gemini.fast`)** : `gemini-2.5-flash` avec `auth_mode = "o_auth"` et bascule `fallback = ["llamacpp.gpu_mesh"]` (utilisé par `shenron_voice` et les tâches rapides).
-- **Repli local instantané (`llamacpp.gpu_mesh`)** : serveur CUDA `AiltoLlamaGpu` sur `http://127.0.0.1:11434/v1` (`gemma4-12b`), également utilisé comme `classifier_provider` et `summary_provider` sans coût cloud.
+- **Petit modèle rapide local en repli (`llamacpp.gpu_mesh`)** : serveur CUDA `AiltoLlamaGpu` sur `http://127.0.0.1:11434/v1` servant **`gemma-4-E4B-it-Q4_K_M.gguf` + `mmproj-gemma-4-E4B-it-Q8_0.gguf`** (texte + vision + STT audio français natif en ~256 ms, ~5,3 Go VRAM, laissant ~3,9 Go de VRAM libre sur la RTX 4070 même lorsque `Qwen3-TTS-12Hz-0.6B-Base` est chargé en parallèle ; le modèle 12B d'origine reste conservé sur disque). Également utilisé comme `classifier_provider` et `summary_provider`.
 - **Routage par effort (`effort_routing`)** : les requêtes simples passent en local (`hint = "local"`), les tâches complexes escaladent automatiquement vers Google (`hint = "cloud"`, `cloud_escalation = "auto"`).
 
 ### Activation de l'abonnement Google OAuth
