@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import "server-only";
 import { sql } from "drizzle-orm";
-import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
 import type { CurrentUser } from "@/lib/current-user-cache";
 import {
@@ -247,7 +246,7 @@ export async function getOrCreateProfile(actor: RyokiActor): Promise<RyokiProfil
   const today = todayUtcKey();
 
   const existingRes = await db.execute(sql`
-    SELECT * FROM public.ryoki_arena_profiles
+    SELECT *, clock_timestamp() AS _fresh FROM public.ryoki_arena_profiles
     WHERE user_id = ${actor.userId}
     LIMIT 1
   `);
@@ -260,7 +259,7 @@ export async function getOrCreateProfile(actor: RyokiActor): Promise<RyokiProfil
       fighterName: actor.username.slice(0, 22),
     });
     const initialTransform = JSON.stringify(DEFAULT_TRANSFORMATION);
-    await db.execute(sql`
+    const insertedRes = await db.execute(sql`
       INSERT INTO public.ryoki_arena_profiles (
         user_id, discord_id, username, avatar,
         ryoki, level, xp, skill_points, skill_tree_unlocked,
@@ -270,10 +269,13 @@ export async function getOrCreateProfile(actor: RyokiActor): Promise<RyokiProfil
         ${STARTING_RYOKI}, 1, 0, 1, FALSE,
         ${initialAppearance}::jsonb, ${initialTransform}::jsonb, ${today}
       )
-      ON CONFLICT (user_id) DO NOTHING
+      ON CONFLICT (user_id) DO UPDATE
+      SET username = EXCLUDED.username, avatar = EXCLUDED.avatar, updated_at = CURRENT_TIMESTAMP
+      RETURNING *
     `);
+    row = rowsOf<RawProfileRow>(insertedRes)[0];
   } else if (row.last_daily_reward_date !== today) {
-    await db.execute(sql`
+    const updatedRes = await db.execute(sql`
       UPDATE public.ryoki_arena_profiles
       SET
         ryoki = ryoki + ${DAILY_LOGIN_REWARD},
@@ -282,22 +284,31 @@ export async function getOrCreateProfile(actor: RyokiActor): Promise<RyokiProfil
         avatar = ${actor.avatar},
         updated_at = CURRENT_TIMESTAMP
       WHERE user_id = ${actor.userId}
+      RETURNING *
     `);
+    row = rowsOf<RawProfileRow>(updatedRes)[0] ?? row;
     dailyClaimed = true;
   } else if (row.username !== actor.username || row.avatar !== actor.avatar) {
-    await db.execute(sql`
+    const updatedRes = await db.execute(sql`
       UPDATE public.ryoki_arena_profiles
       SET username = ${actor.username}, avatar = ${actor.avatar}, updated_at = CURRENT_TIMESTAMP
       WHERE user_id = ${actor.userId}
+      RETURNING *
     `);
+    row = rowsOf<RawProfileRow>(updatedRes)[0] ?? row;
   }
 
-  const freshRes = await db.execute(sql`
-    SELECT * FROM public.ryoki_arena_profiles
-    WHERE user_id = ${actor.userId}
-    LIMIT 1
-  `);
-  row = rowsOf<RawProfileRow>(freshRes)[0]!;
+  if (!row) {
+    const freshRes = await db.execute(sql`
+      SELECT *, clock_timestamp() AS _fresh FROM public.ryoki_arena_profiles
+      WHERE user_id = ${actor.userId}
+      LIMIT 1
+    `);
+    row = rowsOf<RawProfileRow>(freshRes)[0];
+  }
+  if (!row) {
+    throw new Error("profile_not_found_after_upsert");
+  }
   return mapRowToProfile(row, dailyClaimed);
 }
 
@@ -585,7 +596,7 @@ export async function settleMatch(
     WHERE user_id = ${actor.userId}
   `);
 
-  const matchId = randomUUID();
+  const matchId = crypto.randomUUID();
   const safeOpponent = (body.opponentName ?? "").trim().slice(0, 40) || null;
   await db.execute(sql`
     INSERT INTO public.ryoki_arena_matches (
@@ -608,7 +619,7 @@ export async function settleMatch(
 export async function getLeaderboard(): Promise<LeaderboardRow[]> {
   await ensureRyokiArenaSchema();
   const res = await db.execute(sql`
-    SELECT username, avatar, level, ryoki, pvp_wins, br_kills, br_best_streak
+    SELECT username, avatar, level, ryoki, pvp_wins, br_kills, br_best_streak, clock_timestamp() AS _fresh
     FROM public.ryoki_arena_profiles
     ORDER BY pvp_wins DESC, br_best_streak DESC, ryoki DESC, level DESC
     LIMIT 25

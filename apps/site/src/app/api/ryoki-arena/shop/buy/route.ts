@@ -6,28 +6,39 @@ import { actorFromSession, buyCosmeticOrSkillPoint } from "@/lib/ryoki-arena/db-
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest): Promise<Response> {
-  const session = await getSessionUser().catch(() => null);
-  const actor = actorFromSession(session);
-  if (!actor) {
-    return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
-  }
-  const body = (await req.json().catch(() => ({}))) as {
-    kind?: "cosmetic" | "skill_point";
-    itemId?: string;
-  };
-  const result =
-    body.kind === "skill_point"
-      ? await buyCosmeticOrSkillPoint(actor, { kind: "skill_point" })
-      : await buyCosmeticOrSkillPoint(actor, {
-          kind: "cosmetic",
-          itemId: String(body.itemId ?? ""),
-        });
+  try {
+    const session = await getSessionUser().catch(() => null);
+    const actor = actorFromSession(session);
+    if (!actor) {
+      return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
+    }
+    const body = (await req.json().catch(() => ({}))) as {
+      kind?: "cosmetic" | "skill_point";
+      itemId?: string;
+    };
+    const result =
+      body.kind === "skill_point"
+        ? await buyCosmeticOrSkillPoint(actor, { kind: "skill_point" })
+        : await buyCosmeticOrSkillPoint(actor, {
+            kind: "cosmetic",
+            itemId: String(body.itemId ?? ""),
+          });
 
-  if (!result.ok) {
+    if (!result.ok) {
+      return NextResponse.json(
+        { ok: false, error: result.error },
+        { status: result.status, headers: { "cache-control": "no-store" } },
+      );
+    }
     return NextResponse.json(
-      { ok: false, error: result.error },
-      { status: result.status },
+      { ok: true, profile: result.profile },
+      { headers: { "cache-control": "no-store" } },
+    );
+  } catch (err) {
+    console.error("[ryoki-arena/shop/buy] POST failed:", err);
+    return NextResponse.json(
+      { ok: false, error: "server_error" },
+      { status: 500, headers: { "cache-control": "no-store" } },
     );
   }
-  return NextResponse.json({ ok: true, profile: result.profile });
 }

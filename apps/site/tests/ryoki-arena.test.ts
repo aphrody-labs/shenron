@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { publicShellJourneys } from "../src/lib/shell-nav";
 import { destinationsOf } from "../src/lib/site-map";
 import {
@@ -130,5 +132,20 @@ describe("Ryoki Arena — economy & game rules", () => {
     );
     const jeuxJourney = publicShellJourneys(null).find((j) => j.key === "jeux");
     expect(jeuxJourney?.items.some((i) => i.href === "/dragon-pixel")).toBe(true);
+  });
+
+  it("keeps Dragon Pixel DB reads Hyperdrive-fresh with clock_timestamp() and JSON error handling", () => {
+    const srcRoot = join(import.meta.dir, "..", "src");
+    const dbCore = readFileSync(join(srcRoot, "lib", "ryoki-arena", "db-core.ts"), "utf8");
+    expect(dbCore).toContain("clock_timestamp() AS _fresh");
+    expect(dbCore).toContain("RETURNING *");
+    expect(dbCore).not.toContain('from "node:crypto"');
+
+    const profileRoute = readFileSync(
+      join(srcRoot, "app", "api", "ryoki-arena", "profile", "route.ts"),
+      "utf8",
+    );
+    expect(profileRoute).toContain("try {");
+    expect(profileRoute).toContain("catch (");
   });
 });

@@ -58,6 +58,16 @@ interface RyokiArenaClientProps {
   username: string;
 }
 
+async function safeJson<T = Record<string, unknown>>(res: Response): Promise<T> {
+  const text = await res.text();
+  if (!text.trim()) return {} as T;
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    return {} as T;
+  }
+}
+
 export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
   const t = useTranslations("ryokiArena");
   const [screen, setScreen] = useState<Screen>("hub");
@@ -80,11 +90,11 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
     setError(null);
     try {
       const res = await fetch("/api/ryoki-arena/profile", { cache: "no-store" });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
+      const data = await safeJson<{ ok?: boolean; error?: string; profile?: RyokiProfile }>(res);
+      if (!res.ok || !data.ok || !data.profile) {
         throw new Error(data.error === "unauthorized" ? "Connexion requise." : "Erreur serveur.");
       }
-      setProfile(data.profile as RyokiProfile);
+      setProfile(data.profile);
       if (data.profile.dailyRewardJustClaimed) {
         setBannerMsg("Recompense quotidienne : +100 Ryoki ajoutes !");
       }
@@ -101,7 +111,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
 
   const loadLeaderboard = useCallback(async () => {
     const res = await fetch("/api/ryoki-arena/leaderboard", { cache: "no-store" });
-    const data = await res.json();
+    const data = await safeJson<{ ok?: boolean; leaderboard?: LeaderboardRow[] }>(res);
     if (data.ok && Array.isArray(data.leaderboard)) {
       setLeaderboard(data.leaderboard);
     }
@@ -139,14 +149,19 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
               mapId: selectedMapId,
             }),
           });
-          const data = await res.json();
+          const data = await safeJson<{
+            ok?: boolean;
+            profile?: RyokiProfile;
+            xpGained?: number;
+            leveledUp?: boolean;
+          }>(res);
           if (data.ok && data.profile) {
             setProfile(data.profile);
             engine.setRyokiBalance(data.profile.ryoki);
             setBannerMsg(
               result === "win"
-                ? `Victoire ! +30 Ryoki (+${data.xpGained} XP)${data.leveledUp ? " — NIVEAU SUPERIEUR !" : ""}`
-                : `Defaite : -10 Ryoki (+${data.xpGained} XP)`,
+                ? `Victoire ! +30 Ryoki (+${data.xpGained ?? 0} XP)${data.leveledUp ? " — NIVEAU SUPERIEUR !" : ""}`
+                : `Defaite : -10 Ryoki (+${data.xpGained ?? 0} XP)`,
             );
           }
         },
@@ -162,7 +177,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
               mapId: selectedMapId,
             }),
           });
-          const data = await res.json();
+          const data = await safeJson<{ ok?: boolean; profile?: RyokiProfile }>(res);
           if (data.ok && data.profile) {
             setProfile(data.profile);
             engine.setRyokiBalance(data.profile.ryoki);
@@ -243,8 +258,8 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ appearance, transformation }),
     });
-    const data = await res.json();
-    if (!res.ok || !data.ok) throw new Error(data.error || "save_failed");
+    const data = await safeJson<{ ok?: boolean; error?: string; profile?: RyokiProfile }>(res);
+    if (!res.ok || !data.ok || !data.profile) throw new Error(data.error || "save_failed");
     setProfile(data.profile);
   }
 
@@ -254,8 +269,8 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ kind: "cosmetic", itemId }),
     });
-    const data = await res.json();
-    if (!res.ok || !data.ok) {
+    const data = await safeJson<{ ok?: boolean; error?: string; profile?: RyokiProfile }>(res);
+    if (!res.ok || !data.ok || !data.profile) {
       throw new Error(
         data.error === "insufficient_ryoki"
           ? "Ryoki insuffisants pour cet achat."
@@ -271,8 +286,8 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ kind: "skill_point" }),
     });
-    const data = await res.json();
-    if (!res.ok || !data.ok) {
+    const data = await safeJson<{ ok?: boolean; error?: string; profile?: RyokiProfile }>(res);
+    if (!res.ok || !data.ok || !data.profile) {
       throw new Error(
         data.error === "insufficient_ryoki" ? "Ryoki insuffisants." : "Achat impossible.",
       );
@@ -290,8 +305,8 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    const data = await res.json();
-    if (!res.ok || !data.ok) {
+    const data = await safeJson<{ ok?: boolean; error?: string; profile?: RyokiProfile }>(res);
+    if (!res.ok || !data.ok || !data.profile) {
       throw new Error(
         data.error === "tori_kyo_level_required"
           ? "Tori-Kyo est verrouille jusqu'au niveau 80."

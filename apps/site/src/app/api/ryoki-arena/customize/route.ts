@@ -6,15 +6,23 @@ import { actorFromSession, saveCustomization } from "@/lib/ryoki-arena/db-core";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest): Promise<Response> {
-  const session = await getSessionUser().catch(() => null);
-  const actor = actorFromSession(session);
-  if (!actor) {
-    return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
+  try {
+    const session = await getSessionUser().catch(() => null);
+    const actor = actorFromSession(session);
+    if (!actor) {
+      return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
+    }
+    const body = (await req.json().catch(() => ({}))) as {
+      appearance?: unknown;
+      transformation?: unknown;
+    };
+    const profile = await saveCustomization(actor, body.appearance, body.transformation);
+    return NextResponse.json({ ok: true, profile }, { headers: { "cache-control": "no-store" } });
+  } catch (err) {
+    console.error("[ryoki-arena/customize] POST failed:", err);
+    return NextResponse.json(
+      { ok: false, error: "server_error" },
+      { status: 500, headers: { "cache-control": "no-store" } },
+    );
   }
-  const body = (await req.json().catch(() => ({}))) as {
-    appearance?: unknown;
-    transformation?: unknown;
-  };
-  const profile = await saveCustomization(actor, body.appearance, body.transformation);
-  return NextResponse.json({ ok: true, profile });
 }
