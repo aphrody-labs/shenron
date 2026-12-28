@@ -885,14 +885,21 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     );
   });
 
-  it("enforces vocal tempo bans, category inheritance, orphan cleanup, and hermetic bot tests", () => {
+  it("enforces vocal tempo bans, category inheritance, all-races access, Enma isolation, orphan cleanup, and hermetic bot tests", () => {
     const vts = readFileSync(join(REPO_ROOT, "apps/bot/src/services/VocalTempoService.ts"), "utf8");
     expect(vts).toContain("listBans");
     expect(vts).toContain("permissionOverwrites.cache");
+    expect(vts).toContain("RACE_ROLE_IDS");
+    expect(vts).toContain("resolveTempoRaceRoleIds");
+    expect(vts).toContain("clearEveryoneDenyBits");
+
+    const vocalCmd = readFileSync(join(REPO_ROOT, "apps/bot/src/commands/vocal/Vocal.ts"), "utf8");
+    expect(vocalCmd).toContain("resolveTempoRaceRoleIds");
 
     const voiceXp = readFileSync(join(REPO_ROOT, "apps/bot/src/events/VoiceXP.ts"), "utf8");
     expect(voiceXp).toContain("sweepTempoChannels");
     expect(voiceXp).toContain('event: "channelDelete"');
+    expect(voiceXp).toContain("resolveEnmaRoleId");
 
     const botSetup = readFileSync(join(REPO_ROOT, "apps/bot/tests/setup.ts"), "utf8");
     expect(botSetup).toContain("delete process.env.DATABASE_URL");

@@ -21,6 +21,8 @@ import type {
   Role,
   ServerMessage,
   Settled,
+  VoiceAgentSnapshot,
+  VoiceAgentTurn,
 } from "@aphrody/shenron-activity/protocol";
 
 export type Connection = "booting" | "connecting" | "online" | "reconnecting" | "failed";
@@ -62,6 +64,10 @@ export interface GameState {
   readonly notice: ErrorCode | null;
   /** Server time minus local time (ms): `Date.now() + clockOffset` approximates the server clock. */
   readonly clockOffset: number;
+  /** Synchronized state of the living voice agent in this room, when received from the server. */
+  readonly agent: VoiceAgentSnapshot | null;
+  /** Most recent finalized turn emitted by the living voice agent (triggers TTS playback). */
+  readonly lastAgentTurn: VoiceAgentTurn | null;
 }
 
 export const initialState: GameState = {
@@ -72,6 +78,8 @@ export const initialState: GameState = {
   room: null,
   notice: null,
   clockOffset: 0,
+  agent: null,
+  lastAgentTurn: null,
 };
 
 export type GameEvent =
@@ -271,6 +279,83 @@ function reduceServer(state: GameState, message: ServerMessage, receivedAt: numb
         connection: "failed",
         failure: { kind: "roomClosed", reason: message.reason },
       };
+    case "agent_state":
+      return { ...state, agent: message.agent };
+    case "agent_speakers":
+      return state.agent
+        ? { ...state, agent: { ...state.agent, speakers: message.speakers } }
+        : state;
+    case "agent_delta": {
+      const agent = state.agent;
+      if (!agent || !agent.activeTurn || agent.activeTurn.turnId !== message.turnId) return state;
+      const active = agent.activeTurn;
+      if (message.kind === "thinking") {
+        return {
+          ...state,
+          agent: {
+            ...agent,
+            mode: "thinking",
+            activeTurn: {
+              ...active,
+              thinking: (active.thinking + (message.text ?? "")).slice(-4000),
+            },
+          },
+        };
+      }
+      if (message.kind === "chunk") {
+        return {
+          ...state,
+          agent: {
+            ...agent,
+            mode: "speaking",
+            activeTurn: {
+              ...active,
+              partialText: (active.partialText + (message.text ?? "")).slice(0, 8000),
+            },
+          },
+        };
+      }
+      if (message.kind === "tool_call" && message.toolId && message.toolName) {
+        const exists = active.toolCalls.some((tc) => tc.id === message.toolId);
+        const toolCalls = exists
+          ? active.toolCalls
+          : [
+              ...active.toolCalls,
+              { id: message.toolId, name: message.toolName, status: "running" as const },
+            ];
+        return {
+          ...state,
+          agent: { ...agent, mode: "acting", activeTurn: { ...active, toolCalls } },
+        };
+      }
+      if (message.kind === "tool_result" && message.toolId) {
+        const toolCalls = active.toolCalls.map((tc) =>
+          tc.id === message.toolId
+            ? {
+                ...tc,
+                status: message.toolStatus ?? ("done" as const),
+                ...(message.text ? { summary: message.text } : {}),
+              }
+            : tc,
+        );
+        return {
+          ...state,
+          agent: { ...agent, activeTurn: { ...active, toolCalls } },
+        };
+      }
+      return state;
+    }
+    case "agent_turn_complete": {
+      const agent = state.agent;
+      if (!agent) return { ...state, lastAgentTurn: message.turn };
+      const already = agent.turns.some((t) => t.turnId === message.turn.turnId);
+      const turns = already ? agent.turns : [...agent.turns, message.turn].slice(-20);
+      return {
+        ...state,
+        agent: { ...agent, activeTurn: null, turns },
+        lastAgentTurn: message.turn,
+      };
+    }
   }
 }
 

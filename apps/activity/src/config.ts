@@ -24,6 +24,16 @@ export interface ActivityConfig {
   readonly botApiUrl: string;
   /** Bearer token of the bot's `/api/activity/*` routes (`ACTIVITY_ENV.token`, `SHENRON_ACTIVITY_TOKEN`). */
   readonly botApiToken: string | null;
+  /** Optional ZeroClaw Gateway base URL (e.g. `http://10.200.77.2:42617` on APHRODY mesh). */
+  readonly zeroclawUrl: string | null;
+  /** Optional ZeroClaw Gateway Bearer token (when pairing/auth is enabled). */
+  readonly zeroclawToken: string | null;
+  /** ZeroClaw agent alias used for living voice sessions (default: `mesh`). */
+  readonly zeroclawAgent: string;
+  /** Optional Shenron AI / API base URL for canonical Dragon Ball RAG and LLM fallback. */
+  readonly shenronAiUrl: string | null;
+  /** Optional Bearer token for `/api/v1/shenron/*` routes. */
+  readonly shenronAiToken: string | null;
   /** Directory of the built client (`bun run build`). */
   readonly distDir: string;
   /** Development identities (`?mock=1`): loopback binds only, never together with production. */
@@ -98,6 +108,20 @@ export function loadConfig(env: EnvSource): ActivityConfig {
     envString(env, "SHENRON_BOT_API_URL") ?? resolveBotApiInternalUrl(env)
   ).replace(/\/+$/, "");
 
+  const zeroclawRaw = envString(env, "SHENRON_ZEROCLAW_URL");
+  const zeroclawUrl = origin(zeroclawRaw);
+  if (zeroclawRaw && !zeroclawUrl) warnings.push("SHENRON_ZEROCLAW_URL is not an http(s) URL");
+  const zeroclawAgent = envString(env, "SHENRON_ZEROCLAW_AGENT") ?? "shenron_voice";
+
+  const shenronAiRaw = envString(env, "SHENRON_AI_URL") ?? envString(env, "SHENRON_API_URL");
+  const shenronAiUrl = origin(shenronAiRaw);
+  if (shenronAiRaw && !shenronAiUrl) warnings.push("SHENRON_AI_URL is not an http(s) URL");
+  const shenronAiToken =
+    envString(env, "SHENRON_AI_TOKEN") ??
+    envString(env, "SHENRON_API_TOKEN") ??
+    envString(env, "SHENRON_BOT_API_TOKEN") ??
+    null;
+
   return {
     host,
     port: rawPort,
@@ -107,6 +131,11 @@ export function loadConfig(env: EnvSource): ActivityConfig {
     activitySecret,
     botApiUrl,
     botApiToken: envString(env, ACTIVITY_ENV.token) ?? null,
+    zeroclawUrl,
+    zeroclawToken: envString(env, "SHENRON_ZEROCLAW_TOKEN") ?? null,
+    zeroclawAgent,
+    shenronAiUrl,
+    shenronAiToken,
     distDir: envString(env, "SHENRON_ACTIVITY_DIST") ?? join(APP_ROOT, "dist", "client"),
     devAuth,
     production,

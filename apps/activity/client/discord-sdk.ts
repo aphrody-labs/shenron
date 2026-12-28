@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /** `ActivitySdk` over the real Embedded App SDK (172cebb7^:docs/products/bot-discord-refonte.md §3.3). */
-import { DiscordSDK } from "@discord/embedded-app-sdk";
+import { DiscordSDK, Events } from "@discord/embedded-app-sdk";
 import type { ActivitySdk } from "./sdk";
 
 /** `identify` for the roster, `guilds.members.read` for the guild nickname. Nothing else. */
@@ -45,6 +45,23 @@ export function createDiscordSdk(clientId: string, apiBase: string): ActivitySdk
       } catch {
         // Missing permission to invite: the button does nothing rather than showing an error.
       }
+    },
+    subscribeVoiceSpeaking(handler) {
+      const channelId = sdk.channelId;
+      if (!channelId) return () => {};
+      const onStart = (payload: { user_id?: string }) => {
+        if (payload?.user_id) handler({ userId: payload.user_id, speaking: true });
+      };
+      const onStop = (payload: { user_id?: string }) => {
+        if (payload?.user_id) handler({ userId: payload.user_id, speaking: false });
+      };
+      const filter = { channel_id: channelId };
+      void sdk.subscribe(Events.SPEAKING_START, onStart, filter).catch(() => {});
+      void sdk.subscribe(Events.SPEAKING_STOP, onStop, filter).catch(() => {});
+      return () => {
+        void sdk.unsubscribe(Events.SPEAKING_START, onStart, filter).catch(() => {});
+        void sdk.unsubscribe(Events.SPEAKING_STOP, onStop, filter).catch(() => {});
+      };
     },
   };
 }

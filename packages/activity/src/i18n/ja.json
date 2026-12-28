@@ -31,6 +31,8 @@
   "error.not_enough_questions": "選んだカテゴリの問題が足りません。",
   "error.invalid_target": "無効な対象です。",
   "error.room_closed": "このルームは閉じられました。",
+  "error.agent_not_summoned": "まずボイスチャンネルに神龍を召喚してください。",
+  "error.agent_busy": "神龍は別の願いに応答中です。少し待つか中断してください。",
   "kicked.host": "ホストによってルームから退出させられました。",
   "kicked.spam": "メッセージの送りすぎでルームから退出させられました。",
   "closed.empty": "ルームが空になりました。",

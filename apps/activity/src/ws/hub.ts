@@ -19,6 +19,7 @@ import {
   encodeServerMessage,
   parseClientMessage,
   PROTOCOL_VERSION,
+  type ClientMessage,
   type ServerMessage,
   type Settled,
 } from "@aphrody/shenron-activity/protocol";
@@ -28,6 +29,9 @@ import {
   type RegistryOptions,
   type Room,
 } from "@aphrody/shenron-activity/rooms";
+import { VoiceAgentOrchestrator, type AgentParticipant } from "../agent/orchestrator";
+import { createDisabledShenronAiBridge, type ShenronAiPort } from "../agent/shenron-ai";
+import { createDisabledZeroClawClient, type ZeroClawPort } from "../agent/zeroclaw";
 import type { DiscordIdentity, DiscordPort } from "../auth/discord";
 import { silentLogger, type Logger } from "../log";
 import { CLOSE, parseHello } from "./hello";
@@ -82,6 +86,10 @@ export interface HubOptions extends Pick<
    * Discord accepts is admitted, which the token alone cannot tell apart from a participant.
    */
   readonly verifyMembership?: (instanceId: string, userId: string) => Promise<boolean>;
+  /** ZeroClaw Gateway port for the living voice agent. */
+  readonly zeroclaw?: ZeroClawPort;
+  /** Shenron AI system port (RAG + direct LLM fallback) for the living voice agent. */
+  readonly shenronAi?: ShenronAiPort;
 }
 
 const MAX_TIMER_MS = 2 ** 31 - 1;
@@ -89,6 +97,7 @@ const MIN_TIMER_MS = 5;
 
 export class ActivityHub {
   readonly registry: RoomRegistry;
+  readonly voiceAgent: VoiceAgentOrchestrator;
   readonly #clock: Clock;
   readonly #discord: DiscordPort;
   readonly #log: Logger;
@@ -112,7 +121,19 @@ export class ActivityHub {
       recentlySeen: options.recentlySeen,
       onSettlement: options.onSettlement,
       maxRooms: options.maxRooms,
-      onRoomClosed: (instanceId, reason) => this.#log.info("room closed", { instanceId, reason }),
+      onRoomClosed: (instanceId, reason) => {
+        this.voiceAgent.closeRoom(instanceId);
+        this.#log.info("room closed", { instanceId, reason });
+      },
+    });
+    this.voiceAgent = new VoiceAgentOrchestrator({
+      clock: this.#clock,
+      zeroclaw: options.zeroclaw ?? createDisabledZeroClawClient(),
+      shenronAi: options.shenronAi ?? createDisabledShenronAiBridge(),
+      log: this.#log,
+      broadcast: (instanceId, message) => this.#broadcastMessage(instanceId, message),
+      sendToUser: (instanceId, userId, message) => this.#sendToUser(instanceId, userId, message),
+      memberNames: (instanceId) => this.#memberNames(instanceId),
     });
   }
 
@@ -164,8 +185,15 @@ export class ActivityHub {
     const answered =
       parsed.message.type !== "ping" ||
       out.some((item) => item.target.to === "user" && item.target.userId === userId);
+    const rejected = out.some(
+      (item) =>
+        item.target.to === "user" &&
+        item.target.userId === userId &&
+        (item.message.type === "error" || item.message.type === "kicked"),
+    );
     this.#flush(instanceId, out);
     if (!answered) this.#rejoin(ws, room, state.identity);
+    if (!rejected) this.#handleAgentMessage(instanceId, state.identity, parsed.message);
     this.#reschedule();
   }
 
@@ -187,6 +215,7 @@ export class ActivityHub {
       if (peers.size === 0) this.#sockets.delete(instanceId);
     }
     if (state.detached) return;
+    this.voiceAgent.memberLeft(instanceId, userId);
     const room = this.registry.get(instanceId);
     if (room) this.#flush(instanceId, room.leave(userId));
     this.#reschedule();
@@ -210,6 +239,7 @@ export class ActivityHub {
   /** Closes every room and socket (server shutdown). */
   stop(): void {
     this.#stopped = true;
+    this.voiceAgent.stop();
     if (this.#timer) clearTimeout(this.#timer);
     this.#timer = null;
     for (const { instanceId, out } of this.registry.closeAll("shutdown"))
@@ -275,6 +305,8 @@ export class ActivityHub {
       state.detached = true;
       if (peers.get(identity.userId) === ws) peers.delete(identity.userId);
       ws.close(CLOSE.refused, result.code);
+    } else {
+      this.voiceAgent.syncUser(hello.instanceId, identity.userId);
     }
     this.#reschedule();
   }
@@ -289,7 +321,69 @@ export class ActivityHub {
     if (!result.admitted) {
       ws.data.detached = true;
       ws.close(CLOSE.refused, result.code);
+    } else {
+      this.voiceAgent.syncUser(room.instanceId, identity.userId);
     }
+  }
+
+  #handleAgentMessage(instanceId: string, identity: DiscordIdentity, message: ClientMessage): void {
+    const actor: AgentParticipant = {
+      userId: identity.userId,
+      name: identity.name,
+      avatar: identity.avatar,
+    };
+    switch (message.type) {
+      case "agent_summon":
+        void this.voiceAgent.summon(instanceId, actor, {
+          persona: message.persona,
+          locale: message.locale,
+        });
+        break;
+      case "agent_dismiss":
+        this.voiceAgent.dismiss(instanceId);
+        break;
+      case "agent_persona":
+        this.voiceAgent.setPersona(instanceId, message.persona);
+        break;
+      case "agent_utterance":
+        void this.voiceAgent.handleUtterance(instanceId, actor, {
+          text: message.text,
+          source: message.source,
+          locale: message.locale,
+        });
+        break;
+      case "agent_speaking":
+        this.voiceAgent.setSpeaking(instanceId, actor, message.speaking);
+        break;
+      case "agent_interrupt":
+        this.voiceAgent.interrupt(instanceId);
+        break;
+      default:
+        break;
+    }
+  }
+
+  #broadcastMessage(instanceId: string, message: ServerMessage): void {
+    const peers = this.#sockets.get(instanceId);
+    if (!peers || peers.size === 0) return;
+    const frame = encodeServerMessage(message);
+    for (const ws of peers.values()) this.#sendFrame(ws, frame);
+  }
+
+  #sendToUser(instanceId: string, userId: string, message: ServerMessage): void {
+    const ws = this.#sockets.get(instanceId)?.get(userId);
+    if (!ws) return;
+    this.#sendFrame(ws, encodeServerMessage(message));
+  }
+
+  #memberNames(instanceId: string): string[] {
+    const peers = this.#sockets.get(instanceId);
+    if (!peers) return [];
+    const names: string[] = [];
+    for (const ws of peers.values()) {
+      if (ws.data.identity?.name) names.push(ws.data.identity.name);
+    }
+    return names;
   }
 
   #send(ws: HubSocket, message: ServerMessage): void {

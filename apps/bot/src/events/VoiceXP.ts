@@ -453,6 +453,24 @@ export class VoiceXPEvent {
     // JOIN / MOVE
     if (newCh && (!oldCh || oldCh.id !== newCh.id)) {
       const member = newState.member ?? (await newCh.guild.members.fetch(userId).catch(() => null));
+
+      // Defense-in-depth: "Jugé par Enma" is strictly barred from creating or entering temp vocals
+      // even if they still carry a race role alongside the Enma role.
+      if (member && !member.user?.bot && member.roles?.cache) {
+        const enmaRoleId = await this.vts.resolveEnmaRoleId().catch(() => null);
+        if (enmaRoleId && member.roles.cache.has(enmaRoleId)) {
+          const hubIdCheck = await this.resolveHubId();
+          const isHubOrTempo =
+            (Boolean(hubIdCheck) && newCh.id === hubIdCheck) || (await this.vts.isTempo(newCh.id));
+          if (isHubOrTempo) {
+            await member.voice
+              .disconnect("Jugé par Enma interdit en vocal temporaire")
+              .catch(() => null);
+            return;
+          }
+        }
+      }
+
       if (!member?.user?.bot) {
         this.cancelEmptyTimer(newCh.id);
       }

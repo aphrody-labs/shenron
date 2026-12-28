@@ -31,6 +31,8 @@
   "error.not_enough_questions": "Not enough questions for these categories.",
   "error.invalid_target": "Invalid target.",
   "error.room_closed": "This room is closed.",
+  "error.agent_not_summoned": "Summon Shenron into the voice channel first.",
+  "error.agent_busy": "Shenron is already answering a wish: wait or interrupt.",
   "kicked.host": "The host removed you from the room.",
   "kicked.spam": "You were removed from the room for sending too many messages.",
   "closed.empty": "The room is empty.",

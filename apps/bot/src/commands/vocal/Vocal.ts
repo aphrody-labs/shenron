@@ -14,6 +14,8 @@ import { userTransformer } from "~/lib/slash-user";
 import {
   ActionRowBuilder,
   ApplicationCommandOptionType,
+  ButtonBuilder,
+  ButtonStyle,
   ChannelType,
   MessageFlags,
   ModalBuilder,
@@ -36,6 +38,7 @@ import {
   buildVocalControlPanel,
   extractChannelIndex,
   formatTempoChannelName,
+  resolveTempoRaceRoleIds,
   resolveVocalTheme,
 } from "~/services/VocalTempoService";
 import { errorEmbed, successEmbed } from "~/lib/embeds";
@@ -51,7 +54,8 @@ type VocAction =
   | "hide"
   | "show"
   | "claim"
-  | "transfer";
+  | "transfer"
+  | "invoke";
 
 function isChannelLocked(channel: VoiceChannel): boolean {
   const ow = channel.permissionOverwrites?.cache?.get(channel.guild.id);
@@ -161,6 +165,19 @@ export class VocalCommands {
       AttachFiles: true,
       EmbedLinks: true,
     });
+
+    // Keep all 6 race roles aligned with lock/hide state: when locked/hidden clear their role-level
+    // allow so @everyone deny actually applies; when unlocked/shown restore their allow so every
+    // race can join again while Jugé par Enma stays explicitly denied.
+    const enmaRoleId = await this.vts.resolveEnmaRoleId();
+    const racePatch: { Connect?: boolean | null; ViewChannel?: boolean | null } = {};
+    if ("Connect" in patch) racePatch.Connect = patch.Connect === false ? null : true;
+    if ("ViewChannel" in patch) racePatch.ViewChannel = patch.ViewChannel === false ? null : true;
+    if (Object.keys(racePatch).length > 0) {
+      for (const raceRoleId of resolveTempoRaceRoleIds(channel.guild, enmaRoleId)) {
+        await channel.permissionOverwrites.edit(raceRoleId, racePatch).catch(() => null);
+      }
+    }
   }
 
   @Slash({ name: "voc", description: "Gérer ton salon vocal temporaire" })
@@ -175,6 +192,7 @@ export class VocalCommands {
     @SlashChoice({ name: "show", value: "show" })
     @SlashChoice({ name: "claim", value: "claim" })
     @SlashChoice({ name: "transfer", value: "transfer" })
+    @SlashChoice({ name: "invoquer", value: "invoke" })
     @SlashOption({
       name: "action",
       description: "Action à effectuer sur ton vocal temporaire",
@@ -199,10 +217,39 @@ export class VocalCommands {
     if (!channel || channel.type !== ChannelType.GuildVoice) {
       await this.refuse(
         interaction,
-        errorEmbed("Pas en vocal", "Tu dois être dans ton vocal temporaire."),
+        errorEmbed("Pas en vocal", "Tu dois être connecté dans un salon vocal."),
       );
       return;
     }
+
+    if (action === "invoke") {
+      try {
+        await interaction.launchActivity();
+        return;
+      } catch (err) {
+        logger.warn(
+          { err, userId: interaction.user.id, channelId: channel.id },
+          "[voc] Discord refused Activity launch for Shenron voice agent; falling back to wish panel",
+        );
+      }
+      const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
+        new ButtonBuilder()
+          .setCustomId("voc:shenron_wish")
+          .setLabel("Formuler un souhait à Shenron")
+          .setStyle(ButtonStyle.Success),
+      );
+      await interaction.reply({
+        embeds: [
+          successEmbed(
+            "Sanctuaire Vocal Shenron",
+            `Shenron répond dans ${channel}. Si l'Activité vocale ne s'est pas ouverte automatiquement, formule ton souhait ci-dessous pour réveiller l'agent directement dans le chat vocal.`,
+          ),
+        ],
+        components: [row],
+      });
+      return;
+    }
+
     const ownerId = await this.vts.ownerOf(channel.id);
     if (!ownerId) {
       await this.refuse(
@@ -668,5 +715,63 @@ export class VocalCommands {
         successEmbed("Propriété transférée", `<@${targetId}> gère désormais ${ctx.channel}.`),
       ],
     });
+  }
+
+  @ButtonComponent({ id: "voc:shenron_wish" })
+  async onShenronWishButton(interaction: ButtonInteraction) {
+    if (!interaction.inCachedGuild()) return;
+    const modal = new ModalBuilder()
+      .setCustomId("voc:shenron_wish_modal")
+      .setTitle("Invoquer Shenron en vocal");
+    const wishInput = new TextInputBuilder()
+      .setCustomId("wish")
+      .setLabel("Ton souhait ou ta question")
+      .setPlaceholder("Ex : Quelle est la limite du Kaioken face à Vegeta ?")
+      .setStyle(TextInputStyle.Paragraph)
+      .setRequired(true)
+      .setMinLength(2)
+      .setMaxLength(800);
+    modal.addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(wishInput));
+    await interaction.showModal(modal);
+  }
+
+  @ModalComponent({ id: "voc:shenron_wish_modal" })
+  async onShenronWishModal(interaction: ModalSubmitInteraction) {
+    if (!interaction.inCachedGuild()) return;
+    const wish = interaction.fields.getTextInputValue("wish").trim();
+    if (!wish) {
+      await this.refuse(interaction, errorEmbed("Souhait vide", "Formule une requête claire."));
+      return;
+    }
+    await interaction.deferReply();
+    try {
+      const [{ hybridSearch }, { generateLlmAnswer }] = await Promise.all([
+        import("~/lib/rag"),
+        import("~/lib/llm"),
+      ]);
+      const voiceChannelId =
+        interaction.member.voice?.channelId ?? interaction.channelId ?? "voice";
+      const { results } = await hybridSearch(wish, 5);
+      const answer = await generateLlmAnswer(wish, results, "shenron", {
+        sessionId: `discord:voice:${voiceChannelId}`,
+      });
+      await interaction.editReply({
+        embeds: [
+          successEmbed("Shenron répond au salon vocal", answer).setFooter({
+            text: `Invoqué par ${interaction.member.displayName}`,
+          }),
+        ],
+      });
+    } catch (err) {
+      logger.error(err as Error, "[voc] Shenron voice wish failed");
+      await interaction.editReply({
+        embeds: [
+          errorEmbed(
+            "Ma puissance vacille",
+            "Shenron n'a pas pu répondre pour le moment. Réessaie dans un instant.",
+          ),
+        ],
+      });
+    }
   }
 }

@@ -13,6 +13,7 @@ import {
   type ClientMessage,
   type Locale,
   type QuizConfigPatch,
+  type VoiceAgentPersona,
 } from "@aphrody/shenron-activity/protocol";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { resolveLocale } from "./i18n";
@@ -40,6 +41,12 @@ export interface GameApi {
   kick(userId: string): void;
   invite(): void;
   dismissNotice(): void;
+  summonAgent(persona?: VoiceAgentPersona): void;
+  dismissAgent(): void;
+  setAgentPersona(persona: VoiceAgentPersona): void;
+  sendAgentUtterance(text: string, source: "voice" | "text"): void;
+  reportSpeaking(speaking: boolean): void;
+  interruptAgent(): void;
 }
 
 async function exchange(apiBase: string, code: string): Promise<string> {
@@ -153,6 +160,17 @@ export function useGame(): GameApi {
     connection.current?.send(message);
   }, []);
 
+  const selfUserId = state.you?.userId ?? null;
+  const isOnline = state.connection === "online";
+  useEffect(() => {
+    if (!sdk?.subscribeVoiceSpeaking || !isOnline || !selfUserId) return;
+    return sdk.subscribeVoiceSpeaking((event) => {
+      if (event.userId === selfUserId) {
+        send({ v: PROTOCOL_VERSION, type: "agent_speaking", speaking: event.speaking });
+      }
+    });
+  }, [sdk, isOnline, selfUserId, send]);
+
   const roundId = state.room?.question?.roundId ?? null;
   const answer = useCallback(
     (index: number, choice: number) => {
@@ -167,6 +185,40 @@ export function useGame(): GameApi {
     [send],
   );
   const dismissNotice = useCallback(() => dispatch({ type: "dismissNotice" }), []);
+  const summonAgent = useCallback(
+    (persona?: VoiceAgentPersona) =>
+      send({
+        v: PROTOCOL_VERSION,
+        type: "agent_summon",
+        ...(persona ? { persona } : {}),
+        locale,
+      }),
+    [send, locale],
+  );
+  const dismissAgent = useCallback(
+    () => send({ v: PROTOCOL_VERSION, type: "agent_dismiss" }),
+    [send],
+  );
+  const setAgentPersona = useCallback(
+    (persona: VoiceAgentPersona) => send({ v: PROTOCOL_VERSION, type: "agent_persona", persona }),
+    [send],
+  );
+  const sendAgentUtterance = useCallback(
+    (text: string, source: "voice" | "text") => {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+      send({ v: PROTOCOL_VERSION, type: "agent_utterance", text: trimmed, source, locale });
+    },
+    [send, locale],
+  );
+  const reportSpeaking = useCallback(
+    (speaking: boolean) => send({ v: PROTOCOL_VERSION, type: "agent_speaking", speaking }),
+    [send],
+  );
+  const interruptAgent = useCallback(
+    () => send({ v: PROTOCOL_VERSION, type: "agent_interrupt" }),
+    [send],
+  );
 
   return {
     state,
@@ -179,5 +231,11 @@ export function useGame(): GameApi {
     kick: (userId) => send({ v: PROTOCOL_VERSION, type: "kick", userId }),
     invite: () => void sdk?.invite(),
     dismissNotice,
+    summonAgent,
+    dismissAgent,
+    setAgentPersona,
+    sendAgentUtterance,
+    reportSpeaking,
+    interruptAgent,
   };
 }

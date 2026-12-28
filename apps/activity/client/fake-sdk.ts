@@ -44,5 +44,8 @@ export function createFakeSdk(params: URLSearchParams, apiBase: string): Activit
     async invite() {
       // No Discord to open an invite dialog in.
     },
+    subscribeVoiceSpeaking() {
+      return () => {};
+    },
   };
 }

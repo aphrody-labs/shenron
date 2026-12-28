@@ -25,6 +25,10 @@ export interface ActivitySdk {
   /** Discord locale of the member (`fr`, `en-US`, `ja`...), or `null`. */
   locale(): Promise<string | null>;
   invite(): Promise<void>;
+  /** Subscribes to Discord voice channel speaking events when available; returns an unsubscribe fn. */
+  subscribeVoiceSpeaking?(
+    handler: (event: { readonly userId: string; readonly speaking: boolean }) => void,
+  ): () => void;
 }
 
 /** The page was not opened by Discord (no SDK handshake is possible). */

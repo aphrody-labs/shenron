@@ -75,8 +75,43 @@ export const ERROR_CODES = [
   "not_enough_questions",
   "invalid_target",
   "room_closed",
+  "agent_not_summoned",
+  "agent_busy",
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
+
+export const VOICE_AGENT_PERSONAS = [
+  "shenron",
+  "whis",
+  "beerus",
+  "grandpretre",
+  "kaio",
+  "enma",
+] as const;
+export type VoiceAgentPersona = (typeof VOICE_AGENT_PERSONAS)[number];
+export const VoiceAgentPersonaSchema = z.enum(VOICE_AGENT_PERSONAS);
+
+export const VOICE_AGENT_MODES = [
+  "dormant",
+  "summoned",
+  "listening",
+  "thinking",
+  "acting",
+  "speaking",
+] as const;
+export type VoiceAgentMode = (typeof VOICE_AGENT_MODES)[number];
+export const VoiceAgentModeSchema = z.enum(VOICE_AGENT_MODES);
+
+export const VOICE_AGENT_BACKENDS = ["hybrid", "zeroclaw", "shenron", "lexicon"] as const;
+export type VoiceAgentBackend = (typeof VOICE_AGENT_BACKENDS)[number];
+export const VoiceAgentBackendSchema = z.enum(VOICE_AGENT_BACKENDS);
+
+export const VOICE_AGENT_LIMITS = {
+  maxUtteranceLength: 1500,
+  maxTurnHistory: 20,
+  maxToolCallsPerTurn: 12,
+  maxCitationsPerTurn: 8,
+} as const;
 
 export const KICK_REASONS = ["host", "spam"] as const;
 export type KickReason = (typeof KICK_REASONS)[number];
@@ -200,6 +235,37 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({ v, type: z.literal("play_again") }),
   /** Leaves the room explicitly (closing the socket does the same). */
   z.strictObject({ v, type: z.literal("leave") }),
+  /** Summons the living Shenron voice agent into this voice channel room. */
+  z.strictObject({
+    v,
+    type: z.literal("agent_summon"),
+    persona: VoiceAgentPersonaSchema.optional(),
+    locale: LocaleSchema.optional(),
+  }),
+  /** Dismisses the living voice agent back to slumber. */
+  z.strictObject({ v, type: z.literal("agent_dismiss") }),
+  /** Switches the living incarnation (Shenron, Whis, Beerus, Grand Pretre, Kaio, Enma). */
+  z.strictObject({
+    v,
+    type: z.literal("agent_persona"),
+    persona: VoiceAgentPersonaSchema,
+  }),
+  /** Sends a spoken transcript or typed wish to the living voice agent. */
+  z.strictObject({
+    v,
+    type: z.literal("agent_utterance"),
+    text: z.string().trim().min(1).max(VOICE_AGENT_LIMITS.maxUtteranceLength),
+    source: z.enum(["voice", "text"]),
+    locale: LocaleSchema.optional(),
+  }),
+  /** Reports real-time voice channel speaking activity (from Discord SDK or local mic VAD). */
+  z.strictObject({
+    v,
+    type: z.literal("agent_speaking"),
+    speaking: z.boolean(),
+  }),
+  /** Interrupts an in-flight generation or speech turn immediately (barge-in). */
+  z.strictObject({ v, type: z.literal("agent_interrupt") }),
 ]);
 export type ClientMessage = z.infer<typeof ClientMessageSchema>;
 
@@ -361,6 +427,83 @@ export const RoomSnapshotSchema = z.strictObject({
 });
 export type RoomSnapshot = z.infer<typeof RoomSnapshotSchema>;
 
+export const VoiceSpeakerSchema = z.strictObject({
+  userId: UserIdSchema,
+  name: z.string().min(1).max(PROTOCOL_LIMITS.maxNameLength),
+  avatar: z
+    .string()
+    .regex(/^[A-Za-z0-9_]{1,64}$/)
+    .nullable(),
+  speaking: z.boolean(),
+  updatedAt: Timestamp,
+});
+export type VoiceSpeaker = z.infer<typeof VoiceSpeakerSchema>;
+
+export const VoiceAgentCitationSchema = z.strictObject({
+  title: z.string().min(1).max(200),
+  url: z
+    .string()
+    .max(500)
+    .regex(/^https:\/\/[^\s"'<>]+$/)
+    .nullable(),
+  kind: z.string().min(1).max(64),
+});
+export type VoiceAgentCitation = z.infer<typeof VoiceAgentCitationSchema>;
+
+export const VoiceAgentToolCallSchema = z.strictObject({
+  id: z.string().min(1).max(64),
+  name: z.string().min(1).max(120),
+  status: z.enum(["running", "done", "error"]),
+  summary: z.string().max(300).optional(),
+});
+export type VoiceAgentToolCall = z.infer<typeof VoiceAgentToolCallSchema>;
+
+export const VoiceAgentTurnSchema = z.strictObject({
+  turnId: z.string().min(1).max(64),
+  speakerId: UserIdSchema.nullable(),
+  speakerName: z.string().min(1).max(PROTOCOL_LIMITS.maxNameLength),
+  source: z.enum(["voice", "text", "system"]),
+  prompt: z.string().max(VOICE_AGENT_LIMITS.maxUtteranceLength),
+  answer: z.string().max(8000),
+  spokenText: z.string().max(4000),
+  persona: VoiceAgentPersonaSchema,
+  backend: VoiceAgentBackendSchema,
+  citations: z.array(VoiceAgentCitationSchema).max(VOICE_AGENT_LIMITS.maxCitationsPerTurn),
+  toolCalls: z.array(VoiceAgentToolCallSchema).max(VOICE_AGENT_LIMITS.maxToolCallsPerTurn),
+  createdAt: Timestamp,
+});
+export type VoiceAgentTurn = z.infer<typeof VoiceAgentTurnSchema>;
+
+export const VoiceAgentActiveTurnSchema = z.strictObject({
+  turnId: z.string().min(1).max(64),
+  speakerId: UserIdSchema,
+  speakerName: z.string().min(1).max(PROTOCOL_LIMITS.maxNameLength),
+  prompt: z.string().max(VOICE_AGENT_LIMITS.maxUtteranceLength),
+  thinking: z.string().max(4000),
+  partialText: z.string().max(8000),
+  toolCalls: z.array(VoiceAgentToolCallSchema).max(VOICE_AGENT_LIMITS.maxToolCallsPerTurn),
+  startedAt: Timestamp,
+});
+export type VoiceAgentActiveTurn = z.infer<typeof VoiceAgentActiveTurnSchema>;
+
+export const VoiceAgentSnapshotSchema = z.strictObject({
+  summoned: z.boolean(),
+  mode: VoiceAgentModeSchema,
+  persona: VoiceAgentPersonaSchema,
+  summonedBy: UserIdSchema.nullable(),
+  summonedByName: z.string().min(1).max(PROTOCOL_LIMITS.maxNameLength).nullable(),
+  sessionId: z.string().min(1).max(128).nullable(),
+  backends: z.strictObject({
+    zeroclaw: z.boolean(),
+    shenronRag: z.boolean(),
+    shenronLlm: z.boolean(),
+  }),
+  speakers: z.array(VoiceSpeakerSchema),
+  activeTurn: VoiceAgentActiveTurnSchema.nullable(),
+  turns: z.array(VoiceAgentTurnSchema).max(VOICE_AGENT_LIMITS.maxTurnHistory),
+});
+export type VoiceAgentSnapshot = z.infer<typeof VoiceAgentSnapshotSchema>;
+
 export const ServerMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({
     v,
@@ -421,6 +564,23 @@ export const ServerMessageSchema = z.discriminatedUnion("type", [
   }),
   z.strictObject({ v, type: z.literal("kicked"), reason: z.enum(KICK_REASONS) }),
   z.strictObject({ v, type: z.literal("closed"), reason: z.enum(CLOSE_REASONS) }),
+  /** Full synchronized snapshot of the living voice agent in this room. */
+  z.strictObject({ v, type: z.literal("agent_state"), agent: VoiceAgentSnapshotSchema }),
+  /** Streaming token, reasoning pulse, or ZeroClaw tool event from an active turn. */
+  z.strictObject({
+    v,
+    type: z.literal("agent_delta"),
+    turnId: z.string().min(1).max(64),
+    kind: z.enum(["thinking", "chunk", "tool_call", "tool_result"]),
+    text: z.string().max(4000).optional(),
+    toolId: z.string().min(1).max(64).optional(),
+    toolName: z.string().min(1).max(120).optional(),
+    toolStatus: z.enum(["running", "done", "error"]).optional(),
+  }),
+  /** Finalized turn of the living voice agent (with spoken text and canonical citations). */
+  z.strictObject({ v, type: z.literal("agent_turn_complete"), turn: VoiceAgentTurnSchema }),
+  /** Real-time voice speaking roster update for the room. */
+  z.strictObject({ v, type: z.literal("agent_speakers"), speakers: z.array(VoiceSpeakerSchema) }),
 ]);
 export type ServerMessage = z.infer<typeof ServerMessageSchema>;
 

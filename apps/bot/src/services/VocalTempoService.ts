@@ -15,6 +15,7 @@ import {
   type OverwriteResolvable,
   type VoiceChannel,
 } from "discord.js";
+import { RACE_ROLE_IDS } from "@aphrody/shenron-config/races";
 import { BackendClient } from "~/lib/backend-client";
 import { env } from "~/lib/env";
 import { BRAND_FOOTER, BRAND_ICON_URL } from "~/lib/embeds";
@@ -27,6 +28,22 @@ export interface VocalTempoRecord {
 
 /** Role "Jugé par Enma" on Dragon Ball FR — explicitly denied ViewChannel & Connect on temp voice channels. */
 export const DEFAULT_ENMA_ROLE_ID = "1405635615827034194";
+
+/**
+ * Resolves the Discord race role IDs that must be allowed to enter temporary voice channels.
+ * Filters against `guild.roles.cache` when populated so Discord never rejects an unknown role ID;
+ * falls back to all `RACE_ROLE_IDS` in minimal test guilds where `roles.cache` is omitted.
+ */
+export function resolveTempoRaceRoleIds(
+  guild: Pick<Guild, "roles"> | null | undefined,
+  enmaRoleId?: string | null,
+): string[] {
+  const cache = guild?.roles?.cache;
+  const hasCache = Boolean(cache && cache.size > 0);
+  return RACE_ROLE_IDS.filter(
+    (roleId) => roleId !== enmaRoleId && (!hasCache || Boolean(cache?.has(roleId))),
+  );
+}
 
 export interface VocalThemeSpec {
   id: string;
@@ -278,11 +295,13 @@ export class VocalTempoService {
       }
     }
 
-    // Grant AttachFiles + EmbedLinks de facto to @everyone (preserving inherited category bits).
+    // Grant AttachFiles + EmbedLinks de facto to @everyone and NEVER inherit a red `Connect` deny
+    // from the parent voice category (a newly created temp vocal starts open to all race roles).
     const imageBits = PermissionFlagsBits.AttachFiles | PermissionFlagsBits.EmbedLinks;
+    const clearEveryoneDenyBits = imageBits | PermissionFlagsBits.Connect;
     const existingEveryone = overwrites.get(guild.id);
     const everyoneAllow = toBigIntBits(existingEveryone?.allow) | imageBits;
-    const everyoneDeny = toBigIntBits(existingEveryone?.deny) & ~imageBits;
+    const everyoneDeny = toBigIntBits(existingEveryone?.deny) & ~clearEveryoneDenyBits;
     overwrites.set(guild.id, {
       id: guild.id,
       type: OverwriteType.Role,
@@ -290,7 +309,23 @@ export class VocalTempoService {
       deny: everyoneDeny,
     });
 
-    // Explicitly hide temp voice channels from members with the "Jugé par Enma" role.
+    // Grant ViewChannel + Connect + Speak to ALL 6 race roles (never Saiyan-only) so every race
+    // can see and enter open temporary voice channels regardless of legacy category overwrites.
+    const raceAccessBits =
+      PermissionFlagsBits.ViewChannel | PermissionFlagsBits.Connect | PermissionFlagsBits.Speak;
+    for (const raceRoleId of resolveTempoRaceRoleIds(guild, enmaRoleId)) {
+      const existingRace = overwrites.get(raceRoleId);
+      const raceAllow = toBigIntBits(existingRace?.allow) | raceAccessBits;
+      const raceDeny = toBigIntBits(existingRace?.deny) & ~raceAccessBits;
+      overwrites.set(raceRoleId, {
+        id: raceRoleId,
+        type: OverwriteType.Role,
+        allow: raceAllow,
+        deny: raceDeny,
+      });
+    }
+
+    // Explicitly hide and lock temp voice channels from members with the "Jugé par Enma" role.
     if (enmaRoleId) {
       const enmaDenyBits =
         PermissionFlagsBits.ViewChannel |

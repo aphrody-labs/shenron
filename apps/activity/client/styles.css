@@ -1096,3 +1096,273 @@ output {
     border-color: Highlight;
   }
 }
+
+
+/* ── Living Voice Agent Sanctuary ──────────────────────────────────────── */
+
+.voice-agent__layout {
+  display: grid;
+  grid-template-columns: minmax(17rem, 22rem) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 820px) {
+  .voice-agent__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.voice-agent__sanctuary,
+.voice-agent__console {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.voice-agent__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.voice-agent__sub {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.dragon-orb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  gap: 0.6rem;
+  padding: 1.5rem 1rem 1rem;
+  border: 2px solid #000;
+  border-radius: 14px;
+  background: radial-gradient(
+    circle at 50% 42%,
+    color-mix(in srgb, var(--dbz-green) 24%, var(--dbz-card)),
+    var(--dbz-card) 72%
+  );
+  overflow: hidden;
+}
+
+.dragon-orb--dormant {
+  opacity: 0.78;
+  background: var(--dbz-card);
+}
+
+.dragon-orb--thinking,
+.dragon-orb--acting {
+  background: radial-gradient(
+    circle at 50% 42%,
+    color-mix(in srgb, var(--dbz-amber) 32%, var(--dbz-card)),
+    var(--dbz-card) 72%
+  );
+}
+
+.dragon-orb--speaking {
+  background: radial-gradient(
+    circle at 50% 42%,
+    color-mix(in srgb, var(--dbz-orange) 34%, var(--dbz-card)),
+    var(--dbz-card) 74%
+  );
+}
+
+.dragon-orb__ring {
+  position: absolute;
+  width: 7.5rem;
+  height: 7.5rem;
+  border-radius: 999px;
+  border: 2px solid color-mix(in srgb, var(--dbz-green) 55%, transparent);
+  pointer-events: none;
+}
+
+.dragon-orb__ring--inner {
+  width: 5.75rem;
+  height: 5.75rem;
+  border-color: color-mix(in srgb, var(--dbz-amber) 65%, transparent);
+}
+
+.dragon-orb--summoned .dragon-orb__ring--outer,
+.dragon-orb--listening .dragon-orb__ring--outer,
+.dragon-orb--speaking .dragon-orb__ring--outer {
+  animation: shenron-pulse 2.2s ease-in-out infinite;
+}
+
+.dragon-orb--thinking .dragon-orb__ring--inner,
+.dragon-orb--acting .dragon-orb__ring--inner {
+  border-style: dashed;
+  animation: shenron-spin 5s linear infinite;
+}
+
+.dragon-orb__core {
+  position: relative;
+  z-index: 1;
+}
+
+.dragon-orb__name {
+  position: relative;
+  z-index: 1;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--dbz-yellow);
+}
+
+@keyframes shenron-pulse {
+  0%,
+  100% {
+    transform: scale(0.95);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.16);
+    opacity: 1;
+  }
+}
+
+@keyframes shenron-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.voice-agent__personas {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.voice-agent__backends,
+.voice-agent__ritual,
+.voice-agent__personas,
+.voice-agent__voice-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.voice-member--speaking {
+  border-color: var(--dbz-green);
+  background: color-mix(in srgb, var(--dbz-green) 16%, var(--dbz-card));
+}
+
+.voice-agent__stream {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 17rem;
+  max-height: 26rem;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+
+.agent-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.75rem;
+  border: 2px solid #000;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--dbz-card) 88%, #000);
+}
+
+.agent-turn--live {
+  border-color: var(--dbz-amber);
+}
+
+.agent-turn__prompt {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.agent-turn__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.35rem;
+}
+
+.agent-turn__text {
+  margin: 0;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.agent-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agent-tool {
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  border: 1.5px solid #000;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.agent-tool--running {
+  background: color-mix(in srgb, var(--dbz-amber) 25%, var(--dbz-card));
+}
+
+.agent-tool--done {
+  background: color-mix(in srgb, var(--dbz-green) 22%, var(--dbz-card));
+}
+
+.agent-tool--error {
+  background: color-mix(in srgb, var(--dbz-red) 22%, var(--dbz-card));
+}
+
+.agent-citations {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+
+.agent-citations__label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.voice-agent__controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid color-mix(in srgb, #fff 12%, transparent);
+}
+
+.voice-agent__interim {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--dbz-yellow);
+  font-style: italic;
+}
+
+.voice-agent__form {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.voice-agent__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.6rem 0.8rem;
+  border: 2px solid #000;
+  border-radius: 10px;
+  background: var(--dbz-card);
+  color: inherit;
+  font: inherit;
+}

@@ -17,6 +17,7 @@ interface LobbyProps {
   onKick: (userId: string) => void;
   onInvite: () => void;
   onWatchTogether?: () => void;
+  onVoiceAgent?: () => void;
 }
 
 function statusLabel(t: Translate, player: PlayerPublic): string | null {
@@ -73,6 +74,7 @@ export function LobbyScreen({
   onKick,
   onInvite,
   onWatchTogether,
+  onVoiceAgent,
 }: LobbyProps) {
   const t = translator(locale);
   const room = state.room!;
@@ -96,6 +98,11 @@ export function LobbyScreen({
         locale={locale}
         aside={
           <div className="lobby__actions">
+            {onVoiceAgent && (
+              <button type="button" className="btn btn--primary" onClick={onVoiceAgent}>
+                {t("agent.openButton")}
+              </button>
+            )}
             {onWatchTogether && (
               <button type="button" className="btn btn--ghost" onClick={onWatchTogether}>
                 {t("watch.modeWatch")}

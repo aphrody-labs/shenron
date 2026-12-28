@@ -31,6 +31,8 @@
   "error.not_enough_questions": "Pas assez de questions pour ces catégories.",
   "error.invalid_target": "Cible invalide.",
   "error.room_closed": "Ce salon est fermé.",
+  "error.agent_not_summoned": "Invoque d'abord Shenron dans le salon vocal.",
+  "error.agent_busy": "Shenron répond déjà à un souhait : patiente ou interromps-le.",
   "kicked.host": "L'hôte t'a retiré du salon.",
   "kicked.spam": "Tu as été retiré du salon pour avoir envoyé trop de messages.",
   "closed.empty": "Le salon est vide.",

@@ -2,8 +2,12 @@
 import "./setup";
 import { describe, expect, test } from "bun:test";
 import { ChannelType, OverwriteType, PermissionFlagsBits } from "discord.js";
+import { RACE_ROLE_IDS, RACES } from "@aphrody/shenron-config/races";
 import { BackendClient } from "~/lib/backend-client";
+import { CronRegistry } from "~/lib/cron-registry";
 import { env } from "~/lib/env";
+import { VocalCommands } from "~/commands/vocal/Vocal";
+import { VoiceXPEvent } from "~/events/VoiceXP";
 import {
   DEFAULT_ENMA_ROLE_ID,
   VocalTempoService,
@@ -137,6 +141,184 @@ describe("Vocal Tempo v2 — naming, Enma isolation, and de-facto images", () =>
     });
     expect(panel.embeds?.length).toBe(1);
     expect(panel.components?.length).toBe(5);
+  });
+
+  test("clears inherited @everyone Connect deny, allows all 6 race roles, and blocks Jugé par Enma", async () => {
+    const backend = BackendClient.withOptions({ transport: "direct", databaseUrl: "" });
+    const vts = new VocalTempoService(backend);
+
+    // Simulate legacy server category: @everyone has Connect in the red, only Saiyan has Connect allow.
+    const categoryOverwrites = new Map([
+      [
+        env.GUILD_ID,
+        {
+          id: env.GUILD_ID,
+          type: OverwriteType.Role,
+          allow: { bitfield: 0n },
+          deny: { bitfield: PermissionFlagsBits.Connect },
+        },
+      ],
+      [
+        RACES.saiyan.roleId,
+        {
+          id: RACES.saiyan.roleId,
+          type: OverwriteType.Role,
+          allow: { bitfield: PermissionFlagsBits.Connect },
+          deny: { bitfield: 0n },
+        },
+      ],
+    ]);
+
+    let createPayload: Record<string, unknown> | undefined;
+    const guild = {
+      id: env.GUILD_ID,
+      members: { me: { id: "bot-1" } },
+      client: { user: { id: "bot-1" } },
+      roles: {
+        cache: new Map([
+          ...RACE_ROLE_IDS.map((id) => [id, { id }] as const),
+          [DEFAULT_ENMA_ROLE_ID, { id: DEFAULT_ENMA_ROLE_ID }],
+        ]),
+      },
+      channels: {
+        cache: new Map(),
+        fetch: async (id: string) =>
+          id === "cat-voice"
+            ? {
+                id: "cat-voice",
+                type: ChannelType.GuildCategory,
+                permissionOverwrites: { cache: categoryOverwrites },
+              }
+            : null,
+        create: async (opts: Record<string, unknown>) => {
+          createPayload = opts;
+          return {
+            id: "tempo-open-races",
+            name: String(opts.name),
+            type: ChannelType.GuildVoice,
+            delete: async () => {},
+          };
+        },
+      },
+    };
+
+    const owner = {
+      id: "owner-race",
+      displayName: "Piccolo",
+      user: { username: "piccolo", bot: false },
+    };
+    await vts.createFor(guild as never, owner as never, "cat-voice");
+
+    const overwrites = createPayload?.permissionOverwrites as Array<{
+      id: string;
+      type: number;
+      allow?: bigint | bigint[];
+      deny?: bigint | bigint[];
+    }>;
+    const byId = new Map(overwrites.map((o) => [o.id, o]));
+
+    // @everyone must NOT inherit Connect in the red.
+    const everyone = byId.get(env.GUILD_ID);
+    const evDeny = typeof everyone?.deny === "bigint" ? everyone.deny : 0n;
+    expect((evDeny & PermissionFlagsBits.Connect) === 0n).toBe(true);
+
+    // Every single one of the 6 race roles gets ViewChannel + Connect + Speak.
+    for (const raceRoleId of RACE_ROLE_IDS) {
+      const ow = byId.get(raceRoleId);
+      expect(ow).toBeDefined();
+      expect(ow?.type).toBe(OverwriteType.Role);
+      const allow = typeof ow?.allow === "bigint" ? ow.allow : 0n;
+      const deny = typeof ow?.deny === "bigint" ? ow.deny : 0n;
+      expect((allow & PermissionFlagsBits.ViewChannel) !== 0n).toBe(true);
+      expect((allow & PermissionFlagsBits.Connect) !== 0n).toBe(true);
+      expect((allow & PermissionFlagsBits.Speak) !== 0n).toBe(true);
+      expect((deny & PermissionFlagsBits.Connect) === 0n).toBe(true);
+    }
+
+    // Jugé par Enma stays explicitly denied.
+    const enma = byId.get(DEFAULT_ENMA_ROLE_ID);
+    const enmaDeny = typeof enma?.deny === "bigint" ? enma.deny : 0n;
+    expect((enmaDeny & PermissionFlagsBits.Connect) !== 0n).toBe(true);
+    expect((enmaDeny & PermissionFlagsBits.ViewChannel) !== 0n).toBe(true);
+  });
+
+  test("lock/unlock updates both @everyone and all 6 race roles, and Enma is disconnected on join", async () => {
+    const backend = BackendClient.withOptions({ transport: "direct", databaseUrl: "" });
+    const vts = new VocalTempoService(backend);
+    await backend.rpc("vocalTempo.create", { channelId: "tempo-lock-1", ownerId: "owner-1" });
+
+    const edited: Array<{ target: string; patch: Record<string, unknown> }> = [];
+    const channel = {
+      id: "tempo-lock-1",
+      name: "🔊・Vocal #1",
+      type: ChannelType.GuildVoice,
+      guild: {
+        id: env.GUILD_ID,
+        roles: { cache: new Map(RACE_ROLE_IDS.map((id) => [id, { id }] as const)) },
+      },
+      permissionOverwrites: {
+        cache: new Map(),
+        edit: async (target: string, patch: Record<string, unknown>) => {
+          edited.push({ target, patch });
+        },
+      },
+    };
+
+    const cmd = new VocalCommands(vts);
+    const mkInteraction = () => ({
+      inCachedGuild: () => true,
+      user: { id: "owner-1" },
+      member: { voice: { channel } },
+      reply: async () => {},
+    });
+
+    await cmd.voc("lock", undefined, mkInteraction() as never);
+    expect(edited.find((e) => e.target === env.GUILD_ID)?.patch.Connect).toBe(false);
+    for (const raceRoleId of RACE_ROLE_IDS) {
+      expect(edited.find((e) => e.target === raceRoleId)?.patch.Connect).toBeNull();
+    }
+
+    edited.length = 0;
+    await cmd.voc("unlock", undefined, mkInteraction() as never);
+    expect(edited.find((e) => e.target === env.GUILD_ID)?.patch.Connect).toBeNull();
+    for (const raceRoleId of RACE_ROLE_IDS) {
+      expect(edited.find((e) => e.target === raceRoleId)?.patch.Connect).toBe(true);
+    }
+
+    // Defense-in-depth: a member with Jugé par Enma (even with Saiyan role) is disconnected.
+    let disconnectedReason = "";
+    const voiceXp = new VoiceXPEvent(
+      {} as never,
+      vts,
+      new CronRegistry(),
+      { getRaw: async () => undefined } as never,
+      {} as never,
+      backend,
+    );
+    await voiceXp.onVoice([
+      { guild: { id: env.GUILD_ID }, channel: null, id: "enma-user" } as never,
+      {
+        guild: { id: env.GUILD_ID },
+        id: "enma-user",
+        channel: {
+          id: "tempo-lock-1",
+          guild: { id: env.GUILD_ID, members: { fetch: async () => null } },
+        },
+        member: {
+          id: "enma-user",
+          user: { bot: false },
+          roles: {
+            cache: new Set([RACES.saiyan.roleId, DEFAULT_ENMA_ROLE_ID]),
+          },
+          voice: {
+            disconnect: async (reason: string) => {
+              disconnectedReason = reason;
+            },
+          },
+        },
+      } as never,
+    ]);
+    expect(disconnectedReason).toContain("Enma");
   });
 });
 

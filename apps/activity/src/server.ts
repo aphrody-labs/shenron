@@ -17,6 +17,16 @@ import { lexiconQuizBank } from "@aphrody/shenron-activity/quiz/lexicon";
 import type { RoomLimits } from "@aphrody/shenron-activity/rooms";
 import type { Server } from "bun";
 import pkg from "../package.json" with { type: "json" };
+import {
+  createDisabledShenronAiBridge,
+  createShenronAiBridge,
+  type ShenronAiPort,
+} from "./agent/shenron-ai";
+import {
+  createDisabledZeroClawClient,
+  createZeroClawClient,
+  type ZeroClawPort,
+} from "./agent/zeroclaw";
 import { createDevPort } from "./auth/dev";
 import { createDiscordPort, type DiscordPort } from "./auth/discord";
 import type { ActivityConfig } from "./config";
@@ -40,6 +50,8 @@ export interface ActivityServerOptions {
   readonly botFetch?: typeof fetch;
   readonly settlerBackoffMs?: (attempt: number) => number;
   readonly verifyMembership?: (instanceId: string, userId: string) => Promise<boolean>;
+  readonly zeroclaw?: ZeroClawPort;
+  readonly shenronAi?: ShenronAiPort;
   readonly log?: Logger;
 }
 
@@ -74,6 +86,24 @@ export function startActivityServer(options: ActivityServerOptions): RunningActi
   const assets = options.assets ?? directoryAssets(config.distDir);
   const headers = securityHeaders({ publicUrl: config.publicUrl, development: config.devAuth });
 
+  const zeroclaw =
+    options.zeroclaw ??
+    (config.zeroclawUrl
+      ? createZeroClawClient({
+          baseUrl: config.zeroclawUrl,
+          agentAlias: config.zeroclawAgent,
+          token: config.zeroclawToken,
+        })
+      : createDisabledZeroClawClient());
+  const shenronAi =
+    options.shenronAi ??
+    (config.shenronAiUrl && config.shenronAiToken
+      ? createShenronAiBridge({
+          baseUrl: config.shenronAiUrl,
+          token: config.shenronAiToken,
+        })
+      : createDisabledShenronAiBridge());
+
   const hubRef: { current: ActivityHub | null } = { current: null };
   const settler = new Settler({
     secret: config.activitySecret,
@@ -93,6 +123,8 @@ export function startActivityServer(options: ActivityServerOptions): RunningActi
     discord,
     log,
     verifyMembership: options.verifyMembership,
+    zeroclaw,
+    shenronAi,
     onSettlement: (receipt) => settler.enqueue(receipt),
   });
   hubRef.current = hub;
@@ -117,6 +149,7 @@ export function startActivityServer(options: ActivityServerOptions): RunningActi
       client,
       oauth,
       settlement,
+      voiceAgent: hub.voiceAgent.stats,
       ...hub.stats,
       receipts: settler.stats,
     });

@@ -434,6 +434,15 @@ export class Room {
       case "play_again":
         out.push(...this.#playAgain(member, now));
         break;
+      case "agent_summon":
+      case "agent_dismiss":
+      case "agent_persona":
+      case "agent_utterance":
+      case "agent_speaking":
+      case "agent_interrupt":
+        // Handled by the living voice agent orchestrator on the Activity server; the room already
+        // validated membership, updated idle/presence timestamps and enforced the rate limiter.
+        break;
     }
     return out;
   }

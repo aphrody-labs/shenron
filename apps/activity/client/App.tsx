@@ -4,6 +4,7 @@ import { BootScreen } from "./screens/Boot";
 import { LobbyScreen } from "./screens/Lobby";
 import { ResultsScreen } from "./screens/Results";
 import { RoundScreen } from "./screens/Round";
+import { VoiceAgentScreen } from "./screens/VoiceAgent";
 import { WatchTogetherScreen } from "./screens/WatchTogether";
 import { errorLabel, translator } from "./i18n";
 import { Backdrop, Live } from "./ui";
@@ -22,7 +23,16 @@ function Game({ restart }: { restart: () => void }) {
   const room = state.room;
   const phase = room?.phase ?? null;
   const mock = game.sdk?.kind === "mock";
-  const [inWatchTogether, setInWatchTogether] = useState(false);
+  const [surface, setSurface] = useState<"arena" | "watch" | "agent">(() => {
+    try {
+      const mode = new URLSearchParams(window.location.search).get("mode");
+      if (mode === "agent") return "agent";
+      if (mode === "watch") return "watch";
+    } catch {
+      // Ignore invalid location in tests.
+    }
+    return "arena";
+  });
 
   useEffect(() => {
     document.title = translator(locale)("app.title");
@@ -55,14 +65,28 @@ function Game({ restart }: { restart: () => void }) {
   let screen;
   if (state.connection === "failed" || !room || !state.you) {
     screen = <BootScreen state={state} locale={locale} onRetry={restart} mock={mock} />;
-  } else if (inWatchTogether) {
+  } else if (surface === "agent") {
+    screen = (
+      <VoiceAgentScreen
+        state={state}
+        locale={locale}
+        onExit={() => setSurface("arena")}
+        onSummon={game.summonAgent}
+        onDismiss={game.dismissAgent}
+        onPersona={game.setAgentPersona}
+        onUtterance={game.sendAgentUtterance}
+        onSpeaking={game.reportSpeaking}
+        onInterrupt={game.interruptAgent}
+      />
+    );
+  } else if (surface === "watch") {
     screen = (
       <WatchTogetherScreen
         state={state}
         locale={locale}
         instanceId={game.sdk?.instanceId ?? room.instanceId}
         channelId={game.sdk?.channelId ?? null}
-        onExit={() => setInWatchTogether(false)}
+        onExit={() => setSurface("arena")}
       />
     );
   } else if (room.phase === "round" && room.question) {
@@ -78,7 +102,8 @@ function Game({ restart }: { restart: () => void }) {
         onStart={game.start}
         onKick={game.kick}
         onInvite={game.invite}
-        onWatchTogether={() => setInWatchTogether(true)}
+        onWatchTogether={() => setSurface("watch")}
+        onVoiceAgent={() => setSurface("agent")}
       />
     );
   }
