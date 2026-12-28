@@ -10577,6 +10577,26 @@
     "selected": "{kind} {id} · page {page}",
     "title": "Import from the library"
   },
+  "DatabookFlag": {
+    "flagPage": "Flag p.{page} incomplete",
+    "unflagPage": "Flagged (p.{page}) · Clear",
+    "saving": "Saving…",
+    "viewQueue": "View queue ({count})",
+    "error": "Could not update the flag.",
+    "panelTitle": "Flagged pages to redo",
+    "panelSubtitle": "{count} plate(s) marked as incomplete or requiring re-OCR.",
+    "panelEmpty": "No plates flagged at the moment.",
+    "loading": "Loading flagged pages…",
+    "refresh": "Refresh",
+    "openPlate": "Open plate",
+    "markDone": "Mark fixed",
+    "chars": "{count} chars",
+    "plateRef": "#{bookId} · p.{page}",
+    "reasonManual": "Manually flagged",
+    "reasonMissing": "Missing text",
+    "reasonShort": "Too short",
+    "reasonFaulty": "OCR defect"
+  },
   "AdminWorkspace": {
     "commands": "Find a command",
     "commandNote": "Open a tool without modifying current data.",

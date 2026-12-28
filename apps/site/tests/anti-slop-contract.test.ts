@@ -2461,18 +2461,42 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(gpuVecSrc).toContain("hasValidApiToken(req)");
     expect(gpuVecSrc).toContain("EXPECTED_DIM = 768");
     expect(gpuVecSrc).toContain("clock_timestamp() AS _fresh");
+
+    const flagsRouteSrc = readFileSync(
+      join(SITE_SRC, "app", "api", "databooks", "incomplete-flags", "route.ts"),
+      "utf8",
+    );
+    expect(flagsRouteSrc).toContain("adminUserOrToken(req)");
+    expect(flagsRouteSrc).toContain("clock_timestamp() AS _fresh");
+    expect(flagsRouteSrc.toLowerCase()).toContain("jsonb_typeof(d.pages) = 'string'");
+    const readerSrc = readFileSync(
+      join(SITE_SRC, "components", "databooks", "DatabookReader.tsx"),
+      "utf8",
+    );
+    expect(readerSrc).toContain("FlagIncompleteButton");
+    const adminDatabooksSrc = readFileSync(
+      join(SITE_SRC, "app", "admin", "db-universe", "databooks", "page.tsx"),
+      "utf8",
+    );
+    expect(adminDatabooksSrc).toContain("IncompletePagesPanel");
   });
 
   it("keeps refactored Dragon Ball surfaces on the mobile and Toriyama contract (44px targets, no glyph icons, no faux bevel, no 9-10px text)", () => {
     // Files already brought onto the reference design (docs/design/DESIGN.md, learned-failure-modes.md).
     // Append a file here when a page is refactored: the guard then keeps it there.
     const refactored = [
+      // /wiki/cards, /wiki/databooks (ref-cards-databooks).
+      ["app", "wiki", "cards", "page.tsx"],
+      ["app", "wiki", "cards", "[slug]", "page.tsx"],
       ["components", "databooks", "DaizenshuuDragonFresco.tsx"],
       ["components", "databooks", "DatabookGrid.tsx"],
       ["components", "databooks", "DatabookReader.tsx"],
+      ["components", "databooks", "TranscriptionTexte.tsx"],
       ["app", "wiki", "databooks", "[id]", "page.tsx"],
       ["components", "wiki", "CardCatalogGridClient.tsx"],
       ["components", "wiki", "CardCatalogSearchBar.tsx"],
+      ["components", "wiki", "CardDetailShowcase.tsx"],
+      ["components", "wiki", "CardDetailTranscriptionSection.tsx"],
       // /rankings, /quiz, /pws, /leaderboard, /tierlists (ref-rankings-quiz).
       ["app", "rankings", "RankingsNav.tsx"],
       ["app", "pws", "page.tsx"],
@@ -2494,6 +2518,8 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
       ["components", "tierlist", "TierlistExportButton.tsx"],
       ["components", "tierlist", "TierlistLike.tsx"],
       ["components", "tierlist", "TierlistOwnerEditButton.tsx"],
+      ["components", "faq", "PowerConsensusSection.tsx"],
+      ["components", "faq", "PowerConsensusStudioTools.tsx"],
       // /faq, /sources, /lens, /ask, /publications, /wiki/gifs|music|power-levels, /timeline (ref-editorial-tools).
       ["app", "faq", "FaqHubClient.tsx"],
       ["app", "faq", "[slug]", "page.tsx"],
@@ -2601,8 +2627,58 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
       if (/(?:from|via|to)-(?:purple|violet|fuchsia|indigo)-\d{3}/.test(text)) {
         hits.push(`${name}: purple gradient`);
       }
+      // Never animate every property indiscriminately (`transition-all`).
+      if (/\btransition-all\b/.test(rendered)) hits.push(`${name}: transition-all`);
     }
     expect(hits).toEqual([]);
+
+    // Refactored domain stylesheets keep zero `transition: all`, zero `background-clip: text`
+    // (gradient-text H1 slop), and zero thick 6px top accent bars on rounded panels.
+    const refactoredCss = [
+      ["components", "wiki", "card-catalog.css"],
+      ["components", "databooks", "databook-reader-overrides.css"],
+      ["app", "quiz", "quiz.css"],
+      ["app", "pws", "pws.css"],
+      ["app", "faq", "faq.css"],
+      ["app", "card-warriors", "card-warriors.css"],
+      ["app", "card-warriors", "card-warriors-pvp.css"],
+      ["app", "card-warriors", "card-warriors-shop.css"],
+      ["app", "community", "community-sanctuary.css"],
+      ["app", "shop", "shop.css"],
+      ["app", "vip", "vip.css"],
+      ["app", "legends", "legends-dokkan.css"],
+      ["components", "wiki", "games-catalogue.module.css"],
+    ];
+    const cssHits: string[] = [];
+    for (const rel of refactoredCss) {
+      const css = readFileSync(join(SITE_SRC, ...rel), "utf8");
+      const name = rel.join("/");
+      if (/transition\s*:\s*all\b/.test(css)) cssHits.push(`${name}: transition: all`);
+      if (/background-clip\s*:\s*text\b/.test(css)) cssHits.push(`${name}: background-clip: text`);
+      if (/border-top\s*:\s*6px\b/.test(css)) cssHits.push(`${name}: border-top: 6px`);
+    }
+    expect(cssHits).toEqual([]);
+
+    // Targeted cross-domain regression guards from the 6-domain audit:
+    // - /shop passes deterministic `initialDayKey` to prevent React hydration error #418;
+    // - /pws owns its scoped `./pws.css` instead of coupling to `../faq/faq.css`;
+    // - DragonBallHunterWidget clears `--barre-nav-total`, avoids `100vw`, and renders decorative SVG.
+    const shopPage = readFileSync(join(SITE_SRC, "app", "shop", "page.tsx"), "utf8");
+    const shopGrid = readFileSync(join(SITE_SRC, "app", "shop", "ShopGrid.tsx"), "utf8");
+    expect(shopPage).toContain("initialDayKey={initialDayKey}");
+    expect(shopGrid).toContain("initialDayKey");
+
+    const pwsPage = readFileSync(join(SITE_SRC, "app", "pws", "page.tsx"), "utf8");
+    expect(pwsPage).toContain('import "./pws.css"');
+    expect(pwsPage).not.toContain("faq.css");
+
+    const hunterWidget = readFileSync(
+      join(SITE_SRC, "components", "community", "DragonBallHunterWidget.tsx"),
+      "utf8",
+    );
+    expect(hunterWidget).not.toContain("100vw");
+    expect(hunterWidget).toContain("--barre-nav-total");
+    expect(hunterWidget).toContain("DragonBallSphere");
 
     // The databook reader keeps its 44px toolbar override and its `?page=N` entry point.
     const overrides = readFileSync(

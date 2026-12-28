@@ -4,6 +4,7 @@ import { Scan } from "@aphrody/shenron-ui/icones";
 import { AdminHeader } from "../_Header";
 import { DbAddButton } from "@/components/admin/DbCrud";
 import { DatabookAdminList } from "@/components/admin/DatabookAdminList";
+import { IncompletePagesPanel } from "@/components/admin/IncompletePagesPanel";
 import { listWikiSnake } from "@/lib/wiki-admin";
 import { toMillis } from "@/lib/epoch";
 
@@ -97,6 +98,8 @@ export default async function AdminDatabooksPage() {
           </Link>
         </div>
       </div>
+
+      <IncompletePagesPanel />
 
       {items.length > 0 && (
         <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs">

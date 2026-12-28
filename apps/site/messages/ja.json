@@ -10577,6 +10577,26 @@
     "selected": "{kind} {id} · ページ {page}",
     "title": "ライブラリからインポート"
   },
+  "DatabookFlag": {
+    "flagPage": "p.{page} の不完全を報告",
+    "unflagPage": "報告済み (p.{page}) · 解除",
+    "saving": "保存中…",
+    "viewQueue": "一覧を見る ({count})",
+    "error": "報告を更新できませんでした。",
+    "panelTitle": "再文字起こし対象の報告ページ",
+    "panelSubtitle": "{count} 枚が不完全または再OCR対象としてマークされています。",
+    "panelEmpty": "現在報告されているページはありません。",
+    "loading": "報告を読み込み中…",
+    "refresh": "更新",
+    "openPlate": "ページを開く",
+    "markDone": "修正済みにする",
+    "chars": "{count} 文字",
+    "plateRef": "#{bookId} · p.{page}",
+    "reasonManual": "手動報告",
+    "reasonMissing": "テキストなし",
+    "reasonShort": "テキストが短すぎる",
+    "reasonFaulty": "OCR異常"
+  },
   "AdminWorkspace": {
     "commands": "コマンドを検索",
     "commandNote": "現在のデータを変更せずにツールを開きます。",

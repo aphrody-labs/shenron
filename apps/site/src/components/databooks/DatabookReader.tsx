@@ -3,8 +3,10 @@
 /* oxlint-disable react/exhaustive-effect-dependencies, react/set-state-in-effect -- reviewed: legacy reader page sync */
 import "@aphrody/shenron-ui/reader-styles.css";
 import "@aphrody/shenron-ui/reader-dragon-ball.css";
+import "./databook-reader-overrides.css";
 import { useCallback, useEffect, useState } from "react";
 import { StudioSourceLink } from "@/components/studio/StudioSourceLink";
+import { FlagIncompleteButton } from "./FlagIncompleteButton";
 import {
   DatabookReader as BaseDatabookReader,
   type DatabookReaderPage,
@@ -27,13 +29,7 @@ export type DatabookReaderProps = {
   category?: string | null;
 };
 
-export function DatabookReader({
-  pages,
-  title,
-  bookId,
-  coverUrl,
-  category,
-}: DatabookReaderProps) {
+export function DatabookReader({ pages, title, bookId, coverUrl, category }: DatabookReaderProps) {
   const canvasWarmup = useKoharuCanvasWarmup();
   const { prechargement } = useReglages();
   const [initialPage, setInitialPage] = useState<number | undefined>(undefined);
@@ -132,7 +128,12 @@ export function DatabookReader({
   );
   return (
     <div className="m3-reader--dragon-ball" data-koharu-canvas={canvasWarmup}>
-      {bookId != null && <StudioSourceLink kind="databook" id={bookId} page={currentPage} />}
+      {bookId != null && (
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <StudioSourceLink kind="databook" id={bookId} page={currentPage} />
+          <FlagIncompleteButton bookId={bookId} page={currentPage} />
+        </div>
+      )}
       <BaseDatabookReader
         key={`${bookId ?? title}-${ready ? `ready-${initialPage ?? 1}` : "init"}`}
         pages={pages}

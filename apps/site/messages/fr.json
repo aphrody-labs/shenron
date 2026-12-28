@@ -10577,6 +10577,26 @@
     "selected": "{kind} {id} · page {page}",
     "title": "Importer depuis la bibliothèque"
   },
+  "DatabookFlag": {
+    "flagPage": "Signaler p.{page} incomplète",
+    "unflagPage": "Signalée (p.{page}) · Retirer",
+    "saving": "Enregistrement…",
+    "viewQueue": "Voir la file ({count})",
+    "error": "Impossible de modifier le signalement.",
+    "panelTitle": "Pages signalées à refaire",
+    "panelSubtitle": "{count} planche(s) marquée(s) comme incomplète(s) ou à relire.",
+    "panelEmpty": "Aucune planche signalée pour le moment.",
+    "loading": "Chargement des signalements…",
+    "refresh": "Actualiser",
+    "openPlate": "Ouvrir la planche",
+    "markDone": "Marquer corrigée",
+    "chars": "{count} car.",
+    "plateRef": "#{bookId} · p.{page}",
+    "reasonManual": "Signalée à la main",
+    "reasonMissing": "Texte absent",
+    "reasonShort": "Texte trop court",
+    "reasonFaulty": "Défaut OCR"
+  },
   "AdminWorkspace": {
     "commands": "Rechercher une commande",
     "commandNote": "Ouvrir un outil sans modifier les données en cours.",
