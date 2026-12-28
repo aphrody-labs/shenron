@@ -239,6 +239,7 @@
       ".github",
       ".githooks",
       ".gitignore",
+      ".gitmodules",
       ".oxfmtrc.json",
       ".oxlintrc.json",
       ".rgignore",
