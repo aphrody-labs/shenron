@@ -87,6 +87,7 @@ const LEGACY_KEEP = [
   "shenron-bot",
   "share",
   "skia.linux-x64-gnu.node",
+  "davey.linux-x64-gnu.node",
   "icudtl.dat",
 ];
 const KEEP_RELEASES = 6;
@@ -144,7 +145,13 @@ async function compositeLinks(root: string, lane: Lane): Promise<void> {
   const names =
     lane === "rust"
       ? ["shenron", "shenron-mcp", "shenron-pull", "native"]
-      : ["shenron-bot", "share", "skia.linux-x64-gnu.node", "icudtl.dat"];
+      : [
+          "shenron-bot",
+          "share",
+          "skia.linux-x64-gnu.node",
+          "davey.linux-x64-gnu.node",
+          "icudtl.dat",
+        ];
   for (const name of names)
     if (await exists(join(laneCurrent, name)))
       await swapLink(join(laneCurrent, name), join(current, name));

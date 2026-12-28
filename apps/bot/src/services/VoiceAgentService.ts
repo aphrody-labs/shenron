@@ -9,7 +9,7 @@
  *  - Synthesizes a real voice (APHRODY Piper French neural voice + persona FX -> Gemini TTS ->
  *    OpenAI TTS) and streams 20 ms Opus frames straight back into the Discord voice channel!
  */
-import { existsSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { inject, singleton } from "tsyringe";
 import type { Guild, GuildMember, VoiceBasedChannel } from "discord.js";
@@ -99,8 +99,17 @@ async function loadVoiceModule(): Promise<VoiceModule> {
           ? `linux-${process.arch}-gnu`
           : null;
     if (target) {
-      const daveyPath = join(dirname(process.execPath), `davey.${target}.node`);
-      if (existsSync(daveyPath)) {
+      const candidates = [dirname(process.execPath)];
+      try {
+        const realDir = dirname(realpathSync(process.execPath));
+        if (!candidates.includes(realDir)) candidates.push(realDir);
+      } catch {
+        // Ignore realpath failure on virtual paths.
+      }
+      const daveyPath = candidates
+        .map((dir) => join(dir, `davey.${target}.node`))
+        .find((path) => existsSync(path));
+      if (daveyPath) {
         process.env.NAPI_RS_NATIVE_LIBRARY_PATH = daveyPath;
         swapped = true;
       }
