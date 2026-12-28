@@ -200,7 +200,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
 						ELSE t.p || jsonb_build_object('text', m.v)
 					END ORDER BY t.ord)
 				FROM jsonb_array_elements(
-					CASE WHEN jsonb_typeof(d.pages) = 'array' THEN d.pages ELSE '[]'::jsonb END
+					CASE
+						WHEN jsonb_typeof(d.pages) = 'array' THEN d.pages
+						WHEN jsonb_typeof(d.pages) = 'string' AND left(d.pages #>> '{}', 1) = '[' THEN (d.pages #>> '{}')::jsonb
+						ELSE '[]'::jsonb
+					END
 				) WITH ORDINALITY AS t(p, ord)
 				LEFT JOIN LATERAL (
 					SELECT ${JSON.stringify(table)}::jsonb -> coalesce(t.p ->> 'number', t.ord::text) AS v

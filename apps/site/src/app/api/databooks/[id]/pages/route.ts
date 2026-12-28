@@ -138,7 +138,11 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
 					ELSE t.p
 				END ORDER BY t.ord)
 			FROM jsonb_array_elements(
-				CASE WHEN jsonb_typeof(d.pages) = 'array' THEN d.pages ELSE '[]'::jsonb END
+				CASE
+					WHEN jsonb_typeof(d.pages) = 'array' THEN d.pages
+					WHEN jsonb_typeof(d.pages) = 'string' AND left(d.pages #>> '{}', 1) = '[' THEN (d.pages #>> '{}')::jsonb
+					ELSE '[]'::jsonb
+				END
 			) WITH ORDINALITY AS t(p, ord)
 		), '[]'::jsonb)
 		WHERE d.id = ${id}

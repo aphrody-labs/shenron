@@ -235,7 +235,7 @@ impl AiClient {
             self.config.api_key.as_deref(),
             cf.as_ref(),
         );
-        let body = json!({
+        let mut body = json!({
             "model": self.config.model,
             "temperature": request.temperature,
             "max_tokens": request.max_tokens,
@@ -244,6 +244,11 @@ impl AiClient {
                 { "role": "user", "content": request.prompt },
             ]
         });
+        if !self.config.endpoint.contains("api.openai.com")
+            && let Some(obj) = body.as_object_mut()
+        {
+            obj.insert("chat_template_kwargs".to_owned(), json!({ "enable_thinking": false }));
+        }
         let resp = req.json(&body).send().await?;
         if !resp.status().is_success() {
             let status = resp.status();

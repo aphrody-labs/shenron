@@ -86,7 +86,14 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
 		select (e->>'number')::int as numero,
 		       case when jsonb_typeof(e->'text') = 'object' then e->'text'->>'markdown'
 		            else e->>'text' end as texte
-		from bot.db_databooks d, jsonb_array_elements(d.pages) e
+		from bot.db_databooks d,
+		     jsonb_array_elements(
+		       case
+		         when jsonb_typeof(d.pages) = 'array' then d.pages
+		         when jsonb_typeof(d.pages) = 'string' and left(d.pages #>> '{}', 1) = '[' then (d.pages #>> '{}')::jsonb
+		         else '[]'::jsonb
+		       end
+		     ) e
 		where d.id = ${id}::bigint
 		  and d.visible
 		  and (e->>'number')::int in (${sql.join(

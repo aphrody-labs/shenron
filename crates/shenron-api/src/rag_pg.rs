@@ -165,7 +165,8 @@ enum QueryVector {
 }
 
 #[cfg(feature = "local-ml")]
-static LOCAL_E5_SLOT: OnceLock<Arc<tokio::sync::RwLock<Option<Arc<FastEmbedder>>>>> = OnceLock::new();
+static LOCAL_E5_SLOT: OnceLock<Arc<tokio::sync::RwLock<Option<Arc<FastEmbedder>>>>> =
+    OnceLock::new();
 #[cfg(feature = "local-ml")]
 static LOCAL_E5_WARMING: AtomicBool = AtomicBool::new(false);
 
@@ -317,11 +318,9 @@ pub async fn query_pg_stats(store: &BackendStore) -> Option<PgRagStats> {
         .unwrap_or_default();
     let mut sources = Vec::with_capacity(source_rows.len());
     for row in source_rows {
-        if let (Ok(source_id), Ok(kind), Ok(n)) = (
-            row.try_get::<_, String>(0),
-            row.try_get::<_, String>(1),
-            row.try_get::<_, i64>(2),
-        ) {
+        if let (Ok(source_id), Ok(kind), Ok(n)) =
+            (row.try_get::<_, String>(0), row.try_get::<_, String>(1), row.try_get::<_, i64>(2))
+        {
             sources.push(SourceCountRecord { source_id, kind, n });
         }
     }
@@ -339,11 +338,9 @@ pub async fn query_pg_stats(store: &BackendStore) -> Option<PgRagStats> {
         .unwrap_or_default();
     let mut gpu_vectors = Vec::with_capacity(gpu_rows.len());
     for row in gpu_rows {
-        if let (Ok(model), Ok(dimensions), Ok(count)) = (
-            row.try_get::<_, String>(0),
-            row.try_get::<_, i32>(1),
-            row.try_get::<_, i64>(2),
-        ) {
+        if let (Ok(model), Ok(dimensions), Ok(count)) =
+            (row.try_get::<_, String>(0), row.try_get::<_, i32>(1), row.try_get::<_, i64>(2))
+        {
             gpu_vectors.push(GpuVectorModelCount { model, dimensions, count });
         }
     }
@@ -413,9 +410,9 @@ async fn resolve_query_vector(
 ) -> Option<QueryVector> {
     let q_hash = sha256_short_hex(&query.trim().to_lowercase());
     let embed_base = EMBED_BASE_URL.resolve();
-    let embed_model = EMBED_MODEL.resolve().unwrap_or_else(|| "Xenova/multilingual-e5-small".to_owned());
-    let embed_dims: usize =
-        EMBED_DIMENSIONS.resolve().and_then(|d| d.parse().ok()).unwrap_or(0);
+    let embed_model =
+        EMBED_MODEL.resolve().unwrap_or_else(|| "Xenova/multilingual-e5-small".to_owned());
+    let embed_dims: usize = EMBED_DIMENSIONS.resolve().and_then(|d| d.parse().ok()).unwrap_or(0);
 
     // 1. Remote GPU / OpenAI-compatible embeddings lane when explicitly populated for Nomic 768.
     if let Some(base) = embed_base {
@@ -457,11 +454,15 @@ async fn resolve_query_vector(
             let api_key = process_env("SHENRON_AI_EMBED_API_KEY")
                 .or_else(|| process_env("SHENRON_AI_CHAT_API_KEY"))
                 .or_else(|| process_env("OPENAI_API_KEY"));
-            let embedder = OpenAiCompatEmbedder::new(endpoint, embed_model.clone(), target_dim, api_key)
-                .with_cf_access(CfAccessHeaders::from_env());
+            let embedder =
+                OpenAiCompatEmbedder::new(endpoint, embed_model.clone(), target_dim, api_key)
+                    .with_cf_access(CfAccessHeaders::from_env());
             let texts = [query.to_owned()];
-            if let Ok(Ok(mut vecs)) =
-                tokio::time::timeout(std::time::Duration::from_secs(4), embedder.embed(&texts, true)).await
+            if let Ok(Ok(mut vecs)) = tokio::time::timeout(
+                std::time::Duration::from_secs(4),
+                embedder.embed(&texts, true),
+            )
+            .await
                 && let Some(vec) = vecs.pop()
             {
                 store.write_cache_json(&emb_cache_key, &vec, RAG_EMBED_CACHE_TTL_SECS).await;
@@ -499,9 +500,11 @@ async fn resolve_query_vector(
             };
             if let Some(embedder) = maybe_embedder {
                 let texts = [query.to_owned()];
-                if let Ok(Ok(mut vecs)) =
-                    tokio::time::timeout(std::time::Duration::from_secs(2), embedder.embed(&texts, true))
-                        .await
+                if let Ok(Ok(mut vecs)) = tokio::time::timeout(
+                    std::time::Duration::from_secs(4),
+                    embedder.embed(&texts, true),
+                )
+                .await
                     && let Some(vec) = vecs.pop()
                     && vec.len() == 384
                 {
@@ -515,6 +518,35 @@ async fn resolve_query_vector(
     None
 }
 
+fn extract_fts_keywords(raw: &str) -> Vec<String> {
+    const STOPWORDS: &[&str] = &[
+        "qui", "que", "quoi", "quel", "quelle", "quels", "quelles", "est", "sont", "etait", "etre",
+        "avoir", "fait", "faire", "comment", "pourquoi", "quand", "combien", "le", "la", "les",
+        "un", "une", "des", "du", "de", "d", "l", "au", "aux", "en", "dans", "sur", "sous", "avec",
+        "sans", "pour", "par", "et", "ou", "ni", "mais", "donc", "or", "car", "ce", "cet", "cette",
+        "ces", "sa", "ses", "mon", "ma", "mes", "ton", "ta", "tes", "notre", "votre", "leur",
+        "leurs", "il", "elle", "ils", "elles", "on", "nous", "vous", "se", "ne", "pas", "plus",
+        "who", "what", "where", "when", "why", "how", "is", "are", "was", "were", "the", "of",
+        "in", "to", "for", "and", "or", "an", "by", "from", "with", "about", "does", "did",
+    ];
+    let mut seen = HashSet::new();
+    let mut out = Vec::new();
+    for token in raw.split(|c: char| !c.is_alphanumeric() && c != '-' && c != '_') {
+        let cleaned = token.trim_matches(|c: char| c == '-' || c == '_');
+        if cleaned.chars().count() < 2 {
+            continue;
+        }
+        let lower = cleaned.to_lowercase();
+        if STOPWORDS.contains(&lower.as_str()) {
+            continue;
+        }
+        if seen.insert(lower) {
+            out.push(cleaned.to_owned());
+        }
+    }
+    out
+}
+
 async fn pg_fts_candidates(
     client: &deadpool_postgres::Object,
     params: &RagQueryParams,
@@ -526,9 +558,7 @@ async fn pg_fts_candidates(
     let source_id = params.source_id.as_deref().map(str::trim).filter(|s| !s.is_empty());
     let entity = params.entity.as_deref().map(str::trim).filter(|s| !s.is_empty());
 
-    let mut rows = client
-        .query(
-            "SELECT d.id::text, d.entity_id, d.title, COALESCE(d.url, '') AS url,
+    let fts_sql = "SELECT d.id::text, d.entity_id, d.title, COALESCE(d.url, '') AS url,
                     left(COALESCE(d.content, ''), 8192) AS content,
                     COALESCE(NULLIF(d.metadata->>'kind', ''), 'document') AS kind,
                     d.metadata->>'lang' AS lang,
@@ -544,11 +574,33 @@ async fn pg_fts_candidates(
              ORDER BY ts_rank_cd(to_tsvector('simple', (d.title || ' ') || d.content), websearch_to_tsquery('simple', $1::text)) DESC,
                       (lower(d.title) = lower($1::text)) DESC,
                       d.id
-             LIMIT $6::bigint",
-            &[&q_str, &lang, &kind, &source_id, &entity, &pool],
-        )
-        .await
-        .unwrap_or_default();
+             LIMIT $6::bigint";
+
+    let mut rows =
+        client.query(fts_sql, &[&q_str, &lang, &kind, &source_id, &entity, &pool]).await.unwrap_or_default();
+
+    if rows.len() < 4 {
+        let keywords = extract_fts_keywords(q_str);
+        if !keywords.is_empty() {
+            let kw_and = keywords.join(" ");
+            if kw_and != q_str {
+                let extra = client
+                    .query(fts_sql, &[&kw_and, &lang, &kind, &source_id, &entity, &pool])
+                    .await
+                    .unwrap_or_default();
+                if extra.len() > rows.len() {
+                    rows = extra;
+                }
+            }
+            if rows.is_empty() && keywords.len() >= 2 {
+                let kw_or = keywords.join(" OR ");
+                rows = client
+                    .query(fts_sql, &[&kw_or, &lang, &kind, &source_id, &entity, &pool])
+                    .await
+                    .unwrap_or_default();
+            }
+        }
+    }
 
     if rows.is_empty() && q_str.chars().count() >= 2 {
         let pat = format!("%{q_str}%");
@@ -660,16 +712,7 @@ fn rows_to_candidates(rows: Vec<tokio_postgres::Row>) -> Vec<(usize, CandidateDo
             let rowid = stable_rowid(&entity_id, &id_str);
             Some((
                 rank,
-                CandidateDoc {
-                    rowid,
-                    doc_key: id_str,
-                    kind,
-                    title,
-                    url,
-                    content,
-                    source_id,
-                    lang,
-                },
+                CandidateDoc { rowid, doc_key: id_str, kind, title, url, content, source_id, lang },
             ))
         })
         .collect()
@@ -809,7 +852,8 @@ pub async fn hybrid_search(state: &AppState, params: &RagQueryParams) -> RagSear
             Vec::new()
         };
         let used_vec = !vec_hits.is_empty();
-        let results = rrf_merge_hits(q_trimmed, fts_hits, vec_hits, params.limit, params.include_content);
+        let results =
+            rrf_merge_hits(q_trimmed, fts_hits, vec_hits, params.limit, params.include_content);
 
         if !results.is_empty() || query_pg_stats(&state.store).await.is_some() {
             let outcome = RagSearchOutcome {
@@ -819,7 +863,11 @@ pub async fn hybrid_search(state: &AppState, params: &RagQueryParams) -> RagSear
                 total: results.len(),
                 results,
             };
-            state.store.write_cache_json(&cache_key, &outcome, RAG_SEARCH_CACHE_TTL_SECS).await;
+            if used_vec {
+                state.store.write_cache_json(&cache_key, &outcome, RAG_SEARCH_CACHE_TTL_SECS).await;
+            } else if !outcome.results.is_empty() {
+                state.store.write_cache_json(&cache_key, &outcome, 15).await;
+            }
             return outcome;
         }
     }
@@ -831,13 +879,13 @@ fn detect_lang(q: &str, explicit: Option<&str>) -> String {
     if let Some(lang) = explicit.map(str::trim).filter(|s| !s.is_empty()) {
         return lang.to_ascii_lowercase();
     }
-    if q.chars().any(|c| ('\u{3040}'..='\u{30FF}').contains(&c) || ('\u{4E00}'..='\u{9FFF}').contains(&c)) {
+    if q.chars()
+        .any(|c| ('\u{3040}'..='\u{30FF}').contains(&c) || ('\u{4E00}'..='\u{9FFF}').contains(&c))
+    {
         return "ja".to_owned();
     }
     let lower = q.to_ascii_lowercase();
-    if ["who ", "what ", "why ", "how ", "when ", "power level"]
-        .iter()
-        .any(|kw| lower.contains(kw))
+    if ["who ", "what ", "why ", "how ", "when ", "power level"].iter().any(|kw| lower.contains(kw))
     {
         return "en".to_owned();
     }
@@ -847,9 +895,15 @@ fn detect_lang(q: &str, explicit: Option<&str>) -> String {
 fn persona_style(persona: &str, lang: &str) -> String {
     let base = match persona.trim().to_ascii_lowercase().as_str() {
         "shenron" => "Tu incarnes Shenron, le Dragon Sacré : solennel, précis, fidèle aux faits.",
-        "toriyama" => "Tu réponds avec la précision d'Akira Toriyama et des archives officielles Dragon Ball.",
-        "goku" => "Tu réponds comme Son Goku : enthousiaste, direct et exact sur les techniques et combats.",
-        "vegeta" => "Tu réponds comme Vegeta : fier, incisif, exigeant sur les faits et les rapports de force.",
+        "toriyama" => {
+            "Tu réponds avec la précision d'Akira Toriyama et des archives officielles Dragon Ball."
+        },
+        "goku" => {
+            "Tu réponds comme Son Goku : enthousiaste, direct et exact sur les techniques et combats."
+        },
+        "vegeta" => {
+            "Tu réponds comme Vegeta : fier, incisif, exigeant sur les faits et les rapports de force."
+        },
         "bulma" => "Tu réponds comme Bulma : vive, claire, méthodique.",
         "piccolo" => "Tu réponds comme Piccolo : posé, stratégique, rigoureux.",
         "gohan" => "Tu réponds comme Son Gohan : érudit, précis et structuré.",
@@ -988,12 +1042,7 @@ pub async fn rag_chat(state: &AppState, req: &RagChatRequest) -> RagChatOutcome 
     let user_prompt = format!("Extraits du corpus :\n\n{passages}\n\nQuestion : {q}");
 
     match client
-        .complete(&AiRequest {
-            system,
-            prompt: user_prompt,
-            temperature: 0.25,
-            max_tokens: 900,
-        })
+        .complete(&AiRequest { system, prompt: user_prompt, temperature: 0.25, max_tokens: 900 })
         .await
     {
         Ok(res) if !res.text.trim().is_empty() => {
@@ -1090,10 +1139,8 @@ pub async fn build_vfs_info(state: &AppState) -> Value {
 /// Build `/api/public/data/coverage` payload matching the API & MCP `data_coverage` contract.
 pub async fn build_data_coverage(state: &AppState) -> Value {
     if let Some(stats) = query_pg_stats(&state.store).await {
-        let model = stats
-            .e5_model
-            .clone()
-            .unwrap_or_else(|| "Xenova/multilingual-e5-small".to_owned());
+        let model =
+            stats.e5_model.clone().unwrap_or_else(|| "Xenova/multilingual-e5-small".to_owned());
         return json!({
             "index": {
                 "model": model,
@@ -1136,7 +1183,10 @@ pub async fn build_data_coverage(state: &AppState) -> Value {
 }
 
 /// Embed arbitrary texts using GPU OpenAI `/v1/embeddings` or local E5 ONNX when configured.
-pub async fn embed_texts(texts: &[String], is_query: bool) -> Result<(String, Vec<Vec<f32>>), String> {
+pub async fn embed_texts(
+    texts: &[String],
+    is_query: bool,
+) -> Result<(String, Vec<Vec<f32>>), String> {
     if texts.is_empty() {
         return Ok(("none".to_owned(), Vec::new()));
     }
@@ -1145,14 +1195,20 @@ pub async fn embed_texts(texts: &[String], is_query: bool) -> Result<(String, Ve
     }
     if let Some(base) = EMBED_BASE_URL.resolve() {
         let model = EMBED_MODEL.resolve().unwrap_or_else(|| "nomic-embed-text-v1.5".to_owned());
-        let target_dim = EMBED_DIMENSIONS.resolve().and_then(|d| d.parse::<usize>().ok()).unwrap_or(768);
+        let target_dim =
+            EMBED_DIMENSIONS.resolve().and_then(|d| d.parse::<usize>().ok()).unwrap_or(768);
         let endpoint = normalize_operation_url(&base, "embeddings");
         let api_key = process_env("SHENRON_AI_EMBED_API_KEY")
             .or_else(|| process_env("SHENRON_AI_CHAT_API_KEY"))
             .or_else(|| process_env("OPENAI_API_KEY"));
         let embedder = OpenAiCompatEmbedder::new(endpoint, model.clone(), target_dim, api_key)
             .with_cf_access(CfAccessHeaders::from_env());
-        match tokio::time::timeout(std::time::Duration::from_secs(15), embedder.embed(texts, is_query)).await {
+        match tokio::time::timeout(
+            std::time::Duration::from_secs(15),
+            embedder.embed(texts, is_query),
+        )
+        .await
+        {
             Ok(Ok(vectors)) => return Ok((model, vectors)),
             Ok(Err(err)) => return Err(format!("GPU embed error: {err}")),
             Err(_) => return Err("GPU embed timed out".to_owned()),
@@ -1224,7 +1280,10 @@ pub struct IngestDocPayload {
 }
 
 /// Upsert one document into `shenron_compute.shenron_rag_documents` and compute vectors when available.
-pub async fn ingest_document(store: &BackendStore, payload: &IngestDocPayload) -> Result<Value, String> {
+pub async fn ingest_document(
+    store: &BackendStore,
+    payload: &IngestDocPayload,
+) -> Result<Value, String> {
     if payload.source_id.len() > 255 || payload.source_id.trim().is_empty() {
         return Err("sourceId must be 1..=255 bytes".to_owned());
     }
@@ -1363,7 +1422,8 @@ pub async fn compute_llm_chat(
     messages: &[(String, String)],
     max_output_tokens: u32,
 ) -> Result<(String, String), String> {
-    let cfg = AiConfig::resolve_with(&process_env).ok_or_else(|| "No AI chat endpoint configured".to_owned())?;
+    let cfg = AiConfig::resolve_with(&process_env)
+        .ok_or_else(|| "No AI chat endpoint configured".to_owned())?;
     let client = AiClient::new(cfg).map_err(|e| e.to_string())?;
     let mut system_parts = Vec::new();
     let mut prompt_parts = Vec::new();
@@ -1482,5 +1542,13 @@ mod tests {
         assert_eq!(merged[0].rowid, 1);
         assert!(merged[0].score > 0.99);
         assert!(merged[0].content.is_none());
+    }
+
+    #[test]
+    fn extract_fts_keywords_strips_stopwords_while_preserving_son_goku() {
+        let kw = extract_fts_keywords("Quelle est la technique emblematique de Son Goku ?");
+        assert_eq!(kw, vec!["technique", "emblematique", "Son", "Goku"]);
+        let kw2 = extract_fts_keywords("Qui est Son Gohan ?");
+        assert_eq!(kw2, vec!["Son", "Gohan"]);
     }
 }

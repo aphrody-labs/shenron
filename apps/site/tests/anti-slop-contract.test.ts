@@ -2407,5 +2407,16 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(ragPgSrc).toContain("fn extract_fts_keywords");
     expect(ragPgSrc).toContain('keywords.join(" OR ")');
     expect(ragPgSrc).toContain("if used_vec {");
+
+    // Databook write/read routes must unwrap double-encoded JSONB string `pages`
+    // so merge deposits never replace valid string-encoded pages with `[]`.
+    for (const rel of [
+      ["app", "api", "databooks", "[id]", "transcription", "route.ts"],
+      ["app", "api", "databooks", "[id]", "pages", "route.ts"],
+      ["app", "api", "databooks", "[id]", "texts", "route.ts"],
+    ]) {
+      const src = readFileSync(join(SITE_SRC, ...rel), "utf8");
+      expect(src.toLowerCase()).toContain("jsonb_typeof(d.pages) = 'string'");
+    }
   });
 });
