@@ -705,16 +705,23 @@ export class JoinLeaveEvent {
       await this.logs.send(member.client, "invites", invLeaveEmbed);
     }
 
-    // Annonce publique départ (templatable).
-    await this.msg.publish(
-      "farewell",
-      {
-        userName: member.user.username,
-        userId: member.id,
-        memberCount: member.guild.memberCount,
-      },
-      member.client,
-    );
+    // Annonce publique départ (templatable) — évite le doublon si `channel.farewell` pointe
+    // déjà vers le salon `logs-join-leave` qui vient de recevoir la fiche détaillée.
+    const farewellCh =
+      typeof this.msg.resolveChannel === "function"
+        ? await this.msg.resolveChannel("channel.farewell", member.client).catch(() => null)
+        : null;
+    if (!farewellCh || farewellCh.id !== joinLeaveChId) {
+      await this.msg.publish(
+        "farewell",
+        {
+          userName: member.user.username,
+          userId: member.id,
+          memberCount: member.guild.memberCount,
+        },
+        member.client,
+      );
+    }
   }
 
   /**

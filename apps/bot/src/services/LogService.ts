@@ -6,12 +6,23 @@ import {
   ButtonStyle,
   ChannelType,
   Client,
+  ContainerBuilder,
   EmbedBuilder,
+  FileBuilder,
+  MediaGalleryBuilder,
+  MediaGalleryItemBuilder,
+  MessageFlags,
   PermissionFlagsBits,
+  SectionBuilder,
+  SeparatorBuilder,
+  SeparatorSpacingSize,
+  TextDisplayBuilder,
+  ThumbnailBuilder,
   type AttachmentBuilder,
-  type Guild,
-  type TextChannel,
   type ColorResolvable,
+  type Guild,
+  type MessageCreateOptions,
+  type TextChannel,
 } from "discord.js";
 import { env } from "~/lib/env";
 import { logger } from "~/lib/logger";
@@ -326,6 +337,244 @@ export function buildRaidLockdownRow(): ActionRowBuilder<ButtonBuilder> {
   );
 }
 
+export interface LogCategoryVisual {
+  readonly badge: string;
+  readonly shortLabel: string;
+  readonly defaultColor: number;
+}
+
+/** Visual identity (eyebrow badge, short header label, default accent color) per log category. */
+export const CATEGORY_VISUALS: Record<LogCategory, LogCategoryVisual> = {
+  message: { badge: "💬", shortLabel: "MESSAGES", defaultColor: 0xfbbf24 },
+  sanction: { badge: "🛡️", shortLabel: "SANCTIONS", defaultColor: 0xef4444 },
+  economy: { badge: "💱", shortLabel: "ÉCONOMIE", defaultColor: 0xf59e0b },
+  joinLeave: { badge: "🚦", shortLabel: "ARRIVÉES & DÉPARTS", defaultColor: 0x22c55e },
+  invites: { badge: "📨", shortLabel: "INVITATIONS", defaultColor: 0x38bdf8 },
+  voice: { badge: "🔊", shortLabel: "VOCAL", defaultColor: 0x38bdf8 },
+  members: { badge: "👤", shortLabel: "MEMBRES", defaultColor: 0xa855f7 },
+  structure: { badge: "🏗️", shortLabel: "STRUCTURE", defaultColor: 0xf59e0b },
+  levelRole: { badge: "🎚️", shortLabel: "NIVEAUX & PALIERS", defaultColor: 0xa855f7 },
+  ticket: { badge: "🎫", shortLabel: "TICKETS", defaultColor: 0x0ea5e9 },
+  modNotify: { badge: "🚨", shortLabel: "ALERTE MODÉRATION", defaultColor: 0xef4444 },
+  audit: { badge: "📊", shortLabel: "AUDIT & BILAN", defaultColor: 0x38bdf8 },
+  games: { badge: "🎮", shortLabel: "JEUX & ARÈNE", defaultColor: 0xf59e0b },
+  commands: { badge: "🤖", shortLabel: "COMMANDES BOT", defaultColor: 0x6366f1 },
+};
+
+const IMAGE_FILE_RE = /\.(?:png|jpe?g|gif|webp)$/i;
+const MESSAGE_LINK_RE =
+  /\s*·?\s*\[([^\]]+)\]\((https:\/\/(?:ptb\.|canary\.)?discord\.com\/channels\/\d+\/\d+\/\d+)\)/;
+const QUOTED_FIELD_RE = /^(?:avant|apr[eè]s|contenu|raison|motif|raison de base|aper[cç]u)/i;
+const V2_MAX_TEXT_BUDGET = 3_750;
+
+function trimText(value: string, max: number): string {
+  if (value.length <= max) return value;
+  return `${value.slice(0, Math.max(0, max - 1)).trimEnd()}…`;
+}
+
+function formatBlockquote(raw: string, max: number): string {
+  const clipped = trimText(raw.trim(), max);
+  return clipped
+    .split("\n")
+    .map((line) => (line.startsWith(">") ? line : `> ${line}`))
+    .join("\n");
+}
+
+function resolveNumericColor(color: number | undefined, fallback: number): number {
+  if (typeof color === "number" && Number.isFinite(color) && color >= 0 && color <= 0xffffff) {
+    return color;
+  }
+  return fallback;
+}
+
+/**
+ * Renders any Shenron log `EmbedBuilder` (plus optional attachments and action rows) into a
+ * modern Discord Components V2 `ContainerBuilder` payload: colored left accent bar, category
+ * eyebrow + relative timestamp, right-floated avatar thumbnail via `SectionBuilder`, clean
+ * grouped metadata, quoted content/diff blocks, native `MediaGalleryBuilder`/`FileBuilder`
+ * attachments, and embedded staff action / jump-link buttons.
+ */
+export function buildLogContainerV2(
+  category: LogCategory,
+  embed: EmbedBuilder,
+  options: {
+    files?: AttachmentBuilder[];
+    components?: ActionRowBuilder<ButtonBuilder>[];
+  } = {},
+): MessageCreateOptions {
+  const data = embed.toJSON();
+  const visual = CATEGORY_VISUALS[category];
+  const accent = resolveNumericColor(data.color, visual.defaultColor);
+
+  const tsMs = data.timestamp ? Date.parse(data.timestamp) : Date.now();
+  const unix = Math.floor((Number.isFinite(tsMs) ? tsMs : Date.now()) / 1000);
+
+  const card = new ContainerBuilder().setAccentColor(accent);
+  let remainingBudget = V2_MAX_TEXT_BUDGET;
+  const consume = (text: string, maxCap: number): string => {
+    const allowed = Math.min(maxCap, Math.max(0, remainingBudget));
+    if (allowed <= 0) return "";
+    const out = trimText(text, allowed);
+    remainingBudget -= out.length;
+    return out;
+  };
+
+  // Extract optional Discord jump link from fields so it becomes a crisp Link button.
+  let jumpLink: { label: string; url: string } | null = null;
+  const rawFields: Array<{ name: string; value: string; inline: boolean }> = [];
+  for (const f of data.fields ?? []) {
+    let val = f.value ?? "";
+    if (!jumpLink) {
+      const m = MESSAGE_LINK_RE.exec(val);
+      if (m?.[2]) {
+        jumpLink = { label: m[1] || "Voir le message", url: m[2] };
+        val = val.replace(MESSAGE_LINK_RE, "").trim() || "—";
+      }
+    }
+    rawFields.push({ name: f.name, value: val, inline: Boolean(f.inline) });
+  }
+
+  // Partition fields: short inline metadata stays compact near the header; long/block fields
+  // sit cleanly below a subtle separator.
+  const compactMeta: Array<{ name: string; value: string }> = [];
+  const detailBlocks: Array<{ name: string; value: string }> = [];
+  for (const field of rawFields) {
+    const isLong =
+      !field.inline ||
+      field.value.includes("\n") ||
+      field.value.length > 72 ||
+      QUOTED_FIELD_RE.test(field.name);
+    if (isLong) detailBlocks.push({ name: field.name, value: field.value });
+    else compactMeta.push({ name: field.name, value: field.value });
+  }
+
+  const eyebrow = `-# ${visual.badge} ${visual.shortLabel} · <t:${unix}:T> · <t:${unix}:R>`;
+  const heading = data.title ? `### ${data.title}` : `### ${visual.badge} ${visual.shortLabel}`;
+  const headerLines = [eyebrow, heading];
+  if (data.description?.trim()) {
+    headerLines.push(trimText(data.description.trim(), 900));
+  }
+
+  // Group compact inline fields into neat 2-column-like lines separated by ` · `.
+  if (compactMeta.length > 0) {
+    const metaLines: string[] = [];
+    for (let i = 0; i < compactMeta.length; i += 2) {
+      const left = compactMeta[i]!;
+      const right = compactMeta[i + 1];
+      if (right && left.value.length + right.value.length < 90) {
+        metaLines.push(`**${left.name}** : ${left.value}  ·  **${right.name}** : ${right.value}`);
+      } else {
+        metaLines.push(`**${left.name}** : ${left.value}`);
+        if (right) metaLines.push(`**${right.name}** : ${right.value}`);
+      }
+    }
+    headerLines.push("", ...metaLines);
+  }
+
+  const headerText = consume(headerLines.join("\n"), 1_800);
+  const thumbUrl = data.thumbnail?.url;
+  const hasValidThumb = Boolean(thumbUrl && /^https?:\/\//.test(thumbUrl));
+
+  if (hasValidThumb && thumbUrl) {
+    card.addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(new TextDisplayBuilder().setContent(headerText))
+        .setThumbnailAccessory(
+          new ThumbnailBuilder().setURL(thumbUrl).setDescription(visual.shortLabel),
+        ),
+    );
+  } else {
+    card.addTextDisplayComponents(new TextDisplayBuilder().setContent(headerText));
+  }
+
+  // Detailed / multi-line / diff blocks separated cleanly from the header.
+  if (detailBlocks.length > 0 && remainingBudget > 60) {
+    card.addSeparatorComponents(
+      new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small),
+    );
+    const detailTextParts: string[] = [];
+    for (const block of detailBlocks) {
+      if (remainingBudget <= 40) break;
+      const body = QUOTED_FIELD_RE.test(block.name)
+        ? formatBlockquote(block.value, Math.min(750, remainingBudget - block.name.length - 12))
+        : trimText(block.value.trim(), Math.min(750, remainingBudget - block.name.length - 12));
+      const chunk = consume(`**${block.name}**\n${body}`, 820);
+      if (chunk) detailTextParts.push(chunk);
+    }
+    if (detailTextParts.length > 0) {
+      card.addTextDisplayComponents(
+        new TextDisplayBuilder().setContent(detailTextParts.join("\n\n")),
+      );
+    }
+  }
+
+  // Embed image + image/file attachments rendered natively inside the V2 container.
+  const files = options.files ?? [];
+  const galleryUrls: string[] = [];
+  const fileUrls: string[] = [];
+  if (data.image?.url && /^https?:\/\//.test(data.image.url)) {
+    galleryUrls.push(data.image.url);
+  }
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i]!;
+    const fileName = file.name || `attachment-${i}`;
+    if (!file.name) file.setName(fileName);
+    if (IMAGE_FILE_RE.test(fileName)) {
+      galleryUrls.push(`attachment://${fileName}`);
+    } else {
+      fileUrls.push(`attachment://${fileName}`);
+    }
+  }
+  if (galleryUrls.length > 0) {
+    card.addMediaGalleryComponents(
+      new MediaGalleryBuilder().addItems(
+        ...galleryUrls.slice(0, 10).map((url) => new MediaGalleryItemBuilder().setURL(url)),
+      ),
+    );
+  }
+  for (const url of fileUrls.slice(0, 5)) {
+    card.addFileComponents(new FileBuilder().setURL(url));
+  }
+
+  // Action rows (staff buttons + optional extracted jump-to-message link button).
+  const actionRows: ActionRowBuilder<ButtonBuilder>[] = [...(options.components ?? [])];
+  if (jumpLink) {
+    const jumpBtn = new ButtonBuilder()
+      .setStyle(ButtonStyle.Link)
+      .setLabel(jumpLink.label === "Aller au message" ? "Voir le message" : jumpLink.label)
+      .setEmoji("🔗")
+      .setURL(jumpLink.url);
+    const lastRow = actionRows.at(-1);
+    if (lastRow && lastRow.components.length < 5) {
+      lastRow.addComponents(jumpBtn);
+    } else if (actionRows.length < 2) {
+      actionRows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(jumpBtn));
+    }
+  }
+
+  if (actionRows.length > 0) {
+    card.addSeparatorComponents(
+      new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small),
+    );
+    for (const row of actionRows) {
+      card.addActionRowComponents(row);
+    }
+  }
+
+  if (data.footer?.text && remainingBudget > 20) {
+    const footerLine = consume(`-# ${data.footer.text} · Shenron Logs`, 220);
+    if (footerLine) {
+      card.addTextDisplayComponents(new TextDisplayBuilder().setContent(footerLine));
+    }
+  }
+
+  return {
+    flags: MessageFlags.IsComponentsV2,
+    components: [card],
+    ...(files.length > 0 ? { files } : {}),
+  };
+}
+
 /**
  * Normalizes a Discord channel name by removing emojis, bullets (`・`, `┃`, `│`),
  * diacritics and collapsing separators into single hyphens.
@@ -479,14 +728,17 @@ export class LogService {
     await this.flushDailyStats(false);
   }
 
-  /** Builds the daily digest embed from aggregated counters. */
+  /** Builds the daily digest embed from aggregated counters (rendered in V2 by `send()`). */
   buildDailyDigestEmbed(stats: DailyLogStats): EmbedBuilder {
     const net = stats.joins - stats.leaves;
-    const netLabel = net >= 0 ? `+${net}` : String(net);
+    const netLabel = net > 0 ? `+${net} 📈` : net < 0 ? `${net} 📉` : "0 ➖";
+    const medals = ["🥇", "🥈", "🥉"];
     const topRecruiters = Object.entries(stats.topInviters)
-      .sort((a, b) => b[1] - a[1])
+      .toSorted((a, b) => b[1] - a[1])
       .slice(0, 3)
-      .map(([id, count], idx) => `${idx + 1}. <@${id}> — **${count}** arrivée(s)`)
+      .map(
+        ([id, count], idx) => `${medals[idx] ?? `${idx + 1}.`} <@${id}> — **${count}** arrivée(s)`,
+      )
       .join("\n");
 
     const msgLogs = stats.counts.message ?? 0;
@@ -494,16 +746,18 @@ export class LogService {
     const voiceEvents = stats.counts.voice ?? 0;
     const memberUpdates = stats.counts.members ?? 0;
     const structureUpdates = stats.counts.structure ?? 0;
+    const levelUps = stats.counts.levelRole ?? 0;
+    const gamesEvents = stats.counts.games ?? 0;
     const totalLogged = Object.values(stats.counts).reduce((sum, n) => sum + (n ?? 0), 0);
 
     return this.makeEmbed(`📊 Bilan quotidien des logs — ${stats.day}`, 0x38bdf8)
       .setDescription(
-        `Synthèse automatique de l'activité journalisée aujourd'hui (**${totalLogged}** événements enregistrés).`,
+        `Synthèse automatique de l'activité journalisée aujourd'hui (**${totalLogged}** événements enregistrés sur les salons de logs).`,
       )
       .addFields(
         {
           name: "👥 Mouvements membres",
-          value: `Arrivées : **${stats.joins}** · Départs : **${stats.leaves}** · Bilan net : **${netLabel}**`,
+          value: `🟢 Arrivées : **${stats.joins}** · 🔴 Départs : **${stats.leaves}** · Bilan net : **${netLabel}**`,
           inline: false,
         },
         {
@@ -512,21 +766,22 @@ export class LogService {
           inline: false,
         },
         {
-          name: "⚖️ Modération & Sécurité",
-          value: `Sanctions : **${sanctions}** · Alertes Anti-Raid : **${stats.raidAlerts}**`,
+          name: "🛡️ Modération & Sécurité",
+          value: `Sanctions : **${sanctions}** · Anti-Raid : **${stats.raidAlerts}**`,
           inline: true,
         },
         {
           name: "💬 Messages",
-          value: `Édit/Suppr : **${msgLogs}** · Purges en masse : **${stats.bulkPurges}**`,
+          value: `Édit/Suppr : **${msgLogs}** · Purges : **${stats.bulkPurges}**`,
           inline: true,
         },
         {
-          name: "🔊 Vocal & Structure",
-          value: `Événements vocaux : **${voiceEvents}** · Membres : **${memberUpdates}** · Structure : **${structureUpdates}**`,
+          name: "🔊 Vocal & Activité",
+          value: `Vocal : **${voiceEvents}** · Membres : **${memberUpdates}** · Structure : **${structureUpdates}** · Niveaux : **${levelUps}** · Jeux : **${gamesEvents}**`,
           inline: false,
         },
-      );
+      )
+      .setFooter({ text: `Synthèse journalière Europe/Paris · ${stats.day}` });
   }
 
   /**
@@ -821,11 +1076,20 @@ export class LogService {
           }
         }
       }
-      await (ch as TextChannel).send({
-        embeds: [embed],
-        ...(files?.length ? { files } : {}),
-        ...(components?.length ? { components } : {}),
-      });
+      const v2Payload = buildLogContainerV2(category, embed, { files, components });
+      try {
+        await (ch as TextChannel).send(v2Payload);
+      } catch (v2Err) {
+        logger.debug(
+          { err: v2Err, category, channelId },
+          "Components V2 log send failed, falling back to classic embed",
+        );
+        await (ch as TextChannel).send({
+          embeds: [embed],
+          ...(files?.length ? { files } : {}),
+          ...(components?.length ? { components } : {}),
+        });
+      }
       const stats = await this.getDailyStats().catch(() => null);
       if (stats) {
         stats.counts[category] = (stats.counts[category] ?? 0) + 1;

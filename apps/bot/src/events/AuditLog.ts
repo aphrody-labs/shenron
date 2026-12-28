@@ -81,8 +81,9 @@ export class AuditLogEventHandler {
     if (isBot) return;
     const embed = this.logs
       .makeEmbed("🔨 Ban manuel", 0xef4444)
+      .setThumbnail(ban.user.displayAvatarURL())
       .addFields(
-        { name: "Cible", value: `${ban.user} (${ban.user.id})`, inline: true },
+        { name: "Cible", value: `${ban.user} (\`${ban.user.id}\`)`, inline: true },
         { name: "Par", value: exec ? `<@${exec.id}>` : "Inconnu", inline: true },
         { name: "Raison", value: ban.reason ?? exec?.reason ?? "*(non précisée)*" },
       );
@@ -100,8 +101,9 @@ export class AuditLogEventHandler {
     if (isBot) return;
     const embed = this.logs
       .makeEmbed("🔓 Unban manuel", 0x22c55e)
+      .setThumbnail(ban.user.displayAvatarURL())
       .addFields(
-        { name: "Cible", value: `${ban.user} (${ban.user.id})`, inline: true },
+        { name: "Cible", value: `${ban.user} (\`${ban.user.id}\`)`, inline: true },
         { name: "Par", value: exec ? `<@${exec.id}>` : "Inconnu", inline: true },
       );
     await this.logs.send(ban.client, "sanction", embed);
@@ -552,7 +554,10 @@ export class AuditLogEventHandler {
     const userId = newState.id;
     const member = newState.member ?? oldState.member;
     if (member?.user?.bot) return;
-    const userTag = member ? `${member} (${member.id})` : `<@${userId}> (${userId})`;
+    const userTag = member ? `${member} (\`${member.id}\`)` : `<@${userId}> (\`${userId}\`)`;
+    const avatarUrl = member?.user?.displayAvatarURL?.() ?? null;
+    const withAvatar = (embed: ReturnType<LogService["makeEmbed"]>) =>
+      avatarUrl ? embed.setThumbnail(avatarUrl) : embed;
     const oldCh = oldState.channelId;
     const newCh = newState.channelId;
     if (
@@ -568,54 +573,54 @@ export class AuditLogEventHandler {
     if (oldCh && newCh && oldCh === newCh) {
       if (oldState.serverMute !== newState.serverMute) {
         const exec = await this.fetchExecutor(guild, AuditLogEvent.MemberUpdate, userId);
-        const embed = this.logs
-          .makeEmbed(
+        const embed = withAvatar(
+          this.logs.makeEmbed(
             newState.serverMute ? "🔇 Mute micro serveur" : "🎙️ Unmute micro serveur",
             newState.serverMute ? 0xef4444 : 0x22c55e,
-          )
-          .addFields(
-            { name: "Membre", value: userTag, inline: true },
-            { name: "Salon", value: `<#${newCh}>`, inline: true },
-            { name: "Par", value: exec ? `<@${exec.id}>` : "Inconnu", inline: true },
-          );
+          ),
+        ).addFields(
+          { name: "Membre", value: userTag, inline: true },
+          { name: "Salon", value: `<#${newCh}>`, inline: true },
+          { name: "Par", value: exec ? `<@${exec.id}>` : "Inconnu", inline: true },
+        );
         await this.logs.send(newState.client, "voice", embed);
       }
       if (oldState.serverDeaf !== newState.serverDeaf) {
         const exec = await this.fetchExecutor(guild, AuditLogEvent.MemberUpdate, userId);
-        const embed = this.logs
-          .makeEmbed(
+        const embed = withAvatar(
+          this.logs.makeEmbed(
             newState.serverDeaf ? "🔕 Sourdine serveur" : "🔊 Fin sourdine serveur",
             newState.serverDeaf ? 0xef4444 : 0x22c55e,
-          )
-          .addFields(
-            { name: "Membre", value: userTag, inline: true },
-            { name: "Salon", value: `<#${newCh}>`, inline: true },
-            { name: "Par", value: exec ? `<@${exec.id}>` : "Inconnu", inline: true },
-          );
+          ),
+        ).addFields(
+          { name: "Membre", value: userTag, inline: true },
+          { name: "Salon", value: `<#${newCh}>`, inline: true },
+          { name: "Par", value: exec ? `<@${exec.id}>` : "Inconnu", inline: true },
+        );
         await this.logs.send(newState.client, "voice", embed);
       }
       if (oldState.streaming !== newState.streaming) {
-        const embed = this.logs
-          .makeEmbed(
+        const embed = withAvatar(
+          this.logs.makeEmbed(
             newState.streaming ? "📺 Partage d'écran lancé" : "⏹️ Partage d'écran arrêté",
             newState.streaming ? 0xa855f7 : 0x64748b,
-          )
-          .addFields(
-            { name: "Membre", value: userTag, inline: true },
-            { name: "Salon", value: `<#${newCh}>`, inline: true },
-          );
+          ),
+        ).addFields(
+          { name: "Membre", value: userTag, inline: true },
+          { name: "Salon", value: `<#${newCh}>`, inline: true },
+        );
         await this.logs.send(newState.client, "voice", embed);
       }
       if (oldState.selfVideo !== newState.selfVideo) {
-        const embed = this.logs
-          .makeEmbed(
+        const embed = withAvatar(
+          this.logs.makeEmbed(
             newState.selfVideo ? "📹 Caméra activée" : "📷 Caméra coupée",
             newState.selfVideo ? 0x38bdf8 : 0x64748b,
-          )
-          .addFields(
-            { name: "Membre", value: userTag, inline: true },
-            { name: "Salon", value: `<#${newCh}>`, inline: true },
-          );
+          ),
+        ).addFields(
+          { name: "Membre", value: userTag, inline: true },
+          { name: "Salon", value: `<#${newCh}>`, inline: true },
+        );
         await this.logs.send(newState.client, "voice", embed);
       }
       return;
@@ -624,12 +629,10 @@ export class AuditLogEventHandler {
     // 2. JOIN vocal
     if (!oldCh && newCh) {
       voiceJoinedAt.set(userId, Date.now());
-      const embed = this.logs
-        .makeEmbed("🎧 Connexion vocale", 0x22c55e)
-        .addFields(
-          { name: "Membre", value: userTag, inline: true },
-          { name: "Salon", value: `<#${newCh}>`, inline: true },
-        );
+      const embed = withAvatar(this.logs.makeEmbed("🎧 Connexion vocale", 0x22c55e)).addFields(
+        { name: "Membre", value: userTag, inline: true },
+        { name: "Salon", value: `<#${newCh}>`, inline: true },
+      );
       await this.logs.send(newState.client, "voice", embed);
       return;
     }
@@ -646,24 +649,20 @@ export class AuditLogEventHandler {
         return;
       }
       if (exec) {
-        const embed = this.logs
-          .makeEmbed("🚫 Kick vocal", 0xef4444)
-          .addFields(
-            { name: "Membre", value: userTag, inline: true },
-            { name: "Salon", value: `<#${oldCh}>`, inline: true },
-            { name: "Par", value: `<@${exec.id}>`, inline: true },
-            { name: "Durée en vocal", value: durationStr, inline: true },
-          );
+        const embed = withAvatar(this.logs.makeEmbed("🚫 Kick vocal", 0xef4444)).addFields(
+          { name: "Membre", value: userTag, inline: true },
+          { name: "Salon", value: `<#${oldCh}>`, inline: true },
+          { name: "Par", value: `<@${exec.id}>`, inline: true },
+          { name: "Durée en vocal", value: durationStr, inline: true },
+        );
         await this.logs.send(newState.client, "voice", embed);
         return;
       }
-      const embed = this.logs
-        .makeEmbed("📴 Déconnexion vocale", 0x64748b)
-        .addFields(
-          { name: "Membre", value: userTag, inline: true },
-          { name: "Salon", value: `<#${oldCh}>`, inline: true },
-          { name: "Durée", value: durationStr, inline: true },
-        );
+      const embed = withAvatar(this.logs.makeEmbed("📴 Déconnexion vocale", 0x64748b)).addFields(
+        { name: "Membre", value: userTag, inline: true },
+        { name: "Salon", value: `<#${oldCh}>`, inline: true },
+        { name: "Durée", value: durationStr, inline: true },
+      );
       await this.logs.send(newState.client, "voice", embed);
       return;
     }
@@ -675,17 +674,17 @@ export class AuditLogEventHandler {
         // Bot-initiated move (e.g. moving creator from hub into new temp voice channel).
         return;
       }
-      const embed = this.logs
-        .makeEmbed(
+      const embed = withAvatar(
+        this.logs.makeEmbed(
           exec ? "🔀 Déplacement vocal (modérateur)" : "🔁 Changement de salon vocal",
           exec ? 0xfbbf24 : 0x38bdf8,
-        )
-        .addFields(
-          { name: "Membre", value: userTag, inline: true },
-          { name: "De", value: `<#${oldCh}>`, inline: true },
-          { name: "Vers", value: `<#${newCh}>`, inline: true },
-          ...(exec ? [{ name: "Déplacé par", value: `<@${exec.id}>`, inline: false }] : []),
-        );
+        ),
+      ).addFields(
+        { name: "Membre", value: userTag, inline: true },
+        { name: "De", value: `<#${oldCh}>`, inline: true },
+        { name: "Vers", value: `<#${newCh}>`, inline: true },
+        ...(exec ? [{ name: "Déplacé par", value: `<@${exec.id}>`, inline: false }] : []),
+      );
       await this.logs.send(newState.client, "voice", embed);
     }
   }

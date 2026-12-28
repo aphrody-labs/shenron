@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import "./setup"; // must be first
 import { describe, expect, mock, test } from "bun:test";
-import { ChannelType, Collection } from "discord.js";
+import { AttachmentBuilder, ChannelType, Collection, MessageFlags } from "discord.js";
 import {
+  CATEGORY_VISUALS,
   LOG_CATEGORIES,
   LogService,
+  buildLogContainerV2,
   buildLogModActionRow,
   buildRaidLockdownRow,
   matchChannelByName,
@@ -60,13 +62,13 @@ describe("LogService smart channel auto-discovery", () => {
 
   test("routes logs-serveur to audit and logs-salons-roles to structure without collision", () => {
     const liveServerChannels = [
-      { id: "1032622751845990401", name: "📩・logs-message", type: ChannelType.GuildText },
-      { id: "1497882301818867802", name: "🧷・logs-sanction", type: ChannelType.GuildText },
+      { id: "1032622751845990401", name: "💬・logs-message", type: ChannelType.GuildText },
+      { id: "1497882301818867802", name: "🛡️・logs-sanction", type: ChannelType.GuildText },
       { id: "1497882455326199893", name: "🚦・logs-join-leave", type: ChannelType.GuildText },
       { id: "1497882547982565506", name: "🎚️・logs-level", type: ChannelType.GuildText },
       { id: "1497882647119134830", name: "🎫・logs-ticket", type: ChannelType.GuildText },
       { id: "1497882741692305618", name: "💱・logs-economie", type: ChannelType.GuildText },
-      { id: "1500601702146113566", name: "📩・logs-serveur", type: ChannelType.GuildText },
+      { id: "1500601702146113566", name: "📊・logs-serveur", type: ChannelType.GuildText },
       { id: "1582847081163390996", name: "📨・logs-invitations", type: ChannelType.GuildText },
       { id: "1582847084317380879", name: "🔊・logs-vocal", type: ChannelType.GuildText },
       { id: "1582847086271926354", name: "👤・logs-membres", type: ChannelType.GuildText },
@@ -504,5 +506,74 @@ describe("Log filters, daily digest helpers, action buttons & anti-cheat unfreez
 
     const after = (await store.rpc("users.listFrozen", {})) as Array<{ id: string }>;
     expect(after).toHaveLength(0);
+  });
+});
+
+describe("Components V2 log card renderer (buildLogContainerV2)", () => {
+  test("covers every LogCategory with a visual identity and renders section thumbnail, quoted diff, jump button, attachments and staff actions", () => {
+    for (const cat of LOG_CATEGORIES) {
+      expect(CATEGORY_VISUALS[cat]).toBeDefined();
+      expect(CATEGORY_VISUALS[cat].shortLabel.length).toBeGreaterThan(2);
+    }
+
+    const svc = new LogService();
+    const editEmbed = svc
+      .makeEmbed("✏️ Message modifié", 0xfbbf24)
+      .setThumbnail("https://cdn.dragonballfr.com/avatar.png")
+      .addFields(
+        { name: "Auteur", value: "<@123> (`123`)", inline: true },
+        {
+          name: "Salon",
+          value: "<#456> · [Aller au message](https://discord.com/channels/1/2/3)",
+          inline: true,
+        },
+        { name: "Avant", value: "ancien texte" },
+        { name: "Après", value: "nouveau texte" },
+      )
+      .setFooter({ text: "Message ID : 3" });
+
+    const files = [
+      new AttachmentBuilder(Buffer.from("png"), { name: "capture.png" }),
+      new AttachmentBuilder(Buffer.from("log"), { name: "purge-transcript.txt" }),
+    ];
+    const staffRow = buildLogModActionRow("1177739856307298485");
+    const payload = buildLogContainerV2("message", editEmbed, {
+      files,
+      components: [staffRow],
+    });
+
+    expect(payload.flags).toBe(MessageFlags.IsComponentsV2);
+    expect(payload.files).toHaveLength(2);
+    const json = (payload.components![0] as any).toJSON();
+    expect(json.type).toBe(17); // Container
+    expect(json.accent_color).toBe(0xfbbf24);
+
+    // Header uses Section (type 9) with Thumbnail accessory (type 11)
+    const section = json.components.find((c: any) => c.type === 9);
+    expect(section).toBeDefined();
+    expect(section.accessory.media.url).toBe("https://cdn.dragonballfr.com/avatar.png");
+    expect(section.components[0].content).toContain("MESSAGES");
+    expect(section.components[0].content).toContain("### ✏️ Message modifié");
+
+    // Quoted diff block appears after a separator (type 14)
+    expect(json.components.some((c: any) => c.type === 14)).toBe(true);
+    const serialized = JSON.stringify(json);
+    expect(serialized).toContain("> ancien texte");
+    expect(serialized).toContain("> nouveau texte");
+
+    // Native MediaGallery (type 12) for image + File (type 13) for txt transcript
+    const gallery = json.components.find((c: any) => c.type === 12);
+    expect(gallery?.items?.[0]?.media?.url).toBe("attachment://capture.png");
+    const fileComp = json.components.find((c: any) => c.type === 13);
+    expect(fileComp?.file?.url).toBe("attachment://purge-transcript.txt");
+
+    // Extracted jump link becomes a Link button (style 5) alongside staff buttons
+    const actionRow = json.components.find((c: any) => c.type === 1);
+    expect(
+      actionRow.components.some((b: any) => b.url === "https://discord.com/channels/1/2/3"),
+    ).toBe(true);
+    expect(
+      actionRow.components.some((b: any) => b.custom_id === "logact:dossier:1177739856307298485"),
+    ).toBe(true);
   });
 });

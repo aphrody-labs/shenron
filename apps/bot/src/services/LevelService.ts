@@ -307,6 +307,7 @@ export class LevelService {
 
     const race = memberRaceId(member) ?? DEFAULT_LEVEL_RACE;
     const me = member.guild.members.me;
+    const grantedRoleIds: string[] = [];
     for (const roleId of raceLevelRoleIds(race, newLevel)) {
       if (member.roles.cache.has(roleId)) continue;
       const role =
@@ -319,6 +320,7 @@ export class LevelService {
       }
       try {
         await member.roles.add(roleId, `Palier niveau ${newLevel} (${race})`);
+        grantedRoleIds.push(roleId);
       } catch (err) {
         logger.warn({ err, roleId }, "Failed to add level role");
       }
@@ -353,6 +355,47 @@ export class LevelService {
         },
       })
       .catch((err) => logger.error({ err, userId: member.id }, "LEVEL_UP ledger write failed"));
+
+    // Mirror level-ups & transformation role unlocks to the dedicated `levelRole` log channel.
+    try {
+      const { LogService } = await import("~/services/LogService");
+      if (container.isRegistered(LogService)) {
+        const logs = container.resolve(LogService);
+        const tierRoleId = raceLevelRoleAt(race, newLevel);
+        const tierRole = tierRoleId ? member.guild.roles.cache.get(tierRoleId) : null;
+        const raceInfo = getRace(race);
+        const logColor = tierRole?.color || raceInfo?.color || 0xa855f7;
+        const levelEmbed = logs
+          .makeEmbed(`⚡ Montée de niveau · Niv. ${newLevel}`, logColor)
+          .setThumbnail(member.user.displayAvatarURL())
+          .addFields(
+            { name: "Membre", value: `${member} (\`${member.id}\`)`, inline: true },
+            {
+              name: "Progression",
+              value: `Niv. **${fromLevel}** → Niv. **${newLevel}**`,
+              inline: true,
+            },
+            { name: "Race", value: raceInfo?.name ?? race, inline: true },
+            ...(bonusZeni > 0
+              ? [{ name: "Bonus Zénis", value: `+${formatZeni(bonusZeni, "fr")}`, inline: true }]
+              : []),
+            ...(grantedRoleIds.length > 0
+              ? [
+                  {
+                    name: "Rôle(s) de palier débloqué(s)",
+                    value: grantedRoleIds.map((id) => `<@&${id}>`).join(" "),
+                    inline: false,
+                  },
+                ]
+              : tierRoleId
+                ? [{ name: "Palier actif", value: `<@&${tierRoleId}>`, inline: true }]
+                : []),
+          );
+        await logs.send(member.client, "levelRole", levelEmbed);
+      }
+    } catch (err) {
+      logger.debug({ err, userId: member.id }, "levelRole log send failed");
+    }
 
     const target = await this.templates.resolveTarget("level_up", member.client);
     if (target && !target.enabled) return;

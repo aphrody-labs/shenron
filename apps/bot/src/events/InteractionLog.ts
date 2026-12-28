@@ -140,7 +140,8 @@ export class InteractionLogEvent {
       }
       const embed = new EmbedBuilder()
         .setColor(suspicious ? COLORS.error : COLORS.brand)
-        .setTitle(suspicious ? `Entrée suspecte · /${name}` : `/${name}`)
+        .setTitle(suspicious ? `🚨 Entrée suspecte · /${name}` : `🤖 /${name}`)
+        .setThumbnail(interaction.user.displayAvatarURL())
         .addFields(
           {
             name: "Membre",
