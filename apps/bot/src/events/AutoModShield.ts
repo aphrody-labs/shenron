@@ -9,9 +9,14 @@
  *   - Tempban Automatic Unban Cron (every 5 minutes)
  */
 import { singleton, inject } from "tsyringe";
-import { Bot, Discord, On, Once, type ArgsOf } from "discordx";
+import { Bot, ButtonComponent, Discord, On, Once, type ArgsOf } from "discordx";
 import {
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
+  MessageFlags,
   PermissionFlagsBits,
+  type ButtonInteraction,
   type Client,
   type GuildMember,
   type Message,
@@ -19,9 +24,9 @@ import {
 } from "discord.js";
 import { CronRegistry } from "~/lib/cron-registry";
 import { env } from "~/lib/env";
-import { brandedEmbed, warningEmbed } from "~/lib/embeds";
+import { brandedEmbed, errorEmbed, successEmbed, warningEmbed } from "~/lib/embeds";
 import { logger } from "~/lib/logger";
-import { LogService } from "~/services/LogService";
+import { LogService, buildLogModActionRow, buildRaidLockdownRow } from "~/services/LogService";
 import { ModerationService } from "~/services/ModerationService";
 import { SettingsService } from "~/services/SettingsService";
 import { loadTempBans, saveTempBans } from "~/commands/moderation/ModPro";
@@ -45,6 +50,61 @@ export function detectScamLink(content: string): string | null {
     }
   }
   return null;
+}
+
+const EXTERNAL_INVITE_RE =
+  /(?:https?:\/\/)?(?:www\.)?(?:discord\.gg|discord(?:app)?\.com\/invite)\/([a-z0-9_-]{2,32})/gi;
+
+/**
+ * Returns the first external Discord invite code found in `content` (ignoring `dragonballfr`
+ * and any explicitly allowed codes such as the guild's own vanity/invite codes).
+ */
+export function detectExternalInvite(
+  content: string,
+  allowedCodes: ReadonlySet<string> = new Set(["dragonballfr"]),
+): string | null {
+  if (!content || content.length < 8) return null;
+  EXTERNAL_INVITE_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = EXTERNAL_INVITE_RE.exec(content)) !== null) {
+    const code = match[1]?.toLowerCase();
+    if (!code) continue;
+    if (allowedCodes.has(code)) continue;
+    return match[0].slice(0, 100);
+  }
+  return null;
+}
+
+const SUSPICIOUS_NAME_RE =
+  /(?:discord\.gg|free[-_ ]?nitro|crypto|airdrop|admin[-_ ]?support|moderator[-_ ]?bot|h0nda|giveaway[-_ ]?claim)/i;
+
+/** Computes an arrival risk score (0..100) and human reasons for suspicious new accounts. */
+export function computeJoinRiskScore(opts: {
+  createdTimestamp: number;
+  hasAvatar: boolean;
+  username: string;
+  now?: number;
+}): { score: number; reasons: string[] } {
+  const now = opts.now ?? Date.now();
+  const ageDays = Math.max(0, Math.floor((now - opts.createdTimestamp) / 86_400_000));
+  let score = 0;
+  const reasons: string[] = [];
+  if (ageDays < 1) {
+    score += 45;
+    reasons.push("Compte créé il y a moins de 24 h");
+  } else if (ageDays < 7) {
+    score += 25;
+    reasons.push(`Compte récent (${ageDays} j)`);
+  }
+  if (!opts.hasAvatar) {
+    score += 20;
+    reasons.push("Aucun avatar personnalisé");
+  }
+  if (SUSPICIOUS_NAME_RE.test(opts.username)) {
+    score += 30;
+    reasons.push(`Pseudo suspect (\`${opts.username.slice(0, 32)}\`)`);
+  }
+  return { score: Math.min(100, score), reasons };
 }
 
 /** Returns true when a message hits the mass-mention threshold. */
@@ -233,6 +293,29 @@ export class AutoModShieldEvent {
       return;
     }
 
+    // 1b. External Discord invite blocker (excludes dragonballfr & guild vanity URL)
+    const blockInvites = await this.settings.getBool("automod.block_invites", true);
+    if (
+      blockInvites &&
+      !(await this.logs.isIgnored?.({
+        channelId: message.channelId,
+        roleIds: message.member?.roles?.cache?.keys(),
+      }))
+    ) {
+      const allowed = new Set<string>(["dragonballfr"]);
+      if (message.guild.vanityURLCode) allowed.add(message.guild.vanityURLCode.toLowerCase());
+      const extInvite = detectExternalInvite(message.content, allowed);
+      if (extInvite) {
+        await this.punishMessage(
+          message,
+          "Invitation Discord externe interdite (AutoMod)",
+          3 * 60_000,
+          `Lien : \`${extInvite}\``,
+        );
+        return;
+      }
+    }
+
     // 2. Mass-mention blocker
     const mentionThreshold = await this.settings.getInt("automod.mass_mention_max", 5);
     if (
@@ -291,19 +374,80 @@ export class AutoModShieldEvent {
     if (notice) {
       setTimeout(() => void notice.delete().catch(() => null), 8_000);
     }
-    const logEmb = warningEmbed(
-      "🛡️ Intervention AutoMod",
-      [
-        `Membre : <@${message.author.id}> (\`${message.author.id}\`)`,
-        `Salon : <#${message.channelId}>`,
-        `Raison : **${reason}**`,
-        `Timeout : **${mins} min**`,
-        extra ?? "",
-      ]
-        .filter(Boolean)
-        .join("\n"),
+    const logEmb = this.logs
+      .makeEmbed("🛡️ Intervention AutoMod", 0xf97316)
+      .setThumbnail(message.author.displayAvatarURL())
+      .addFields(
+        {
+          name: "Membre",
+          value: `<@${message.author.id}> (\`${message.author.id}\`)`,
+          inline: true,
+        },
+        { name: "Salon", value: `<#${message.channelId}>`, inline: true },
+        { name: "Timeout", value: `**${mins} min**`, inline: true },
+        { name: "Raison", value: extra ? `${reason}\n${extra}` : reason, inline: false },
+      );
+    const undoRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
+      new ButtonBuilder()
+        .setCustomId(`automod:undo:${message.author.id}`)
+        .setLabel("Annuler timeout")
+        .setEmoji("↩️")
+        .setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder()
+        .setCustomId(`logact:dossier:${message.author.id}`)
+        .setLabel("Dossier")
+        .setEmoji("🔍")
+        .setStyle(ButtonStyle.Primary),
     );
-    await this.logs.send(message.client, "sanction", logEmb).catch(() => null);
+    await this.logs
+      .send(message.client, "sanction", logEmb, undefined, [undoRow])
+      .catch(() => null);
+  }
+
+  @ButtonComponent({ id: /^automod:undo:\d{17,20}$/ })
+  async onUndoTimeout(interaction: ButtonInteraction): Promise<void> {
+    if (!interaction.inCachedGuild()) return;
+    if (!isStaffExempt(interaction.member)) {
+      await interaction.reply({
+        embeds: [errorEmbed("Accès staff requis", "Permission de modération manquante.")],
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+    const targetId = interaction.customId.split(":")[2]!;
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const member = await interaction.guild.members.fetch(targetId).catch(() => null);
+    if (!member) {
+      await interaction.editReply({
+        embeds: [errorEmbed("Membre introuvable", `Impossible de trouver <@${targetId}>.`)],
+      });
+      return;
+    }
+    if (!member.moderatable) {
+      await interaction.editReply({
+        embeds: [errorEmbed("Hiérarchie", "Le bot ne peut pas modifier le timeout de ce membre.")],
+      });
+      return;
+    }
+    await member.timeout(null, `Timeout AutoMod annulé par ${interaction.user.username}`);
+    this.offenses.delete(targetId);
+    await this.mod.log(
+      "AUTOMOD_UNDO",
+      targetId,
+      interaction.user.id,
+      "Annulation faux positif AutoMod",
+    );
+    const undoEmb = this.logs
+      .makeEmbed("↩️ Sanction AutoMod annulée", 0x22c55e)
+      .setThumbnail(member.user.displayAvatarURL())
+      .addFields(
+        { name: "Membre", value: `<@${targetId}> (\`${targetId}\`)`, inline: true },
+        { name: "Annulé par", value: `<@${interaction.user.id}>`, inline: true },
+      );
+    await this.logs.send(interaction.client, "sanction", undoEmb).catch(() => null);
+    await interaction.editReply({
+      embeds: [successEmbed("Timeout levé", `La pause AutoMod de <@${targetId}> a été annulée.`)],
+    });
   }
 
   @On({ event: "messageDelete" })
@@ -368,14 +512,47 @@ export class AutoModShieldEvent {
     const enabled = await this.settings.getBool("automod.antiraid_enabled", true);
     if (!enabled) return;
 
+    // 1. Suspicious / alt-account join risk scorer
+    const risk = computeJoinRiskScore({
+      createdTimestamp: member.user.createdTimestamp,
+      hasAvatar: Boolean(member.user.avatar),
+      username: member.user.username,
+    });
+    if (risk.score >= 45) {
+      const riskEmb = this.logs
+        .makeEmbed(`⚠️ Arrivée à risque élevé (${risk.score}/100)`, 0xf59e0b)
+        .setThumbnail(member.user.displayAvatarURL())
+        .addFields(
+          { name: "Membre", value: `<@${member.id}> (\`${member.id}\`)`, inline: true },
+          {
+            name: "Compte créé",
+            value: `<t:${Math.floor(member.user.createdTimestamp / 1000)}:R>`,
+            inline: true,
+          },
+          { name: "Signaux détectés", value: risk.reasons.map((r) => `• ${r}`).join("\n") },
+        );
+      await this.logs
+        .send(member.client, "modNotify", riskEmb, undefined, [buildLogModActionRow(member.id)])
+        .catch(() => null);
+    }
+
+    // 2. Join burst anti-raid alert
     const threshold = await this.settings.getInt("automod.raid_join_threshold", 8);
     const burstCount = this.raid.recordJoin(Date.now(), threshold);
     if (burstCount !== null) {
-      const emb = warningEmbed(
-        "🚨 Alerte Anti-Raid — Vague d'arrivées détectée",
-        `**${burstCount} comptes** ont rejoint le serveur en moins de 20 secondes.\n\nUtilise \`/verrouillage mode:enable\` si un raid est confirmé.`,
-      );
-      await this.logs.send(member.client, "sanction", emb).catch(() => null);
+      const emb = this.logs
+        .makeEmbed("🚨 Alerte Anti-Raid — Vague d'arrivées détectée", 0xef4444)
+        .setDescription(
+          `**${burstCount} comptes** ont rejoint le serveur en moins de 20 secondes.\nUtilise le bouton ci-dessous ou \`/verrouillage mode:enable\` si un raid est confirmé.`,
+        )
+        .addFields({
+          name: "Dernier arrivant",
+          value: `<@${member.id}> (\`${member.id}\`)`,
+          inline: true,
+        });
+      await this.logs
+        .send(member.client, "modNotify", emb, undefined, [buildRaidLockdownRow()])
+        .catch(() => null);
     }
   }
 }

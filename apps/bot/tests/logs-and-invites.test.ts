@@ -22,6 +22,12 @@ import {
   buildNameHistoryV2,
   formatWrittenIdentity,
 } from "../src/services/NameHistoryService";
+import {
+  BioRoleEvent,
+  DEFAULT_URL_IN_BIO_ROLE_ID,
+  hasServerInviteInText,
+} from "../src/events/BioRole";
+import { computeJoinRiskScore, detectExternalInvite } from "../src/events/AutoModShield";
 import { InviteTracker, diffInvites } from "../src/services/InviteTracker";
 import { INVITE_MILESTONES, JoinLeaveEvent } from "../src/events/JoinLeave";
 import { MessageLogEvent, buildBulkDeleteTranscript } from "../src/events/MessageLog";
@@ -695,5 +701,92 @@ describe("NameHistoryService (persistent pseudo & username tracking)", () => {
     expect(serialized).toContain("Kakarot");
     expect(serialized).toContain("goku_ui");
     expect(serialized).toContain("https://dragonballfr.com/profile/999000111222333444?member=1");
+  });
+});
+
+describe("BioRole (.gg/dragonballfr supporter role 935209498862317698) & AutoModShield pro guards", () => {
+  test("hasServerInviteInText matches direct links, discord.gg/dragonballfr, .gg/dragonballfr and dragonballfr.com", () => {
+    expect(DEFAULT_URL_IN_BIO_ROLE_ID).toBe("935209498862317698");
+    expect(hasServerInviteInText("https://discord.gg/dragonballfr")).toBe(true);
+    expect(hasServerInviteInText("Rejoins discord.gg/dragonballfr !")).toBe(true);
+    expect(hasServerInviteInText("DBZ Fan · .gg/dragonballfr")).toBe(true);
+    expect(hasServerInviteInText(".gg/dragonballfr")).toBe(true);
+    expect(hasServerInviteInText("gg/dragonballfr")).toBe(true);
+    expect(hasServerInviteInText("https://discord.com/invite/dragonballfr")).toBe(true);
+    expect(hasServerInviteInText("https://dragonballfr.com")).toBe(true);
+    expect(hasServerInviteInText("dragonballfr.com")).toBe(true);
+    // Negative cases
+    expect(hasServerInviteInText("discord.gg/autre-serveur")).toBe(false);
+    expect(hasServerInviteInText(".gg/dragonballfr2")).toBe(false);
+    expect(hasServerInviteInText("En train de jouer à Xenoverse 2")).toBe(false);
+  });
+
+  test("BioRoleEvent grants role 935209498862317698 when invite is present, removes it when gone, and preserves offline members", async () => {
+    const cron = { register: mock(() => {}) };
+    const settings = {
+      getBool: mock(async () => true),
+      getSnowflake: mock(async () => undefined),
+    };
+    const bio = new BioRoleEvent(cron as never, settings as never);
+
+    const roleSet = new Set<string>();
+    const addRole = mock(async (id: string) => {
+      roleSet.add(id);
+    });
+    const removeRole = mock(async (id: string) => {
+      roleSet.delete(id);
+    });
+    const makeMember = (status: string, state: string | null) =>
+      ({
+        id: "777000111222333444",
+        displayName: "Vegeta",
+        nickname: null,
+        user: {
+          id: "777000111222333444",
+          username: "vegeta",
+          globalName: "Vegeta",
+          bot: false,
+          displayAvatarURL: () => "https://cdn.dragonballfr.com/v.png",
+        },
+        guild: { id: env.GUILD_ID, vanityURLCode: "dragonballfr" },
+        presence: status === "none" ? null : { status, activities: state ? [{ state }] : [] },
+        roles: { cache: roleSet, add: addRole, remove: removeRole },
+        client: {},
+      }) as never;
+
+    // 1. Online with `.gg/dragonballfr` -> role added
+    expect(await bio.sync(makeMember("online", "🔥 .gg/dragonballfr"))).toBe("added");
+    expect(roleSet.has("935209498862317698")).toBe(true);
+
+    // 2. Goes offline -> role MUST NOT be stripped
+    expect(await bio.sync(makeMember("offline", null))).toBe("noop");
+    expect(roleSet.has("935209498862317698")).toBe(true);
+
+    // 3. Comes back online without link -> role removed
+    expect(await bio.sync(makeMember("online", "En train de dormir"))).toBe("removed");
+    expect(roleSet.has("935209498862317698")).toBe(false);
+  });
+
+  test("AutoModShield detects external Discord invites (excluding dragonballfr) and computes join risk scores", () => {
+    expect(detectExternalInvite("Rejoins https://discord.gg/dragonballfr")).toBeNull();
+    expect(detectExternalInvite("Viens sur https://discord.gg/spamserver123")).toContain(
+      "spamserver123",
+    );
+    expect(detectExternalInvite("discord.com/invite/mybadserver")).toContain("mybadserver");
+
+    const safe = computeJoinRiskScore({
+      createdTimestamp: Date.now() - 120 * 86_400_000,
+      hasAvatar: true,
+      username: "goku_fr",
+    });
+    expect(safe.score).toBe(0);
+
+    const risky = computeJoinRiskScore({
+      createdTimestamp: Date.now() - 2 * 3_600_000,
+      hasAvatar: false,
+      username: "free-nitro-claim",
+    });
+    expect(risky.score).toBeGreaterThanOrEqual(65);
+    expect(risky.reasons.length).toBeGreaterThanOrEqual(2);
   });
 });

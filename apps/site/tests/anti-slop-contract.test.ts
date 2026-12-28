@@ -1249,6 +1249,19 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     );
     expect(nameHistSvc).toContain("buildNameHistoryV2");
     expect(nameHistSvc).toContain("formatWrittenIdentity");
+    const bioRole = readFileSync(
+      join(REPO_ROOT, "apps", "bot", "src", "events", "BioRole.ts"),
+      "utf8",
+    );
+    expect(bioRole).toContain("935209498862317698");
+    expect(bioRole).toContain("hasServerInviteInText");
+    const autoMod = readFileSync(
+      join(REPO_ROOT, "apps", "bot", "src", "events", "AutoModShield.ts"),
+      "utf8",
+    );
+    expect(autoMod).toContain("detectExternalInvite");
+    expect(autoMod).toContain("computeJoinRiskScore");
+    expect(autoMod).toContain("automod:undo:");
     // Rust bot_rpc save_guild_settings must write bigint epoch ms (never timestamp `now()`),
     // and Hyperdrive admin reads must bypass stale read cache with `clock_timestamp()`.
     const botRpcRs = readFileSync(

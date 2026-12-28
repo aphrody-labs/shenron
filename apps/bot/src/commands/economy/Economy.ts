@@ -1,5 +1,14 @@
 import { injectable, inject } from "tsyringe";
-import { Bot, ButtonComponent, Discord, Guard, Slash, SlashChoice, SlashOption } from "discordx";
+import {
+  Bot,
+  ButtonComponent,
+  Discord,
+  Guard,
+  ModalComponent,
+  Slash,
+  SlashChoice,
+  SlashOption,
+} from "discordx";
 import { userTransformer } from "~/lib/slash-user";
 import {
   ApplicationCommandOptionType,
@@ -9,9 +18,13 @@ import {
   ButtonStyle,
   EmbedBuilder,
   MessageFlags,
+  ModalBuilder,
   PermissionFlagsBits,
+  TextInputBuilder,
+  TextInputStyle,
   type ButtonInteraction,
   type CommandInteraction,
+  type ModalSubmitInteraction,
   type Role,
   type User,
 } from "discord.js";
@@ -23,7 +36,8 @@ import { FeatureEnabled } from "~/guards/FeatureEnabled";
 import { EconomyService, type CosmeticType } from "~/services/EconomyService";
 import { FusionService } from "~/services/FusionService";
 import { FusionRoleService } from "~/services/FusionRoleService";
-import { LogService } from "~/services/LogService";
+import { LogService, parisDateKey } from "~/services/LogService";
+import { SettingsService } from "~/services/SettingsService";
 import { fusionBonusLabel, fusionName } from "~/lib/fusion-names";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 import { COLORS, SHENRON_THEME, SHENRON_SEPARATORS } from "~/lib/embeds";
@@ -49,6 +63,7 @@ export class EconomyCommands {
     @inject(FusionService) private fusionCanvas: FusionService,
     @inject(FusionRoleService) private fusionRoles: FusionRoleService,
     @inject(LogService) private logs: LogService,
+    @inject(SettingsService) private settings: SettingsService,
   ) {}
 
   // /fusion (gardé par features.fusion ; /defusion reste libre pour défusionner même feature off)
@@ -368,7 +383,18 @@ export class EconomyCommands {
     const partnerId = fusion?.userA === user.id ? fusion.userB : fusion?.userA;
 
     const siteBase = publicSiteBase();
+    const isSelf = user.id === interaction.user.id;
     const navRow = actions(
+      ...(isSelf
+        ? [
+            button({
+              id: `eco:transfer:${user.id}`,
+              label: "Envoyer des Zénis",
+              emoji: "💸",
+              style: "primary",
+            }),
+          ]
+        : []),
       link({ label: "Boutique Capsule Corp", url: `${siteBase}/shop`, emoji: "🏪" }),
       link({ label: "Studio & Inventaire", url: `${siteBase}/profile/${user.id}`, emoji: "🎨" }),
     );
@@ -437,6 +463,156 @@ export class EconomyCommands {
         actions: navRow,
       }),
     );
+  }
+
+  // Transfert de Zénis entre membres depuis /solde (sans consommer de commande slash)
+  @ButtonComponent({ id: /^eco:transfer:\d{17,20}$/ })
+  async onTransferButton(interaction: ButtonInteraction) {
+    const ownerId = interaction.customId.split(":")[2];
+    if (interaction.user.id !== ownerId) {
+      await interaction.reply({
+        content: "Utilise ton propre `/solde` pour envoyer des Zénis.",
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+    const modal = new ModalBuilder()
+      .setCustomId(`eco:transfer_submit:${ownerId}`)
+      .setTitle("Envoyer des Zénis à un membre");
+    modal.addComponents(
+      new ActionRowBuilder<TextInputBuilder>().addComponents(
+        new TextInputBuilder()
+          .setCustomId("recipient")
+          .setLabel("Destinataire (ID Discord ou @mention)")
+          .setPlaceholder("Ex: 1177739856307298485 ou <@1177739856307298485>")
+          .setStyle(TextInputStyle.Short)
+          .setRequired(true)
+          .setMaxLength(40),
+      ),
+      new ActionRowBuilder<TextInputBuilder>().addComponents(
+        new TextInputBuilder()
+          .setCustomId("amount")
+          .setLabel("Montant en Zénis (min 100)")
+          .setPlaceholder("Ex: 2500")
+          .setStyle(TextInputStyle.Short)
+          .setRequired(true)
+          .setMaxLength(12),
+      ),
+    );
+    await interaction.showModal(modal);
+  }
+
+  @ModalComponent({ id: /^eco:transfer_submit:\d{17,20}$/ })
+  async onTransferSubmit(interaction: ModalSubmitInteraction) {
+    if (!interaction.inCachedGuild()) return;
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
+    const senderId = interaction.user.id;
+    const rawRecipient = interaction.fields.getTextInputValue("recipient").trim();
+    const rawAmount = interaction.fields.getTextInputValue("amount").replace(/[\s,_]/g, "");
+    const recipientId = /\d{17,20}/.exec(rawRecipient)?.[0];
+    const amount = Number.parseInt(rawAmount, 10);
+
+    if (!recipientId) {
+      await interaction.editReply({
+        content: "❌ Destinataire invalide : colle son ID Discord ou sa mention `<@ID>`.",
+      });
+      return;
+    }
+    if (recipientId === senderId) {
+      await interaction.editReply({ content: "❌ Tu ne peux pas t'envoyer de Zénis à toi-même." });
+      return;
+    }
+    if (!Number.isFinite(amount) || amount < 100) {
+      await interaction.editReply({ content: "❌ Montant invalide (minimum **100 Ƶ**)." });
+      return;
+    }
+
+    const recipientMember = await interaction.guild.members.fetch(recipientId).catch(() => null);
+    if (!recipientMember || recipientMember.user.bot) {
+      await interaction.editReply({
+        content: "❌ Ce destinataire est introuvable sur le serveur ou est un bot.",
+      });
+      return;
+    }
+
+    const dailyCap = await this.settings
+      .getInt("economy.transfer_daily_cap", 50_000)
+      .catch(() => 50_000);
+    const dayKey = `engage.eco.transfers.${parisDateKey()}.${senderId}`;
+    const alreadySent =
+      Number.parseInt((await this.settings.getRaw(dayKey).catch(() => "0")) ?? "0", 10) || 0;
+    if (alreadySent + amount > dailyCap) {
+      const remaining = Math.max(0, dailyCap - alreadySent);
+      await interaction.editReply({
+        content: `❌ Plafond quotidien de transfert dépassé (**${formatZeni(dailyCap, "fr")}/jour** · restant aujourd'hui : **${formatZeni(remaining, "fr")}**).`,
+      });
+      return;
+    }
+
+    const senderRow = await this.eco.getUser(senderId);
+    if (senderRow?.zeniFrozen) {
+      await interaction.editReply({
+        content: "❌ Ton compte est actuellement gelé par l'anti-cheat : transferts suspendus.",
+      });
+      return;
+    }
+
+    const debited = await this.eco.removeZeni(senderId, amount);
+    if (!debited) {
+      await interaction.editReply({
+        content: "❌ Solde insuffisant pour effectuer ce transfert.",
+      });
+      return;
+    }
+
+    const credited = await this.eco
+      .creditZeni(recipientId, amount, {
+        source: "other",
+        propagateFusion: false,
+        applyRace: false,
+      })
+      .catch(() => ({ credited: 0 }));
+    if (credited.credited <= 0) {
+      // Refund sender if recipient could not be credited (e.g., recipient frozen or backend error).
+      await this.eco
+        .creditZeni(senderId, amount, {
+          source: "admin",
+          propagateFusion: false,
+          applyRace: false,
+        })
+        .catch(() => null);
+      await interaction.editReply({
+        content:
+          "❌ Le destinataire ne peut pas recevoir de Zénis pour le moment. Tes Zénis ont été remboursés.",
+      });
+      return;
+    }
+
+    await this.settings.set(dayKey, String(alreadySent + amount)).catch(() => null);
+    const [senderAfter, recipientAfter] = await Promise.all([
+      this.eco.getBalance(senderId).catch(() => 0),
+      this.eco.getBalance(recipientId).catch(() => 0),
+    ]);
+
+    const transferEmbed = this.logs
+      .makeEmbed("💸 Transfert de Zénis entre membres", 0x38bdf8)
+      .setThumbnail(interaction.user.displayAvatarURL())
+      .addFields(
+        { name: "Membre", value: `<@${senderId}> (\`${senderId}\`)`, inline: true },
+        { name: "Bénéficiaire", value: `<@${recipientId}> (\`${recipientId}\`)`, inline: true },
+        { name: "Montant", value: `**${formatZeni(amount, "fr")}**`, inline: true },
+        {
+          name: "Soldes après",
+          value: `Expéditeur : **${formatZeni(senderAfter, "fr")}** · Destinataire : **${formatZeni(recipientAfter, "fr")}**`,
+          inline: false,
+        },
+      );
+    await this.logs.send(interaction.client, "economy", transferEmbed).catch(() => null);
+
+    await interaction.editReply({
+      content: `✅ **${formatZeni(amount, "fr")}** envoyés à <@${recipientId}> ! Nouveau solde : **${formatZeni(senderAfter, "fr")}**.`,
+    });
   }
 
   // Admin: /zeni give|remove

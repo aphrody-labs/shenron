@@ -1,19 +1,25 @@
 import { Bot, Discord, Once } from "discordx";
 import type { Client } from "discord.js";
 import { inject, injectable } from "tsyringe";
+import { getBotRuntimeInfo } from "@aphrody/shenron-discord-kit";
 import { BackendClient } from "~/lib/backend-client";
 import { CronRegistry } from "~/lib/cron-registry";
 import { logger } from "~/lib/logger";
 import { LogService } from "~/services/LogService";
 import { SettingsService } from "~/services/SettingsService";
+import botPkg from "../../package.json";
 
 const UNFREEZE_MIGRATION_KEY = "engage.migrations.unfreeze_xp_fp_20261218";
 const SAFE_UNFREEZE_ZENI_CAP = 10_000_000_000;
+const HEALTH_ALERT_COOLDOWN_MS = 60 * 60_000;
+const SLOW_API_THRESHOLD_MS = 2_500;
 
 @Discord()
 @Bot("shenron")
 @injectable()
 export class ReadyEvent {
+  private lastHealthAlertAt = 0;
+
   constructor(
     @inject(LogService) private logs: LogService,
     @inject(BackendClient) private backend: BackendClient,
@@ -53,6 +59,85 @@ export class ReadyEvent {
         }
       },
     });
+
+    // Startup release notification into `audit` (`logs-serveur`) so staff sees each n3 restart/deploy.
+    await this.announceBoot(client, result?.bound.length ?? 0).catch(() => null);
+
+    // Periodic health watchdog: alerts `modNotify` (`logs-alertes`) only on real degradation
+    // (API down, API latency > 2.5s, or failing background crons), rate-limited to 1 alert/hour.
+    this.crons.register({
+      name: "bot-health-watchdog",
+      description:
+        "Sonde santé API Rust & crons (alerte logs-alertes uniquement en cas de dégradation)",
+      intervalMs: 15 * 60_000,
+      fn: async () => {
+        await this.checkRuntimeHealth(client);
+      },
+    });
+  }
+
+  private async announceBoot(client: Client, newlyBound: number): Promise<void> {
+    const t0 = Date.now();
+    const health = await this.backend.health().catch(() => ({ ok: false }));
+    const latency = Date.now() - t0;
+    const rt = getBotRuntimeInfo();
+    const embed = this.logs
+      .makeEmbed(`🟢 Shenron Bot démarré · v${botPkg.version}`, health.ok ? 0x22c55e : 0xf59e0b)
+      .addFields(
+        {
+          name: "Runtime",
+          value: `Bun ${rt.bunVersion} (${rt.isCompiled ? "compilé n3" : "source"})`,
+          inline: true,
+        },
+        {
+          name: "API Rust",
+          value: health.ok ? `En ligne (${latency} ms)` : "Indisponible",
+          inline: true,
+        },
+        { name: "Serveurs", value: String(client.guilds.cache.size), inline: true },
+        ...(newlyBound > 0
+          ? [{ name: "Salons logs auto-liés", value: String(newlyBound), inline: true }]
+          : []),
+      );
+    await this.logs.send(client, "audit", embed);
+  }
+
+  private async checkRuntimeHealth(client: Client): Promise<void> {
+    const now = Date.now();
+    if (now - this.lastHealthAlertAt < HEALTH_ALERT_COOLDOWN_MS) return;
+
+    const t0 = Date.now();
+    const health = await this.backend.health().catch(() => ({ ok: false }));
+    const latency = Date.now() - t0;
+    const failingCrons = this.crons.list().filter((j) => Boolean(j.lastError));
+
+    const issues: string[] = [];
+    if (!health.ok) issues.push("API Rust `shenron-api` injoignable");
+    else if (latency > SLOW_API_THRESHOLD_MS) issues.push(`Latence API élevée (${latency} ms)`);
+    if (failingCrons.length > 0) {
+      issues.push(
+        `Cron(s) en erreur : ${failingCrons
+          .slice(0, 4)
+          .map((c) => `\`${c.name}\``)
+          .join(", ")}`,
+      );
+    }
+    if (issues.length === 0) return;
+
+    this.lastHealthAlertAt = now;
+    const alert = this.logs
+      .makeEmbed("🩺 Alerte Santé Bot / Backend n3", 0xef4444)
+      .setDescription(issues.map((i) => `• ${i}`).join("\n"))
+      .addFields(
+        { name: "API Rust", value: `${health.ok ? "OK" : "KO"} (${latency} ms)`, inline: true },
+        {
+          name: "Ping Discord",
+          value: `${Math.max(0, Math.round(client.ws.ping))} ms`,
+          inline: true,
+        },
+        { name: "Version", value: `v${botPkg.version}`, inline: true },
+      );
+    await this.logs.send(client, "modNotify", alert).catch(() => null);
   }
 
   /**

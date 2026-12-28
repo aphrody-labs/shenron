@@ -1,10 +1,11 @@
-import { injectable, inject } from "tsyringe";
+import { container, injectable, inject } from "tsyringe";
 import {
   Bot,
   ButtonComponent,
   Discord,
   Guard,
   ModalComponent,
+  Once,
   Slash,
   SlashChoice,
   SlashOption,
@@ -14,18 +15,28 @@ import {
   ApplicationCommandOptionType,
   ActionRowBuilder,
   AttachmentBuilder,
+  ButtonBuilder,
+  ButtonStyle,
+  ChannelType,
+  ContainerBuilder,
   MessageFlags,
   ModalBuilder,
+  SeparatorBuilder,
+  SeparatorSpacingSize,
+  TextDisplayBuilder,
   TextInputBuilder,
   TextInputStyle,
   PermissionFlagsBits,
   type ButtonInteraction,
+  type Client,
   type CommandInteraction,
   type ModalSubmitInteraction,
   type Role,
   type TextChannel,
   type User,
 } from "discord.js";
+import { env } from "~/lib/env";
+import { CronRegistry } from "~/lib/cron-registry";
 import { GuildOnly } from "~/guards/GuildOnly";
 import { AdminOnly } from "~/guards/AdminOnly";
 import { FeatureEnabled } from "~/guards/FeatureEnabled";
@@ -167,6 +178,114 @@ export class TicketCommands {
     @inject(LogService) private logs: LogService,
     @inject(SettingsService) private settings: SettingsService,
   ) {}
+
+  @Once({ event: "clientReady" })
+  async initTicketSla([client]: [Client]) {
+    if (!container.isRegistered(CronRegistry)) return;
+    container.resolve(CronRegistry).register({
+      name: "ticket-sla-reminder",
+      description: "Rappel dans logs-alertes si un ticket reste sans prise en charge > 24h",
+      intervalMs: 2 * 60 * 60_000,
+      fn: async () => {
+        await this.checkStaleTickets(client);
+      },
+    });
+  }
+
+  async checkStaleTickets(client: Client): Promise<number> {
+    const guild = client.guilds.cache.get(env.GUILD_ID);
+    if (!guild) return 0;
+    const now = Date.now();
+    const SLA_MS = 24 * 60 * 60_000;
+    let alerted = 0;
+    for (const ch of guild.channels.cache.values()) {
+      if (ch.type !== ChannelType.GuildText || !ch.name.startsWith("ticket-")) continue;
+      if (now - ch.createdTimestamp < SLA_MS) continue;
+      const ticket = await this.tickets.findByChannel(ch.id).catch(() => null);
+      if (!ticket || ticket.closed) continue;
+      const claimed = await this.settings
+        .getRaw(`engage.ticket.claimed.${ch.id}`)
+        .catch(() => null);
+      if (claimed) continue;
+      const alreadyReminded = await this.settings
+        .getRaw(`engage.ticket.sla_reminded.${ch.id}`)
+        .catch(() => null);
+      if (alreadyReminded === "1") continue;
+
+      const embed = this.logs.makeEmbed("⏰ Ticket en attente depuis > 24 h", 0xf59e0b).addFields(
+        { name: "Salon", value: `<#${ch.id}>`, inline: true },
+        { name: "Ouvert par", value: `<@${ticket.ownerId}>`, inline: true },
+        {
+          name: "Ouvert",
+          value: `<t:${Math.floor(ch.createdTimestamp / 1000)}:R>`,
+          inline: true,
+        },
+        {
+          name: "Statut",
+          value: "Aucun membre du staff n'a encore cliqué sur **Prendre en charge**.",
+        },
+      );
+      await this.logs.send(client, "modNotify", embed).catch(() => null);
+      await this.settings.set(`engage.ticket.sla_reminded.${ch.id}`, "1").catch(() => null);
+      alerted++;
+    }
+    return alerted;
+  }
+
+  @ButtonComponent({ id: /^ticket:rate:\d{17,20}:[1-5]$/ })
+  async onRateTicket(interaction: ButtonInteraction) {
+    const [, , channelId, starsRaw] = interaction.customId.split(":");
+    const stars = Number.parseInt(starsRaw ?? "5", 10);
+    const already = await this.settings
+      .getRaw(`engage.ticket.rated.${channelId}`)
+      .catch(() => null);
+    if (already) {
+      await interaction.reply({
+        content: "Tu as déjà évalué ce ticket, merci !",
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+    await this.settings.set(`engage.ticket.rated.${channelId}`, String(stars)).catch(() => null);
+    const starsBar = "★".repeat(stars) + "☆".repeat(Math.max(0, 5 - stars));
+
+    const thanksCard = new ContainerBuilder()
+      .setAccentColor(stars >= 4 ? 0x22c55e : stars >= 3 ? 0xf59e0b : 0xef4444)
+      .addTextDisplayComponents(
+        new TextDisplayBuilder().setContent(
+          [
+            "-# 🎫 SUPPORT DRAGON BALL FR",
+            `### Merci pour ton avis ! (${starsBar} · ${stars}/5)`,
+            "Ton retour a été transmis à l'équipe pour améliorer la qualité du support.",
+          ].join("\n"),
+        ),
+      );
+    await interaction.update({
+      flags: MessageFlags.IsComponentsV2,
+      components: [thanksCard],
+    });
+
+    const claimedBy = await this.settings
+      .getRaw(`engage.ticket.claimed.${channelId}`)
+      .catch(() => null);
+    const rateEmbed = this.logs
+      .makeEmbed(
+        `⭐ Avis support · ${stars}/5 (${starsBar})`,
+        stars >= 4 ? 0x22c55e : stars >= 3 ? 0xf59e0b : 0xef4444,
+      )
+      .setThumbnail(interaction.user.displayAvatarURL())
+      .addFields(
+        {
+          name: "Membre",
+          value: `<@${interaction.user.id}> (\`${interaction.user.id}\`)`,
+          inline: true,
+        },
+        { name: "Note", value: `**${stars}/5** (${starsBar})`, inline: true },
+        ...(claimedBy ? [{ name: "Staff en charge", value: `<@${claimedBy}>`, inline: true }] : []),
+      )
+      .setFooter({ text: `Ticket channel ID : ${channelId}` });
+    await this.logs.send(interaction.client, "ticket", rateEmbed).catch(() => null);
+  }
 
   // Admin : publier le panel
   @Slash({
@@ -391,23 +510,54 @@ export class TicketCommands {
         : []),
       { name: "Salon", value: `#${channel.name}` },
     );
-    const logChannelId = await this.settings.getSnowflake("channel.log_ticket");
-    if (transcriptBuf && logChannelId) {
-      const logCh = await interaction.client.channels.fetch(logChannelId).catch(() => null);
-      if (logCh && logCh.isTextBased() && "send" in logCh) {
-        await logCh
+    const files = transcriptBuf
+      ? [new AttachmentBuilder(transcriptBuf, { name: `transcript-${channel.name}.txt` })]
+      : undefined;
+    await this.logs.send(interaction.client, "ticket", embed, files);
+
+    // Send a clean Components V2 satisfaction rating card to the ticket opener via DM (best-effort).
+    try {
+      const owner = await interaction.client.users.fetch(ticket.ownerId).catch(() => null);
+      if (owner && !owner.bot) {
+        const ratingCard = new ContainerBuilder()
+          .setAccentColor(0x0ea5e9)
+          .addTextDisplayComponents(
+            new TextDisplayBuilder().setContent(
+              [
+                "-# 🎫 SUPPORT DRAGON BALL FR",
+                `### Ton ticket (#${channel.name}) a été fermé`,
+                "Comment évalues-tu la qualité de la réponse de notre équipe ?",
+              ].join("\n"),
+            ),
+          )
+          .addSeparatorComponents(
+            new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small),
+          )
+          .addActionRowComponents(
+            new ActionRowBuilder<ButtonBuilder>().addComponents(
+              [1, 2, 3, 4, 5].map((n) =>
+                new ButtonBuilder()
+                  .setCustomId(`ticket:rate:${channel.id}:${n}`)
+                  .setLabel(`${n}★`)
+                  .setStyle(
+                    n >= 4
+                      ? ButtonStyle.Success
+                      : n === 3
+                        ? ButtonStyle.Primary
+                        : ButtonStyle.Secondary,
+                  ),
+              ),
+            ),
+          );
+        await owner
           .send({
-            embeds: [embed],
-            files: [
-              new AttachmentBuilder(transcriptBuf, { name: `transcript-${channel.name}.txt` }),
-            ],
+            flags: MessageFlags.IsComponentsV2,
+            components: [ratingCard],
           })
-          .catch(() => {});
-      } else {
-        await this.logs.send(interaction.client, "ticket", embed);
+          .catch(() => null);
       }
-    } else {
-      await this.logs.send(interaction.client, "ticket", embed);
+    } catch {
+      // Closed DMs — ignore silently.
     }
   }
 

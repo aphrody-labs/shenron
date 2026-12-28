@@ -67,7 +67,7 @@ import {
   type UiMessage,
 } from "~/ui";
 
-export type HubTab = "profile" | "balance" | "boosts" | "trophies" | "race";
+export type HubTab = "profile" | "balance" | "boosts" | "trophies" | "race" | "cards";
 
 function publicSiteBase(): string {
   const raw = resolveSiteUrl(process.env).replace(/\/+$/, "");
@@ -160,7 +160,7 @@ export class HubCommands {
     }
   }
 
-  @ButtonComponent({ id: /^hub:tab:\d+:(profile|balance|boosts|trophies|race)$/ })
+  @ButtonComponent({ id: /^hub:tab:\d+:(profile|balance|boosts|trophies|race|cards)$/ })
   async onTab(interaction: ButtonInteraction): Promise<void> {
     const parts = interaction.customId.split(":");
     const ownerId = parts[2] ?? "";
@@ -195,10 +195,68 @@ export class HubCommands {
     const siteBase = publicSiteBase();
     const navRow = buildHubNavRow(user.id, tab);
     const webRow = actions(
+      button({
+        id: `hub:tab:${user.id}:cards`,
+        label: "Card Warriors",
+        emoji: "🃏",
+        style: tab === "cards" ? "primary" : "secondary",
+        disabled: tab === "cards",
+      }),
       link({ label: "Studio Profil", url: `${siteBase}/profile/${user.id}`, emoji: "🎨" }),
-      link({ label: "Boutique Capsule Corp", url: `${siteBase}/shop`, emoji: "🏪" }),
+      link({ label: "Boutique", url: `${siteBase}/shop`, emoji: "🏪" }),
       link({ label: "Classement", url: `${siteBase}/leaderboard`, emoji: "🏆" }),
     );
+
+    if (tab === "cards") {
+      const cw = await this.backend
+        .requestSite<{
+          found?: boolean;
+          profile?: {
+            elo?: number;
+            pvpWins?: number;
+            pvpLosses?: number;
+            uniqueCards?: number;
+            totalCards?: number;
+            aiLevelCleared?: number;
+            dojo?: string | null;
+            boosterTickets?: number;
+          };
+        }>(`/api/card-warriors/player/${encodeURIComponent(user.id)}`)
+        .catch(() => null);
+      const p = cw?.profile;
+      const lines = p
+        ? [
+            `⚔️ **Elo PvP :** **${p.elo ?? 1000}** · **${p.pvpWins ?? 0}V / ${p.pvpLosses ?? 0}D**`,
+            `🃏 **Collection :** **${p.uniqueCards ?? 0}** cartes uniques (${p.totalCards ?? 0} au total)`,
+            `🗺️ **Campagne IA :** Niveau **${p.aiLevelCleared ?? 0} / 100**` +
+              (p.dojo ? ` · **Dojo :** ${p.dojo}` : ""),
+            ...(typeof p.boosterTickets === "number"
+              ? [`🎟️ **Tickets Booster :** **${p.boosterTickets}**`]
+              : []),
+          ]
+        : [
+            "Tu n'as pas encore commencé ton aventure **Dragon Ball Card Warriors** !",
+            "Ouvre ton deck de départ gratuit et affronte l'IA ou les membres du serveur sur **dragonballfr.com/card-warriors**.",
+          ];
+      const cwLinks = actions(
+        link({ label: "Arène PvP", url: `${siteBase}/card-warriors?tab=pvp`, emoji: "⚔️" }),
+        link({ label: "Ouvrir Boosters", url: `${siteBase}/card-warriors?tab=shop`, emoji: "🎁" }),
+        link({ label: "Collection", url: `${siteBase}/card-warriors?tab=collection`, emoji: "🃏" }),
+      );
+      return {
+        components: [
+          card({
+            accent: 0xf59e0b,
+            title: `🃏 Card Warriors · ${user.displayName ?? user.username}`,
+            lines,
+            blocks: [separator({ spacing: "small", divider: true }), navRow],
+            footer: "Hub Guerrier DBFR · Card Warriors",
+            actions: cwLinks,
+          }),
+        ],
+        files: [],
+      };
+    }
 
     if (tab === "profile") {
       const [data, fusion, rank, cardPrefs] = await Promise.all([

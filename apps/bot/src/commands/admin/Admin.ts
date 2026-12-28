@@ -1,9 +1,26 @@
 import { injectable, inject } from "tsyringe";
-import { Bot, Discord, Guard, Slash, SlashChoice, SlashGroup, SlashOption } from "discordx";
 import {
+  Bot,
+  ButtonComponent,
+  Discord,
+  Guard,
+  Slash,
+  SlashChoice,
+  SlashGroup,
+  SlashOption,
+} from "discordx";
+import {
+  ActionRowBuilder,
   ApplicationCommandOptionType,
+  ButtonBuilder,
+  ButtonStyle,
+  ContainerBuilder,
   MessageFlags,
   PermissionFlagsBits,
+  SeparatorBuilder,
+  SeparatorSpacingSize,
+  TextDisplayBuilder,
+  type ButtonInteraction,
   type CommandInteraction,
   type User,
 } from "discord.js";
@@ -436,28 +453,161 @@ export class AdminCommands {
     const arenaStats = getArenaStats();
     const canvasOk = Boolean((globalThis as Record<string, unknown>).shenronCanvasNativeOk ?? true);
 
-    const embed = shenronEmbed({
-      header: "TELEMETRIE BOT",
-      title: `Diagnostic Shenron v${botPkg.version}`,
-      color: apiHealth.ok && failingJobs.length === 0 ? COLORS.success : COLORS.warning,
-      description: [
-        `**Runtime :** Bun ${runtime.bunVersion} (${runtime.platform}-${runtime.arch}, ${runtime.isCompiled ? "compilé" : "source"})`,
-        `**Uptime :** ${h}h ${m}m ${s}s · **RAM RSS :** ${formatBytes(mem.rss)} · **Canvas Skia :** ${canvasOk ? "Actif" : "Shim"}`,
-        `**Gateway Discord :** ${Math.max(0, Math.round(interaction.client.ws.ping))} ms · **Serveurs :** ${interaction.client.guilds.cache.size}`,
-        `**API Shenron :** ${apiHealth.ok ? "En ligne" : "Indisponible"} (${apiLatencyMs} ms) · \`${this.backend.baseUrl}\``,
-        `**Tâches cron :** ${jobs.length} enregistrées · ${runningJobs.length} en cours · ${failingJobs.length} en erreur`,
-        `**Sessions actives :** Gravité \`${levelStats.activeGravity}\` · Tour Karin \`${levelStats.activeTowers}\` · Duels \`${budokaiStats.activeDuels}\` · Tournois \`${budokaiStats.activeTournaments}\` · Arène Blitz \`${arenaStats.activeArenaBlitz}\` · RPG \`${activeRpgSessions.size}\``,
-        failingJobs.length > 0
-          ? `\n**Erreurs cron récentes :**\n${failingJobs
-              .slice(0, 5)
-              .map((j) => `• \`${j.name}\` : ${truncate(j.lastError ?? "", 120)}`)
-              .join("\n")}`
-          : "",
-      ]
-        .filter(Boolean)
-        .join("\n"),
+    const okAll = apiHealth.ok && failingJobs.length === 0;
+    const healthCard = new ContainerBuilder()
+      .setAccentColor(okAll ? 0x22c55e : 0xf59e0b)
+      .addTextDisplayComponents(
+        new TextDisplayBuilder().setContent(
+          [
+            `-# 🩺 TÉLÉMÉTRIE BOT · SHENRON v${botPkg.version}`,
+            `### ${okAll ? "✅" : "⚠️"} Diagnostic temps réel Shenron`,
+            `**Runtime** : Bun ${runtime.bunVersion} (${runtime.platform}-${runtime.arch}, ${runtime.isCompiled ? "compilé" : "source"})`,
+            `**Uptime** : ${h}h ${m}m ${s}s  ·  **RAM RSS** : ${formatBytes(mem.rss)}  ·  **Canvas Skia** : ${canvasOk ? "Actif" : "Shim"}`,
+            `**Gateway Discord** : ${Math.max(0, Math.round(interaction.client.ws.ping))} ms  ·  **Serveurs** : ${interaction.client.guilds.cache.size}`,
+            `**API Shenron** : ${apiHealth.ok ? "En ligne" : "Indisponible"} (${apiLatencyMs} ms) · \`${this.backend.baseUrl}\``,
+          ].join("\n"),
+        ),
+      )
+      .addSeparatorComponents(
+        new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small),
+      )
+      .addTextDisplayComponents(
+        new TextDisplayBuilder().setContent(
+          [
+            `**Tâches cron** : ${jobs.length} enregistrées · ${runningJobs.length} en cours · ${failingJobs.length} en erreur`,
+            `**Sessions actives** : Gravité \`${levelStats.activeGravity}\` · Tour Karin \`${levelStats.activeTowers}\` · Duels \`${budokaiStats.activeDuels}\` · Tournois \`${budokaiStats.activeTournaments}\` · Arène Blitz \`${arenaStats.activeArenaBlitz}\` · RPG \`${activeRpgSessions.size}\``,
+            failingJobs.length > 0
+              ? `\n**Erreurs cron récentes :**\n${failingJobs
+                  .slice(0, 5)
+                  .map((j) => `• \`${j.name}\` : ${truncate(j.lastError ?? "", 120)}`)
+                  .join("\n")}`
+              : "",
+          ]
+            .filter(Boolean)
+            .join("\n"),
+        ),
+      )
+      .addSeparatorComponents(
+        new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small),
+      )
+      .addActionRowComponents(
+        new ActionRowBuilder<ButtonBuilder>().addComponents(
+          new ButtonBuilder()
+            .setCustomId("admin:quick:reload")
+            .setLabel("Reload caches")
+            .setEmoji("🔄")
+            .setStyle(ButtonStyle.Primary),
+          new ButtonBuilder()
+            .setCustomId("admin:quick:testlogs")
+            .setLabel("Tester les logs")
+            .setEmoji("🧪")
+            .setStyle(ButtonStyle.Secondary),
+          new ButtonBuilder()
+            .setCustomId("admin:quick:digest")
+            .setLabel("Bilan du jour")
+            .setEmoji("📊")
+            .setStyle(ButtonStyle.Secondary),
+          new ButtonBuilder()
+            .setCustomId("admin:quick:frozen")
+            .setLabel("Comptes gelés")
+            .setEmoji("🧊")
+            .setStyle(ButtonStyle.Secondary),
+        ),
+      );
+
+    await interaction.editReply({
+      flags: MessageFlags.IsComponentsV2,
+      components: [healthCard],
     });
-    await interaction.editReply({ embeds: [embed] });
+  }
+
+  @ButtonComponent({ id: /^admin:quick:(reload|testlogs|digest|frozen)$/ })
+  async onQuickAdminAction(interaction: ButtonInteraction) {
+    if (!interaction.inCachedGuild()) return;
+    if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) {
+      await interaction.reply({
+        embeds: [
+          errorEmbed(
+            "Accès administrateur requis",
+            "Seuls les administrateurs peuvent utiliser ces actions.",
+          ),
+        ],
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+    const action = interaction.customId.split(":")[2];
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
+    if (action === "reload") {
+      const t0 = Date.now();
+      this.settings.invalidate();
+      this.permissions.invalidate();
+      await this.templates.invalidate();
+      await this.ach.refresh();
+      await interaction.editReply({
+        embeds: [
+          successEmbed(
+            "Caches rechargés",
+            `Settings, templates, permissions et succès rechargés en ${Date.now() - t0} ms.`,
+          ),
+        ],
+      });
+      return;
+    }
+
+    if (action === "digest") {
+      const res = await this.logs.maybeSendDailyDigest(interaction.client, { force: true });
+      await interaction.editReply({
+        embeds: [
+          res.sent
+            ? successEmbed("Bilan publié", `Bilan du **${res.day}** publié dans le salon d'audit.`)
+            : errorEmbed("Échec publication", "Aucun salon d'audit résolu."),
+        ],
+      });
+      return;
+    }
+
+    if (action === "frozen") {
+      const frozen = await this.backend.rpcOr<Array<{ id: string; zeni: number }>>(
+        "users.listFrozen",
+        { limit: 25 },
+        [],
+      );
+      await interaction.editReply({
+        embeds: [
+          frozen.length === 0
+            ? successEmbed("Aucun compte gelé", "Tous les comptes sont actifs.")
+            : shenronEmbed({
+                header: "ANTI-CHEAT",
+                title: `Comptes gelés (${frozen.length})`,
+                color: COLORS.warning,
+                description: frozen
+                  .map((u) => `• <@${u.id}> (\`${u.id}\`) — ${u.zeni.toLocaleString("fr-FR")} Ƶ`)
+                  .join("\n"),
+              }),
+        ],
+      });
+      return;
+    }
+
+    const routes = await this.logs.inspectAll(interaction.client);
+    const seen = new Set<string>();
+    let okCount = 0;
+    for (const r of routes) {
+      if (!r.channelId || seen.has(r.channelId)) continue;
+      seen.add(r.channelId);
+      const testEmbed = this.logs
+        .makeEmbed("✅ Test de journalisation Shenron", 0x22c55e)
+        .setDescription(`Catégorie **${r.label}** (\`${r.category}\`) opérationnelle.`)
+        .addFields({ name: "Déclenché par", value: `<@${interaction.user.id}>`, inline: true });
+      if (await this.logs.send(interaction.client, r.category, testEmbed)) okCount++;
+    }
+    await interaction.editReply({
+      embeds: [
+        successEmbed("Test des logs terminé", `**${okCount}** salon(s) testé(s) avec succès.`),
+      ],
+    });
   }
 
   @Slash({

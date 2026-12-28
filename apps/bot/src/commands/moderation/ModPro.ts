@@ -23,11 +23,17 @@ import {
   ButtonBuilder,
   ButtonStyle,
   ChannelType,
+  ContainerBuilder,
   MessageFlags,
   ModalBuilder,
   PermissionFlagsBits,
+  SectionBuilder,
+  SeparatorBuilder,
+  SeparatorSpacingSize,
+  TextDisplayBuilder,
   TextInputBuilder,
   TextInputStyle,
+  ThumbnailBuilder,
   type ButtonInteraction,
   type CommandInteraction,
   type Guild,
@@ -48,7 +54,6 @@ import { formatZeni } from "@aphrody/shenron-config/zeni";
 import { levelFromXp } from "~/lib/xp";
 import {
   BRAND_FOOTER,
-  BRAND_ICON_URL,
   brandedEmbed,
   errorEmbed,
   sanctionEmbed,
@@ -189,7 +194,6 @@ export class ModProCommands {
 
     const riskScore =
       warns.length * 15 + (jail ? 35 : 0) + (ban || activeTempBan ? 50 : 0) + (isMuted ? 20 : 0);
-    const kind = riskScore >= 50 ? "error" : riskScore >= 15 ? "warning" : "success";
 
     const warnSummary =
       warns.length === 0
@@ -227,66 +231,93 @@ export class ModProCommands {
             )
             .join("\n");
 
-    const embed = brandedEmbed({
-      title: `🛡️ Casier unifié — ${member?.displayName ?? target.username} (@${target.username})`,
-      description: [
-        `Compte : <@${target.id}> (\`${target.id}\`)`,
-        `Créé : ${discordTime(target.createdAt, "R")}${ageAlert}`,
-        member?.joinedAt
-          ? `A rejoint : ${discordTime(member.joinedAt, "R")}`
-          : "Statut serveur : **Hors du serveur**",
-      ].join("\n"),
-      kind,
-    })
-      .setAuthor({ name: "SHENRON · DOSSIER STAFF", iconURL: BRAND_ICON_URL })
-      .setThumbnail(target.displayAvatarURL())
-      .addFields(
-        {
-          name: "📊 Progression",
-          value: `Niv. **${xpInfo.level}** (${formatXP(xpInfo.xp, "fr-FR")} XP) · **${formatZeni(zeni, "fr-FR")}**`,
-          inline: true,
-        },
-        {
-          name: "⚖️ Sanctions actives",
-          value: [
-            `Warns : **${warns.length}**`,
-            `Mute : ${isMuted && timedOutUntil ? `Oui (fin ${discordTime(timedOutUntil, "R")})` : "Non"}`,
-            `Cachot : ${jail ? (jail.expiresAt ? `Oui (${discordTime(jail.expiresAt, "R")})` : "Oui (indéfini)") : "Non"}`,
-            `Ban : ${activeTempBan ? `Tempban (fin ${discordTime(new Date(activeTempBan.expiresAt), "R")})` : ban ? "Oui (permanent)" : "Non"}`,
-          ].join("\n"),
-          inline: true,
-        },
-        { name: `⚠️ Derniers warns (${warns.length})`, value: warnSummary },
-        { name: `🏷️ Historique pseudos (${pastNames.length})`, value: namesSummary },
-        { name: `📝 Notes staff privées (${notes.length})`, value: notesSummary },
-      )
-      .setFooter({ text: `${BRAND_FOOTER} · Score risque ${riskScore}/100` });
+    const accent = riskScore >= 50 ? 0xef4444 : riskScore >= 15 ? 0xf59e0b : 0x22c55e;
+    const riskBar = `${"█".repeat(Math.round(Math.min(100, riskScore) / 10))}${"░".repeat(10 - Math.round(Math.min(100, riskScore) / 10))}`;
 
-    const actions = new ActionRowBuilder<ButtonBuilder>().addComponents(
-      new ButtonBuilder()
-        .setCustomId(`modpro:warn:${target.id}`)
-        .setLabel("+1 Warn rapide")
-        .setEmoji("⚠️")
-        .setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder()
-        .setCustomId(`modpro:mute1h:${target.id}`)
-        .setLabel("Mute 1h")
-        .setEmoji("🔇")
-        .setStyle(ButtonStyle.Danger)
-        .setDisabled(!member || !member.moderatable),
-      new ButtonBuilder()
-        .setCustomId(`modpro:note:${target.id}`)
-        .setLabel("Ajouter une note")
-        .setEmoji("📝")
-        .setStyle(ButtonStyle.Primary),
-      new ButtonBuilder()
-        .setCustomId(`modpro:names:${target.id}`)
-        .setLabel("Pseudos")
-        .setEmoji("🏷️")
-        .setStyle(ButtonStyle.Secondary),
+    const dossierCard = new ContainerBuilder().setAccentColor(accent);
+    dossierCard.addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(
+          new TextDisplayBuilder().setContent(
+            [
+              `-# 🛡️ DOSSIER STAFF UNIFIÉ · RISQUE ${riskScore}/100 \`${riskBar}\``,
+              `### ${member?.displayName ?? target.username} (\`@${target.username}\`)`,
+              `**Compte** : <@${target.id}> (\`${target.id}\`)`,
+              `**Créé** : ${discordTime(target.createdAt, "R")}${ageAlert}  ·  ${
+                member?.joinedAt
+                  ? `**Rejoint** : ${discordTime(member.joinedAt, "R")}`
+                  : "**Statut** : Hors du serveur"
+              }`,
+              `**Progression** : Niv. **${xpInfo.level}** (${formatXP(xpInfo.xp, "fr-FR")} XP) · **${formatZeni(zeni, "fr-FR")}**`,
+            ].join("\n"),
+          ),
+        )
+        .setThumbnailAccessory(
+          new ThumbnailBuilder()
+            .setURL(target.displayAvatarURL({ size: 256 }))
+            .setDescription(target.username),
+        ),
+    );
+    dossierCard.addSeparatorComponents(
+      new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small),
+    );
+    dossierCard.addTextDisplayComponents(
+      new TextDisplayBuilder().setContent(
+        [
+          `**⚖️ Sanctions actives**`,
+          `Warns : **${warns.length}** · Mute : ${isMuted && timedOutUntil ? `Oui (fin ${discordTime(timedOutUntil, "R")})` : "Non"} · Cachot : ${jail ? (jail.expiresAt ? `Oui (${discordTime(jail.expiresAt, "R")})` : "Oui") : "Non"} · Ban : ${activeTempBan ? `Tempban (${discordTime(new Date(activeTempBan.expiresAt), "R")})` : ban ? "Oui" : "Non"}`,
+          "",
+          `**⚠️ Derniers warns (${warns.length})**`,
+          warnSummary,
+          "",
+          `**🏷️ Historique pseudos (${pastNames.length})**`,
+          namesSummary,
+          "",
+          `**📝 Notes staff privées (${notes.length})**`,
+          notesSummary,
+        ]
+          .join("\n")
+          .slice(0, 2_400),
+      ),
+    );
+    dossierCard.addSeparatorComponents(
+      new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small),
+    );
+    dossierCard.addActionRowComponents(
+      new ActionRowBuilder<ButtonBuilder>().addComponents(
+        new ButtonBuilder()
+          .setCustomId(`modpro:warn:${target.id}`)
+          .setLabel("+1 Warn")
+          .setEmoji("⚠️")
+          .setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder()
+          .setCustomId(`modpro:mute1h:${target.id}`)
+          .setLabel("Mute 1h")
+          .setEmoji("🔇")
+          .setStyle(ButtonStyle.Danger)
+          .setDisabled(!member || !member.moderatable),
+        new ButtonBuilder()
+          .setCustomId(`modpro:note:${target.id}`)
+          .setLabel("Note")
+          .setEmoji("📝")
+          .setStyle(ButtonStyle.Primary),
+        new ButtonBuilder()
+          .setCustomId(`modpro:names:${target.id}`)
+          .setLabel("Pseudos")
+          .setEmoji("🏷️")
+          .setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder()
+          .setStyle(ButtonStyle.Link)
+          .setLabel("Profil DBFR")
+          .setEmoji("🐉")
+          .setURL(`https://dragonballfr.com/profile/${target.id}?member=1`),
+      ),
+    );
+    dossierCard.addTextDisplayComponents(
+      new TextDisplayBuilder().setContent(`-# ${BRAND_FOOTER} · Score risque ${riskScore}/100`),
     );
 
-    return { embeds: [embed], components: [actions] };
+    return { flags: MessageFlags.IsComponentsV2 as const, components: [dossierCard] };
   }
 
   // ────────────────────────────── /dossier (FR: casier)
