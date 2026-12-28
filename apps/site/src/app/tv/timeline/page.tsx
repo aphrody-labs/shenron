@@ -13,7 +13,7 @@ import { MEDIA_ORIGIN, rewriteLegacyTvHref, tvCanonicalUrl } from "@/lib/tv";
 import { JsonLd } from "@/components/JsonLd";
 import { ChronologieTabs } from "@/components/wiki/ChronologieTabs";
 import { TvTimelineView } from "@/components/tv/TvTimelineView";
-import type { BreadcrumbList, ItemList, WithContext } from "schema-dts";
+import type { BreadcrumbList, FAQPage, ItemList, WithContext } from "schema-dts";
 
 export const revalidate = 300;
 
@@ -64,10 +64,51 @@ export default async function TvTimelinePage() {
     ],
   };
 
+  const faqJsonLd: WithContext<FAQPage> = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    inLanguage: "fr",
+    mainEntity: [
+      {
+        "@type": "Question",
+        name: "Dans quel ordre regarder Dragon Ball ?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "L'ordre principal recommandé est : Dragon Ball (153 épisodes), puis Dragon Ball Z (291 épisodes) ou Dragon Ball Z Kai (version remasterisée plus fidèle au manga), puis Dragon Ball Daima (situé après l'arc Majin Boo), puis Dragon Ball Super (131 épisodes) et les films supervisés Dragon Ball Super: Broly et Dragon Ball Super: Super Hero.",
+        },
+      },
+      {
+        "@type": "Question",
+        name: "Faut-il regarder Dragon Ball Z ou Dragon Ball Z Kai ?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Les deux séries racontent la même histoire issue du manga d'Akira Toriyama. Dragon Ball Z est la diffusion originale de 1989 avec des épisodes hors-série (fillers). Dragon Ball Z Kai retire la majorité des longueurs et suit le rythme du manga.",
+        },
+      },
+      {
+        "@type": "Question",
+        name: "Dragon Ball GT est-il canon ?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Non. Dragon Ball GT est une suite animée produite par Toei Animation en 1996 sans scénario original d'Akira Toriyama dans le manga. Elle se déroule dans une continuité alternative distincte de Dragon Ball Super.",
+        },
+      },
+      {
+        "@type": "Question",
+        name: "Où se situe Dragon Ball Daima dans la chronologie ?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Dragon Ball Daima (supervisé par Akira Toriyama) se situe chronologiquement après la défaite de Majin Boo dans le manga original Dragon Ball.",
+        },
+      },
+    ],
+  };
+
   if (items.length === 0) {
     return (
       <>
         <JsonLd data={breadcrumbJsonLd} />
+        <JsonLd data={faqJsonLd} />
         <TvTimelineView empty episodesCount={0} moviesCount={0} ageEventsCount={0} />
       </>
     );
@@ -95,6 +136,7 @@ export default async function TvTimelinePage() {
     <>
       <JsonLd data={jsonLd} />
       <JsonLd data={breadcrumbJsonLd} />
+      <JsonLd data={faqJsonLd} />
       <TvTimelineView
         empty={false}
         episodesCount={episodes}

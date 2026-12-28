@@ -10,7 +10,7 @@ import { formatTransformationSlug } from "@/lib/wiki-slugs";
 import { ogMeta } from "@/lib/og";
 import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import type { Metadata } from "next";
-import type { CollectionPage, WithContext } from "schema-dts";
+import type { CollectionPage, FAQPage, WithContext } from "schema-dts";
 
 export const revalidate = 3600;
 
@@ -118,6 +118,37 @@ export default async function TransformationsPage() {
     url: `${SITE_URL}/wiki/transformations`,
     inLanguage: "fr",
   };
+  const faqLd: WithContext<FAQPage> = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    inLanguage: "fr",
+    mainEntity: [
+      {
+        "@type": "Question",
+        name: "Quelles sont les principales transformations Super Saiyan canoniques ?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Dans le manga original d'Akira Toriyama et Dragon Ball Super, on trouve le Super Saiyan (et ses grades 2, 3 et Full Power), le Super Saiyan 2, le Super Saiyan 3, le Super Saiyan God, le Super Saiyan Blue (Super Saiyan God Super Saiyan) et leurs évolutions (Super Saiyan Rosé, Super Saiyan Blue Évolué).",
+        },
+      },
+      {
+        "@type": "Question",
+        name: "Quelle est la différence entre Ultra Instinct et Ultra Ego ?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "L'Ultra Instinct est une technique divine maîtrisée par Son Goku permettant à son corps de réagir sans pensée consciente. L'Ultra Ego est son pendant enseigné à Vegeta par Beerus, qui convertit l'esprit de destruction et les dégâts reçus en puissance accrue dans le manga Dragon Ball Super.",
+        },
+      },
+      {
+        "@type": "Question",
+        name: "Quelle est la différence entre Super Saiyan 2 et Super Saiyan 3 ?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Le Super Saiyan 2 (introduit par Son Gohan contre Cell) se distingue par des éclairs électriques autour de l'aura et une chevelure plus dressée. Le Super Saiyan 3 (introduit par Son Goku contre Majin Boo) allonge la chevelure jusqu'à la taille, supprime les sourcils et consomme énormément d'endurance.",
+        },
+      },
+    ],
+  };
   return (
     <WikiIndexPage
       eyebrow={<T k="wikiExplorer.home" />}
@@ -130,6 +161,7 @@ export default async function TransformationsPage() {
       contributeKey="kit.contribute.what.transformation"
     >
       <JsonLd data={collectionLd} />
+      <JsonLd data={faqLd} />
       <TransformationPowerCharts groups={list} />
       <TransformationsCatalogue groups={list} />
       <TransformationTreesView />

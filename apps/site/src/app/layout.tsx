@@ -34,6 +34,7 @@ import { DRAGON_BALL_CORE_KEYWORDS } from "@/lib/seo-keywords";
 /** Site map for LLM agents (llmstxt.org), linked from <head> and the HTTP `Link` header. */
 const LLMS_TXT = { title: "llms.txt", href: "/llms.txt" } as const;
 const RSS_FEED = { title: "Dragon Ball France RSS", href: "/news/rss.xml" } as const;
+const OPENSEARCH_XML = { title: "DBFR — Dragon Ball", href: "/opensearch.xml" } as const;
 
 const DiscordInviteFAB = dynamic(() =>
   import("@/components/DiscordInviteFAB").then((m) => m.DiscordInviteFAB),
@@ -247,6 +248,12 @@ export default async function RootLayout({
         <link rel="alternate" type="text/plain" title={LLMS_TXT.title} href={LLMS_TXT.href} />
         <link rel="describedby" type="text/plain" href={LLMS_TXT.href} />
         <link rel="alternate" type="application/rss+xml" title={RSS_FEED.title} href={RSS_FEED.href} />
+        <link
+          rel="search"
+          type="application/opensearchdescription+xml"
+          title={OPENSEARCH_XML.title}
+          href={OPENSEARCH_XML.href}
+        />
         <link rel="service-desc" type="application/json" href="/.well-known/mcp.json" />
         {/* Thème de design global surchargeant les tokens `--dbz-*` (voir globals.css). */}
         {themeCss && (

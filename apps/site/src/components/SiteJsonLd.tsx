@@ -67,6 +67,27 @@ const primaryWebsite: WebSite = {
   publisher: { "@id": ORGANIZATION_ID },
   inLanguage: ["fr", "en", "ja"],
   keywords: DRAGON_BALL_CORE_KEYWORDS.join(", "),
+  about: {
+    "@type": "CreativeWorkSeries",
+    name: "Dragon Ball",
+    alternateName: [
+      "ドラゴンボール",
+      "Dragon Ball Z",
+      "Dragon Ball Super",
+      "Dragon Ball Daima",
+    ],
+    sameAs: [
+      "https://www.wikidata.org/wiki/Q2020",
+      "https://www.wikidata.org/wiki/Q15051307",
+      "https://fr.wikipedia.org/wiki/Dragon_Ball",
+    ],
+    creator: {
+      "@type": "Person",
+      name: "Akira Toriyama",
+      alternateName: "鳥山明",
+      sameAs: "https://www.wikidata.org/wiki/Q208582",
+    },
+  },
   potentialAction: searchAction,
 };
 
@@ -82,6 +103,11 @@ const mediaWebsite: WebSite = {
   about: {
     "@type": "CreativeWorkSeries",
     name: "Dragon Ball",
+    sameAs: [
+      "https://www.wikidata.org/wiki/Q2020",
+      "https://www.wikidata.org/wiki/Q15051307",
+      "https://fr.wikipedia.org/wiki/Dragon_Ball",
+    ],
   },
 };
 
