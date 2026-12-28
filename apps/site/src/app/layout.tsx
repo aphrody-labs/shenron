@@ -209,23 +209,36 @@ export default async function RootLayout({
         <link rel="dns-prefetch" href="https://s4.anilist.co" />
         <link rel="dns-prefetch" href={DISCORD_CDN} />
         <link rel="dns-prefetch" href="https://image.tmdb.org" />
+        <link rel="preconnect" href="https://pagead2.googlesyndication.com" />
+        <link rel="dns-prefetch" href="https://googleads.g.doubleclick.net" />
         {/* Préférences du shell (barre latérale repliée) avant la première
 				    peinture : sans elles, la barre se déplierait puis se replierait. */}
         <ShellBoot />
         <script dangerouslySetInnerHTML={{ __html: EPISODE_THEME_BOOT }} />
         <script dangerouslySetInnerHTML={{ __html: ARC_THEME_BOOT }} />
-        {/* Initialisation par défaut du Consent Mode v2 de Google avant le chargement des scripts */}
+        {/* Official regionalized Google Consent Mode v2 bootstrap before any third-party script */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
 							window.dataLayer = window.dataLayer || [];
 							function gtag(){window.dataLayer.push(arguments);}
 							gtag('consent', 'default', {
-								'analytics_storage': 'denied',
-								'ad_storage': 'denied',
-								'ad_user_data': 'denied',
-								'ad_personalization': 'denied'
+								ad_storage: 'denied',
+								ad_user_data: 'denied',
+								ad_personalization: 'denied',
+								analytics_storage: 'denied',
+								wait_for_update: 500,
+								region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']
 							});
+							gtag('consent', 'default', {
+								ad_storage: 'granted',
+								ad_user_data: 'granted',
+								ad_personalization: 'granted',
+								analytics_storage: 'denied',
+								wait_for_update: 500
+							});
+							gtag('set', 'ads_data_redaction', true);
+							gtag('set', 'url_passthrough', true);
 						`,
           }}
         />
@@ -240,16 +253,16 @@ export default async function RootLayout({
           <style id="site-theme" dangerouslySetInnerHTML={{ __html: `:root{${themeCss}}` }} />
         )}
       </head>
-      {/* Google Tag Manager — chargé après interaction ou au repos (cf. lib/deferred-third-party) */}
-      <DeferredGoogleTagManager gtmId={gtmId} />
-      {/* Google Analytics GA4 — seulement si une vraie property est posée en env
-			    (sinon GA4 est déjà géré par le conteneur GTM ci-dessus). */}
-      {env.NEXT_PUBLIC_GA_ID && <GoogleAnalytics gaId={env.NEXT_PUBLIC_GA_ID} />}
-      {/* Google AdSense Script */}
-      {env.NEXT_PUBLIC_ADSENSE_CLIENT && (
-        <PublicAdsScript client={env.NEXT_PUBLIC_ADSENSE_CLIENT} />
-      )}
       <body className="antialiased min-h-screen relative flex flex-col font-sans bg-dbz-bg text-os">
+        {/* Google Tag Manager — chargé après interaction ou au repos (cf. lib/deferred-third-party) */}
+        <DeferredGoogleTagManager gtmId={gtmId} />
+        {/* Google Analytics GA4 — seulement si une vraie property est posée en env
+				    (sinon GA4 est déjà géré par le conteneur GTM ci-dessus). */}
+        {env.NEXT_PUBLIC_GA_ID && <GoogleAnalytics gaId={env.NEXT_PUBLIC_GA_ID} />}
+        {/* Google AdSense Script */}
+        {env.NEXT_PUBLIC_ADSENSE_CLIENT && (
+          <PublicAdsScript client={env.NEXT_PUBLIC_ADSENSE_CLIENT} />
+        )}
         {/* GTM noscript — fallback sans JS, juste après l'ouverture de <body>. */}
         <noscript>
           <iframe

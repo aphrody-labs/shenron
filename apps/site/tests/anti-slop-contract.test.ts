@@ -2390,6 +2390,22 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(toriyamaPage).toContain("description:");
     const lensPage = readFileSync(join(SITE_SRC, "app", "lens", "page.tsx"), "utf8");
     expect(lensPage).toContain('mediaCanonicalUrl("/lens")');
+
+    // Google AdSense profitability, Consent Mode v2, zero-CLS, and policy compliance guards.
+    const publicAds = readFileSync(join(SITE_SRC, "lib", "public-ads.ts"), "utf8");
+    expect(publicAds).toContain("isAdEligibleHost");
+    const layoutSrc = readFileSync(join(SITE_SRC, "app", "layout.tsx"), "utf8");
+    expect(layoutSrc).toContain("wait_for_update");
+    expect(layoutSrc).toContain("ads_data_redaction");
+    const adUnitSrc = readFileSync(join(SITE_SRC, "components", "ads", "AdUnit.tsx"), "utf8");
+    expect(adUnitSrc).toContain("IntersectionObserver");
+    expect(adUnitSrc).toContain("isAdEligibleHost");
+    expect(adUnitSrc).toContain('href="/vip"');
+    const notFoundSrc = readFileSync(join(SITE_SRC, "app", "not-found.tsx"), "utf8");
+    expect(notFoundSrc).toContain('data-ads-blocked="true"');
+    const footerSrc = readFileSync(join(SITE_SRC, "components", "SiteFooter.tsx"), "utf8");
+    expect(footerSrc).toContain("CookieSettingsButton");
+    expect(proxySrc).toContain("/ads.txt");
   });
 
   it("guards RAG chat against empty thinking completions and FTS stopword starvation", () => {

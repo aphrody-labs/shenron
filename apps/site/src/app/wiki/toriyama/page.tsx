@@ -15,6 +15,7 @@ import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
+import { AdUnit } from "@/components/ads/AdUnit";
 import { SITE_URL } from "@/lib/config";
 import { DRAGON_BALL_CORE_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import {
@@ -447,6 +448,8 @@ export default async function ToriyamaPage() {
           </div>
         </section>
 
+        <AdUnit placement="article" className="my-12" />
+
         {/* ——— By subject ——— */}
         {themes.length > 0 && (
           <section aria-labelledby="sujets">
@@ -637,6 +640,8 @@ export default async function ToriyamaPage() {
             <DragonBallSphere stars={4} size={24} />
           </div>
         </section>
+
+        <AdUnit placement="multiplex" className="mt-14" label={null} />
 
         <ContributeRail quoiKey="kit.contribute.what.interview" contributeHref="/wiki/contribute" />
       </Stack>

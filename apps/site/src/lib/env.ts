@@ -107,6 +107,7 @@ export const env = createEnv({
     NEXT_PUBLIC_ADSENSE_SLOT_INFEED: z.string().optional(),
     NEXT_PUBLIC_ADSENSE_LAYOUT_KEY_INFEED: z.string().optional(),
     NEXT_PUBLIC_ADSENSE_SLOT_MULTIPLEX: z.string().optional(),
+    NEXT_PUBLIC_ADSENSE_SLOT_SIDEBAR: z.string().optional(),
     NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: z.string().optional(),
   },
   experimental__runtimeEnv: {
@@ -124,6 +125,7 @@ export const env = createEnv({
     NEXT_PUBLIC_ADSENSE_SLOT_INFEED: process.env.NEXT_PUBLIC_ADSENSE_SLOT_INFEED,
     NEXT_PUBLIC_ADSENSE_LAYOUT_KEY_INFEED: process.env.NEXT_PUBLIC_ADSENSE_LAYOUT_KEY_INFEED,
     NEXT_PUBLIC_ADSENSE_SLOT_MULTIPLEX: process.env.NEXT_PUBLIC_ADSENSE_SLOT_MULTIPLEX,
+    NEXT_PUBLIC_ADSENSE_SLOT_SIDEBAR: process.env.NEXT_PUBLIC_ADSENSE_SLOT_SIDEBAR,
     NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
   },
   // Skip validation au build (les variables d'environnement sont injectées au runtime,

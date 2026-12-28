@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { allowsPublicAds, needsAdvertisingReset } from "../src/lib/public-ads";
+import { allowsPublicAds, isAdEligibleHost, needsAdvertisingReset } from "../src/lib/public-ads";
 
-test("advertising never loads on administration or editorial staff workspaces", () => {
+test("advertising never loads on administration, private, auth, utility or editorial staff workspaces", () => {
   for (const path of [
     "/admin",
     "/admin/dashboard",
@@ -14,10 +14,38 @@ test("advertising never loads on administration or editorial staff workspaces", 
     "/atelier/traduction",
     "/admin/databooks",
     "/signin",
+    "/signup",
+    "/login",
+    "/register",
     "/forgot-password",
+    "/reset-password",
+    "/two-factor",
+    "/oauth",
+    "/oauth/callback",
     "/account",
     "/settings",
+    "/dashboard",
+    "/profile",
+    "/profile/me",
+    "/favorites",
+    "/watchlist",
+    "/wiki/search",
+    "/wiki/contribute",
+    "/wiki/corrections",
+    "/wiki/random",
+    "/wiki/manga/review",
+    "/ask",
+    "/lens",
+    "/canvas",
+    "/catalog",
+    "/assets",
+    "/download",
+    "/pws",
+    "/tierlists/new",
+    "/tierlists/mine",
     "/coming-soon",
+    "/preview",
+    "/embed",
     "/donations",
     "/vip",
     "/shop",
@@ -39,6 +67,34 @@ test("public library and workshop overview retain advertising", () => {
     "/workshop/translation-guide",
   ])
     expect(allowsPublicAds(path)).toBe(true);
+});
+
+test("only eligible public editorial hosts may load AdSense", () => {
+  for (const host of [
+    "dragonballfr.com",
+    "DRAGONBALLFR.COM",
+    "www.dragonballfr.com",
+    "wiki.dragonballfr.com",
+    "games.dragonballfr.com",
+  ]) {
+    expect(isAdEligibleHost(host)).toBe(true);
+  }
+
+  for (const host of [
+    "dbmedia.fun",
+    "www.dbmedia.fun",
+    "tv.dbmedia.fun",
+    "dev.dragonballfr.com",
+    "tv.dev.dragonballfr.com",
+    "tv.dragonballfr.com",
+    "manga.dragonballfr.com",
+    "cdn.dragonballfr.com",
+    "",
+    null,
+    undefined,
+  ]) {
+    expect(isAdEligibleHost(host)).toBe(false);
+  }
 });
 
 test("only leaving public advertising for a staff route requires a fresh document", () => {

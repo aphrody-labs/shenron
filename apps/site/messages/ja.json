@@ -1014,7 +1014,8 @@
           "license": "公開されているリンクとタイトルのみ"
         }
       },
-      "contactText": "権利者の方で、コンテンツ（画像、引用、リンク）の削除をご希望の場合は、Discord サーバーまたはメールでご連絡ください。すべてのご依頼に{hours}時間以内に対応します。"
+      "contactText": "権利者の方で、コンテンツ（画像、引用、リンク）の削除をご希望の場合は、Discord サーバーまたはメールでご連絡ください。すべてのご依頼に{hours}時間以内に対応します。",
+      "contactEmail": "contact@dragonballfr.com にメールする"
     }
   },
   "license": {
@@ -1033,11 +1034,11 @@
     "s5": "5. ホスティングとユーザーデータ",
     "s6": "6. 削除依頼（DMCA / 著作隣接権）",
     "s6Instructions": "問題のコンテンツの URL、お客様の立場（権利者 / 代理人）、侵害の内容をお知らせください。連絡先：",
-    "s6Email": "メール：公開予定（それまでは Discord をご利用ください）",
+    "s6Email": "メール：contact@dragonballfr.com",
     "s7": "7. 変更",
     "s7Text": "このライセンスは随時改定されることがあります。有効なのは本ページに掲載されている版です。最終改定日：{date}。",
     "seeCredits": "クレジットを見る",
-    "s1Text": "DBFR は、フランス語圏の Dragon Ball ファンがボランティアで運営する非営利プロジェクトです。本サイトは<strong>関連グッズもサブスクリプションも販売しておらず</strong>、Dragon Ball のコンテンツを商用利用することもありません。ただし<strong>広告</strong>（Google AdSense）を表示しており、その収益はプロジェクトのホスティング、ドメイン名、帯域幅の費用にのみ充てられます。詳しくは<privacy>プライバシーポリシー</privacy>をご覧ください。公式ストア（Bandai Namco、dbz-store、Toei Shop）へのリンクはアフィリエイトではありません。",
+    "s1Text": "DBFR は、フランス語圏の Dragon Ball ファンがボランティアで運営するコミュニティプロジェクトです。百科事典コンテンツはすべて<strong>無料で購読不要</strong>であり、Dragon Ball のグッズや著作物を販売することはありません。ホスティング、ドメイン名、帯域幅の費用をまかなうため、DBFR では<strong>広告</strong>（Google AdSense）を表示するとともに、/vip にて任意の<strong>コミュニティ支援・広告非表示 VIP メンバーシップ</strong>を提供しています。詳しくは<privacy>プライバシーポリシー</privacy>をご覧ください。公式ストア（Bandai Namco、dbz-store、Toei Shop）へのリンクはアフィリエイトではありません。",
     "s1Affiliation": "本サイトは、Bird Studio、集英社、東映アニメーション、バンダイナムコエンターテインメント、その他 Dragon Ball フランチャイズの権利者とは<strong>一切提携しておらず、後援や承認も受けていません</strong>。",
     "s2Text": "Dragon Ball、Dragon Ball Z、Dragon Ball Super、Dragon Ball GT、Dragon Ball Daima、Dragon Ball Heroes、およびそれらに関連するすべてのキャラクター、場所、技、変身、グラフィック要素は、各権利者の<strong>独占的財産</strong>です：",
     "s2FairUse": "本サイトに掲載されている画像、スキャン、アニメのスチル、公式アートワーク、商標名は、オンライン百科事典と同様の枠組みで、<strong>純粋に情報提供および編集上の</strong>、百科事典的かつ非商用の目的で使用しています。",
@@ -1064,8 +1065,8 @@
     "s7": "7. お客様の権利",
     "s8": "8. 未成年者",
     "s9": "9. 変更",
-    "s1Text": "DBFR（<strong>dragonballfr.com</strong>）は、Dragon Ball FR コミュニティのチームがボランティアで運営しています。サイトとデータベースはフランス（グラヴリーヌ）にある <ovh>OVHcloud</ovh> の専用サーバーでホストされており、アカウントデータが欧州連合の外に出ることはありません。ただし、第4節で説明する広告関連の処理は除きます。",
-    "s1Contact": "ご質問や権利行使のご請求は、<discord>DBFR の Discord サーバー</discord>の <code>#admin</code> チャンネルまでご連絡ください。",
+    "s1Text": "DBFR（<strong>dragonballfr.com</strong>）は、Dragon Ball FR コミュニティのチームがボランティアで運営しています。ウェブサイトとメディア配信は <cloudflare>Cloudflare</cloudflare> のエッジネットワーク（Workers および R2 CDN）を利用しており、データベースとバックエンドサービスはフランス（グラヴリーヌ）にある <ovh>OVHcloud</ovh> の専用サーバーでホストされています。<vip>/vip</vip> で提供される任意の広告非表示サポーター会員および寄付の決済は、<stripe>Stripe</stripe> および <paypal>PayPal</paypal> によって安全に処理されます（当サイトがカード情報を保存することはありません）。",
+    "s1Contact": "ご質問や権利行使のご請求は、<email>contact@dragonballfr.com</email> へのメール、または<discord>DBFR の Discord サーバー</discord>の <code>#admin</code> チャンネルまでご連絡ください。",
     "s2Text": "Wiki、エピソード、映画、漫画の閲覧に<strong>アカウントは不要</strong>です。その場合に処理されるデータは次のものだけです：",
     "s2Logs": "サーバーの<strong>技術ログ</strong>（IPアドレス、リクエストされたページ、ブラウザ）。セキュリティと障害診断のため最長{days}日間保存されます。法的根拠：正当な利益。",
     "s2Preferences": "厳密に必要な<strong>設定</strong>用 Cookie（テーマ、同意の選択）。お使いの端末に保存され、第三者に送信されることはありません。",
@@ -1075,7 +1076,7 @@
     "s4Text": "DBFR は無料であり、今後も無料です。ホスティング、ドメイン名、帯域幅の費用をまかなうため、サイトには <strong>Google AdSense</strong> が配信する広告が表示されます。具体的には：",
     "s4Cookies": "Google は第三者配信事業者として、<strong>Cookie</strong> および類似の識別子を使用して本サイトに広告を配信します。",
     "s4Partners": "Google が広告 Cookie を使用することにより、Google およびそのパートナーは、本サイト<strong>や他のサイト</strong>へのアクセス情報に基づいて広告を配信できます。",
-    "s4Consent": "欧州経済領域、英国、スイスでは、これらの処理は <strong>Google 認定の同意管理ツール</strong>（IAB TCF フレームワーク）で示された選択に従います。この選択は、バナー下部のリンクからバナーを再表示することでいつでも変更できます。",
+    "s4Consent": "欧州経済領域、英国、スイスでは、これらの処理は <strong>Google 認定の同意管理ツール</strong>（IAB TCF フレームワーク）で示された選択に従います。この選択は、下のボタンまたはサイトフッターの「Cookie設定を管理」リンクからいつでも変更・撤回できます。",
     "s4Refusal": "拒否した場合も広告は表示されますが、<strong>パーソナライズされない広告</strong>となり、閲覧履歴には基づかなくなります。",
     "s4AdCenter": "Google 広告のカスタマイズを無効にする：<link>myadcenter.google.com</link>",
     "s4PartnerSites": "Google が処理するデータの詳細：<link>「Google のサービスを使用するサイトやアプリから収集した情報の Google による使用」</link>",
@@ -1085,9 +1086,10 @@
     "s6Audience": "<strong>アクセス解析</strong> — 同意が必要です（第3節）。",
     "s6Ads": "<strong>広告</strong> — Google およびそのパートナーが設定し、同意ツールでの選択に従います（第4節）。",
     "s6Browser": "ブラウザの設定から Cookie をブロックまたは削除することもできます。また <em>Do Not Track</em> シグナルを有効にすると、アクセス解析は一切作動せず、バナーも表示されません。",
-    "s7Text": "GDPR に基づき、お客様はご自身のデータについて、アクセス、訂正、消去、処理の制限、異議申し立て、データポータビリティの権利を有します。ご請求は Discord サーバーの <code>#admin</code> チャンネルで受け付け、{days}日以内に対応します。また、<cnil>CNIL</cnil>（フランス情報処理・自由全国委員会）に苦情を申し立てることもできます。",
+    "s7Text": "GDPR に基づき、お客様はご自身のデータについて、アクセス、訂正、消去、処理の制限、異議申し立て、データポータビリティの権利を有します。ご請求は <email>contact@dragonballfr.com</email> へのメール、または Discord サーバーの <code>#admin</code> チャンネルで受け付け、{days}日以内に対応します。また、<cnil>CNIL</cnil>（フランス情報処理・自由全国委員会）に苦情を申し立てることもできます。",
     "s8Text": "本サイトは一般の利用者を対象としています。アカウントは Discord 経由で作成され、Discord の利用規約では最低年齢（{age}歳、国によってはそれ以上）が定められています。未成年者を対象とした広告は配信されず、広告ネットワークは成人向けコンテンツを受け付けません。",
-    "s9Text": "本ポリシーは、新しいサービスの追加などに伴い変更されることがあります。有効なのは本ページに掲載されている版です。<license>ライセンスとコンテンツの利用</license>および<credits>クレジットとソース</credits>もあわせてご覧ください。"
+    "s9Text": "本ポリシーは、新しいサービスの追加などに伴い変更されることがあります。有効なのは本ページに掲載されている版です。<license>ライセンスとコンテンツの利用</license>および<credits>クレジットとソース</credits>もあわせてご覧ください。",
+    "manageCookies": "Cookie設定を管理"
   },
   "profile": {
     "communityMissingTitle": "コミュニティプロフィールは未作成です",
@@ -11039,7 +11041,9 @@
   "ads": {
     "label": "広告",
     "sponsored": "スポンサー広告",
-    "developmentPlacement": "広告枠 · {placement} · {format}"
+    "developmentPlacement": "広告枠 · {placement} · {format}",
+    "removeAds": "広告を非表示",
+    "sidebar": "広告"
   },
   "auth": {
     "security": {

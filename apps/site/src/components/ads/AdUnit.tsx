@@ -34,11 +34,13 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLangue } from "@/lib/i18n/client";
 import { useT } from "@/components/T";
 import { AD_PLACEMENTS, ADSENSE_CLIENT, getAdPlacement, type AdPlacement } from "@/lib/ads";
 import { useAdsEligibility } from "@/lib/ads-eligibility";
+import { isAdEligibleHost } from "@/lib/public-ads";
 
 declare global {
   interface Window {
@@ -60,79 +62,193 @@ interface AdUnitProps {
   label?: string | null;
 }
 
+interface DirectCampaignCandidate {
+  campaignId: string;
+  creativeId: string;
+  format: "banner" | "native" | "rectangle";
+  headline: string;
+  body: string | null;
+  imageUrl: string | null;
+}
+
+interface ResolvedDirectAd extends DirectCampaignCandidate {
+  destinationUrl: string;
+}
+
 /**
  * Au-delà de ce délai sans le moindre signe d'AdSense, on considère que rien ne
- * viendra remplir l'emplacement et on rend sa hauteur au contenu. Assez long
- * pour couvrir une enchère lente sur réseau mobile, assez court pour que le trou
- * ne soit pas vu comme un défaut de mise en page.
+ * viendra remplir l'emplacement. Pour éviter tout décalage de mise en page (CLS),
+ * on ne replie le bloc que s'il se trouve strictement sous le viewport courant.
  */
 const DELAI_REPLI_MS = 4000;
+const DIRECT_CACHE_TTL_MS = 60_000;
+const DIRECT_FETCH_TIMEOUT_MS = 350;
+const LAZY_ROOT_MARGIN = "350px 0px";
 
-export function AdUnit({ placement, className = "", label }: AdUnitProps) {
+const directCampaignCache = new Map<
+  string,
+  { expiresAt: number; request: Promise<DirectCampaignCandidate[]> }
+>();
+
+function fetchWithTimeout(input: string, timeoutMs: number): Promise<Response> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(input, { cache: "no-store", signal: controller.signal }).finally(() => {
+    window.clearTimeout(timer);
+  });
+}
+
+function getDirectCampaignCandidates(
+  placement: AdPlacement,
+  pathname: string,
+  locale: "fr" | "en" | "ja",
+): Promise<DirectCampaignCandidate[]> {
+  const section = pathname.split("/").slice(0, 2).join("/") || "/";
+  const cacheKey = `${placement}:${locale}:${section}`;
+  const now = Date.now();
+  const cached = directCampaignCache.get(cacheKey);
+  if (cached && cached.expiresAt > now) return cached.request;
+
+  const params = new URLSearchParams({ placement, path: pathname, locale });
+  const request = fetchWithTimeout(`/api/ads/campaigns?${params}`, DIRECT_FETCH_TIMEOUT_MS)
+    .then(async (response) => {
+      if (!response.ok) return [];
+      const payload: unknown = await response.json();
+      if (!payload || typeof payload !== "object" || !("ads" in payload)) return [];
+      const ads = payload.ads;
+      if (!Array.isArray(ads) || !ads.length) return [];
+      const candidates: DirectCampaignCandidate[] = [];
+      for (const ad of ads) {
+        if (!ad || typeof ad !== "object") continue;
+        const row = ad as Record<string, unknown>;
+        if (
+          typeof row.creativeId !== "string" ||
+          typeof row.headline !== "string" ||
+          typeof row.campaignId !== "string" ||
+          !["banner", "native", "rectangle"].includes(String(row.format))
+        ) {
+          continue;
+        }
+        candidates.push({
+          campaignId: row.campaignId,
+          creativeId: row.creativeId,
+          format: row.format as "banner" | "native" | "rectangle",
+          headline: row.headline,
+          body: typeof row.body === "string" ? row.body : null,
+          imageUrl: typeof row.imageUrl === "string" ? row.imageUrl : null,
+        });
+      }
+      return candidates;
+    })
+    .catch(() => {
+      // Do not cache transient timeouts or network errors for 60s.
+      directCampaignCache.delete(cacheKey);
+      return [];
+    });
+
+  directCampaignCache.set(cacheKey, { expiresAt: now + DIRECT_CACHE_TTL_MS, request });
+  return request;
+}
+
+function isStrictlyBelowViewport(el: HTMLElement): boolean {
+  return el.getBoundingClientRect().top >= window.innerHeight;
+}
+
+export function AdUnit(props: AdUnitProps) {
+  const pathname = usePathname();
+  return <AdUnitSlot key={pathname ?? ""} pathname={pathname} {...props} />;
+}
+
+function AdUnitSlot({
+  pathname,
+  placement,
+  className = "",
+  label,
+}: AdUnitProps & { pathname: string | null }) {
   const t = useT();
   const labelText = label === undefined ? t("ads.label") : label;
+  const removeAdsLabel = t("ads.removeAds");
   const spec = getAdPlacement(placement);
   const directPlacement = process.env.NODE_ENV === "development" ? null : placement;
-  const pathname = usePathname();
   const { locale } = useLangue();
   const eligible = useAdsEligibility(pathname);
   const hostRef = useRef<HTMLDivElement | null>(null);
-  // `sans-reponse` : réservation relâchée, bloc toujours monté (une annonce
-  // tardive reste affichable) — à distinguer d'un invendu, qui replie tout.
+  const [inView, setInView] = useState(false);
+  const [directStatus, setDirectStatus] = useState<"idle" | "resolved">(
+    directPlacement ? "idle" : "resolved",
+  );
+  // `sans-reponse` : délai expiré sans réponse d'AdSense — ne replie jamais si visible.
   const [state, setState] = useState<"pending" | "filled" | "unfilled" | "sans-reponse">("pending");
-  const [directAd, setDirectAd] = useState<{
-    campaignId: string;
-    creativeId: string;
-    format: "banner" | "native" | "rectangle";
-    headline: string;
-    body: string | null;
-    imageUrl: string | null;
-    destinationUrl: string;
-  } | null>(null);
+  const [collapsed, setCollapsed] = useState(false);
+  const [directAd, setDirectAd] = useState<ResolvedDirectAd | null>(null);
 
+  // `eligible` is always false during SSR/initial hydration and only turns true after
+  // `useAdsEligibility` resolves on the client, so checking window/DOM here is hydration-safe.
+  const hostBlocked =
+    eligible &&
+    typeof window !== "undefined" &&
+    (!isAdEligibleHost(window.location.hostname) ||
+      document.querySelector('[data-ads-blocked="true"]') !== null);
+
+  // Lazy-activate each slot via IntersectionObserver (rootMargin 350px) to maximize Active View viewability.
   useEffect(() => {
-    let active = true;
-    if (!eligible || !pathname || !directPlacement) {
-      // oxlint-disable-next-line react/set-state-in-effect -- clear an already rendered ad as soon as the page becomes ineligible.
-      setDirectAd(null);
+    if (!eligible || hostBlocked || inView) return;
+    if (!isAdEligibleHost(window.location.hostname)) return;
+    if (document.querySelector('[data-ads-blocked="true"]')) return;
+    const host = hostRef.current;
+    if (!host) return;
+    if (typeof IntersectionObserver === "undefined") {
+      let active = true;
+      queueMicrotask(() => {
+        if (active) setInView(true);
+      });
       return () => {
         active = false;
       };
     }
-    const params = new URLSearchParams({
-      placement: directPlacement,
-      path: pathname,
-      locale: locale === "en" || locale === "ja" ? locale : "fr",
-    });
-    void fetch(`/api/ads/campaigns?${params}`, { cache: "no-store" })
-      .then(async (response) => {
-        if (!response.ok) return null;
-        const payload: unknown = await response.json();
-        if (!payload || typeof payload !== "object" || !("ads" in payload)) return null;
-        const ads = payload.ads;
-        if (!Array.isArray(ads) || !ads.length) return null;
-        const candidates = ads.filter(
-          (ad): ad is Record<string, unknown> => !!ad && typeof ad === "object",
-        );
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setInView(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: LAZY_ROOT_MARGIN },
+    );
+    io.observe(host);
+    return () => {
+      io.disconnect();
+    };
+  }, [eligible, hostBlocked, inView, pathname, spec]);
+
+  // Resolve direct sponsor campaigns BEFORE pushing an AdSense auction.
+  useEffect(() => {
+    if (!eligible || hostBlocked || !pathname || !directPlacement || !inView) return;
+    if (
+      !isAdEligibleHost(window.location.hostname) ||
+      document.querySelector('[data-ads-blocked="true"]')
+    ) {
+      return;
+    }
+
+    let active = true;
+    const normalizedLocale: "fr" | "en" | "ja" =
+      locale === "en" || locale === "ja" ? locale : "fr";
+
+    void getDirectCampaignCandidates(directPlacement, pathname, normalizedLocale)
+      .then(async (candidates) => {
         for (const candidate of candidates) {
-          if (
-            typeof candidate.creativeId !== "string" ||
-            typeof candidate.headline !== "string" ||
-            typeof candidate.campaignId !== "string" ||
-            !["banner", "native", "rectangle"].includes(String(candidate.format))
-          ) {
-            continue;
-          }
           const impressionParams = new URLSearchParams({
             placement: directPlacement,
             path: pathname,
-            locale: locale === "en" || locale === "ja" ? locale : "fr",
+            locale: normalizedLocale,
             campaign: candidate.campaignId,
             creative: candidate.creativeId,
           });
-          const impression = await fetch(`/api/ads/impression?${impressionParams}`, {
-            cache: "no-store",
-          });
+          const impression = await fetchWithTimeout(
+            `/api/ads/impression?${impressionParams}`,
+            DIRECT_FETCH_TIMEOUT_MS,
+          );
           if (!impression.ok) continue;
           const receipt: unknown = await impression.json();
           if (!receipt || typeof receipt !== "object" || !("ad" in receipt)) continue;
@@ -146,79 +262,87 @@ export function AdUnit({ placement, className = "", label }: AdUnitProps) {
             continue;
           }
           return {
-            campaignId: candidate.campaignId as string,
-            creativeId: candidate.creativeId,
-            format: candidate.format as "banner" | "native" | "rectangle",
-            headline: candidate.headline,
-            body: typeof candidate.body === "string" ? candidate.body : null,
-            imageUrl: typeof candidate.imageUrl === "string" ? candidate.imageUrl : null,
+            ...candidate,
             destinationUrl: rendered.destinationUrl,
           };
         }
         return null;
       })
       .then((ad) => {
-        if (active) setDirectAd(ad);
+        if (active) {
+          setDirectAd(ad);
+          setDirectStatus("resolved");
+        }
         return ad;
       })
       .catch(() => {
-        if (active) setDirectAd(null);
+        if (active) {
+          setDirectAd(null);
+          setDirectStatus("resolved");
+        }
       });
+
     return () => {
       active = false;
     };
-  }, [directPlacement, eligible, locale, pathname, placement]);
+  }, [directPlacement, eligible, hostBlocked, inView, locale, pathname]);
 
+  // Trigger AdSense push only when in/near viewport AND no direct sponsor claimed the slot.
   useEffect(() => {
-    if (!spec || !eligible) return;
+    if (!spec || !eligible || hostBlocked || !inView || directStatus !== "resolved" || directAd) {
+      return;
+    }
+    if (!isAdEligibleHost(window.location.hostname)) return;
+    if (document.querySelector('[data-ads-blocked="true"]')) return;
     const host = hostRef.current;
     const ins = host?.querySelector<HTMLElement>("ins.adsbygoogle");
     if (!host || !ins) return;
 
-    setState("pending");
+    const collapseIfSafe = () => {
+      if (isStrictlyBelowViewport(host)) setCollapsed(true);
+    };
 
-    // Invendu → on replie le conteneur. AdSense pose l'attribut de façon
-    // asynchrone, après la réponse d'enchère : d'où l'observateur.
     const observer = new MutationObserver(() => {
       const status = ins.getAttribute("data-ad-status");
-      if (status === "unfilled") setState("unfilled");
-      else if (status === "filled") setState("filled");
+      if (status === "unfilled") {
+        setState("unfilled");
+        collapseIfSafe();
+      } else if (status === "filled") {
+        setState("filled");
+        setCollapsed(false);
+      }
     });
     observer.observe(ins, { attributes: true, attributeFilter: ["data-ad-status"] });
 
     let cancelled = false;
     const push = () => {
       if (cancelled) return;
-      // Largeur nulle (parent caché, layout pas encore stabilisé) → on réessaie
-      // au prochain frame plutôt que de griller le bloc.
       if (host.offsetWidth === 0) {
         requestAnimationFrame(push);
         return;
       }
-      // Déjà traité par AdSense (StrictMode monte deux fois) → ne pas re-pousser.
       if (ins.dataset.adsbygoogleStatus) return;
       try {
         (window.adsbygoogle = window.adsbygoogle || []).push({});
       } catch {
-        // Script bloqué (adblock) ou TagError : l'emplacement reste replié,
-        // jamais d'exception remontée dans le rendu.
         setState("unfilled");
+        collapseIfSafe();
       }
     };
     push();
 
-    // Filet anti-trou : sans nouvelle d'AdSense, on rend la place au contenu.
-    const repli = window.setTimeout(
-      () => setState((s) => (s === "pending" ? "sans-reponse" : s)),
-      DELAI_REPLI_MS,
-    );
+    // Never collapse a visible slot on timeout (zero-CLS protection); only collapse if below viewport.
+    const repli = window.setTimeout(() => {
+      setState((s) => (s === "pending" ? "sans-reponse" : s));
+      collapseIfSafe();
+    }, DELAI_REPLI_MS);
 
     return () => {
       cancelled = true;
       observer.disconnect();
       window.clearTimeout(repli);
     };
-  }, [spec, pathname, eligible]);
+  }, [spec, pathname, eligible, hostBlocked, inView, directStatus, directAd]);
 
   // En développement, aucun `<ins>` réel n'est poussé (charger de vraies
   // annonces hors production est un motif de suspension du compte AdSense) :
@@ -235,7 +359,7 @@ export function AdUnit({ placement, className = "", label }: AdUnitProps) {
     );
   }
 
-  if (process.env.NODE_ENV !== "development" && !eligible) return null;
+  if (process.env.NODE_ENV !== "development" && (!eligible || hostBlocked)) return null;
 
   if (directAd) {
     return (
@@ -274,25 +398,39 @@ export function AdUnit({ placement, className = "", label }: AdUnitProps) {
     );
   }
 
-  if (!spec) return null;
+  if (!spec) {
+    if (!directPlacement) return null;
+    // Lightweight IntersectionObserver sentinel so direct campaigns can still load lazily.
+    return <div ref={hostRef} className="ed-no-print print:hidden w-full" aria-hidden />;
+  }
+
+  const showHeader =
+    (Boolean(labelText) || Boolean(removeAdsLabel)) &&
+    !collapsed &&
+    state !== "unfilled" &&
+    state !== "sans-reponse";
 
   return (
     <div
       ref={hostRef}
-      // Jamais d'annonce à l'impression. `ed-no-print` n'est défini que dans
-      // `styles/editorial.css`, feuille chargée par le SEUL layout `/news` :
-      // sur les fiches épisode et film, qui posent aussi un `AdUnit`, la classe
-      // était inerte et l'annonce partait au papier. `print:hidden` (variante
-      // Tailwind, donc toujours présente) couvre tous les points d'appel.
-      className={`ed-no-print print:hidden w-full ${state === "unfilled" ? "hidden" : ""} ${className}`}
-      // Réservation d'espace tant que le remplissage n'est pas connu.
-      style={state === "pending" ? { minHeight: spec.minHeight } : undefined}
-      aria-hidden={state === "unfilled"}
+      // Jamais d'annonce à l'impression. `print:hidden` couvre tous les points d'appel.
+      className={`ed-no-print print:hidden w-full ${collapsed ? "hidden" : ""} ${className}`}
+      // Reserve full slot height while not collapsed and not yet filled to prevent CLS.
+      style={!collapsed && state !== "filled" ? { minHeight: spec.minHeight } : undefined}
+      aria-hidden={collapsed}
     >
-      {labelText && state !== "unfilled" && state !== "sans-reponse" && (
-        <p className="mb-1.5 text-center text-[10px] font-semibold uppercase tracking-[0.18em] text-white/50">
-          {labelText}
-        </p>
+      {showHeader && (
+        <div className="mb-3 flex items-center justify-center gap-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/50">
+          {labelText && <span>{labelText}</span>}
+          {removeAdsLabel && (
+            <Link
+              href="/vip"
+              className="underline decoration-white/30 underline-offset-2 transition-colors hover:text-white/80"
+            >
+              {removeAdsLabel}
+            </Link>
+          )}
+        </div>
       )}
       <ins
         // Clé sur le pathname : force un nœud neuf à chaque page (cf. en-tête).

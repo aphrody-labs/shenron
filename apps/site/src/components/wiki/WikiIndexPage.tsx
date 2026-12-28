@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { Thing, WithContext } from "schema-dts";
 import { ContributeRail } from "@/components/kit/ContributeRail";
 import { JsonLd } from "@/components/JsonLd";
+import { AdUnit } from "@/components/ads/AdUnit";
 import { PageHero } from "@/components/PageHero";
 import type { Crumb } from "@/components/Breadcrumbs";
 import { WikiPageShell } from "@/components/wiki/WikiPageShell";
@@ -79,6 +80,7 @@ export function WikiIndexPage({
           </div>
         )}
         {children}
+        <AdUnit placement="display" className="mt-12" />
         {contributeKey && <ContributeRail quoiKey={contributeKey} />}
       </WikiPageShell>
     </div>

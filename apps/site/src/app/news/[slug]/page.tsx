@@ -454,7 +454,16 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           </div>
 
           {/* ---- Sommaire collant (desktop) ------------------------------------ */}
-          {hasToc && <ArticleTocRail headings={headings} />}
+          {hasToc && (
+            <div className="ed-no-print hidden lg:block">
+              <div className="sticky top-24">
+                <ArticleTocRail headings={headings} />
+                <div className="hidden lg:block mt-6">
+                  <AdUnit placement="sidebar" />
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* ---- À lire ensuite ---------------------------------------------- */}

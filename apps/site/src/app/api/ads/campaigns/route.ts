@@ -1,26 +1,41 @@
-import { and, eq, gt, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import {
-  baSubscription,
   siteAdCampaigns,
   siteAdCampaignPlacements,
   siteAdCreatives,
   siteAdPlacements,
-  sitePaypalSubscriptions,
   siteAdvertisers,
 } from "@/db/schema";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { allowsPublicAds } from "@/lib/public-ads";
+import { getVipStatusForSessionUser } from "@/lib/vip-entitlements";
 
 export const dynamic = "force-dynamic";
 
-const PRIVATE_HEADERS = {
+const NO_STORE_HEADERS = {
   "Cache-Control": "private, no-store, max-age=0",
   Vary: "Cookie, Authorization",
 };
 
+const PRIVATE_CACHE_HEADERS = {
+  "Cache-Control": "private, max-age=30",
+  Vary: "Cookie, Authorization",
+};
+
+const PUBLIC_ANON_CACHE_HEADERS = {
+  "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=120",
+  Vary: "Cookie, Authorization",
+};
+
 function emptyResponse() {
-  return Response.json({ ads: [] }, { headers: PRIVATE_HEADERS });
+  return Response.json({ ads: [] }, { headers: NO_STORE_HEADERS });
+}
+
+function hasSessionAuthHeader(request: Request): boolean {
+  if (request.headers.has("authorization")) return true;
+  const cookie = request.headers.get("cookie") ?? "";
+  return cookie.includes("better-auth");
 }
 
 export async function GET(request: Request) {
@@ -38,14 +53,14 @@ export async function GET(request: Request) {
   }
 
   try {
-    const [me, [slot]] = await Promise.all([
-      getSessionUser(),
-      db
-        .select()
-        .from(siteAdPlacements)
-        .where(and(eq(siteAdPlacements.slotKey, placement), eq(siteAdPlacements.active, true)))
-        .limit(1),
-    ]);
+    // Run DB queries sequentially to remain safe on single-connection Hyperdrive pg.Client pools.
+    const me = await getSessionUser();
+    const [slot] = await db
+      .select()
+      .from(siteAdPlacements)
+      .where(and(eq(siteAdPlacements.slotKey, placement), eq(siteAdPlacements.active, true)))
+      .limit(1);
+
     if (
       !allowsPublicAds(pathname) ||
       !slot ||
@@ -60,38 +75,11 @@ export async function GET(request: Request) {
       return emptyResponse();
     }
 
-    // The linked account is never given direct campaign inventory. Reuse the
-    // same verified Stripe/PayPal entitlement result as AdSense, and fail closed.
+    // Never serve direct campaign inventory to active VIP members; reuse the
+    // canonical Stripe/PayPal entitlement helper (including null periodEnd check).
     if (me && slot.exemptVip) {
-      const now = new Date();
-      const [stripe, paypal] = await Promise.all([
-        db
-          .select({ id: baSubscription.id })
-          .from(baSubscription)
-          .where(
-            and(
-              eq(baSubscription.referenceId, me.sessionUserId),
-              inArray(baSubscription.status, ["active", "trialing"]),
-              gt(baSubscription.periodEnd, now),
-            ),
-          )
-          .limit(1),
-        db
-          .select({ id: sitePaypalSubscriptions.id })
-          .from(sitePaypalSubscriptions)
-          .where(
-            and(
-              eq(sitePaypalSubscriptions.userId, me.sessionUserId),
-              eq(sitePaypalSubscriptions.status, "ACTIVE"),
-              or(
-                isNull(sitePaypalSubscriptions.nextBillingAt),
-                gt(sitePaypalSubscriptions.nextBillingAt, now),
-              ),
-            ),
-          )
-          .limit(1),
-      ]);
-      if (stripe.length || paypal.length) return emptyResponse();
+      const entitlement = await getVipStatusForSessionUser(me.sessionUserId);
+      if (entitlement.active) return emptyResponse();
     }
 
     const now = new Date();
@@ -129,6 +117,9 @@ export async function GET(request: Request) {
       .orderBy(sql`random()`)
       .limit(20);
 
+    const responseHeaders =
+      !me && !hasSessionAuthHeader(request) ? PUBLIC_ANON_CACHE_HEADERS : PRIVATE_CACHE_HEADERS;
+
     return Response.json(
       {
         ads: ads.map((ad) => ({
@@ -141,7 +132,7 @@ export async function GET(request: Request) {
           imageUrl: ad.imageUrl,
         })),
       },
-      { headers: PRIVATE_HEADERS },
+      { headers: responseHeaders },
     );
   } catch {
     return emptyResponse();

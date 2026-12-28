@@ -3,6 +3,7 @@ import { FooterFrame } from "@aphrody/shenron-ui/navigation/FooterFrame";
 import { DragonBall } from "@aphrody/shenron-ui/toriyama";
 import { FooterFabGuard } from "@aphrody/shenron-ui/navigation/FooterFabGuard";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { CookieSettingsButton } from "@/components/CookieSettingsButton";
 import { T } from "@/components/T";
 import { DISCORD_INVITE } from "@/lib/config";
 import { isPathPublic } from "@aphrody/shenron-config/wiki-launch";
@@ -121,6 +122,11 @@ export async function SiteFooter() {
                       </Link>
                     </li>
                   ))}
+                  {col.titleKey === "footer.columns.site" && (
+                    <li>
+                      <CookieSettingsButton className="inline-flex min-h-9 cursor-pointer items-center py-0.5 text-[14px] text-os/80 transition-colors hover:text-os" />
+                    </li>
+                  )}
                 </ul>
               </div>
             ))}
@@ -144,7 +150,8 @@ export async function SiteFooter() {
           {/* Le vrai sélecteur, pas le « FR · 日本語 » en texte mort qui tenait
 					    cette place : il promettait un site japonais et ne cliquait pas.
 					    Il s'ouvre vers le haut — c'est la dernière ligne de la page. */}
-          <div className="shrink-0">
+          <div className="flex shrink-0 items-center gap-4">
+            <CookieSettingsButton className="cursor-pointer underline decoration-os/30 transition-colors hover:decoration-dbz-orange hover:text-os" />
             <LanguageSwitcher drop="up" />
           </div>
         </div>

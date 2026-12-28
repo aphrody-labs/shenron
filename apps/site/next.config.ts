@@ -31,7 +31,7 @@ const cspScriptSrc = (wasm: boolean) =>
   [
     `'self' 'unsafe-inline' ${wasm ? "'wasm-unsafe-eval' " : ""}blob:`,
     ...(cspCdnOrigin ? [cspCdnOrigin] : []),
-    "https://static.cloudflareinsights.com https://www.googletagmanager.com https://*.google-analytics.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.gstatic.com https://*.adtrafficquality.google https://*.google.com",
+    "https://static.cloudflareinsights.com https://www.googletagmanager.com https://*.google-analytics.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.gstatic.com https://*.adtrafficquality.google https://*.google.com https://fundingchoicesmessages.google.com https://tpc.googlesyndication.com https://adservice.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com",
   ].join(" ");
 
 const nextConfig: NextConfig = {
@@ -463,6 +463,13 @@ const nextConfig: NextConfig = {
         headers: [
           { key: "Cache-Control", value: "public, max-age=3600, stale-while-revalidate=86400" },
           { key: "Content-Type", value: "application/manifest+json; charset=utf-8" },
+        ],
+      },
+      {
+        source: "/ads.txt",
+        headers: [
+          { key: "Content-Type", value: "text/plain; charset=utf-8" },
+          { key: "Cache-Control", value: "public, max-age=3600, s-maxage=3600" },
         ],
       },
     ];

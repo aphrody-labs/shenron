@@ -1014,7 +1014,8 @@
           "license": "Public links and titles only"
         }
       },
-      "contactText": "If you represent a rights holder and want content removed (image, quote, link), contact us through the Discord server or by email. We handle every request within {hours} hours."
+      "contactText": "If you represent a rights holder and want content removed (image, quote, link), contact us through the Discord server or by email. We handle every request within {hours} hours.",
+      "contactEmail": "Email contact@dragonballfr.com"
     }
   },
   "license": {
@@ -1033,11 +1034,11 @@
     "s5": "5. Hosting & user data",
     "s6": "6. Takedown request (DMCA / related rights)",
     "s6Instructions": "Please state the URL of the disputed content, your capacity (rights holder / authorised representative) and the nature of the infringement. Contact:",
-    "s6Email": "Email: to be published (use Discord in the meantime)",
+    "s6Email": "Email: contact@dragonballfr.com",
     "s7": "7. Changes",
     "s7Text": "This license may be amended at any time. The version in force is the one published on this page. Last revised: {date}.",
     "seeCredits": "See the credits",
-    "s1Text": "DBFR is a non-profit project run by volunteer French-speaking Dragon Ball fans. The site <strong>sells no merchandise and no subscription</strong> and does not market any Dragon Ball content. It does, however, show <strong>advertising</strong> (Google AdSense), whose revenue only covers the project's hosting, domain name and bandwidth costs — see the <privacy>privacy policy</privacy>. Any links to official stores (Bandai Namco, dbz-store, Toei Shop) are not affiliate links.",
+    "s1Text": "DBFR is a community project run by volunteer French-speaking Dragon Ball fans. All encyclopedic content is <strong>free and accessible without a subscription</strong>, and the site sells no Dragon Ball merchandise or copyrighted content. To cover hosting, domain name and bandwidth costs, DBFR displays <strong>advertising</strong> (Google AdSense) and offers optional <strong>community support / ad-free VIP memberships</strong> via /vip — see the <privacy>privacy policy</privacy>. Any links to official stores (Bandai Namco, dbz-store, Toei Shop) are not affiliate links.",
     "s1Affiliation": "The site is <strong>in no way affiliated with, sponsored or endorsed by</strong> Bird Studio, Shueisha, Toei Animation, Bandai Namco Entertainment or any other rights holder of the Dragon Ball franchise.",
     "s2Text": "Dragon Ball, Dragon Ball Z, Dragon Ball Super, Dragon Ball GT, Dragon Ball Daima, Dragon Ball Heroes, and all related characters, places, attacks, transformations and graphic elements are the <strong>exclusive property</strong> of their respective rights holders:",
     "s2FairUse": "The images, scans, stills, official artwork and brand names shown on this site are used for <strong>strictly informational and editorial</strong>, encyclopedic and non-commercial purposes, in a framework comparable to online encyclopedias.",
@@ -1064,8 +1065,8 @@
     "s7": "7. Your rights",
     "s8": "8. Minors",
     "s9": "9. Changes",
-    "s1Text": "DBFR (<strong>dragonballfr.com</strong>) is run by volunteers from the Dragon Ball FR community. The site and its database are hosted on a dedicated <ovh>OVHcloud</ovh> server located in France (Gravelines) — your account data never leaves the European Union, except for the advertising processing described in section 4.",
-    "s1Contact": "For any question or to exercise your rights, contact us in the <code>#admin</code> channel of the <discord>DBFR Discord server</discord>.",
+    "s1Text": "DBFR (<strong>dragonballfr.com</strong>) is run by volunteers from the Dragon Ball FR community. The website and its media assets are delivered through the <cloudflare>Cloudflare</cloudflare> edge network (Workers and R2 CDN), while the database and backend services are hosted on a dedicated <ovh>OVHcloud</ovh> server located in France (Gravelines). Optional ad-free supporter memberships and donations offered on <vip>/vip</vip> are processed securely by <stripe>Stripe</stripe> and <paypal>PayPal</paypal> (we never store your payment card details).",
+    "s1Contact": "For any question or to exercise your rights, contact us by email at <email>contact@dragonballfr.com</email> or in the <code>#admin</code> channel of the <discord>DBFR Discord server</discord>.",
     "s2Text": "Browsing the wiki, episodes, films or manga <strong>requires no account</strong>. In that case, the only data processed is:",
     "s2Logs": "the server's <strong>technical logs</strong> (IP address, requested page, browser), kept for at most {days} days for security and troubleshooting — legal basis: legitimate interest;",
     "s2Preferences": "a strictly necessary <strong>preferences</strong> cookie (theme, consent choice), stored on your device and never shared with a third party.",
@@ -1075,7 +1076,7 @@
     "s4Text": "DBFR is free and will stay free. To cover hosting, the domain name and bandwidth, the site shows ads served by <strong>Google AdSense</strong>. In practice:",
     "s4Cookies": "Google, as a third-party vendor, uses <strong>cookies</strong> and similar identifiers to serve ads on this site.",
     "s4Partners": "Google's use of advertising cookies enables it and its partners to serve ads based on your visits to this site <strong>and/or other sites</strong>.",
-    "s4Consent": "In the European Economic Area, the United Kingdom and Switzerland, this processing depends on the choice you make in a <strong>Google-certified consent management platform</strong> (IAB TCF framework). You can change that choice at any time by reopening the banner from the link in the banner's own footer.",
+    "s4Consent": "In the European Economic Area, the United Kingdom and Switzerland, this processing depends on the choice you make in a <strong>Google-certified consent management platform</strong> (IAB TCF framework). You can change or withdraw your consent at any time using the button below or the “Manage cookies” link in the site footer.",
     "s4Refusal": "If you decline, ads are still shown but become <strong>non-personalised</strong>: they are no longer based on your browsing history.",
     "s4AdCenter": "turn off Google ad personalisation: <link>myadcenter.google.com</link>;",
     "s4PartnerSites": "details of the data Google processes: <link>“How Google uses information from sites or apps that use our services”</link>;",
@@ -1085,9 +1086,10 @@
     "s6Audience": "<strong>Audience measurement</strong> — subject to consent (section 3).",
     "s6Ads": "<strong>Advertising</strong> — set by Google and its partners, subject to the choice made in the consent tool (section 4).",
     "s6Browser": "You can also block or delete cookies in your browser settings, and turn on the <em>Do Not Track</em> signal: in that case, no audience measurement is triggered and no banner is shown to you.",
-    "s7Text": "Under the GDPR, you have the right to access, rectify, erase, restrict, object to and port your data. Any request is handled within {days} days through the <code>#admin</code> channel of the Discord server. You can also lodge a complaint with the <cnil>CNIL</cnil>.",
+    "s7Text": "Under the GDPR, you have the right to access, rectify, erase, restrict, object to and port your data. Any request is handled within {days} days by email at <email>contact@dragonballfr.com</email> or through the <code>#admin</code> channel of the Discord server. You can also lodge a complaint with the <cnil>CNIL</cnil>.",
     "s8Text": "The site is aimed at a general audience. Accounts are created through Discord, whose terms of service set a minimum age ({age}, or older depending on the country). No ads are targeted at minors and the ad network accepts no adult-only content.",
-    "s9Text": "This policy may change, in particular if new services are added. The version in force is the one published on this page. See also the <license>content licence & usage</license> and the <credits>credits & sources</credits>."
+    "s9Text": "This policy may change, in particular if new services are added. The version in force is the one published on this page. See also the <license>content licence & usage</license> and the <credits>credits & sources</credits>.",
+    "manageCookies": "Manage cookies"
   },
   "profile": {
     "communityMissingTitle": "Community profile not created",
@@ -11039,7 +11041,9 @@
   "ads": {
     "label": "Advertisement",
     "sponsored": "Sponsored content",
-    "developmentPlacement": "Ad placement · {placement} · {format}"
+    "developmentPlacement": "Ad placement · {placement} · {format}",
+    "removeAds": "Remove ads",
+    "sidebar": "Advertisement"
   },
   "auth": {
     "security": {

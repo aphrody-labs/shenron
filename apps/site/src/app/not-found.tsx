@@ -6,6 +6,7 @@ import { T } from "@/components/T";
 export default function NotFound() {
   return (
     <div className="container mx-auto px-4 py-24 max-w-2xl text-center">
+      <span data-ads-blocked="true" hidden />
       <div className="dbz-panel p-12 relative overflow-hidden">
         <div className="absolute inset-0 starfield opacity-30 pointer-events-none" />
         <VieArt kind="kinto" className="mx-auto -mt-4 mb-2 scale-90" />

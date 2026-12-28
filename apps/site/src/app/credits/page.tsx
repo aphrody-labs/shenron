@@ -270,6 +270,12 @@ export default async function CreditsPage() {
           >
             <T k="legal.credits.contactDiscord" />
           </a>
+          <a
+            href="mailto:contact@dragonballfr.com"
+            className="inline-flex items-center h-10 px-5 rounded-full border border-dbz-orange/60 bg-white/[0.06] hover:bg-dbz-orange hover:text-black text-white font-display font-bold text-[13px] tracking-[0.06em] transition-colors"
+          >
+            <T k="legal.credits.contactEmail" />
+          </a>
           <Link
             href="/license"
             className="inline-flex items-center h-10 px-5 rounded-full border border-white/20 hover:border-white text-white font-display font-semibold text-[13px] tracking-[0.10em] uppercase transition-colors"

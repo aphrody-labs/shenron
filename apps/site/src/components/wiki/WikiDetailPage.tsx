@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { Thing, WithContext } from "schema-dts";
 import { Breadcrumbs, type Crumb } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
+import { AdUnit } from "@/components/ads/AdUnit";
 import { DomainBar } from "@/components/kit/DomainBar";
 import { ContributeRail } from "@/components/kit/ContributeRail";
 import { WikiEditBar } from "@/components/wiki/WikiEditBar";
@@ -162,14 +163,21 @@ export function WikiDetailPage({
         : header}
       {aside ? (
         <div className={asidePosition === "left" ? FICHE_GRID_ASIDE_LEFT : FICHE_GRID}>
-          <aside className={asidePosition === "left" ? FICHE_ASIDE_LEFT : FICHE_ASIDE}>
+          <aside
+            className={`${asidePosition === "left" ? FICHE_ASIDE_LEFT : FICHE_ASIDE} lg:self-stretch`}
+          >
             {aside}
+            {/* Desktop sticky sidebar ad below the infobox (0 CLS, below the fold). */}
+            <div className="hidden lg:block sticky top-24 mt-6">
+              <AdUnit placement="sidebar" />
+            </div>
           </aside>
           <div className={asidePosition === "left" ? FICHE_MAIN_RIGHT : FICHE_MAIN}>{children}</div>
         </div>
       ) : (
         <div className="min-w-0 space-y-10">{children}</div>
       )}
+      <AdUnit placement="multiplex" className="mt-14" label={null} />
       {contributeKey && <ContributeRail quoiKey={contributeKey} className="mt-10" />}
     </article>
   );

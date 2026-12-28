@@ -37,12 +37,12 @@ const ADS_ENABLED = ADSENSE_CLIENT.startsWith("ca-pub-");
  *  - `fluid`     : bloc natif (in-article / in-feed), typographie adaptée au contenu ;
  *  - `autorelaxed` : multiplex (grille de recommandations), en fin de page.
  */
-export type AdPlacement = "article" | "display" | "infeed" | "multiplex";
+export type AdPlacement = "article" | "display" | "infeed" | "multiplex" | "sidebar";
 
 interface PlacementSpec {
   /** ID du bloc AdSense (`data-ad-slot`), depuis l'env. */
   slot: string;
-  format: "auto" | "fluid" | "autorelaxed";
+  format: "auto" | "fluid" | "autorelaxed" | "rectangle";
   /** Clé de gabarit, imposée par AdSense pour les blocs `fluid` in-feed. */
   layoutKey?: string;
   /** `data-ad-layout` (ex. `in-article`) pour les blocs natifs. */
@@ -57,26 +57,34 @@ export const AD_PLACEMENTS: Record<AdPlacement, PlacementSpec> = {
     slot: (process.env.NEXT_PUBLIC_ADSENSE_SLOT_ARTICLE ?? "").trim(),
     format: "fluid",
     layout: "in-article",
-    minHeight: 180,
+    minHeight: 250,
   },
   /** Bannière display responsive (fin de page, colonnes latérales). */
   display: {
     slot: (process.env.NEXT_PUBLIC_ADSENSE_SLOT_DISPLAY ?? "").trim(),
     format: "auto",
-    minHeight: 120,
+    minHeight: 250,
   },
   /** Bloc natif intercalé dans une grille/liste (épisodes, films, actualités). */
   infeed: {
     slot: (process.env.NEXT_PUBLIC_ADSENSE_SLOT_INFEED ?? "").trim(),
     format: "fluid",
     layoutKey: (process.env.NEXT_PUBLIC_ADSENSE_LAYOUT_KEY_INFEED ?? "").trim() || undefined,
-    minHeight: 220,
+    minHeight: 250,
   },
   /** Multiplex « contenus associés » — bas de page uniquement. */
   multiplex: {
     slot: (process.env.NEXT_PUBLIC_ADSENSE_SLOT_MULTIPLEX ?? "").trim(),
     format: "autorelaxed",
-    minHeight: 260,
+    minHeight: 280,
+  },
+  /** Colonne latérale sticky (rectangle 300x250), replié sur le slot display si dédié absent. */
+  sidebar: {
+    slot:
+      (process.env.NEXT_PUBLIC_ADSENSE_SLOT_SIDEBAR ?? "").trim() ||
+      (process.env.NEXT_PUBLIC_ADSENSE_SLOT_DISPLAY ?? "").trim(),
+    format: "rectangle",
+    minHeight: 250,
   },
 };
 

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { AdUnit } from "@/components/ads/AdUnit";
 import { T } from "@/components/T";
 import { InterviewDetailView } from "@/components/wiki/InterviewDetailView";
 import type { OfficialNewsRecord } from "@/lib/news-catalog";
@@ -129,8 +130,14 @@ export function OfficialNewsDetail({
               </ul>
             </div>
           )}
+
+          <div className="hidden lg:block sticky top-24">
+            <AdUnit placement="sidebar" className="mt-6" />
+          </div>
         </aside>
       </div>
+
+      <AdUnit placement="multiplex" className="mt-16" label={null} />
     </PageShell>
   );
 }

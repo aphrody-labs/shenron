@@ -246,6 +246,15 @@ function handleMediaDomain(request: NextRequest): NextResponse {
   // Serve dedicated `dbmedia.fun` crawler endpoints before the static-file passthrough.
   if (path === "/sitemap.xml") return rewriteTo("/media-sitemap.xml", "media");
   if (path === "/robots.txt") return rewriteTo("/media-robots.txt", "media");
+  if (path === "/ads.txt") {
+    return new NextResponse(null, {
+      status: 404,
+      headers: {
+        "X-Robots-Tag": "noindex, nofollow",
+        "Cache-Control": "public, max-age=3600",
+      },
+    });
+  }
   if (path === "/sources/sitemap.xml") {
     return NextResponse.redirect(new URL("/sources/sitemap.xml", CANONICAL_URL), 308);
   }

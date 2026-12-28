@@ -13,11 +13,15 @@
  * conditionné.
  */
 
+export type ConsentSource = "cmp" | "banner";
+
 export type ConsentState = {
   /** L'utilisateur a-t-il accepté la mesure d'audience / analytics ? */
   analytics: boolean;
   /** A-t-il fait un choix explicite (true) ou est-ce l'état par défaut ? */
   decided: boolean;
+  /** Origine du choix enregistré : CMP certifié IAB TCF ou bannière de repli. */
+  source?: ConsentSource;
 };
 
 const STORAGE_KEY = "dbfr_consent";
@@ -35,9 +39,12 @@ function read(): ConsentState {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT;
     const parsed = JSON.parse(raw) as Partial<ConsentState>;
+    const source: ConsentSource | undefined =
+      parsed.source === "cmp" || parsed.source === "banner" ? parsed.source : undefined;
     return {
       analytics: parsed.analytics === true,
       decided: parsed.decided === true,
+      ...(source ? { source } : {}),
     };
   } catch {
     return DEFAULT;
@@ -45,9 +52,13 @@ function read(): ConsentState {
 }
 
 // Hydrate au chargement du module (client).
+// Only sync Consent Mode v2 when the visitor has explicitly decided so we never
+// clobber the regionalized default before Google Funding Choices loads.
 if (isBrowser) {
   current = read();
-  syncGoogleConsent(current);
+  if (current.decided) {
+    syncGoogleConsent(current);
+  }
 }
 
 /** État de consentement courant (lecture synchrone). */
@@ -64,17 +75,23 @@ type GtagWindow = Window & {
  * Propage le choix au Consent Mode v2 de Google (GTM). Utilise `gtag()` s'il
  * existe, sinon pousse directement la commande consent dans le dataLayer (forme
  * acceptée par GTM : `['consent','update', {...}]`).
+ *
+ * When `source === "cmp"`, only `analytics_storage` is updated so Google Funding
+ * Choices (IAB TCF v2.2) remains the sole authority for ad consent signals.
  */
 function syncGoogleConsent(c: ConsentState): void {
   if (!isBrowser) return;
   const w = window as GtagWindow;
   const granted = c.analytics ? "granted" : "denied";
-  const update = {
-    analytics_storage: granted,
-    ad_storage: granted,
-    ad_user_data: granted,
-    ad_personalization: granted,
-  };
+  const update =
+    c.source === "cmp"
+      ? { analytics_storage: granted }
+      : {
+          analytics_storage: granted,
+          ad_storage: granted,
+          ad_user_data: granted,
+          ad_personalization: granted,
+        };
   if (typeof w.gtag === "function") {
     w.gtag("consent", "update", update);
   } else {
@@ -85,7 +102,7 @@ function syncGoogleConsent(c: ConsentState): void {
 
 /** Enregistre le choix utilisateur et notifie les abonnés + Google Consent Mode. */
 export function setConsent(analytics: boolean): void {
-  current = { analytics, decided: true };
+  current = { analytics, decided: true, source: "banner" };
   if (isBrowser) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
@@ -111,19 +128,26 @@ export function setConsent(analytics: boolean): void {
  * visiteur a déjà tranché dans celle du CMP.
  */
 export function setConsentFromCmp(analytics: boolean): void {
-  current = { analytics, decided: true };
+  current = { analytics, decided: true, source: "cmp" };
   if (isBrowser) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
     } catch {
       /* ignore */
     }
-    const w = window as GtagWindow;
-    const update = { analytics_storage: analytics ? "granted" : "denied" };
-    if (typeof w.gtag === "function") w.gtag("consent", "update", update);
-    else {
-      w.dataLayer ??= [];
-      w.dataLayer.push(["consent", "update", update]);
+    syncGoogleConsent(current);
+  }
+  for (const l of listeners) l(current);
+}
+
+/** Clears the stored decision so the fallback consent banner can reopen cleanly. */
+export function resetConsent(): void {
+  current = { ...DEFAULT };
+  if (isBrowser) {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      /* ignore */
     }
   }
   for (const l of listeners) l(current);

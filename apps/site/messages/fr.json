@@ -1014,7 +1014,8 @@
           "license": "Liens et titres publics uniquement"
         }
       },
-      "contactText": "Si vous représentez un ayant droit et souhaitez voir un contenu retiré (image, citation, lien), contactez-nous via le serveur Discord ou par e-mail. Nous traitons toute demande sous {hours} heures."
+      "contactText": "Si vous représentez un ayant droit et souhaitez voir un contenu retiré (image, citation, lien), contactez-nous via le serveur Discord ou par e-mail. Nous traitons toute demande sous {hours} heures.",
+      "contactEmail": "Écrire à contact@dragonballfr.com"
     }
   },
   "license": {
@@ -1033,11 +1034,11 @@
     "s5": "5. Hébergement & données utilisateurs",
     "s6": "6. Demande de retrait (DMCA / droit voisin)",
     "s6Instructions": "Indiquez : l'URL du contenu litigieux, votre qualité (ayant droit / mandataire), et la nature de l'atteinte. Contact :",
-    "s6Email": "E-mail : à publier (utiliser Discord en attendant)",
+    "s6Email": "E-mail : contact@dragonballfr.com",
     "s7": "7. Modifications",
     "s7Text": "Cette licence peut être amendée à tout moment. La version en vigueur est celle publiée sur cette page. Dernière révision : {date}.",
     "seeCredits": "Voir les crédits",
-    "s1Text": "DBFR est un projet associatif, édité bénévolement par des fans francophones de Dragon Ball. Le site <strong>ne vend ni produits dérivés ni abonnement</strong> et ne commercialise aucun contenu Dragon Ball. Il affiche en revanche des <strong>annonces publicitaires</strong> (Google AdSense) dont les recettes servent exclusivement à couvrir les frais d'hébergement, de nom de domaine et de bande passante du projet — voir la <privacy>politique de confidentialité</privacy>. Les éventuels liens vers des boutiques officielles (Bandai Namco, dbz-store, Toei Shop) ne sont pas affiliés.",
+    "s1Text": "DBFR est un projet communautaire de fans francophones de Dragon Ball. L'ensemble du contenu encyclopédique est <strong>gratuit et accessible sans abonnement</strong>, et le site ne commercialise aucun produit dérivé ni contenu Dragon Ball. Pour couvrir les frais d'hébergement, de nom de domaine et de bande passante, DBFR affiche des <strong>annonces publicitaires</strong> (Google AdSense) et propose un <strong>soutien communautaire facultatif / Club VIP sans publicité</strong> via la page /vip — voir la <privacy>politique de confidentialité</privacy>. Les éventuels liens vers des boutiques officielles (Bandai Namco, dbz-store, Toei Shop) ne sont pas affiliés.",
     "s1Affiliation": "Le site n'est <strong>en aucune façon affilié, sponsorisé, ou approuvé</strong> par Bird Studio, Shueisha, Toei Animation, Bandai Namco Entertainment ou tout autre ayant droit de la franchise Dragon Ball.",
     "s2Text": "Dragon Ball, Dragon Ball Z, Dragon Ball Super, Dragon Ball GT, Dragon Ball Daima, Dragon Ball Heroes, ainsi que l'ensemble des personnages, lieux, attaques, transformations et éléments graphiques associés sont la <strong>propriété exclusive</strong> de leurs ayants droit respectifs :",
     "s2FairUse": "Les images, scans, stills, artworks officiels et noms de marque apparaissant sur ce site sont utilisés à des fins <strong>strictement informatives et éditoriales</strong>, encyclopédiques et non commerciales, dans un cadre comparable aux encyclopédies en ligne.",
@@ -1064,8 +1065,8 @@
     "s7": "7. Vos droits",
     "s8": "8. Mineurs",
     "s9": "9. Modifications",
-    "s1Text": "DBFR (<strong>dragonballfr.com</strong>) est édité bénévolement par l'équipe de la communauté Dragon Ball FR. Le site et sa base de données sont hébergés sur un serveur dédié <ovh>OVHcloud</ovh> situé en France (Gravelines) — vos données de compte ne quittent pas l'Union européenne, à l'exception des traitements publicitaires décrits en section 4.",
-    "s1Contact": "Contact pour toute question ou demande d'exercice de droits : le canal <code>#admin</code> du <discord>serveur Discord DBFR</discord>.",
+    "s1Text": "DBFR (<strong>dragonballfr.com</strong>) est édité bénévolement par l'équipe de la communauté Dragon Ball FR. Le site web et ses médias sont diffusés via le réseau périphérique <cloudflare>Cloudflare</cloudflare> (Workers et CDN R2), tandis que la base de données et les services applicatifs sont hébergés sur un serveur dédié <ovh>OVHcloud</ovh> situé en France (Gravelines). Les abonnements de soutien sans publicité et dons volontaires proposés sur <vip>/vip</vip> sont traités de manière sécurisée par <stripe>Stripe</stripe> et <paypal>PayPal</paypal> (nous ne stockons jamais vos coordonnées bancaires).",
+    "s1Contact": "Contact pour toute question ou demande d'exercice de droits : par e-mail à <email>contact@dragonballfr.com</email> ou via le canal <code>#admin</code> du <discord>serveur Discord DBFR</discord>.",
     "s2Text": "Consulter le wiki, les épisodes, les films ou le manga <strong>ne demande aucun compte</strong>. Dans ce cas, les seules données traitées sont :",
     "s2Logs": "les <strong>journaux techniques</strong> du serveur (adresse IP, page demandée, navigateur), conservés au maximum {days} jours pour la sécurité et le diagnostic de pannes — base légale : intérêt légitime ;",
     "s2Preferences": "un cookie strictement nécessaire de <strong>préférences</strong> (thème, choix de consentement), stocké sur votre appareil et jamais transmis à un tiers.",
@@ -1075,7 +1076,7 @@
     "s4Text": "DBFR est gratuit et le restera. Pour couvrir l'hébergement, le nom de domaine et la bande passante, le site affiche des annonces fournies par <strong>Google AdSense</strong>. Concrètement :",
     "s4Cookies": "Google, en tant que fournisseur tiers, utilise des <strong>cookies</strong> et identifiants similaires pour diffuser des annonces sur ce site.",
     "s4Partners": "L'usage par Google de cookies publicitaires lui permet, ainsi qu'à ses partenaires, de diffuser des annonces basées sur vos visites sur ce site <strong>et/ou sur d'autres sites</strong>.",
-    "s4Consent": "Dans l'Espace économique européen, au Royaume-Uni et en Suisse, ces traitements sont conditionnés à votre choix recueilli par un <strong>outil de gestion du consentement certifié par Google</strong> (cadre IAB TCF). Vous pouvez modifier ce choix à tout moment en rouvrant ce bandeau depuis le lien présent en pied de page du bandeau lui-même.",
+    "s4Consent": "Dans l'Espace économique européen, au Royaume-Uni et en Suisse, ces traitements sont conditionnés à votre choix recueilli par un <strong>outil de gestion du consentement certifié par Google</strong> (cadre IAB TCF). Vous pouvez modifier ou retirer votre consentement à tout moment grâce au bouton ci-dessous ou depuis le lien « Gérer mes cookies » en pied de page du site.",
     "s4Refusal": "En cas de refus, la publicité reste affichée mais devient <strong>non personnalisée</strong> : elle n'est plus fondée sur votre historique de navigation.",
     "s4AdCenter": "désactiver la personnalisation des annonces Google : <link>myadcenter.google.com</link> ;",
     "s4PartnerSites": "détail des données traitées par Google : <link>« Utilisation des données par Google sur les sites partenaires »</link> ;",
@@ -1085,9 +1086,10 @@
     "s6Audience": "<strong>Mesure d'audience</strong> — soumis à consentement (section 3).",
     "s6Ads": "<strong>Publicité</strong> — déposés par Google et ses partenaires, soumis au choix exprimé dans l'outil de consentement (section 4).",
     "s6Browser": "Vous pouvez également bloquer ou supprimer les cookies depuis les réglages de votre navigateur, et activer le signal <em>Do Not Track</em> : dans ce cas, aucune mesure d'audience n'est déclenchée et aucun bandeau ne vous est présenté.",
-    "s7Text": "Conformément au RGPD, vous disposez d'un droit d'accès, de rectification, d'effacement, de limitation, d'opposition et de portabilité sur vos données. Toute demande est traitée sous {days} jours via le canal <code>#admin</code> du serveur Discord. Vous pouvez également introduire une réclamation auprès de la <cnil>CNIL</cnil>.",
+    "s7Text": "Conformément au RGPD, vous disposez d'un droit d'accès, de rectification, d'effacement, de limitation, d'opposition et de portabilité sur vos données. Toute demande est traitée sous {days} jours par e-mail à <email>contact@dragonballfr.com</email> ou via le canal <code>#admin</code> du serveur Discord. Vous pouvez également introduire une réclamation auprès de la <cnil>CNIL</cnil>.",
     "s8Text": "Le site s'adresse à un public général. La création de compte passe par Discord, dont les conditions d'utilisation imposent un âge minimum ({age} ans, ou davantage selon le pays). Aucune publicité n'est ciblée sur les mineurs et aucun contenu réservé aux adultes n'est accepté par la régie.",
-    "s9Text": "Cette politique peut évoluer, notamment si de nouveaux services sont ajoutés. La version en vigueur est celle publiée sur cette page. Voir aussi la <license>licence & usage des contenus</license> et les <credits>crédits & sources</credits>."
+    "s9Text": "Cette politique peut évoluer, notamment si de nouveaux services sont ajoutés. La version en vigueur est celle publiée sur cette page. Voir aussi la <license>licence & usage des contenus</license> et les <credits>crédits & sources</credits>.",
+    "manageCookies": "Gérer mes cookies"
   },
   "profile": {
     "communityMissingTitle": "Profil communautaire non créé",
@@ -11039,7 +11041,9 @@
   "ads": {
     "label": "Publicité",
     "sponsored": "Publicité partenaire",
-    "developmentPlacement": "Emplacement publicitaire · {placement} · {format}"
+    "developmentPlacement": "Emplacement publicitaire · {placement} · {format}",
+    "removeAds": "Supprimer la pub",
+    "sidebar": "Publicité"
   },
   "auth": {
     "security": {

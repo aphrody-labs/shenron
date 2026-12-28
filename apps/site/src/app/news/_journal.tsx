@@ -301,7 +301,9 @@ export async function JournalIndex({
         {/* Page 1 renders the unified multi-source hub above — never duplicate articles below it. */}
         {rows.length === 0 && initialSearchItems.length === 0 ? (
           <VieEmpty kind="news" />
-        ) : page === 1 || rows.length === 0 ? null : (
+        ) : page === 1 || rows.length === 0 ? (
+          <AdUnit placement="display" className="mt-14" />
+        ) : (
           <section aria-labelledby="articles-recents" className="min-w-0">
             <h2 id="articles-recents" className="sr-only">
               <T k="communaute.news.recentArticles" />

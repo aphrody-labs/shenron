@@ -6,6 +6,7 @@
  */
 import Link from "next/link";
 import { ClientGatedWrap } from "@/components/GatedClientLink";
+import { AdUnit } from "@/components/ads/AdUnit";
 import { T } from "@/components/T";
 import { FeedLead, FeedStream } from "@/components/feed/FeedStream";
 import { CommunityTops } from "@/components/ratings/CommunityTops";
@@ -309,9 +310,15 @@ export function HomeView(rawProps: HomeViewProps) {
           </SectionScene>
         )}
 
-        <SectionScene scene={play?.scene}>
-          <HomeGames />
-        </SectionScene>
+        <div key="home-games-slot">
+          <AdUnit
+            placement="display"
+            className="mx-auto max-w-[var(--shell-max,1180px)] px-[var(--shell-pad,1.5rem)] my-8"
+          />
+          <SectionScene scene={play?.scene}>
+            <HomeGames />
+          </SectionScene>
+        </div>
       </HomeScreenDeck>
     </HomeLiveProvider>
   );

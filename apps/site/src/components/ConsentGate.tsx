@@ -18,7 +18,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { SITE_URL } from "@/lib/config";
-import { getConsent, setConsent, setConsentFromCmp } from "@/lib/consent";
+import { getConsent, resetConsent, setConsent, setConsentFromCmp } from "@/lib/consent";
 import { afterInteractionOrIdle } from "@/lib/deferred-third-party";
 
 /**
@@ -67,6 +67,19 @@ export function ConsentGate() {
   const [visible, setVisible] = useState(false);
   /** Le panneau lui-même : sa hauteur mesurée alimente `--consent-h`. */
   const panelRef = useRef<HTMLDivElement | null>(null);
+
+  // Reopen the fallback banner immediately when CookieSettingsButton dispatches
+  // `dbfr:open-consent` (e.g. when Google Funding Choices CMP is inactive).
+  useEffect(() => {
+    const handleOpenConsent = () => {
+      resetConsent();
+      setVisible(true);
+    };
+    window.addEventListener("dbfr:open-consent", handleOpenConsent);
+    return () => {
+      window.removeEventListener("dbfr:open-consent", handleOpenConsent);
+    };
+  }, []);
 
   useEffect(() => {
     // DNT actif → on respecte le refus implicite, pas de bannière.

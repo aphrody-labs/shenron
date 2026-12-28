@@ -4,6 +4,7 @@ import type { FAQPage, WithContext } from "schema-dts";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
+import { AdUnit } from "@/components/ads/AdUnit";
 import { DomainBar } from "@/components/kit";
 import { SITE_URL } from "@/lib/config";
 import { ogMeta } from "@/lib/og";
@@ -85,6 +86,8 @@ export default async function FaqIndexPage() {
         initialTags={data.tags}
         defaultUsername={viewer?.user?.username ?? null}
       />
+
+      <AdUnit placement="display" className="mt-12" />
     </PageShell>
   );
 }

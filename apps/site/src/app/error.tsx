@@ -22,6 +22,7 @@ export default function GlobalError({
 
   return (
     <div className="container mx-auto px-4 py-24 max-w-2xl text-center">
+      <span data-ads-blocked="true" hidden />
       <div className="dbz-panel p-12 border border-red-500/40">
         <h1 className="title-jagged text-3xl md:text-5xl leading-tight mb-6">
           {t("common.error")}
