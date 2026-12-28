@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Metadata } from "next";
 import type { VideoGame, WithContext } from "schema-dts";
+import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { sql } from "drizzle-orm";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
 import { JsonLd } from "@/components/JsonLd";
@@ -380,9 +382,30 @@ export default async function GamesPage() {
     },
   };
 
+  const tRyoki = await getTranslations("ryokiArena");
+
   return (
     <PageShell rhythm="tight">
       <JsonLd data={videoGameLd} />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-amber-400/80 bg-gradient-to-r from-purple-950 via-indigo-950 to-slate-950 px-5 py-3.5 text-white shadow-lg">
+        <div>
+          <div className="text-[11px] font-black uppercase tracking-widest text-amber-300">
+            {tRyoki("bannerBadge")}
+          </div>
+          <div className="text-lg font-black uppercase tracking-wide text-white">
+            {tRyoki("bannerTitle")}
+          </div>
+          <div className="text-xs text-slate-300">
+            {tRyoki("bannerDesc")}
+          </div>
+        </div>
+        <Link
+          href="/dragon-pixel"
+          className="rounded-full border-2 border-amber-300 bg-amber-400 px-5 py-2 text-xs font-black uppercase tracking-wider text-slate-950 transition hover:brightness-110"
+        >
+          {tRyoki("bannerCta")}
+        </Link>
+      </div>
       <DragonBallArenaGame
         fighters={fighters}
         stages={stages}

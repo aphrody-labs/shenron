@@ -12,6 +12,11 @@ export const HOME_GAMES = [
     href: "/games",
     badge: "DB",
   },
+  {
+    key: "dragonPixel",
+    href: "/dragon-pixel",
+    badge: "PX",
+  },
 ] as const;
 
 export function HomeGames({
@@ -35,7 +40,7 @@ export function HomeGames({
     >
       <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         {HOME_GAMES.map((game) => (
-          <li key={game.key} className={HOME_GAMES.length === 1 ? "sm:col-span-2" : undefined}>
+          <li key={game.key}>
             <Link
               href={game.href}
               className={`group flex flex-col gap-3 bg-dbz-card/75 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${surfaceLink}`}

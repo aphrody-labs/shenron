@@ -1,0 +1,18 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Scoped mobile ergonomics for the DatabookReader mounted on /wiki/databooks/[id].
+   Enforces >=44x44px touch targets on reader toolbar controls without altering
+   .m3-reader-container / .m3-reader-viewport virtualizer geometry invariants. */
+
+.m3-reader--dragon-ball .m3-reader-btn,
+.m3-reader--dragon-ball .m3-reader-btn-active {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+@media (min-width: 1024px) {
+  .m3-reader--dragon-ball .m3-reader-btn,
+  .m3-reader--dragon-ball .m3-reader-btn-active {
+    min-height: 40px;
+    min-width: 40px;
+  }
+}

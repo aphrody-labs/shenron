@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: Apache-2.0
+import { NextResponse, type NextRequest } from "next/server";
+import { getSessionUser } from "@/lib/session";
+import { actorFromSession, buyCosmeticOrSkillPoint } from "@/lib/ryoki-arena/db-core";
+
+export const dynamic = "force-dynamic";
+
+export async function POST(req: NextRequest): Promise<Response> {
+  const session = await getSessionUser().catch(() => null);
+  const actor = actorFromSession(session);
+  if (!actor) {
+    return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
+  }
+  const body = (await req.json().catch(() => ({}))) as {
+    kind?: "cosmetic" | "skill_point";
+    itemId?: string;
+  };
+  const result =
+    body.kind === "skill_point"
+      ? await buyCosmeticOrSkillPoint(actor, { kind: "skill_point" })
+      : await buyCosmeticOrSkillPoint(actor, {
+          kind: "cosmetic",
+          itemId: String(body.itemId ?? ""),
+        });
+
+  if (!result.ok) {
+    return NextResponse.json(
+      { ok: false, error: result.error },
+      { status: result.status },
+    );
+  }
+  return NextResponse.json({ ok: true, profile: result.profile });
+}

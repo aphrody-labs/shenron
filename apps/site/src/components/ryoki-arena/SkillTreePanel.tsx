@@ -1,0 +1,255 @@
+// SPDX-License-Identifier: Apache-2.0
+"use client";
+
+import { useState } from "react";
+import { Lock, ShieldCheck, Swords, Zap } from "lucide-react";
+import { useTranslations } from "next-intl";
+import {
+  SKILL_SLOTS,
+  TORI_KYO_MIN_LEVEL,
+  WEAPONS,
+  WEAPON_ORDER,
+} from "@/lib/ryoki-arena/catalog";
+import type {
+  RyokiProfile,
+  SkillSlotId,
+  UnlockableWeaponId,
+  WeaponId,
+} from "@/lib/ryoki-arena/types";
+
+interface SkillTreePanelProps {
+  profile: RyokiProfile;
+  onUnlockTree: () => Promise<void>;
+  onUpgradeSlot: (slot: SkillSlotId, weaponId?: UnlockableWeaponId) => Promise<void>;
+  onEquipWeapon: (weaponId: WeaponId) => Promise<void>;
+  onClose: () => void;
+}
+
+export function SkillTreePanel({
+  profile,
+  onUnlockTree,
+  onUpgradeSlot,
+  onEquipWeapon,
+  onClose,
+}: SkillTreePanelProps) {
+  const t = useTranslations("ryokiArena");
+  const [selectedWeapon, setSelectedWeapon] = useState<UnlockableWeaponId>("epee");
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  async function run(action: () => Promise<void>, okText: string) {
+    setBusy(true);
+    setFeedback(null);
+    try {
+      await action();
+      setFeedback(okText);
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : "Action impossible.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function currentValueFor(slot: SkillSlotId): string {
+    if (slot === "hp") return `${profile.stats.hp} HP (+10)`;
+    if (slot === "force") return `${profile.stats.force} (+0,25)`;
+    if (slot === "ki") return `${profile.stats.ki} Ki (+5)`;
+    if (slot === "vitesse")
+      return `Niv. ${profile.stats.speed}${profile.stats.canMaxSprint ? " (Sprint Max OK)" : " (Sprint Max bloqué)"}`;
+    if (slot === "armes") {
+      const total = Object.values(profile.weaponMastery).reduce((s, v) => s + v, 0);
+      return `Maitrise totale : ${total}`;
+    }
+    return profile.level >= TORI_KYO_MIN_LEVEL
+      ? `Rang ${profile.toriKyoLevel}`
+      : `Verrouille (Niv. ${TORI_KYO_MIN_LEVEL})`;
+  }
+
+  return (
+    <div className="ra-gold-frame rounded-xl p-4 sm:p-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="ra-gold-text text-xl font-black uppercase sm:text-2xl">
+            {t("skillsTitle")}
+          </h2>
+          <p className="text-xs text-slate-300">
+            {t("skillsSubtitle")}
+          </p>
+        </div>
+        <div className="flex items-center gap-2 rounded-full border-2 border-amber-400 bg-slate-950 px-4 py-1 text-sm font-black text-amber-300">
+          <Zap className="h-4 w-4" />
+          {`${profile.skillPoints} ${t("pointsAvailable")}`}
+        </div>
+      </div>
+
+      {/* Base stats summary */}
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
+        <StatBadge label={t("hp")} value={`${profile.stats.hp}`} accent="#22c55e" />
+        <StatBadge label={t("force")} value={`${profile.stats.force}`} accent="#f97316" />
+        <StatBadge label={t("speed")} value={`${profile.stats.speed}`} accent="#38bdf8" />
+        <StatBadge label={t("ki")} value={`${profile.stats.ki}`} accent="#facc15" />
+        <StatBadge label={t("competence")} value={`${t("levelLabel")} ${profile.stats.competence}`} accent="#a855f7" />
+      </div>
+
+      {/* First point mandatory unlock gate */}
+      {!profile.skillTreeUnlocked && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border-2 border-amber-400 bg-amber-950/60 p-4">
+          <div className="flex items-center gap-3">
+            <Lock className="h-6 w-6 text-amber-300" />
+            <div>
+              <div className="text-sm font-black uppercase text-amber-200">
+                {t("skillsUnlockTitle")}
+              </div>
+              <div className="text-xs text-amber-100/85">
+                {t("skillsUnlockDesc")}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={busy || profile.skillPoints < 1}
+            onClick={() => run(onUnlockTree, t("skillsUnlockTitle"))}
+            className="ra-btn-pill ra-btn-gold px-5 py-2 text-xs disabled:opacity-50"
+          >
+            {t("skillsUnlockBtn")}
+          </button>
+        </div>
+      )}
+
+      {feedback && (
+        <div className="mb-3 rounded border border-emerald-400/70 bg-emerald-950/60 px-3 py-2 text-center text-xs font-bold text-emerald-200">
+          {feedback}
+        </div>
+      )}
+
+      {/* Exact 6 fixed renewable slots */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {SKILL_SLOTS.map((slot) => {
+          const isToriLocked = slot.id === "tori_kyo" && profile.level < TORI_KYO_MIN_LEVEL;
+          const canBuy =
+            profile.skillTreeUnlocked && profile.skillPoints >= 1 && !isToriLocked && !busy;
+          return (
+            <div
+              key={slot.id}
+              className="flex flex-col justify-between rounded-lg border-2 bg-slate-900/90 p-3"
+              style={{ borderColor: isToriLocked ? "#475569" : slot.accent }}
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-black uppercase" style={{ color: slot.accent }}>
+                    {slot.label}
+                  </span>
+                  {isToriLocked && <Lock className="h-4 w-4 text-slate-400" />}
+                </div>
+                <p className="mt-1 text-xs text-slate-300">{slot.shortDesc}</p>
+                <div className="mt-2 rounded bg-slate-950/80 px-2 py-1 text-[11px] font-bold text-white">
+                  {currentValueFor(slot.id)}
+                </div>
+              </div>
+
+              {slot.id === "armes" && (
+                <select
+                  value={selectedWeapon}
+                  onChange={(e) => setSelectedWeapon(e.target.value as UnlockableWeaponId)}
+                  className="mt-2 w-full rounded border border-purple-400/60 bg-slate-950 px-2 py-1 text-xs text-white"
+                >
+                  {WEAPON_ORDER.map((wId) => (
+                    <option key={wId} value={wId}>
+                      {`${WEAPONS[wId].name} (${t("skillsMastery")} ${profile.weaponMastery[wId] ?? 0})`}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              <button
+                type="button"
+                disabled={!canBuy}
+                onClick={() =>
+                  run(
+                    () =>
+                      onUpgradeSlot(
+                        slot.id,
+                        slot.id === "armes" ? selectedWeapon : undefined,
+                      ),
+                    slot.label,
+                  )
+                }
+                className="ra-btn-pill ra-btn-green mt-3 w-full py-1.5 text-[11px] disabled:opacity-40"
+              >
+                {isToriLocked
+                  ? `${t("levelLabel")} ${TORI_KYO_MIN_LEVEL}`
+                  : `${t("buy")} (1 pt)`}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Weapons mastery & equip section */}
+      <div className="mt-5">
+        <div className="mb-2 flex items-center gap-2 text-sm font-black uppercase text-purple-300">
+          <Swords className="h-4 w-4" /> {t("skillsWeaponsTitle")}
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {WEAPON_ORDER.map((wId) => {
+            const w = WEAPONS[wId];
+            const lvl = profile.weaponMastery[wId] ?? 0;
+            const equipped = profile.equippedWeapon === wId;
+            return (
+              <div
+                key={wId}
+                className={`rounded-lg border-2 p-2.5 ${
+                  equipped
+                    ? "border-lime-400 bg-lime-950/30"
+                    : "border-slate-700 bg-slate-950/70"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-black text-white">{w.name}</span>
+                  <span className="text-[10px] font-bold text-amber-300">{`${t("levelLabel")} ${lvl}`}</span>
+                </div>
+                <p className="mt-1 text-[11px] text-slate-400">{w.comboName}</p>
+                <div className="mt-2 flex items-center justify-between">
+                  <span className="text-[10px] text-sky-300">{`+${w.damageBonus} ${t("skillsDamage")}`}</span>
+                  {lvl > 0 ? (
+                    <button
+                      type="button"
+                      disabled={busy || equipped}
+                      onClick={() => run(() => onEquipWeapon(wId), w.shortName)}
+                      className="inline-flex items-center gap-1 rounded bg-purple-600/40 px-2 py-0.5 text-[10px] font-bold text-purple-100 disabled:opacity-60"
+                    >
+                      {equipped && <ShieldCheck className="h-3 w-3" />}
+                      {equipped ? t("equipped") : t("equip")}
+                    </button>
+                  ) : (
+                    <span className="text-[10px] text-slate-500">{t("locked")}</span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="mt-5 flex justify-end">
+        <button type="button" onClick={onClose} className="ra-btn-pill ra-btn-silver px-5 py-2 text-xs">
+          {t("back")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function StatBadge({ label, value, accent }: { label: string; value: string; accent: string }) {
+  return (
+    <div
+      className="rounded-lg border-2 bg-slate-950/80 px-3 py-2 text-center"
+      style={{ borderColor: accent }}
+    >
+      <div className="text-[10px] font-bold uppercase text-slate-400">{label}</div>
+      <div className="text-sm font-black" style={{ color: accent }}>
+        {value}
+      </div>
+    </div>
+  );
+}

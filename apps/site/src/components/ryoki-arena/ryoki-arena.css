@@ -1,0 +1,112 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+.ra-root {
+  color: #f8fafc;
+  font-family: ui-monospace, "Cascadia Mono", "Consolas", monospace;
+}
+
+.ra-pixel-canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.ra-title-bg {
+  background:
+    radial-gradient(circle at 22% 18%, rgba(253, 224, 71, 0.25), transparent 34%),
+    radial-gradient(circle at 80% 15%, rgba(244, 114, 182, 0.35), transparent 36%),
+    linear-gradient(180deg, #3b1d5a 0%, #6b21a8 38%, #c084fc 70%, #1e293b 100%);
+}
+
+.ra-gold-frame {
+  border: 3px solid #f59e0b;
+  box-shadow:
+    inset 0 0 0 2px #451a03,
+    0 6px 0 rgba(0, 0, 0, 0.45),
+    0 12px 24px rgba(0, 0, 0, 0.4);
+  background: linear-gradient(180deg, #172554 0%, #0f172a 100%);
+}
+
+.ra-btn-pill {
+  border: 3px solid #7f1d1d;
+  border-radius: 999px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    0 4px 0 #1e1b4b;
+  transition: transform 0.1s ease, filter 0.1s ease;
+}
+
+.ra-btn-pill:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+.ra-btn-pill:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.ra-btn-green {
+  background: linear-gradient(180deg, #a3e635 0%, #4d7c0f 100%);
+  color: #0f172a;
+}
+
+.ra-btn-gold {
+  background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
+  color: #0f172a;
+}
+
+.ra-btn-silver {
+  background: linear-gradient(180deg, #f1f5f9 0%, #94a3b8 100%);
+  color: #0f172a;
+}
+
+.ra-btn-violet {
+  background: linear-gradient(180deg, #c084fc 0%, #6b21a8 100%);
+  color: #ffffff;
+}
+
+.ra-wotu-studio {
+  background:
+    repeating-linear-gradient(
+      45deg,
+      rgba(29, 78, 216, 0.25) 0 18px,
+      rgba(15, 23, 42, 0.45) 18px 36px
+    ),
+    linear-gradient(180deg, #1d4ed8 0%, #0f172a 100%);
+  border: 3px solid #60a5fa;
+  box-shadow:
+    inset 0 0 0 2px #1e3a8a,
+    0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.ra-touch-btn {
+  border: 3px solid #f59e0b;
+  background: radial-gradient(circle at 35% 30%, #38bdf8, #0369a1 72%, #0c4a6e);
+  color: #ffffff;
+  box-shadow:
+    inset 0 2px 4px rgba(255, 255, 255, 0.45),
+    0 4px 0 rgba(0, 0, 0, 0.55);
+  user-select: none;
+  touch-action: none;
+}
+
+.ra-touch-btn-amber {
+  background: radial-gradient(circle at 35% 30%, #fde047, #ea580c 72%, #7c2d12);
+}
+
+.ra-touch-btn:active {
+  transform: scale(0.93);
+  filter: brightness(1.15);
+}
+
+.ra-gold-text {
+  color: #fde047;
+  text-shadow:
+    -2px -2px 0 #451a03,
+    2px -2px 0 #451a03,
+    -2px 2px 0 #451a03,
+    2px 2px 0 #451a03,
+    0 4px 0 #7c2d12;
+}

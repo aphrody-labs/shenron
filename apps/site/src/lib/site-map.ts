@@ -66,7 +66,7 @@ const JOURNEY_META: Record<Journey, JourneyMeta> = {
     key: "jeux",
     label: "Jeux",
     blurb:
-      "Catalogue des jeux vidéo Dragon Ball, Dragon Ball Card Warriors, QG Dragon Ball Legends et Dokkan Battle.",
+      "Catalogue des jeux vidéo Dragon Ball, Dragon Pixel, Dragon Ball Card Warriors, QG Dragon Ball Legends et Dokkan Battle.",
   },
   archives: {
     key: "archives",
@@ -206,6 +206,16 @@ const EXTRA_DESTINATIONS: readonly SiteDestination[] = [
     audience: "public",
     priority: 0.85,
     changeFrequency: "daily",
+  },
+  {
+    href: "/dragon-pixel",
+    label: "Dragon Pixel",
+    blurb:
+      "Jeu de combat 2D pixel sur plateformes : vol de ki, combos FighterZ, Namek Violet, transformations, boutique Ryoki et Battle Royale 24/7.",
+    journey: "jeux",
+    audience: "public",
+    priority: 0.85,
+    changeFrequency: "weekly",
   },
   {
     href: "/legends",
