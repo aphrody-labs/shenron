@@ -44,6 +44,20 @@ export class ReadyEvent {
       );
     }
 
+    const lockResult = await this.logs.lockLogChannels(client).catch((err) => {
+      logger.warn({ err }, "Failed to auto-lock log channels on boot");
+      return null;
+    });
+    if (lockResult && lockResult.lockedChannels.length > 0) {
+      logger.info(
+        {
+          locked: lockResult.lockedChannels.map((c) => `#${c.channelName}(-${c.deniedCount})`),
+          failed: lockResult.failedChannels.length,
+        },
+        `✓ Locked deletion on ${lockResult.lockedChannels.length} log channel(s) for non-admins`,
+      );
+    }
+
     await this.reconcileFalsePositiveFreezes(client).catch((err) => {
       logger.warn({ err }, "Failed to reconcile false-positive anti-cheat freezes on boot");
     });
