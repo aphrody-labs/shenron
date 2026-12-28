@@ -2460,6 +2460,7 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     );
     expect(gpuVecSrc).toContain("hasValidApiToken(req)");
     expect(gpuVecSrc).toContain("EXPECTED_DIM = 768");
+    expect(gpuVecSrc).toContain("clock_timestamp() AS _fresh");
   });
 
   it("keeps refactored Dragon Ball surfaces on the mobile and Toriyama contract (44px targets, no glyph icons, no faux bevel, no 9-10px text)", () => {
@@ -2472,11 +2473,118 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
       ["app", "wiki", "databooks", "[id]", "page.tsx"],
       ["components", "wiki", "CardCatalogGridClient.tsx"],
       ["components", "wiki", "CardCatalogSearchBar.tsx"],
+      // /rankings, /quiz, /pws, /leaderboard, /tierlists (ref-rankings-quiz).
+      ["app", "rankings", "RankingsNav.tsx"],
+      ["app", "pws", "page.tsx"],
+      ["app", "leaderboard", "page.tsx"],
+      ["app", "tierlists", "page.tsx"],
+      ["app", "tierlists", "mine", "page.tsx"],
+      ["app", "tierlists", "new", "page.tsx"],
+      ["app", "tierlists", "[slug]", "page.tsx"],
+      ["app", "tierlists", "[slug]", "edit", "page.tsx"],
+      ["components", "ratings", "RankingsHubClient.tsx"],
+      ["components", "ratings", "CommunityTops.tsx"],
+      ["components", "ratings", "Podium.tsx"],
+      ["components", "quiz", "KnowledgeQuizClient.tsx"],
+      ["components", "quiz", "QuizRadarChart.tsx"],
+      ["components", "tierlist", "TierlistView.tsx"],
+      ["components", "tierlist", "TierlistEditor.tsx"],
+      ["components", "tierlist", "MyTierlistManager.tsx"],
+      ["components", "tierlist", "TierlistByline.tsx"],
+      ["components", "tierlist", "TierlistExportButton.tsx"],
+      ["components", "tierlist", "TierlistLike.tsx"],
+      ["components", "tierlist", "TierlistOwnerEditButton.tsx"],
+      // /faq, /sources, /lens, /ask, /publications, /wiki/gifs|music|power-levels, /timeline (ref-editorial-tools).
+      ["app", "faq", "FaqHubClient.tsx"],
+      ["app", "faq", "[slug]", "page.tsx"],
+      ["components", "faq", "FaqArticleContent.tsx"],
+      ["components", "faq", "FaqAdminEditButton.tsx"],
+      ["app", "sources", "dragon-ball", "page.tsx"],
+      ["app", "sources", "dragon-ball", "SourcesSearchForm.tsx"],
+      ["app", "sources", "dragon-ball", "[sourceId]", "page.tsx"],
+      ["app", "lens", "page.tsx"],
+      ["components", "lens", "LensDropzone.tsx"],
+      ["components", "lens", "LensWorkbench.tsx"],
+      ["components", "lens", "LensCropOverlay.tsx"],
+      ["app", "ask", "page.tsx"],
+      ["app", "publications", "[slug]", "page.tsx"],
+      ["app", "wiki", "gifs", "page.tsx"],
+      ["components", "gifs", "GifLibrary.tsx"],
+      ["app", "wiki", "music", "page.tsx"],
+      ["components", "wiki", "SoundtracksGrid.tsx"],
+      ["app", "wiki", "power-levels", "page.tsx"],
+      ["components", "wiki", "PowerLevelsHubClient.tsx"],
+      ["components", "wiki", "PowerLevelsTable.tsx"],
+      ["components", "wiki", "PowerMultiplierSimulator.tsx"],
+      ["components", "wiki", "PowerScouterOverlays.tsx"],
+      ["components", "wiki", "KiFoundationsHub.tsx"],
+      ["components", "wiki", "KiComponentDiagram.tsx"],
+      ["components", "wiki", "KiSoulDeathSection.tsx"],
+      ["components", "wiki", "EnergyFormsExplorer.tsx"],
+      ["components", "wiki", "CanonicalEscalationChart.tsx"],
+      ["components", "wiki", "ChronologieTabs.tsx"],
+      ["components", "wiki", "AgeTimeline.tsx"],
+      // /card-warriors (ref-card-warriors).
+      ...[
+        "CardWarriorsClient",
+        "CwBattleArena",
+        "CwBoosterOpeningModal",
+        "CwBoosterShopView",
+        "CwCampaignMap",
+        "CwCardOwnersModal",
+        "CwCardVisual",
+        "CwCollectionDeckView",
+        "CwDojoModal",
+        "CwInfoGuideModal",
+        "CwMarketTradesView",
+        "CwOnboarding",
+        "CwPlayerProfileModal",
+        "CwPvpLobbyAndMatch",
+        "CwSeasonPassModal",
+        "CwWorldBossModal",
+      ].map((file) => ["components", "card-warriors", `${file}.tsx`]),
+      // /community, /shop, /vip, /donations, /profile (ref-community-shop).
+      ["components", "community", "CommunityHubClient.tsx"],
+      ["components", "community", "DragonBallHunterWidget.tsx"],
+      ["components", "community", "ProfileSocialBar.tsx"],
+      ["components", "community", "ShopGiftModal.tsx"],
+      ["app", "shop", "page.tsx"],
+      ["app", "shop", "ShopGrid.tsx"],
+      ["components", "stripe", "VipExperience.tsx"],
+      ["components", "stripe", "VipPricingCards.tsx"],
+      ["components", "stripe", "DonationsClientView.tsx"],
+      ["app", "profile", "[id]", "page.tsx"],
+      ["components", "profile", "ProfileCardCustomizer.tsx"],
+      ["components", "profile", "ProfileCuratedLoadout.tsx"],
+      ["components", "profile", "ProfileDokkanBox.tsx"],
+      ["components", "profile", "ProfileFavoriteCharacters.tsx"],
+      ["components", "profile", "ProfileTabsHub.tsx"],
+      // /games, /wiki/games, /dokkan, /legends, /catalog (ref-games-catalog).
+      ["app", "catalog", "page.tsx"],
+      ["app", "catalog", "error.tsx"],
+      ["app", "catalog", "assets", "page.tsx"],
+      ["app", "catalog", "[category]", "page.tsx"],
+      ["app", "catalog", "[category]", "[id]", "page.tsx"],
+      ["app", "wiki", "games", "[slug]", "page.tsx"],
+      ["components", "catalog", "CatalogAssetsNavigation.tsx"],
+      ["components", "catalog", "CatalogCards.tsx"],
+      ["components", "catalog", "CatalogControls.tsx"],
+      ["components", "catalog", "CatalogRecordContent.tsx"],
+      ["components", "games", "DokkanHubClient.tsx"],
+      ["components", "games", "DragonBallArenaGame.tsx"],
+      ["components", "games", "GameArtworkCropModal.tsx"],
+      ["components", "games", "GameExtrasPanels.tsx"],
+      ["components", "games", "GameProTools.tsx"],
+      ["components", "games", "GameUnitInspectorModal.tsx"],
+      ["components", "games", "LegendsHubClient.tsx"],
+      ["components", "wiki", "GameMediaGallery.tsx"],
+      ["components", "wiki", "GameRosterSection.tsx"],
+      ["components", "wiki", "GamesExplorer.tsx"],
     ];
     const hits: string[] = [];
     for (const rel of refactored) {
       const text = readFileSync(join(SITE_SRC, ...rel), "utf8");
-      const name = rel.at(-1);
+      const name = rel.join("/");
       // A bare `min-h-8|9|10` (no responsive prefix) is below the 44px mobile touch target.
       if (/(?<![:\w-])min-h-(?:8|9|10)\b/.test(text)) hits.push(`${name}: bare min-h-8/9/10`);
       // Sentences and labels never go under 11px; the fresco floor is text-xs.
@@ -2484,9 +2592,8 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
       // A typographic arrow rendered as text is a glyph used as an icon: use a lucide icon with
       // aria-hidden. Comments may keep the arrow.
       const rendered = text
-        .split("\n")
-        .filter((line) => !/^\s*(?:\/\/|\/\*|\*)/.test(line))
-        .join("\n");
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/^\s*\/\/.*$/gm, "");
       if (rendered.includes("→")) hits.push(`${name}: arrow glyph`);
       // Faux bevel on cover spines: a solid 2px bg-dbz-border strip replaces it.
       if (/from-black\/50 via-white/.test(text)) hits.push(`${name}: faux-bevel spine`);

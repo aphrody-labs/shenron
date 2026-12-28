@@ -35,11 +35,12 @@ export async function GET(req: Request) {
   const countRows = (await db.execute(sql`
     SELECT
       (SELECT count(*)::int FROM shenron_compute.shenron_rag_documents WHERE corpus IN ('shenron', 'dragonball_shenron') AND coalesce(metadata->>'visible', 'true') <> 'false') AS total_docs,
-      (SELECT count(*)::int FROM shenron_compute.shenron_gpu_vectors WHERE model = ${model}::text) AS indexed_docs
+      (SELECT count(*)::int FROM shenron_compute.shenron_gpu_vectors WHERE model = ${model}::text) AS indexed_docs,
+      clock_timestamp() AS _fresh
   `)) as unknown as Array<{ total_docs: number; indexed_docs: number }>;
 
   const rows = (await db.execute(sql`
-    SELECT d.id::text AS id, d.title, left(coalesce(d.content, ''), 2000) AS content
+    SELECT d.id::text AS id, d.title, left(coalesce(d.content, ''), 2000) AS content, clock_timestamp() AS _fresh
     FROM shenron_compute.shenron_rag_documents d
     LEFT JOIN shenron_compute.shenron_gpu_vectors v
       ON v.document_id = d.id AND v.model = ${model}::text
