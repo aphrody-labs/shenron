@@ -92,10 +92,12 @@ function buildVoiceSanctuaryPanel(opts: {
   readonly summonerId: string;
   readonly inVoice?: boolean;
   readonly wakeWord?: string;
+  readonly wakeWordRequired?: boolean;
   readonly voiceSource?: string | null;
   readonly ttsError?: string | null;
 }) {
   const personaLabel = SANCTUARY_PERSONA_LABELS[opts.persona];
+  const wakeRequired = opts.wakeWordRequired ?? true;
   const customWake = opts.wakeWord?.trim();
   const wakeHint = customWake
     ? `**${personaLabel}** ou **${customWake}**`
@@ -109,13 +111,26 @@ function buildVoiceSanctuaryPanel(opts: {
       voiceStatus,
       "",
       opts.inVoice
-        ? `Mot d'activation vocal : dis ${wakeHint} avant ta question (ex. *« ${personaLabel}, c'est qui Broly ? »*, *« Hey ${personaLabel} »*, *« ${personaLabel}, stop »* ou *« ${personaLabel}, quitte le vocal »*).`
+        ? wakeRequired
+          ? `Mot d'activation vocal : dis ${wakeHint} avant ta question (ex. *« ${personaLabel}, c'est qui Broly ? »*, *« Hey ${personaLabel} »*, *« ${personaLabel}, répète »*, *« ${personaLabel}, appelle Beerus »*, *« ${personaLabel}, stop »* ou *« ${personaLabel}, quitte le vocal »*).`
+          : `Mode **Écoute libre** actif : parle directement sans mot d'activation (dis *« ${personaLabel}, mode mot-clé »* ou clique le bouton pour revenir au mot d'activation).`
         : "Parle-lui directement dans le chat de ce salon vocal ou clique sur **Parler par écrit** ci-dessous.",
     ].join("\n"),
-  ).setFooter({ text: "Agent vocal vivant Shenron · ZeroClaw + RAG Canon + Voix" });
+  ).setFooter({ text: "Agent vocal vivant Shenron · Voix Dragon Sacré + ZeroClaw + RAG Canon" });
 
   if (opts.inVoice && opts.voiceSource) {
-    embed.addFields({ name: "Synthèse vocale", value: `Active (\`${opts.voiceSource}\`)`, inline: true });
+    embed.addFields(
+      {
+        name: "Voix & Synthèse",
+        value: `Active (\`${opts.voiceSource}\` · ${personaLabel})`,
+        inline: true,
+      },
+      {
+        name: "Mode d'écoute",
+        value: wakeRequired ? `Mot-clé (${personaLabel})` : "Écoute libre",
+        inline: true,
+      },
+    );
   } else if (opts.inVoice && opts.ttsError) {
     embed.addFields({
       name: "Synthèse vocale",
@@ -128,6 +143,10 @@ function buildVoiceSanctuaryPanel(opts: {
       .setCustomId(`voc:shenron_wish:${opts.channelId}`)
       .setLabel("Parler par écrit")
       .setStyle(ButtonStyle.Success),
+    new ButtonBuilder()
+      .setCustomId(`voc:shenron_mode:${opts.channelId}`)
+      .setLabel(wakeRequired ? "Mode : Mot-clé" : "Mode : Libre")
+      .setStyle(wakeRequired ? ButtonStyle.Primary : ButtonStyle.Secondary),
     new ButtonBuilder()
       .setCustomId(`voc:shenron_stop:${opts.channelId}`)
       .setLabel("Interrompre")
@@ -914,6 +933,44 @@ export class VocalCommands {
       .setMaxLength(800);
     modal.addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(wishInput));
     await interaction.showModal(modal);
+  }
+
+  @ButtonComponent({ id: /^voc:shenron_mode(?::\d+)?$/ })
+  async onShenronModeButton(interaction: ButtonInteraction) {
+    if (!isServerAdmin(interaction)) {
+      await this.refuse(interaction, adminOnlyEmbed());
+      return;
+    }
+    const channelId = interaction.customId.split(":")[2] ?? interaction.channelId ?? "";
+    const active = getActiveVoiceSanctuary(channelId);
+    const persona: VoiceSanctuaryPersona = active?.persona ?? "shenron";
+    let inVoice = false;
+    let wakeWordRequired = true;
+    let voiceSource: string | null = null;
+    let wakeWord = "";
+    if (interaction.guildId && container.isRegistered(VoiceAgentService)) {
+      const voiceAgent = container.resolve(VoiceAgentService);
+      const current = voiceAgent.getSession(interaction.guildId);
+      if (current && !current.destroyed) {
+        inVoice = current.channelId === channelId;
+        const updated = voiceAgent.setWakeWordMode(interaction.guildId, !current.wakeWordRequired);
+        wakeWordRequired = updated?.wakeWordRequired ?? true;
+        voiceSource = updated?.lastVoiceSource ?? null;
+        wakeWord = await voiceAgent.resolveWakeWord();
+      }
+    }
+    await interaction.update(
+      buildVoiceSanctuaryPanel({
+        channelMention: `<#${channelId}>`,
+        channelId,
+        persona,
+        summonerId: active?.summonedBy ?? interaction.user.id,
+        inVoice,
+        wakeWord,
+        wakeWordRequired,
+        voiceSource,
+      }),
+    );
   }
 
   @ButtonComponent({ id: /^voc:shenron_stop(?::\d+)?$/ })

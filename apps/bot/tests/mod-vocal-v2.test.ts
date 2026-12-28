@@ -11,7 +11,11 @@ import { VoiceXPEvent } from "~/events/VoiceXP";
 import {
   decodeOpusToWav16k,
   encodeWavPcm16,
+  generateDismissFrames,
+  generateSummonIntroFrames,
+  generateWakeChimeFrames,
   parseWavPcm,
+  splitSpeechSentences,
   wavToDiscordOpusFrames,
 } from "~/lib/voice-audio";
 import { smokeVoice } from "~/lib/voice-binding";
@@ -535,6 +539,36 @@ describe("Vocal Tempo v2 — naming, Enma isolation, and de-facto images", () =>
       query: "résume l'arc Namek",
       switchedPersona: false,
     });
+
+    // Extended voice controls: repeat, mode toggle, and persona switch by voice.
+    expect(parseVoiceCommand("Shenron, répète", { activePersona: "shenron" })).toEqual({
+      kind: "repeat",
+      persona: "shenron",
+    });
+    expect(parseVoiceCommand("Shenron, mode libre", { activePersona: "shenron" })).toEqual({
+      kind: "mode",
+      persona: "shenron",
+      wakeWordRequired: false,
+    });
+    expect(parseVoiceCommand("Shenron, mode mot-clé", { activePersona: "shenron" })).toEqual({
+      kind: "mode",
+      persona: "shenron",
+      wakeWordRequired: true,
+    });
+    expect(parseVoiceCommand("Shenron, appelle Beerus", { activePersona: "shenron" })).toEqual({
+      kind: "switch",
+      persona: "beerus",
+    });
+
+    // Procedural Dragon Ball audio cues & sentence chunking.
+    expect(generateSummonIntroFrames().length).toBeGreaterThanOrEqual(40);
+    expect(generateWakeChimeFrames().length).toBeGreaterThanOrEqual(8);
+    expect(generateDismissFrames().length).toBeGreaterThanOrEqual(20);
+    const chunks = splitSpeechSentences(
+      "Parle, Omar ! J'ai répondu à ton invocation depuis les sept Dragon Balls. Formule ton premier souhait devant le conseil de la Terre et de Namek.",
+    );
+    expect(chunks.length).toBeGreaterThanOrEqual(2);
+    expect(chunks[0]!.length).toBeLessThanOrEqual(120);
   });
 });
 

@@ -265,3 +265,124 @@ export function createOpusPacketStream(frames: readonly Uint8Array[]): Readable 
     },
   });
 }
+
+/**
+ * Splits a multi-sentence reply into natural spoken chunks so sentence 1 starts playing
+ * immediately while subsequent sentences synthesize in parallel.
+ */
+export function splitSpeechSentences(text: string): string[] {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (!clean) return [];
+  if (clean.length <= 130) return [clean];
+  const raw = clean.match(/[^.!?…]+(?:[.!?…]+|$)/g) ?? [clean];
+  const chunks: string[] = [];
+  for (const part of raw) {
+    const piece = part.trim();
+    if (!piece) continue;
+    if (chunks.length > 0 && chunks[chunks.length - 1]!.length + piece.length + 1 <= 150) {
+      // Keep the first chunk snappy (<120 chars) for minimum time-to-first-audio.
+      if (chunks.length > 1 || chunks[0]!.length < 60) {
+        chunks[chunks.length - 1] = `${chunks[chunks.length - 1]} ${piece}`;
+        continue;
+      }
+    }
+    chunks.push(piece);
+  }
+  return chunks.slice(0, 6);
+}
+
+let cachedSummonIntro: Uint8Array[] | null = null;
+let cachedWakeChime: Uint8Array[] | null = null;
+let cachedDismissShimmer: Uint8Array[] | null = null;
+
+/**
+ * Procedural 0.90s dark-sky dragon rumble + rising golden crystalline triad (48 kHz stereo Opus).
+ * Prepended to Shenron's awakening greeting with zero network cost.
+ */
+export function generateSummonIntroFrames(): readonly Uint8Array[] {
+  if (cachedSummonIntro) return cachedSummonIntro;
+  const durationSec = 0.9;
+  const totalFrames = Math.floor(DISCORD_SAMPLE_RATE * durationSec);
+  const stereo = new Int16Array(totalFrames * DISCORD_CHANNELS);
+  const notes = [293.66, 440.0, 587.33, 739.99]; // D4, A4, D5, F#5 golden triad
+  for (let i = 0; i < totalFrames; i += 1) {
+    const t = i / DISCORD_SAMPLE_RATE;
+    const rumbleEnv = Math.sin((Math.PI * t) / durationSec) * 0.36;
+    const rumble =
+      (Math.sin(2 * Math.PI * 48 * t) * 0.65 +
+        Math.sin(2 * Math.PI * 72 * t + 0.4) * 0.35 +
+        Math.sin(2 * Math.PI * 96 * t) * 0.18) *
+      rumbleEnv;
+
+    let chimeL = 0;
+    let chimeR = 0;
+    for (let n = 0; n < notes.length; n += 1) {
+      const onset = 0.18 + n * 0.11;
+      if (t < onset) continue;
+      const dt = t - onset;
+      const env = Math.min(1, dt / 0.015) * Math.exp(-dt * 4.8) * 0.16;
+      const freq = notes[n]!;
+      const pan = n % 2 === 0 ? 0.62 : 0.38;
+      const tone = Math.sin(2 * Math.PI * freq * dt) + 0.3 * Math.sin(2 * Math.PI * freq * 2 * dt);
+      chimeL += tone * env * pan;
+      chimeR += tone * env * (1 - pan);
+    }
+
+    const fadeOut = t > 0.76 ? Math.max(0, (durationSec - t) / 0.14) : 1;
+    const l = Math.max(-0.92, Math.min(0.92, (rumble + chimeL) * fadeOut));
+    const r = Math.max(-0.92, Math.min(0.92, (rumble + chimeR) * fadeOut));
+    stereo[i * 2] = Math.round(l * 24_000);
+    stereo[i * 2 + 1] = Math.round(r * 24_000);
+  }
+  cachedSummonIntro = pcmToDiscordOpusFrames(stereo, DISCORD_SAMPLE_RATE, DISCORD_CHANNELS);
+  return cachedSummonIntro;
+}
+
+/** Procedural 0.18s mystical 2-note Dragon Ball wake chime (0 ms latency). */
+export function generateWakeChimeFrames(): readonly Uint8Array[] {
+  if (cachedWakeChime) return cachedWakeChime;
+  const durationSec = 0.18;
+  const totalFrames = Math.floor(DISCORD_SAMPLE_RATE * durationSec);
+  const stereo = new Int16Array(totalFrames * DISCORD_CHANNELS);
+  for (let i = 0; i < totalFrames; i += 1) {
+    const t = i / DISCORD_SAMPLE_RATE;
+    const env1 = Math.min(1, t / 0.008) * Math.exp(-t * 22);
+    const n1 = Math.sin(2 * Math.PI * 880 * t) * env1 * 0.25;
+    let n2 = 0;
+    if (t >= 0.055) {
+      const dt = t - 0.055;
+      const env2 = Math.min(1, dt / 0.008) * Math.exp(-dt * 18);
+      n2 = Math.sin(2 * Math.PI * 1318.51 * dt) * env2 * 0.28;
+    }
+    const sample = Math.round(Math.max(-0.85, Math.min(0.85, n1 + n2)) * 22_000);
+    stereo[i * 2] = sample;
+    stereo[i * 2 + 1] = sample;
+  }
+  cachedWakeChime = pcmToDiscordOpusFrames(stereo, DISCORD_SAMPLE_RATE, DISCORD_CHANNELS);
+  return cachedWakeChime;
+}
+
+/** Procedural 0.45s descending golden shimmer when dispersing the Dragon Balls. */
+export function generateDismissFrames(): readonly Uint8Array[] {
+  if (cachedDismissShimmer) return cachedDismissShimmer;
+  const durationSec = 0.45;
+  const totalFrames = Math.floor(DISCORD_SAMPLE_RATE * durationSec);
+  const stereo = new Int16Array(totalFrames * DISCORD_CHANNELS);
+  const notes = [659.25, 493.88, 329.63]; // E5 -> B4 -> E4
+  for (let i = 0; i < totalFrames; i += 1) {
+    const t = i / DISCORD_SAMPLE_RATE;
+    let sig = 0;
+    for (let n = 0; n < notes.length; n += 1) {
+      const onset = n * 0.09;
+      if (t < onset) continue;
+      const dt = t - onset;
+      const env = Math.min(1, dt / 0.01) * Math.exp(-dt * 8.5) * 0.22;
+      sig += Math.sin(2 * Math.PI * notes[n]! * dt) * env;
+    }
+    const sample = Math.round(Math.max(-0.85, Math.min(0.85, sig)) * 22_000);
+    stereo[i * 2] = sample;
+    stereo[i * 2 + 1] = sample;
+  }
+  cachedDismissShimmer = pcmToDiscordOpusFrames(stereo, DISCORD_SAMPLE_RATE, DISCORD_CHANNELS);
+  return cachedDismissShimmer;
+}

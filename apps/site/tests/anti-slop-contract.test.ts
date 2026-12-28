@@ -909,6 +909,9 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(voiceSvc).toContain("waitForDaveReady");
     expect(voiceSvc).toContain("parseVoiceCommand");
     expect(voiceSvc).toContain("resolveMeshUrl");
+    expect(voiceSvc).toContain("generateSummonIntroFrames");
+    expect(voiceSvc).toContain("splitSpeechSentences");
+    expect(voiceSvc).toContain("SPEAKING_BARGEIN_RMS");
 
     const entryStandalone = readFileSync(
       join(REPO_ROOT, "apps/bot/src/entry-standalone.ts"),

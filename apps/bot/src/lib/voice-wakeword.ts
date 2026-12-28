@@ -14,6 +14,13 @@ export type VoiceWakeResult =
   | { readonly kind: "arm"; readonly persona: VoiceSanctuaryPersona; readonly switchedPersona: boolean }
   | { readonly kind: "stop"; readonly persona: VoiceSanctuaryPersona }
   | { readonly kind: "leave"; readonly persona: VoiceSanctuaryPersona }
+  | { readonly kind: "repeat"; readonly persona: VoiceSanctuaryPersona }
+  | {
+      readonly kind: "mode";
+      readonly persona: VoiceSanctuaryPersona;
+      readonly wakeWordRequired: boolean;
+    }
+  | { readonly kind: "switch"; readonly persona: VoiceSanctuaryPersona }
   | {
       readonly kind: "command";
       readonly persona: VoiceSanctuaryPersona;
@@ -69,6 +76,21 @@ const LEAVE_PATTERNS = [
   /^(?:quitte|quitte le vocal|pars|disparais|au revoir|deconnecte|deconnecte toi|degage|tu peux partir|bonne nuit|a plus)$/,
 ];
 
+const REPEAT_PATTERNS = [
+  /^(?:repete|repete ca|repete s il te plait|redis|redis ca|j ai pas entendu|tu peux repeter|pardon)$/,
+];
+
+const FREE_MODE_PATTERNS = [
+  /^(?:mode libre|ecoute libre|sans mot cle|sans mot d activation|desactive le mot cle|parle librement)$/,
+];
+
+const WAKE_MODE_PATTERNS = [
+  /^(?:mode mot cle|mode normal|avec mot cle|active le mot cle|mot d activation)$/,
+];
+
+const SWITCH_PREFIX_RE =
+  /^(?:appelle|passe a|passe en|change en|change de voix pour|deviens|invoque)\s+(?:le\s+)?(.+)$/;
+
 /** Normalizes text for accent-free, punctuation-free wake-word matching. */
 export function normalizeVoiceText(raw: string): string {
   return raw
@@ -101,6 +123,15 @@ function stripLeadingGreetings(normalized: string): string {
   return out;
 }
 
+function matchPersonaAlias(normalized: string): VoiceSanctuaryPersona | null {
+  for (const [persona, aliases] of Object.entries(PERSONA_WAKE_ALIASES) as Array<
+    [VoiceSanctuaryPersona, readonly string[]]
+  >) {
+    if (aliases.includes(normalized)) return persona;
+  }
+  return null;
+}
+
 function classifyControlCommand(
   normalizedRemainder: string,
   persona: VoiceSanctuaryPersona,
@@ -111,6 +142,20 @@ function classifyControlCommand(
   }
   if (LEAVE_PATTERNS.some((re) => re.test(normalizedRemainder))) {
     return { kind: "leave", persona };
+  }
+  if (REPEAT_PATTERNS.some((re) => re.test(normalizedRemainder))) {
+    return { kind: "repeat", persona };
+  }
+  if (FREE_MODE_PATTERNS.some((re) => re.test(normalizedRemainder))) {
+    return { kind: "mode", persona, wakeWordRequired: false };
+  }
+  if (WAKE_MODE_PATTERNS.some((re) => re.test(normalizedRemainder))) {
+    return { kind: "mode", persona, wakeWordRequired: true };
+  }
+  const sw = normalizedRemainder.match(SWITCH_PREFIX_RE);
+  if (sw?.[1]) {
+    const target = matchPersonaAlias(sw[1].trim());
+    if (target) return { kind: "switch", persona: target };
   }
   return null;
 }

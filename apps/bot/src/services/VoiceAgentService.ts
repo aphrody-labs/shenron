@@ -32,7 +32,11 @@ import { parseVoiceCommand } from "~/lib/voice-wakeword";
 import {
   createOpusPacketStream,
   decodeOpusToWav16k,
+  generateDismissFrames,
+  generateSummonIntroFrames,
+  generateWakeChimeFrames,
   pcmToDiscordOpusFrames,
+  splitSpeechSentences,
   wavToDiscordOpusFrames,
 } from "~/lib/voice-audio";
 import {
@@ -53,7 +57,9 @@ const SILENCE_END_MS = 900;
 const MIN_SPEECH_PACKETS = 18; // ~360 ms
 const MAX_SPEECH_PACKETS = 750; // ~15 s
 const MIN_SPEECH_RMS = 0.008;
+const SPEAKING_BARGEIN_RMS = 0.024;
 const EMPTY_CHANNEL_GRACE_MS = 15_000;
+const TTS_CACHE_MAX = 32;
 
 const WAKE_ACK_LINES: Readonly<Record<VoiceSanctuaryPersona, string>> = {
   shenron: "Je t'écoute, parle !",
@@ -102,11 +108,17 @@ export interface LiveVoiceSession {
   readonly player: import("@discordjs/voice").AudioPlayer;
   readonly activeCaptures: Set<string>;
   processing: boolean;
+  isSpeaking: boolean;
   destroyed: boolean;
+  wakeWordRequired: boolean;
   armedUntil: number;
   emptyTimer: ReturnType<typeof setTimeout> | null;
   lastVoiceSource: string | null;
   lastTtsError: string | null;
+  lastAnswer: string | null;
+  playbackSeq: number;
+  readonly playbackQueue: Array<() => Promise<readonly Uint8Array[] | null>>;
+  queueRunning: boolean;
   readonly recentTurns: Array<{ speaker: string; prompt: string; answer: string }>;
 }
 
@@ -218,6 +230,10 @@ export function cleanTextForVoice(raw: string): string {
 @singleton()
 export class VoiceAgentService {
   private readonly sessions = new Map<string, LiveVoiceSession>(); // guildId -> session
+  private readonly ttsCache = new Map<
+    string,
+    { readonly frames: Uint8Array[]; readonly source: "aphrody-piper" | "gemini-tts" | "openai-tts" }
+  >();
   private cachedBridge: { raw: string; resolved: string; expiresAt: number } | null = null;
 
   constructor(@inject(SettingsService) private readonly settings?: SettingsService) {}
@@ -359,11 +375,17 @@ export class VoiceAgentService {
       player,
       activeCaptures: new Set(),
       processing: false,
+      isSpeaking: false,
       destroyed: false,
+      wakeWordRequired: true,
       armedUntil: 0,
       emptyTimer: null,
       lastVoiceSource: null,
       lastTtsError: null,
+      lastAnswer: null,
+      playbackSeq: 0,
+      playbackQueue: [],
+      queueRunning: false,
       recentTurns: [],
     };
     this.sessions.set(guildId, session);
@@ -391,7 +413,14 @@ export class VoiceAgentService {
       if (!session.destroyed) this.cleanupSession(session);
     });
 
+    player.on("stateChange", (_oldState, newState) => {
+      session.isSpeaking =
+        newState.status === voice.AudioPlayerStatus.Playing ||
+        newState.status === voice.AudioPlayerStatus.Buffering;
+    });
+
     player.on("error", (err) => {
+      session.isSpeaking = false;
       session.lastTtsError = err.message;
       logger.warn({ err: err.message, guildId }, "[voice-agent] AudioPlayer error");
     });
@@ -409,7 +438,8 @@ export class VoiceAgentService {
       if (greeting && "frames" in greeting && greeting.frames && greeting.frames.length > 0) {
         session.lastVoiceSource = greeting.source;
         session.lastTtsError = null;
-        this.playOpusFrames(session, greeting.frames, voice);
+        const intro = persona === "shenron" ? generateSummonIntroFrames() : [];
+        this.enqueueFrames(session, [...intro, ...greeting.frames], voice);
       } else {
         session.lastVoiceSource = null;
         session.lastTtsError =
@@ -425,6 +455,15 @@ export class VoiceAgentService {
     return session;
   }
 
+  /** Toggles between strict wake-word mode and free-listening mode for the active voice session. */
+  setWakeWordMode(guildId: string, required: boolean): LiveVoiceSession | null {
+    const session = this.sessions.get(guildId);
+    if (!session || session.destroyed) return null;
+    session.wakeWordRequired = required;
+    session.armedUntil = 0;
+    return session;
+  }
+
   /** Changes the active incarnation and announces it aloud in the voice channel. */
   async switchPersona(
     guildId: string,
@@ -437,10 +476,13 @@ export class VoiceAgentService {
     await this.speak(guildId, AWAKENING_LINES[persona](actorName)).catch(() => {});
   }
 
-  /** Interrupts current voice playback immediately (barge-in). */
+  /** Interrupts current voice playback and clears any queued sentences immediately (barge-in). */
   interrupt(guildId: string): boolean {
     const session = this.sessions.get(guildId);
     if (!session || session.destroyed) return false;
+    session.playbackSeq += 1;
+    session.playbackQueue.length = 0;
+    session.isSpeaking = false;
     session.player.stop(true);
     return true;
   }
@@ -486,40 +528,102 @@ export class VoiceAgentService {
     }
   }
 
-  private playOpusFrames(
+  private enqueueFrames(
     session: LiveVoiceSession,
     opusFrames: readonly Uint8Array[],
     voice: VoiceModule,
   ): void {
-    const stream = createOpusPacketStream(opusFrames);
-    const resource = voice.createAudioResource(stream, {
-      inputType: voice.StreamType.Opus,
-    });
-    session.player.play(resource);
+    session.playbackQueue.push(async () => opusFrames);
+    void this.drainPlaybackQueue(session, voice);
   }
 
-  /** Speaks a text string aloud into the active voice channel for `guildId`. */
-  async speak(guildId: string, text: string): Promise<boolean> {
+  private async drainPlaybackQueue(session: LiveVoiceSession, voice: VoiceModule): Promise<void> {
+    if (session.queueRunning || session.destroyed) return;
+    session.queueRunning = true;
+    const mySeq = session.playbackSeq;
+    try {
+      while (!session.destroyed && session.playbackSeq === mySeq && session.playbackQueue.length > 0) {
+        const nextTask = session.playbackQueue.shift()!;
+        const frames = await nextTask();
+        if (!frames || frames.length === 0 || session.destroyed || session.playbackSeq !== mySeq) {
+          continue;
+        }
+        const stream = createOpusPacketStream(frames);
+        const resource = voice.createAudioResource(stream, {
+          inputType: voice.StreamType.Opus,
+        });
+        session.isSpeaking = true;
+        session.player.play(resource);
+        await voice
+          .entersState(session.player, voice.AudioPlayerStatus.Idle, 45_000)
+          .catch(() => {});
+      }
+    } finally {
+      session.queueRunning = false;
+      if (session.playbackQueue.length === 0) session.isSpeaking = false;
+    }
+  }
+
+  /**
+   * Speaks a text string aloud into the active voice channel for `guildId`, pipelining multi-sentence
+   * replies so sentence 1 plays immediately while subsequent sentences synthesize in parallel.
+   */
+  async speak(
+    guildId: string,
+    text: string,
+    opts: { readonly prependFrames?: readonly Uint8Array[]; readonly appendFrames?: readonly Uint8Array[] } = {},
+  ): Promise<boolean> {
     const session = this.sessions.get(guildId);
     if (!session || session.destroyed) return false;
     const clean = cleanTextForVoice(text);
     if (!clean) return false;
 
-    const synth = await this.synthesizeOpusFrames(clean, session.persona);
-    if (!synth || !synth.frames || synth.frames.length === 0 || session.destroyed) {
-      session.lastTtsError = synth?.error ?? "Synthèse vocale indisponible";
+    const chunks = splitSpeechSentences(clean);
+    if (chunks.length === 0) return false;
+
+    const voice = await loadVoiceModule();
+    const mySeq = session.playbackSeq;
+    const persona = session.persona;
+
+    // Kick off synthesis of every chunk in parallel so chunk 2+ are ready the instant chunk 1 ends.
+    const synthPromises = chunks.map((chunk) => this.synthesizeOpusFrames(chunk, persona));
+    const first = await synthPromises[0]!;
+    if (session.destroyed || session.playbackSeq !== mySeq) return false;
+    if (!first || !first.frames || first.frames.length === 0) {
+      session.lastTtsError = first?.error ?? "Synthèse vocale indisponible";
       return false;
     }
 
-    session.lastVoiceSource = synth.source;
+    session.lastVoiceSource = first.source;
     session.lastTtsError = null;
-    const voice = await loadVoiceModule();
-    this.playOpusFrames(session, synth.frames, voice);
+    const firstFrames = [
+      ...(opts.prependFrames ?? []),
+      ...first.frames,
+      ...(synthPromises.length === 1 ? (opts.appendFrames ?? []) : []),
+    ];
+    session.playbackQueue.push(async () => firstFrames);
+
+    for (let i = 1; i < synthPromises.length; i += 1) {
+      const p = synthPromises[i]!;
+      const isLast = i === synthPromises.length - 1;
+      session.playbackQueue.push(async () => {
+        const res = await p;
+        if (!res?.frames || res.frames.length === 0) return null;
+        return isLast && opts.appendFrames?.length
+          ? [...res.frames, ...opts.appendFrames]
+          : res.frames;
+      });
+    }
+
+    void this.drainPlaybackQueue(session, voice);
     return true;
   }
 
   private cleanupSession(session: LiveVoiceSession): void {
     session.destroyed = true;
+    session.playbackSeq += 1;
+    session.playbackQueue.length = 0;
+    session.isSpeaking = false;
     if (session.emptyTimer) {
       clearTimeout(session.emptyTimer);
       session.emptyTimer = null;
@@ -584,7 +688,9 @@ export class VoiceAgentService {
     if (session.destroyed || packets.length < MIN_SPEECH_PACKETS) return;
 
     const decoded = decodeOpusToWav16k(packets);
-    if (!decoded || decoded.rms < MIN_SPEECH_RMS) return;
+    // Raise threshold while Shenron is speaking so speaker bleed never self-triggers, while real human barge-in works.
+    const rmsGate = session.isSpeaking ? SPEAKING_BARGEIN_RMS : MIN_SPEECH_RMS;
+    if (!decoded || decoded.rms < rmsGate) return;
 
     // Avoid overlapping LLM/TTS replies if another turn is already running.
     if (session.processing) return;
@@ -600,27 +706,67 @@ export class VoiceAgentService {
         `[voice-agent] heard: ${transcript.slice(0, 120)}`,
       );
 
-      // Require the voice wake word (entity name or custom `voice.wake_word`) unless armed.
+      // Require the voice wake word (entity name or custom `voice.wake_word`) unless armed or in free mode.
       const customWakeWord = await this.resolveWakeWord();
       const parsed = parseVoiceCommand(transcript, {
         activePersona: session.persona,
         customWakeWord,
-        armed: Date.now() < session.armedUntil,
+        armed: !session.wakeWordRequired || Date.now() < session.armedUntil,
       });
 
       if (parsed.kind === "ignored") return;
 
       if (parsed.kind === "stop") {
         session.armedUntil = 0;
-        session.player.stop(true);
+        this.interrupt(session.guildId);
         return;
       }
 
       if (parsed.kind === "leave") {
         session.armedUntil = 0;
         session.persona = parsed.persona;
-        await this.speak(session.guildId, FAREWELL_LINES[session.persona]).catch(() => false);
-        setTimeout(() => this.leave(session.guildId), 2_800);
+        this.interrupt(session.guildId);
+        await this.speak(session.guildId, FAREWELL_LINES[session.persona], {
+          appendFrames: generateDismissFrames(),
+        }).catch(() => false);
+        setTimeout(() => this.leave(session.guildId), 3_500);
+        return;
+      }
+
+      if (parsed.kind === "repeat") {
+        session.armedUntil = 0;
+        this.interrupt(session.guildId);
+        const replay = session.lastAnswer ?? "Je n'ai encore prononcé aucun oracle dans ce salon.";
+        await this.speak(session.guildId, replay).catch(() => false);
+        return;
+      }
+
+      if (parsed.kind === "mode") {
+        session.wakeWordRequired = parsed.wakeWordRequired;
+        session.armedUntil = 0;
+        this.interrupt(session.guildId);
+        await this.speak(
+          session.guildId,
+          parsed.wakeWordRequired
+            ? "Mode mot d'activation activé. Appelle-moi par mon nom pour me parler."
+            : "Mode écoute libre activé. Je t'écoute désormais en continu.",
+        ).catch(() => false);
+        return;
+      }
+
+      if (parsed.kind === "switch") {
+        session.armedUntil = 0;
+        session.persona = parsed.persona;
+        summonVoiceSanctuary({
+          channelId: session.channelId,
+          guildId: session.guildId,
+          summonedBy: session.summonedBy,
+          persona: parsed.persona,
+        });
+        this.interrupt(session.guildId);
+        await this.speak(session.guildId, AWAKENING_LINES[parsed.persona](speakerName), {
+          prependFrames: parsed.persona === "shenron" ? generateSummonIntroFrames() : undefined,
+        }).catch(() => false);
         return;
       }
 
@@ -635,12 +781,14 @@ export class VoiceAgentService {
           });
         }
         session.armedUntil = Date.now() + WAKE_ARMED_WINDOW_MS;
-        session.player.stop(true);
-        await this.speak(session.guildId, WAKE_ACK_LINES[session.persona]).catch(() => false);
+        this.interrupt(session.guildId);
+        await this.speak(session.guildId, WAKE_ACK_LINES[session.persona], {
+          prependFrames: generateWakeChimeFrames(),
+        }).catch(() => false);
         return;
       }
 
-      // Active voice command triggered by wake word or armed follow-up.
+      // Active voice command triggered by wake word, armed follow-up, or free mode.
       session.armedUntil = 0;
       if (parsed.switchedPersona) {
         session.persona = parsed.persona;
@@ -652,14 +800,18 @@ export class VoiceAgentService {
         });
       }
 
-      // Stop any ongoing speech as soon as we have a real incoming turn (barge-in).
-      session.player.stop(true);
+      // Stop any ongoing speech as soon as we have a real incoming turn (barge-in) + soft chime cue.
+      this.interrupt(session.guildId);
+      if (session.wakeWordRequired) {
+        this.enqueueFrames(session, generateWakeChimeFrames(), voice);
+      }
 
       const answer = await this.generateReply(session, speakerName, parsed.query);
       if (!answer || session.destroyed) return;
 
+      session.lastAnswer = answer;
       session.recentTurns.push({ speaker: speakerName, prompt: parsed.query, answer });
-      if (session.recentTurns.length > 6) session.recentTurns.shift();
+      if (session.recentTurns.length > 8) session.recentTurns.shift();
 
       await this.speak(session.guildId, answer);
 
@@ -797,15 +949,26 @@ export class VoiceAgentService {
       .filter(Boolean);
 
     const history = session.recentTurns
-      .slice(-4)
+      .slice(-6)
       .map((t) => `- ${t.speaker} : ${t.prompt}\n  -> ${t.answer}`)
       .join("\n");
+
+    const presentMembers = [...session.channel.members.values()]
+      .filter((m) => !m.user?.bot)
+      .map((m) => m.displayName || m.user?.username || "Membre")
+      .slice(0, 12);
+    const parisNow = new Intl.DateTimeFormat("fr-FR", {
+      timeZone: "Europe/Paris",
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(new Date());
 
     const prompt = [
       PERSONAS[session.persona].instructions,
       personaRules(chitchat),
-      "Tu es présent physiquement dans un salon vocal Discord et tu réponds à voix haute : fais court (1 à 3 phrases naturelles à l'oral), vivant, incarné, sans markdown.",
+      "Tu es présent physiquement dans un salon vocal Discord et tu réponds à voix haute : fais court (1 à 3 phrases naturelles à l'oral), vivant, incarné, sans markdown ni listes à puces.",
       INJECTION_GUARD,
+      `[Contexte du salon vocal] Salon: ${session.channel.name} | Heure (Paris): ${parisNow} | Humains présents: ${presentMembers.join(", ") || speakerName}`,
       history ? `[Conversation vocale récente]\n${history}` : "",
       sources.length > 0 ? `<sources>\n${sources.join("\n")}\n</sources>` : "",
       `${speakerName} te dit en vocal : ${transcript}`,
@@ -840,7 +1003,7 @@ export class VoiceAgentService {
     });
   }
 
-  /** Text-to-Speech -> 20 ms Discord Opus packets: APHRODY Piper bridge -> Gemini TTS -> OpenAI TTS. */
+  /** Text-to-Speech -> 20 ms Discord Opus packets (with LRU cache): APHRODY Piper+Rubberband -> Gemini TTS -> OpenAI TTS. */
   async synthesizeOpusFrames(
     text: string,
     persona: VoiceSanctuaryPersona,
@@ -849,6 +1012,23 @@ export class VoiceAgentService {
     readonly source: "aphrody-piper" | "gemini-tts" | "openai-tts" | null;
     readonly error?: string;
   }> {
+    const cacheKey = `${persona}:${text}`;
+    const cached = this.ttsCache.get(cacheKey);
+    if (cached) {
+      return { frames: cached.frames, source: cached.source };
+    }
+    const storeCache = (
+      frames: Uint8Array[],
+      source: "aphrody-piper" | "gemini-tts" | "openai-tts",
+    ) => {
+      if (this.ttsCache.size >= TTS_CACHE_MAX) {
+        const oldest = this.ttsCache.keys().next().value;
+        if (oldest !== undefined) this.ttsCache.delete(oldest);
+      }
+      this.ttsCache.set(cacheKey, { frames, source });
+      return { frames, source } as const;
+    };
+
     const errors: string[] = [];
     const bridgeUrl = await this.resolveBridgeUrl();
     try {
@@ -862,13 +1042,14 @@ export class VoiceAgentService {
         const wav = new Uint8Array(await res.arrayBuffer());
         const frames = wavToDiscordOpusFrames(wav);
         if (frames && frames.length > 0) {
-          return { frames, source: "aphrody-piper" };
+          return storeCache(frames, "aphrody-piper");
         }
         errors.push(`bridge WAV invalide (${wav.byteLength}o)`);
       } else {
         errors.push(`bridge HTTP ${res.status}`);
       }
     } catch (err) {
+      this.cachedBridge = null; // Force DNS/mesh re-resolution on next call.
       const msg = err instanceof Error ? err.message : String(err);
       errors.push(`bridge(${bridgeUrl}): ${msg}`);
       logger.warn({ err: msg, bridgeUrl }, "[voice-agent] bridge TTS unavailable");
