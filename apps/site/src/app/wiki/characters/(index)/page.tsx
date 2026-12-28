@@ -13,7 +13,11 @@ import { dbUniverse } from "@/lib/db-universe";
 import { SectionUnavailable } from "@/components/wiki/SectionUnavailable";
 import { pageHero } from "@/lib/banner-config";
 import type { Metadata } from "next";
+import type { CollectionPage, WithContext } from "schema-dts";
+import { JsonLd } from "@/components/JsonLd";
+import { SITE_URL } from "@/lib/config";
 import { getLaunchConfig } from "@/lib/wiki-launch-config";
+import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import {
   comparerRichesse,
   computeFicheCompletenessPct,
@@ -39,14 +43,20 @@ function noteDe(signaux: Map<number, SignauxRichesse> | null, id: number): numbe
   return s ? Math.round(scoreRichesse(s) * 10) / 10 : 0;
 }
 
+const CHARACTERS_TITLE = "Personnages Dragon Ball";
+const CHARACTERS_DESCRIPTION =
+  "Tous les personnages canon de l'univers Dragon Ball. Fiches descriptives, ki, noms japonais, races, statuts et caractéristiques.";
+
 export const metadata: Metadata = {
-  title: "Personnages Dragon Ball",
-  description:
-    "Tous les personnages canon de l'univers Dragon Ball. Fiches descriptives, ki, noms japonais, races, statuts et caractéristiques.",
+  title: CHARACTERS_TITLE,
+  description: CHARACTERS_DESCRIPTION,
+  keywords: mergeKeywords(
+    ["personnages Dragon Ball", "fiches personnages Dragon Ball", "Saiyans", "Guerriers Z"],
+    DRAGON_BALL_WIKI_KEYWORDS,
+  ),
   ...ogMeta({
     title: "Personnages Dragon Ball — DBFR",
-    description:
-      "Tous les personnages canon de l'univers Dragon Ball. Fiches descriptives, ki, noms japonais, races, statuts et caractéristiques.",
+    description: CHARACTERS_DESCRIPTION,
     canonical: "/wiki/characters",
     type: "website",
   }),
@@ -115,6 +125,15 @@ export default async function PersonnagesPage() {
   const dragonsShown = dragons ?? [];
   const heroImage = await pageHero("personnages");
 
+  const collectionLd: WithContext<CollectionPage> = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: CHARACTERS_TITLE,
+    description: CHARACTERS_DESCRIPTION,
+    url: `${SITE_URL}/wiki/characters`,
+    inLanguage: "fr",
+  };
+
   return (
     <WikiIndexPage
       eyebrow={<T k="wiki.charactersHub.eyebrow" />}
@@ -134,6 +153,7 @@ export default async function PersonnagesPage() {
         </Link>
       }
     >
+      <JsonLd data={collectionLd} />
       <CharacterGrid
         access={access}
         characters={cartes}

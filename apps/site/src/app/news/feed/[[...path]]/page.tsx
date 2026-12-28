@@ -18,16 +18,20 @@
  *     /news/feed/discussions/page/3  → onglet discussions, page 3
  */
 import type { Metadata } from "next";
+import type { CollectionPage, WithContext } from "schema-dts";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
 import { FeedStream } from "@/components/feed/FeedStream";
 import { T } from "@/components/T";
 import { FeedRssLink } from "@/app/news/NewsClientParts";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
 import { SectionHeading } from "@aphrody/shenron-ui/layout/SectionHeading";
 import { EmptyState, LinkPager, StatTiles } from "@/components/kit";
-import { DISCORD_INVITE } from "@/lib/config";
+import { DISCORD_INVITE, SITE_URL } from "@/lib/config";
+import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_NEWS_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { feedCounters, feedHref, isFeedFilter, listFeed, type FeedFilter } from "@/lib/feed";
 
 export const revalidate = 60;
@@ -72,11 +76,23 @@ export async function generateMetadata({
   if (!parsed) return {};
   const { page } = parsed;
   const suffix = page > 1 ? ` — page ${page}` : "";
+  const title = `Discussions de la communauté Dragon Ball${suffix}`;
+  const description =
+    "Le fil des discussions et commentaires de la communauté Dragon Ball sur les actualités et le wiki.";
+  const canonical = feedHref("discussions", page);
   return {
-    title: `Discussions de la communauté Dragon Ball${suffix}`,
-    description:
-      "Le fil des discussions et commentaires de la communauté Dragon Ball sur les actualités et le wiki.",
-    alternates: { canonical: feedHref("discussions", page) },
+    title,
+    description,
+    keywords: mergeKeywords(
+      ["discussions Dragon Ball", "communauté Dragon Ball", "commentaires DBFR"],
+      DRAGON_BALL_NEWS_KEYWORDS,
+    ),
+    ...ogMeta({
+      title,
+      description,
+      canonical,
+      type: "website",
+    }),
     // Les pages 2+ existent pour la découverte, pas pour ranker : `follow` seul
     // suffit à faire crawler les liens qu'elles contiennent.
     robots: page > 1 ? { index: false, follow: true } : undefined,
@@ -100,8 +116,19 @@ export default async function FeedPage({ params }: { params: Promise<{ path?: st
 
   if (page > 1 && data.entries.length === 0) notFound();
 
+  const collectionLd: WithContext<CollectionPage> = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: "Discussions de la communauté Dragon Ball",
+    description:
+      "Le fil des discussions et commentaires de la communauté Dragon Ball sur les actualités et le wiki.",
+    url: `${SITE_URL}${feedHref("discussions", page)}`,
+    inLanguage: "fr",
+  };
+
   return (
     <PageShell rhythm="tight">
+      <JsonLd data={collectionLd} />
       <Breadcrumbs
         className="mb-8"
         items={[

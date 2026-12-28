@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, test } from "bun:test";
-import { SITE_URL } from "../src/lib/config";
 import { seriesJsonLd } from "../src/lib/series-jsonld";
+import { MEDIA_ORIGIN } from "../src/lib/tv";
 
-const base = { code: "DBZ", label: "Dragon Ball Z", total: 291, siteUrl: SITE_URL };
+const base = { code: "DBZ", label: "Dragon Ball Z", total: 291 };
 
 describe("seriesJsonLd", () => {
   test("passes the real total and series identity through", () => {
@@ -12,6 +12,7 @@ describe("seriesJsonLd", () => {
     expect(node.name).toBe("Dragon Ball Z");
     expect(node.numberOfEpisodes).toBe(291);
     expect(node.inLanguage).toBe("fr");
+    expect(node.url).toBe(`${MEDIA_ORIGIN}/series/dragon-ball-z`);
   });
 
   test("a YYYY-YYYY range gives startDate and endDate", () => {
@@ -24,6 +25,7 @@ describe("seriesJsonLd", () => {
     const node = seriesJsonLd({ ...base, code: "DBS_BEERUS", years: "2026" });
     expect(node.startDate).toBe("2026");
     expect("endDate" in node).toBe(false);
+    expect(node.url).toBe(`${MEDIA_ORIGIN}/series/dragon-ball-super-beerus`);
   });
 
   test("missing or malformed years omit both dates", () => {
@@ -34,20 +36,21 @@ describe("seriesJsonLd", () => {
     }
   });
 
-  test("urls are absolute under the site url", () => {
+  test("urls are absolute under dbmedia.fun", () => {
     const node = seriesJsonLd({
       ...base,
-      siteUrl: `${SITE_URL}/`,
+      siteUrl: `${MEDIA_ORIGIN}/`,
       firstEpisodeId: 12,
       firstEpisodeNumber: 3,
+      firstEpisodeTitle: "Un mystérieux guerrier",
       image: "/banners/dbz.jpg",
     });
-    expect(node.url).toBe(`${SITE_URL}/wiki/episodes/series/DBZ`);
-    expect(node.image).toBe(`${SITE_URL}/banners/dbz.jpg`);
+    expect(node.url).toBe(`${MEDIA_ORIGIN}/series/dragon-ball-z`);
+    expect(node.image).toBe(`${MEDIA_ORIGIN}/banners/dbz.jpg`);
     expect(node.episode).toEqual({
       "@type": "TVEpisode",
       episodeNumber: "3",
-      url: `${SITE_URL}/wiki/episodes/12`,
+      url: `${MEDIA_ORIGIN}/watch/12-un-mysterieux-guerrier`,
     });
   });
 
@@ -56,7 +59,7 @@ describe("seriesJsonLd", () => {
       const node = seriesJsonLd({ ...base, firstEpisodeId: 12, firstEpisodeNumber });
       expect(node.episode).toEqual({
         "@type": "TVEpisode",
-        url: `${SITE_URL}/wiki/episodes/12`,
+        url: `${MEDIA_ORIGIN}/watch/12`,
       });
     }
   });

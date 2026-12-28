@@ -133,7 +133,7 @@ export async function GET(): Promise<Response> {
     "  human decision, not a sort.",
     `- [${SITE_URL}/api/episodes](${SITE_URL}/api/episodes): animated series episodes with streaming player links (\`?series=\`, \`?q=\`, \`?limit=\`, \`?offset=\`).`,
     `- [${SITE_URL}/api/movies](${SITE_URL}/api/movies): animated films, TV specials and OVAs catalog with player links (\`?series=\`, \`?q=\`).`,
-    `- [${SITE_URL}/api/gallery](${SITE_URL}/api/gallery): public Media Gallery search (fuzzy \`?q=\`, \`?kind=image|video|svg|community\`, \`?series=\`, \`?sort=\`); web studio: [https://dbmedia.fun/gallery](https://dbmedia.fun/gallery).`,
+    `- [${SITE_URL}/api/gallery](${SITE_URL}/api/gallery): public Media Gallery search (fuzzy \`?q=\`, \`?kind=image|video|svg|community\`, \`?series=\`, \`?sort=\`); browse public GIFs at [https://dbmedia.fun/gifs](https://dbmedia.fun/gifs) and official databooks at [https://dbmedia.fun/databooks](https://dbmedia.fun/databooks).`,
     `- [https://dbmedia.fun](https://dbmedia.fun): dedicated Dragon Ball media domain (episodes, movies, timeline, manga reader, databooks, GIFs, music); immutable R2 CDN at [https://cdn.dbmedia.fun](https://cdn.dbmedia.fun) (with \`cdn.dragonballfr.com\` zero-loss alias).`,
     `- [${SITE_URL}/api/assets/context](${SITE_URL}/api/assets/context): resolves any Dragon Ball entity into linked images, videos, SVGs and audio; composed cards at \`${SITE_URL}/api/assets/compose\` and Toriyama SVGs at \`${SITE_URL}/api/assets/toriyama-svg/{asset}\`.`,
     `- [${SITE_URL}/api/catalog/db](${SITE_URL}/api/catalog/db): public read-only catalog of all 25 Dragon Ball tables and live counts.`,
@@ -186,6 +186,8 @@ export async function GET(): Promise<Response> {
     "",
     `- [Site map](${SITE_URL}/site-map)`,
     `- [XML sitemap](${SITE_URL}/sitemap.xml)`,
+    `- [Sources XML sitemap](${SITE_URL}/sources/sitemap.xml)`,
+    `- [Media XML sitemap](https://dbmedia.fun/sitemap.xml)`,
     "",
   );
 

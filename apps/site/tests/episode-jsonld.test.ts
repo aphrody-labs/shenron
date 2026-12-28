@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expect, test } from "bun:test";
 import { episodeJsonLd, isoDuration, type EpisodeJsonLdInput } from "../src/lib/episode-jsonld";
+import { MEDIA_ORIGIN } from "../src/lib/tv";
 
-const options = { seriesLabel: "Dragon Ball Super", siteUrl: "https://dragonballfr.com/" };
+const options = { seriesLabel: "Dragon Ball Super" };
 const row: EpisodeJsonLdInput = {
   id: 445,
   series: "DBS",
@@ -17,9 +18,9 @@ const row: EpisodeJsonLdInput = {
   duration_sec: 1397,
 };
 
-test("canonical fields come from the catalogue row", () => {
+test("canonical fields come from the catalogue row on dbmedia.fun", () => {
   const schema = episodeJsonLd(row, options);
-  expect(schema.url).toBe("https://dragonballfr.com/wiki/episodes/445");
+  expect(schema.url).toBe(`${MEDIA_ORIGIN}/watch/445-titre`);
   expect(schema.episodeNumber).toBe("3");
   expect(schema.alternateName).toBe("タイトル");
   expect(schema.description).toBe("Un résumé.");
@@ -28,9 +29,14 @@ test("canonical fields come from the catalogue row", () => {
   expect(schema.partOfSeries).toEqual({
     "@type": "TVSeries",
     name: "Dragon Ball Super",
-    url: "https://dragonballfr.com/wiki/episodes/series/DBS",
+    url: `${MEDIA_ORIGIN}/series/dragon-ball-super`,
   });
   expect("video" in schema).toBe(false);
+});
+
+test("falls back to numeric id when title produces no ascii slug", () => {
+  const schema = episodeJsonLd({ ...row, title: "タイトル" }, options);
+  expect(schema.url).toBe(`${MEDIA_ORIGIN}/watch/445`);
 });
 
 test("a null number omits episodeNumber, as does a non-positive one", () => {
@@ -65,12 +71,16 @@ test("the Beerus special route and /875 describe the same episode", () => {
     air_date: 1_791_676_800,
     video_url: "https://cdn.dragonballfr.com/media/episodes/875/master.m3u8",
   };
-  const label = { ...options, seriesLabel: "Dragon Ball Super: Beerus" };
+  const label = { seriesLabel: "Dragon Ball Super: Beerus", siteUrl: `${MEDIA_ORIGIN}/` };
   const special = episodeJsonLd(beerus, label);
   const canonical = episodeJsonLd(beerus, label);
   expect(special).toEqual(canonical);
   expect(special.name).toBe(canonical.name);
-  expect(special.partOfSeries).toEqual(canonical.partOfSeries);
-  expect(special.url).toBe("https://dragonballfr.com/wiki/episodes/875");
+  expect(special.partOfSeries).toEqual({
+    "@type": "TVSeries",
+    name: "Dragon Ball Super: Beerus",
+    url: `${MEDIA_ORIGIN}/series/dragon-ball-super-beerus`,
+  });
+  expect(special.url).toBe(`${MEDIA_ORIGIN}/watch/875-titre`);
   expect(special.video).toMatchObject({ contentUrl: beerus.video_url, duration: "PT23M17S" });
 });

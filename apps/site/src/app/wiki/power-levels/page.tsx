@@ -1,14 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Metadata } from "next";
+import type { Dataset, WithContext } from "schema-dts";
 import { getTranslations } from "next-intl/server";
 import { ClientGatedWrap } from "@/components/GatedClientLink";
+import { JsonLd } from "@/components/JsonLd";
 import { T } from "@/components/T";
 import { PowerLevelsHubClient } from "@/components/wiki/PowerLevelsHubClient";
 import type { CanonicalFactEntry } from "@/components/wiki/WikiCanonicalFooter";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { pageHero } from "@/lib/banner-config";
+import { SITE_URL } from "@/lib/config";
 import { assetUrl, dbUniverse, type PowerLevel } from "@/lib/db-universe";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { mergePowerLevels } from "@/lib/power-levels-enrichment";
 import type { WikiSource } from "@/lib/shenron";
 import { getLaunchConfig } from "@/lib/wiki-launch-config";
@@ -20,6 +24,16 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t("metaTitle"),
     description: t("metaDescription"),
+    keywords: mergeKeywords(
+      [
+        "puissances Dragon Ball",
+        "force de combat Dragon Ball",
+        "unités Scouter",
+        "Ki Dragon Ball",
+        "power levels Dragon Ball",
+      ],
+      DRAGON_BALL_WIKI_KEYWORDS,
+    ),
     ...ogMeta({
       title: t("ogTitle"),
       description: t("ogDescription"),
@@ -395,6 +409,19 @@ export default async function PuissancesPage() {
     }
   };
 
+  const datasetLd: WithContext<Dataset> = {
+    "@context": "https://schema.org",
+    "@type": "Dataset",
+    name: t("metaTitle"),
+    description: t("metaDescription"),
+    url: `${SITE_URL}/wiki/power-levels`,
+    inLanguage: "fr",
+    keywords: mergeKeywords(
+      ["puissances Dragon Ball", "Ki Dragon Ball", "unités Scouter"],
+      DRAGON_BALL_WIKI_KEYWORDS,
+    ),
+  };
+
   return (
     <WikiIndexPage
       eyebrow={t("eyebrow")}
@@ -406,6 +433,7 @@ export default async function PuissancesPage() {
       category="power-levels"
       contributeKey="kit.contribute.what.power"
     >
+      <JsonLd data={datasetLd} />
       <div className="space-y-10">
         <PowerLevelsHubClient powers={powers} access={access} />
 

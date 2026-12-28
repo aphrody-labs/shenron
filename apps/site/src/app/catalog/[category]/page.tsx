@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_CORE_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { notFound } from "next/navigation";
 import { PageShell, LinkPager } from "@/components/kit";
 import { T } from "@/components/T";
@@ -24,8 +25,17 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { category } = await params;
   const t = await getTranslations("catalog");
-  const title = t.has(`categories.${category}`) ? t(`categories.${category}`) : t("title");
-  return { title, ...ogMeta({ title, type: "website", canonical: `/catalog/${category}` }) };
+  const label = t.has(`categories.${category}`) ? t(`categories.${category}`) : t("title");
+  const title = label.toLowerCase().includes("dragon ball")
+    ? label
+    : `${label} — Catalogue Dragon Ball`;
+  const description = t("description");
+  return {
+    title,
+    description,
+    keywords: mergeKeywords([label, category, "catalogue Dragon Ball"], DRAGON_BALL_CORE_KEYWORDS),
+    ...ogMeta({ title, description, type: "website", canonical: `/catalog/${category}` }),
+  };
 }
 
 export default async function CatalogCategory({

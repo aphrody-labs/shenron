@@ -15,7 +15,6 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     seriesSlug: slug,
     ep: query?.ep,
     v: query?.v,
-    canonicalPath: `/tv/series/${slug}`,
   });
 }
 
@@ -25,6 +24,5 @@ export default async function TvSeriesSlugPage({ params, searchParams }: Props) 
     seriesSlug: slug,
     ep: query?.ep,
     v: query?.v,
-    canonicalPath: `/tv/series/${slug}`,
   });
 }

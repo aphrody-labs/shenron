@@ -1,17 +1,28 @@
 import { PageShell } from "@/components/kit";
+import { JsonLd } from "@/components/JsonLd";
 import type { Metadata } from "next";
+import type { CollectionPage, WithContext } from "schema-dts";
+import { SITE_URL } from "@/lib/config";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_CORE_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { getShenronPersonas } from "@/lib/shenron";
 import Link from "next/link";
 import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
 import { T, TUnit } from "@/components/T";
 
+const PERSONAS_TITLE = "Les six personas Discord Dragon Ball";
+const PERSONAS_DESCRIPTION =
+  "Shenron, Beerus, Whis, le Grand Prêtre, Enma et Kaïo — les six bots Discord de Dragon Ball France, leurs rôles et leurs commandes.";
+
 export const metadata: Metadata = {
-  title: "Les six personas du bot",
-  description:
-    "Shenron, Beerus, Whis, le Grand Prêtre, Enma et Kaïo — les six bots Discord de Dragon Ball France, leurs rôles et leurs commandes.",
+  title: PERSONAS_TITLE,
+  description: PERSONAS_DESCRIPTION,
+  keywords: mergeKeywords(
+    ["personas Discord Dragon Ball", "Shenron bot", "Beerus bot", "Whis bot", "Kaio bot"],
+    DRAGON_BALL_CORE_KEYWORDS,
+  ),
   ...ogMeta({
-    title: "Les six personas — DBFR",
+    title: "Les six personas Discord Dragon Ball — DBFR",
     description:
       "Shenron, Beerus, Whis, le Grand Prêtre, Enma et Kaïo : six bots Discord, six rôles distincts.",
     type: "website",
@@ -27,8 +38,18 @@ const PERSONA_ROLES = new Set(["shenron", "beerus", "whis", "grandPretre", "enma
 export default async function PersonasPage() {
   const personas = await getShenronPersonas();
 
+  const collectionLd: WithContext<CollectionPage> = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: PERSONAS_TITLE,
+    description: PERSONAS_DESCRIPTION,
+    url: `${SITE_URL}/personas`,
+    inLanguage: "fr",
+  };
+
   return (
     <PageShell width="default">
+      <JsonLd data={collectionLd} />
       <PageHeader
         eyebrow={<T k="personas.eyebrow" />}
         title={<T k="personas.title" />}

@@ -1,15 +1,19 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import type { WebPage, WithContext } from "schema-dts";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
 import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
 import { SectionHeading } from "@aphrody/shenron-ui/layout/SectionHeading";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { GatedLink } from "@/components/GatedLink";
+import { JsonLd } from "@/components/JsonLd";
 import { LibraryNav, WorkshopNav } from "@/components/library/LibraryNav";
 import { ContributeRail, StatTiles } from "@/components/kit";
 import { T, TNumber } from "@/components/T";
+import { SITE_URL } from "@/lib/config";
 import { mangaUploadStatus, progressionTranscription } from "@/lib/databooks-transcription";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 
 /**
  * L'atelier des planches, côté lecteur : où en sont la transcription et la traduction du
@@ -29,6 +33,15 @@ const description =
 export const metadata: Metadata = {
   title,
   description,
+  keywords: mergeKeywords(
+    [
+      "transcription manga Dragon Ball",
+      "traduction databooks Dragon Ball",
+      "planches Dragon Ball",
+      "atelier DBFR",
+    ],
+    DRAGON_BALL_WIKI_KEYWORDS,
+  ),
   ...ogMeta({ title, description, type: "website", canonical: "/workshop" }),
 };
 
@@ -50,8 +63,18 @@ export default async function WorkshopPage() {
     mangaUploadStatus().catch(() => null),
   ]);
 
+  const webPageLd: WithContext<WebPage> = {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: title,
+    description,
+    url: `${SITE_URL}/workshop`,
+    inLanguage: "fr",
+  };
+
   return (
     <PageShell rhythm="tight">
+      <JsonLd data={webPageLd} />
       <Breadcrumbs
         className="mb-4"
         items={[

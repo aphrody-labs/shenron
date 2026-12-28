@@ -11,11 +11,13 @@ import { MangaVolumeGrid } from "@/components/manga/MangaVolumeGrid";
 import { MangaInfoSection } from "@/components/manga/MangaInfoSection";
 import { SERIE_COULEUR } from "@/lib/manga-editions";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_MEDIA_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { mediaCanonicalUrl } from "@/lib/tv";
 import { LibraryNav } from "@/components/library/LibraryNav";
 import { ContributeRail } from "@/components/kit";
 import Link from "next/link";
 import type { Metadata } from "next";
+import type { CollectionPage, WithContext } from "schema-dts";
 import { Suspense } from "react";
 import IndexLoading from "./IndexLoading";
 
@@ -28,6 +30,18 @@ const description =
 export const metadata: Metadata = {
   title,
   description,
+  keywords: mergeKeywords(
+    [
+      "manga Dragon Ball",
+      "42 tomes Akira Toriyama",
+      "Dragon Ball Super manga",
+      "lecture chapitres Dragon Ball",
+      "scans Dragon Ball",
+      "Kanzenban Dragon Ball",
+      "Dragon Ball Full Color",
+    ],
+    DRAGON_BALL_MEDIA_KEYWORDS,
+  ),
   ...ogMeta({
     title: "Manga Dragon Ball — tomes & chapitres",
     description,
@@ -177,6 +191,22 @@ async function MangaIndexContent({ searchParams }: { searchParams: Promise<Manga
     readableVolumeIds.has(volume.id),
   ).length;
   const number = new Intl.NumberFormat(await getLocale());
+  const mangaJsonLd: WithContext<CollectionPage> = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: title,
+    description,
+    url: mediaCanonicalUrl("/manga"),
+    inLanguage: "fr",
+    mainEntity: {
+      "@type": "BookSeries",
+      name: "Dragon Ball",
+      url: mediaCanonicalUrl("/manga"),
+      author: { "@type": "Person", name: "Akira Toriyama" },
+      publisher: { "@type": "Organization", name: "Shueisha" },
+      inLanguage: "fr",
+    },
+  };
 
   return (
     <WikiIndexPage
@@ -195,6 +225,7 @@ async function MangaIndexContent({ searchParams }: { searchParams: Promise<Manga
       image={heroImage}
       crumbs={[{ label: "Manga" }]}
       contributeKey="kit.contribute.what.volume"
+      jsonLd={mangaJsonLd}
     >
       <LibraryNav />
       <ContinueRail

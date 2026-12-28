@@ -14,9 +14,10 @@ import { WikiMarkdown } from "@/components/wiki/WikiMarkdown";
 import { resolveDatabookCategory } from "@/lib/databook-categories";
 import { assetUrl, dbUniverse } from "@/lib/db-universe";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_MEDIA_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { mediaCanonicalUrl } from "@/lib/tv";
 import { JsonLd } from "@/components/JsonLd";
-import { parseDatabookId } from "@/lib/databooks-rules";
+import { isDatabookIndexable, parseDatabookId } from "@/lib/databooks-rules";
 import { toMillis, yearOf } from "@/lib/epoch";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { TrackHistory } from "@/components/history/TrackHistory";
@@ -140,17 +141,33 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   const n = parseDatabookId(id);
-  if (n !== null && MIGRATED_LIGHT_NOVELS.has(n)) permanentRedirect("/wiki/manga");
+  if (n !== null && MIGRATED_LIGHT_NOVELS.has(n)) permanentRedirect(mediaCanonicalUrl("/manga"));
   if (n !== null && MIGRATED_BOOKS_TO_MANGA[n])
-    permanentRedirect(`/wiki/manga/volume/${MIGRATED_BOOKS_TO_MANGA[n]}`);
+    permanentRedirect(mediaCanonicalUrl(`/manga/volume/${MIGRATED_BOOKS_TO_MANGA[n]}`));
   const book = n === null ? null : await dbUniverse.databook(n);
   if (!book) notFound();
   const description = book.description ? plainText(book.description) : descriptionDeRepli(book);
   const coverRaw = publicDatabookImage(book.cover);
   const cover = coverRaw ? (databookVariantUrl(coverRaw, null) ?? assetUrl(coverRaw)) : undefined;
+  const indexable = isDatabookIndexable(book);
   return {
     title: `${book.title} — Databooks`,
     description,
+    keywords: mergeKeywords(
+      [
+        book.title,
+        book.title_ja,
+        book.category,
+        book.author,
+        book.isbn,
+        "databooks Dragon Ball",
+        "Daizenshuu",
+        "Chozenshu",
+        "guides officiels Akira Toriyama",
+      ],
+      DRAGON_BALL_MEDIA_KEYWORDS,
+    ),
+    robots: indexable ? { index: true, follow: true } : { index: false, follow: true },
     ...ogMeta({
       title: book.title,
       description,
@@ -166,9 +183,9 @@ export async function generateMetadata({
 export default async function DatabookDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const n = parseDatabookId(id);
-  if (n !== null && MIGRATED_LIGHT_NOVELS.has(n)) permanentRedirect("/wiki/manga");
+  if (n !== null && MIGRATED_LIGHT_NOVELS.has(n)) permanentRedirect(mediaCanonicalUrl("/manga"));
   if (n !== null && MIGRATED_BOOKS_TO_MANGA[n])
-    permanentRedirect(`/wiki/manga/volume/${MIGRATED_BOOKS_TO_MANGA[n]}`);
+    permanentRedirect(mediaCanonicalUrl(`/manga/volume/${MIGRATED_BOOKS_TO_MANGA[n]}`));
   // Sequential Hyperdrive reads: avoid concurrent pg.Client contention on Cloudflare Workers.
   const book = n === null ? null : await dbUniverse.databook(n);
   if (!book) notFound();
@@ -224,6 +241,7 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": isInterview ? "Article" : "Book",
+    url: mediaCanonicalUrl(`/databooks/${book.id}`),
     name: book.title,
     headline: book.title,
     alternateName: book.title_ja ?? undefined,

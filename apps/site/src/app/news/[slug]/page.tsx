@@ -9,13 +9,16 @@ import Image from "next/image";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { Metadata } from "next";
-import type { Article, WithContext } from "schema-dts";
+import type { NewsArticle, WithContext } from "schema-dts";
 
 import { JsonLd } from "@/components/JsonLd";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { AdUnit } from "@/components/ads/AdUnit";
 import { SITE_URL } from "@/lib/config";
 import { assetUrl } from "@/lib/assets";
+import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_NEWS_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
+import { clampTitle } from "@/lib/seo-title";
 import { headingsFromHtml, publicPostFilter } from "@/lib/posts";
 import { listComments, reactionState } from "@/lib/social";
 import { CommentThread } from "@/components/social/CommentThread";
@@ -97,21 +100,28 @@ export async function generateMetadata({
   if (!post) {
     const official = getOfficialNewsBySlug(slug);
     if (!official) return { title: "Article introuvable" };
-    const title = official.titleFr || official.titleEn;
+    const rawTitle = official.titleFr || official.titleEn;
+    const title = clampTitle(rawTitle, " — Actualités Dragon Ball");
     const description =
       official.cleanSummaryFr ||
       official.summaryFr ||
-      `${title} — Actualité Dragon Ball (${official.publication})`;
+      `${rawTitle} — Actualité Dragon Ball (${official.publication})`;
+    const image = official.image
+      ? official.image.startsWith("http")
+        ? official.image
+        : new URL(assetUrl(official.image), SITE_URL).toString()
+      : undefined;
     return {
-      title: `${title} — Actualités DBFR`,
+      title,
       description,
-      alternates: { canonical: `/news/${official.slug}` },
-      openGraph: {
-        type: "article",
-        title,
+      keywords: mergeKeywords(official.topics, official.categories, DRAGON_BALL_NEWS_KEYWORDS),
+      ...ogMeta({
+        title: rawTitle,
         description,
-        url: `/news/${official.slug}`,
-      },
+        image,
+        type: "article",
+        canonical: `/news/${official.slug}`,
+      }),
     };
   }
 
@@ -131,6 +141,7 @@ export async function generateMetadata({
   return {
     title: post.seoTitle ?? post.title,
     description,
+    keywords: mergeKeywords(post.tags, DRAGON_BALL_NEWS_KEYWORDS),
     // Une canonique externe n'est posée que si l'article est republié depuis
     // ailleurs ; sinon la page est sa propre référence.
     alternates: { canonical: post.canonicalUrl ?? `/news/${post.slug}` },
@@ -169,7 +180,47 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           other.categories.some((c) => official.categories.includes(c)),
       )
       .slice(0, 4);
-    return <OfficialNewsDetail item={official} related={relatedOfficial} />;
+    const officialHeadline = official.titleFr || official.titleEn;
+    const officialDescription =
+      official.cleanSummaryFr ||
+      official.summaryFr ||
+      `${officialHeadline} — Actualité Dragon Ball (${official.publication})`;
+    const officialImage = official.image
+      ? official.image.startsWith("http")
+        ? official.image
+        : new URL(assetUrl(official.image), SITE_URL).toString()
+      : `${SITE_URL}/opengraph-image`;
+    const officialKeywords = mergeKeywords(
+      official.topics,
+      official.categories,
+      DRAGON_BALL_NEWS_KEYWORDS,
+    );
+    const officialSchema: WithContext<NewsArticle> = {
+      "@context": "https://schema.org",
+      "@type": "NewsArticle",
+      headline: officialHeadline,
+      description: officialDescription,
+      image: [officialImage],
+      datePublished: official.publishedIso || undefined,
+      keywords: officialKeywords.join(", "),
+      inLanguage: "fr",
+      author: {
+        "@type": "Organization",
+        name: official.publication || "Dragon Ball Official Site",
+      },
+      publisher: {
+        "@type": "Organization",
+        name: "Dragon Ball France",
+        logo: { "@type": "ImageObject", url: `${SITE_URL}/favicon-96.png` },
+      },
+      mainEntityOfPage: { "@type": "WebPage", "@id": `${SITE_URL}/news/${official.slug}` },
+    };
+    return (
+      <>
+        <JsonLd data={officialSchema} />
+        <OfficialNewsDetail item={official} related={relatedOfficial} />
+      </>
+    );
   }
 
   const headings = post.contentHtml ? headingsFromHtml(post.contentHtml) : [];
@@ -214,22 +265,22 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
 
   const coverUrl = assetUrl(post.cover);
 
-  const articleSchema: WithContext<Article> = {
+  const postKeywords = mergeKeywords(post.tags, DRAGON_BALL_NEWS_KEYWORDS);
+  const articleSchema: WithContext<NewsArticle> = {
     "@context": "https://schema.org",
-    "@type": "Article",
+    "@type": "NewsArticle",
     headline: post.title,
     description: post.seoDescription ?? post.excerpt,
     // Même résolution que la couverture affichée : un chemin brut donnait
     // `https://dragonballfr.com./assets/…`.
     image: coverUrl
       ? [coverUrl.startsWith("http") ? coverUrl : `${SITE_URL}${coverUrl}`]
-      : undefined,
+      : [`${SITE_URL}/opengraph-image`],
     datePublished: post.publishedAt?.toISOString(),
     dateModified: post.updatedAt.toISOString(),
     wordCount: post.wordCount || undefined,
-    keywords: post.tags?.length ? post.tags.join(", ") : undefined,
-    // Language the article is written in (editorial content is French), not visitor-facing.
-    inLanguage: "fr-FR",
+    keywords: postKeywords.join(", "),
+    inLanguage: "fr",
     author: post.author?.username
       ? { "@type": "Person", name: post.author.username }
       : { "@type": "Organization", name: "Dragon Ball France" },

@@ -96,9 +96,39 @@ describe("CDN manifest and import", () => {
     expect(await health.text()).toBe("cdn ok\n");
     expect(health.headers.get("Cache-Control")).toBe("no-store");
     expect(await (await handleCdn(request("/health", "HEAD"), env, offline)).text()).toBe("");
-    expect(await (await handleCdn(request("/robots.txt"), env, offline)).text()).toBe(
-      "User-agent: *\nAllow: /\n",
-    );
+    const robots = await handleCdn(request("/robots.txt"), env, offline);
+    expect(robots.headers.get("X-Robots-Tag")).toBeNull();
+    const robotsText = await robots.text();
+    expect(robotsText).toContain("User-agent: *");
+    for (const allowed of [
+      "Allow: /assets/",
+      "Allow: /media/",
+      "Allow: /publications/*/objects/",
+      "Allow: /episodes/",
+      "Allow: /dragonball-super/",
+      "Allow: /games/",
+      "Allow: /wiki/",
+      "Allow: /wiki-diorama/",
+    ]) {
+      expect(robotsText).toContain(allowed);
+    }
+    for (const disallowed of [
+      "Disallow: /_migration/",
+      "Disallow: /_objects/",
+      "Disallow: /private/",
+      "Disallow: /manifests/",
+      "Disallow: /api/",
+      "Disallow: /health",
+      "Disallow: /health.json",
+      "Disallow: /releases/",
+      "Disallow: /wasm/",
+      "Disallow: /_next/image",
+      "Disallow: /publications/*.json",
+      "Disallow: /*/index.json",
+      "Disallow: /catalog/",
+    ]) {
+      expect(robotsText).toContain(disallowed);
+    }
   });
   test("dynamic routes use only the fixed tunnel origin and never forward credentials", async () => {
     const env = { CDN: new Bucket(), DYNAMIC_ORIGIN: "https://origin-cdn.dragonballfr.com" };
@@ -948,5 +978,131 @@ describe("CDN manifest and import", () => {
     );
     expect(dbmediaImageFallback.status).toBe(302);
     expect(dbmediaImageFallback.headers.get("Location")).toBe("https://cdn.dbmedia.fun/wiki/a.png");
+    expect(dbmediaImageFallback.headers.get("X-Robots-Tag")).toBe("noindex");
+    expect(dbmediaImageFallback.headers.get("Link")).toBe(
+      '<https://cdn.dbmedia.fun/wiki/a.png>; rel="canonical"',
+    );
+  });
+
+  test("X-Robots-Tag and /_next/image canonical headers protect crawl budget while keeping public media indexable", async () => {
+    const bucket = new Bucket();
+    bucket.entries["/media/episodes/1/video.mp4"] = {
+      ...entry,
+      contentType: "video/mp4",
+      cacheControl: "public, max-age=86400",
+    };
+    bucket.entries["/media/episodes/1/subs.vtt"] = {
+      ...entry,
+      contentType: "text/vtt; charset=utf-8",
+      cacheControl: "public, max-age=86400",
+    };
+    bucket.entries["/media/episodes/1/stream.m3u8"] = {
+      ...entry,
+      contentType: "application/vnd.apple.mpegurl",
+      cacheControl: "public, max-age=60",
+    };
+    bucket.entries["/media/audio/theme.mp3"] = {
+      ...entry,
+      contentType: "audio/mpeg",
+      cacheControl: "public, max-age=86400",
+    };
+    bucket.entries["/wiki-diorama/kame-house.glb"] = {
+      ...entry,
+      contentType: "model/gltf-binary",
+      cacheControl: "public, max-age=86400",
+    };
+    bucket.entries["/assets/wiki/goku.webp"] = {
+      ...entry,
+      contentType: "image/webp",
+      cacheControl: "public, max-age=86400",
+    };
+    bucket.entries["/catalog/assets/index.json"] = {
+      ...entry,
+      contentType: "application/json",
+      cacheControl: "no-store",
+    };
+    bucket.entries["/_next/static/chunks/main.js"] = {
+      ...entry,
+      contentType: "application/javascript",
+      cacheControl: "public, max-age=31536000, immutable",
+    };
+    bucket.entries["/wasm/engine.wasm"] = {
+      ...entry,
+      contentType: "application/wasm",
+      cacheControl: "public, max-age=31536000, immutable",
+    };
+    bucket.entries["/.well-known/agent-card.json"] = {
+      ...entry,
+      contentType: "application/json",
+      cacheControl: "no-store",
+    };
+    bucket.objects.set(`_objects/${sha256}`, bytes);
+    bucket.objects.set("releases/shenron/latest.json", bytes);
+    const env = { CDN: bucket, DYNAMIC_ORIGIN: "https://origin-cdn.dragonballfr.com" };
+
+    // Strict noindex, nofollow on health, releases, and .well-known endpoints.
+    for (const path of ["/health", "/health.json", "/releases/shenron/latest.json", "/.well-known/agent-card.json"]) {
+      const resp = await handleCdn(new Request(`https://cdn.dbmedia.fun${path}`), env);
+      expect(resp.status).toBe(200);
+      expect(resp.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
+    }
+    const apiHealthDown = await handleCdn(
+      new Request("https://cdn.dbmedia.fun/api/health"),
+      env,
+      async () => {
+        throw new Error("down");
+      },
+    );
+    expect(apiHealthDown.status).toBe(503);
+    expect(apiHealthDown.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
+
+    // noindex on non-media payloads, fonts, wasm, and _next/static.
+    for (const path of [
+      "/fonts/a.woff2",
+      "/wasm/engine.wasm",
+      "/_next/static/chunks/main.js",
+      "/catalog/assets/index.json",
+    ]) {
+      const resp = await handleCdn(new Request(`https://cdn.dbmedia.fun${path}`), env);
+      expect(resp.status).toBe(200);
+      expect(resp.headers.get("X-Robots-Tag")).toBe("noindex");
+    }
+
+    // Never add noindex on public indexable media.
+    for (const path of [
+      "/assets/wiki/goku.webp",
+      "/media/episodes/1/video.mp4",
+      "/media/episodes/1/subs.vtt",
+      "/media/episodes/1/stream.m3u8",
+      "/media/audio/theme.mp3",
+      "/wiki-diorama/kame-house.glb",
+    ]) {
+      const resp = await handleCdn(new Request(`https://cdn.dbmedia.fun${path}`), env);
+      expect(resp.status).toBe(200);
+      expect(resp.headers.get("X-Robots-Tag")).toBeNull();
+    }
+
+    // /_next/image emits X-Robots-Tag: noindex and canonical Link when source is our CDN.
+    const nextImgCdn = await handleCdn(
+      new Request("https://cdn.dbmedia.fun/_next/image?url=%2Fwiki%2Fa.png&w=384&q=70"),
+      env,
+      async () => new Response("webp", { headers: { "Content-Type": "image/webp" } }),
+    );
+    expect(nextImgCdn.status).toBe(200);
+    expect(nextImgCdn.headers.get("X-Robots-Tag")).toBe("noindex");
+    expect(nextImgCdn.headers.get("Link")).toBe(
+      '<https://cdn.dbmedia.fun/wiki/a.png>; rel="canonical"',
+    );
+
+    const nextImgExternal = await handleCdn(
+      new Request(
+        "https://cdn.dbmedia.fun/_next/image?url=https%3A%2F%2Fupload.wikimedia.org%2Fimg.png&w=384&q=70",
+      ),
+      env,
+      async () => new Response("webp", { headers: { "Content-Type": "image/webp" } }),
+    );
+    expect(nextImgExternal.status).toBe(200);
+    expect(nextImgExternal.headers.get("X-Robots-Tag")).toBe("noindex");
+    expect(nextImgExternal.headers.get("Link")).toBeNull();
   });
 });

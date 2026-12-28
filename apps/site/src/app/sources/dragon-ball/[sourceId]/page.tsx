@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
+import type { CreativeWork, WithContext } from "schema-dts";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
 import { PageShell } from "@/components/kit";
 import { T, TDate } from "@/components/T";
 import { CATALOG_SOURCE_KINDS } from "@/lib/catalog-source-query";
+import { SITE_URL } from "@/lib/config";
 import { externalSourceUrlFromId, readExternalSource } from "@/lib/external-source-catalog";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_CORE_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { markdownToPlainText } from "@/lib/markdown-plain";
 
 export const revalidate = 300;
@@ -43,6 +47,10 @@ export async function generateMetadata({
   return {
     title: `${source.title} — Source Dragon Ball`,
     description,
+    keywords: mergeKeywords(
+      [source.title, source.kind, hostOf(source.url), "source Dragon Ball"],
+      DRAGON_BALL_CORE_KEYWORDS,
+    ),
     ...ogMeta({
       title: `${source.title} — DBFR`,
       description,
@@ -62,8 +70,24 @@ export default async function ExternalSourcePage({
 
   const provenance =
     typeof source.provenance.crawlSource === "string" ? source.provenance.crawlSource : null;
+  const sourceLd: WithContext<CreativeWork> = {
+    "@context": "https://schema.org",
+    "@type": "CreativeWork",
+    name: source.title,
+    description:
+      markdownToPlainText(source.excerpt, { max: 300 }) ||
+      `Document attribué à ${hostOf(source.url)}.`,
+    url: `${SITE_URL}/sources/dragon-ball/${sourceId}`,
+    sameAs: source.url,
+    inLanguage: "fr",
+    publisher: {
+      "@type": "Organization",
+      name: hostOf(source.url),
+    },
+  };
   return (
     <PageShell rhythm="loose">
+      <JsonLd data={sourceLd} />
       <Breadcrumbs
         className="mb-8"
         items={[

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { CollectionPage, WithContext } from "schema-dts";
 import Link from "next/link";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -7,6 +8,7 @@ import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
 import { SectionHeading } from "@aphrody/shenron-ui/layout/SectionHeading";
 import { ExternalLink } from "@aphrody/shenron-ui/external";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
 import { LinkPager } from "@/components/kit";
 import { T, TDate, TNumber } from "@/components/T";
 import { SITE_URL } from "@/lib/config";
@@ -16,6 +18,7 @@ import {
   searchExternalSources,
 } from "@/lib/external-source-catalog";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_CORE_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { SourcesSearchForm } from "./SourcesSearchForm";
 
 // La provenance est alimentée par les campagnes de collecte en cours : cinq minutes
@@ -27,6 +30,16 @@ export const metadata: Metadata = {
   title: "Sources Dragon Ball — collecte Shenron",
   description:
     "Moteur de recherche Dragon Ball attribué : pages web, publications, épisodes, statistiques, archives et médias.",
+  keywords: mergeKeywords(
+    [
+      "sources Dragon Ball",
+      "archives Dragon Ball",
+      "Toei Animation",
+      "Shueisha",
+      "Weekly Shonen Jump",
+    ],
+    DRAGON_BALL_CORE_KEYWORDS,
+  ),
   ...ogMeta({
     title: "Sources Dragon Ball — Shenron",
     description:
@@ -186,14 +199,15 @@ export default async function DragonBallSourcesPage({
     toeiCount -
     countRows(datasets[1]?.data ?? null);
 
-  const ld = {
+  const ld: WithContext<CollectionPage> = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     name: "Sources Dragon Ball — Shenron",
     url: `${SITE_URL}/sources/dragon-ball`,
+    inLanguage: "fr",
     isPartOf: { "@type": "WebSite", name: "Dragon Ball FR" },
     about: SOURCES.map((source) => ({
-      "@type": "CreativeWork",
+      "@type": "CreativeWork" as const,
       name: source.label,
       url: source.url,
     })),
@@ -201,7 +215,7 @@ export default async function DragonBallSourcesPage({
 
   return (
     <PageShell rhythm="tight">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      <JsonLd data={ld} />
       <Breadcrumbs
         className="mb-6"
         items={[{ label: "Sources Dragon Ball", display: <T k="communaute.sources.breadcrumb" /> }]}

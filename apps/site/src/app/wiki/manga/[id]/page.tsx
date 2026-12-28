@@ -4,6 +4,7 @@ import { hasEditorialDatabase } from "@/lib/prerender";
 import { assetUrl } from "@/lib/db-universe";
 import { MangaReader } from "@/components/manga/MangaReader";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_MEDIA_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { mediaCanonicalUrl } from "@/lib/tv";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
@@ -19,7 +20,6 @@ import { idDeFiche } from "../../_id-fiche";
 import { JsonLd } from "@/components/JsonLd";
 import { AccesApi } from "@/components/manga/AccesApi";
 import { MangaChapter3D } from "@/components/manga/MangaChapter3D";
-import { SITE_URL } from "@/lib/config";
 import { readingLabel, readingTitle } from "@/lib/manga-reader-title";
 import type { ComicStory, WithContext } from "schema-dts";
 
@@ -60,7 +60,7 @@ export async function generateMetadata({
   const { id } = await params;
   const numero = idDeFiche(id);
   const chapter = numero === null ? null : await mangaData.mangaChapter(numero);
-  if (!chapter) return { title: "Manga Dragon Ball" };
+  if (!chapter) return { title: "Manga Dragon Ball", robots: { index: false, follow: true } };
   const label = chapterTitle(chapter);
   // La description tenait en une phrase identique pour les 665 chapitres : même
   // texte, même longueur, aucun mot propre au chapitre → Google la classait en
@@ -68,6 +68,7 @@ export async function generateMetadata({
   // réellement cette page : le titre du chapitre, le tome, le nombre de
   // planches, et l'état de la transcription.
   const planches = chapter.pages?.length ?? 0;
+  const serieLisible = libelleSerie(chapter.series ?? "");
   const morceaux = [
     isGenericTitle(chapter.title)
       ? `${readingLabel(chapter)} du manga Dragon Ball`
@@ -79,6 +80,19 @@ export async function generateMetadata({
   return {
     title: clampTitle(label, " — Manga Dragon Ball"),
     description,
+    keywords: mergeKeywords(
+      [
+        serieLisible,
+        label,
+        `Dragon Ball chapitre ${chapter.chapter_number}`,
+        !isGenericTitle(chapter.title) ? chapter.title : null,
+        "manga Dragon Ball",
+        "lecture chapitres Dragon Ball",
+        "scans Dragon Ball",
+      ],
+      DRAGON_BALL_MEDIA_KEYWORDS,
+    ),
+    robots: planches === 0 ? { index: false, follow: true } : { index: true, follow: true },
     ...ogMeta({
       title: label,
       description,
@@ -114,9 +128,9 @@ export default async function MangaReaderPage({ params }: { params: Promise<{ id
     // `numberOfPages` n'existe pas sur `ComicStory` (schema.org le réserve aux
     // livres) : le nombre de planches passe par `pageStart`/`pageEnd`.
     ...(planches > 0 ? { pageStart: 1, pageEnd: planches } : {}),
-    url: `${SITE_URL}/wiki/manga/${chapter.id}`,
+    url: mediaCanonicalUrl(`/manga/${chapter.id}`),
     isPartOf: chapter.volume_id
-      ? { "@type": "Book", url: `${SITE_URL}/wiki/manga/volume/${chapter.volume_id}` }
+      ? { "@type": "Book", url: mediaCanonicalUrl(`/manga/volume/${chapter.volume_id}`) }
       : undefined,
   };
 

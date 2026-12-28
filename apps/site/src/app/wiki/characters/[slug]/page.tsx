@@ -86,8 +86,10 @@ import {
   type WikiSource,
 } from "@/lib/shenron";
 import { assetUrl } from "@/lib/db-universe";
+import { SITE_URL } from "@/lib/config";
 import type { Metadata } from "next";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { notFound, permanentRedirect } from "next/navigation";
 import { WikiDetailPage, WikiEntityHeader } from "@/components/wiki/WikiDetailPage";
 import { GatedWrap } from "@/components/GatedLink";
@@ -309,6 +311,10 @@ export async function generateMetadata({
   return {
     title: pageTitle,
     description,
+    keywords: mergeKeywords(
+      [c.name, c.nameJa, c.race, "personnage Dragon Ball"],
+      DRAGON_BALL_WIKI_KEYWORDS,
+    ),
     ...ogMeta({
       title: `${c.name} — DBFR`,
       description,
@@ -884,10 +890,11 @@ export default async function CharacterPage({
   const pageCharacterNameJa = activeVariant?.nameJa ?? character.nameJa;
   const pageAffiliation = activeVariant ? activeVariant.affiliation : character.affiliation;
 
-  const personSchema: WithContext<Person> = {
+  const personSchema = {
     "@context": "https://schema.org",
     "@type": "Person",
     name: pageCharacterName,
+    url: `${SITE_URL}/wiki/characters/${character.slug}`,
     image: heroImage ? assetUrl(heroImage) : undefined,
     description: activeVariant?.summary
       ? plainText(activeVariant.summary)
@@ -901,7 +908,11 @@ export default async function CharacterPage({
           name: character.originPlanet.name,
         }
       : undefined,
-  };
+    isPartOf: {
+      "@type": "CreativeWorkSeries",
+      name: "Dragon Ball",
+    },
+  } as WithContext<Person>;
 
   // ── Catégories de la fiche ────────────────────────────────────────────────
   // Contenu = article long-format éclaté par titre `##` (Histoire, Personnalité,

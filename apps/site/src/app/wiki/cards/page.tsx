@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import type { CollectionPage, WithContext } from "schema-dts";
 import { getLocale, getTranslations } from "next-intl/server";
+import { JsonLd } from "@/components/JsonLd";
 import { CardCatalogGridClient, type CardGridItem } from "@/components/wiki/CardCatalogGridClient";
 import { CardCatalogSearchBar } from "@/components/wiki/CardCatalogSearchBar";
 import {
@@ -11,6 +13,9 @@ import {
 } from "@/components/wiki/card-catalog-theme";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { assetUrl } from "@/lib/assets";
+import { SITE_URL } from "@/lib/config";
+import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_GAMES_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import {
   type CardCatalogEra,
   type CardCatalogRarityGroup,
@@ -132,11 +137,28 @@ export async function generateMetadata({
     (params.sort && params.sort !== "default"),
   );
   const page = pageNumber(params.page);
+  const title = t("title");
   const description = t("description");
+  const canonical = page > 1 && !filtered ? `/wiki/cards?page=${page}` : "/wiki/cards";
   return {
-    title: t("title"),
+    title,
     description,
-    alternates: { canonical: page > 1 && !filtered ? `/wiki/cards?page=${page}` : "/wiki/cards" },
+    keywords: mergeKeywords(
+      [
+        "cartes Dragon Ball",
+        "Dragon Ball Carddass",
+        "cartes à collectionner Dragon Ball",
+        "Super Dragon Ball Heroes",
+        "Bandai",
+      ],
+      DRAGON_BALL_GAMES_KEYWORDS,
+    ),
+    ...ogMeta({
+      title,
+      description,
+      canonical,
+      type: "website",
+    }),
     robots:
       count > 0 && !filtered
         ? { index: page === 1, follow: true }
@@ -286,6 +308,15 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
       ? computeSequentialSetGaps(data.setCardNumbers, activeSetObj.name)
       : null;
 
+  const collectionLd: WithContext<CollectionPage> = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: t("title"),
+    description: t("description"),
+    url: `${SITE_URL}/wiki/cards`,
+    inLanguage: "fr",
+  };
+
   return (
     <WikiIndexPage
       eyebrow={t("series")}
@@ -294,6 +325,7 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
       crumbs={[{ label: t("title") }]}
       width="wide"
     >
+      <JsonLd data={collectionLd} />
       {/* Smart Series Tabs + Sticky Condensed Search & Filters */}
       {data && (data.catalogTotal > 0 || activeFilters) && (
         <CardCatalogSearchBar

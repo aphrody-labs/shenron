@@ -58,7 +58,14 @@ export default {
     if (url.pathname === "/health") {
       return Response.json(
         { ok: true, service: "shenron-docs", host: url.hostname, locales: ["fr", "en", "ja"] },
-        { headers: { "Cache-Control": "no-store", ...PUBLIC_CORS_HEADERS, ...SECURITY_HEADERS } },
+        {
+          headers: {
+            "Cache-Control": "no-store",
+            "X-Robots-Tag": "noindex, nofollow",
+            ...PUBLIC_CORS_HEADERS,
+            ...SECURITY_HEADERS,
+          },
+        },
       );
     }
 

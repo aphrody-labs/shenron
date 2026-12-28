@@ -10,6 +10,7 @@ import { buildUnifiedStaffCatalog } from "@/lib/unified-staff-catalog";
 import { withVerifiedImages } from "@/lib/wikimedia-images";
 import { dbUniverse } from "@/lib/db-universe";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { Mic, Music, Crown } from "lucide-react";
 import { ToriyamaSpotlight } from "./_toriyama-spotlight";
 
@@ -19,6 +20,18 @@ export const metadata: Metadata = {
   title: "Autour de Dragon Ball : Staff & Casting Vocal international",
   description:
     "La cartographie exhaustive des bâtisseurs de Dragon Ball en 6 niveaux : Akira Toriyama & Bird Studio, éditeurs Shueisha, animateurs et réalisateurs Toei, seiyū japonais, VF légendaire, VA américain et doublages internationaux.",
+  keywords: mergeKeywords(
+    [
+      "staff Dragon Ball",
+      "casting vocal Dragon Ball",
+      "seiyu Dragon Ball",
+      "doublage VF Dragon Ball",
+      "Toei Animation",
+      "Bird Studio",
+      "Shueisha",
+    ],
+    DRAGON_BALL_WIKI_KEYWORDS,
+  ),
   ...ogMeta({
     title: "Autour de Dragon Ball : Staff de Production & Casting Vocal — DBFR",
     description:
@@ -74,12 +87,14 @@ export default async function StaffHubPage({
           name: "Autour de Dragon Ball — L'Équipe de Production & Akira Toriyama",
           description:
             "Hub encyclopédique de l'équipe créative et de production de la franchise Dragon Ball : Akira Toriyama, éditeurs, animateurs, seiyū et compositeurs.",
+          url: `${SITE_URL}/wiki/staff`,
+          inLanguage: "fr",
           publisher: {
             "@type": "Organization",
             name: "Dragon Ball FR",
             url: SITE_URL,
           },
-        } as never as never
+        } as never
       }
     >
       {/* 1. HERO SPOTLIGHT : AKIRA TORIYAMA (1955 — 2024) */}

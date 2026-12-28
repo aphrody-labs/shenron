@@ -24,6 +24,7 @@ import {
 import type { DefinedTerm, WithContext } from "schema-dts";
 import { SITE_URL } from "@/lib/config";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { TechniqueArtworkPanel } from "@/components/wiki/TechniqueArtworkPanel";
 import { resolveTechniqueArtwork } from "@/lib/technique-artwork";
 import { getTechniqueDossier } from "@/lib/technique-dossier";
@@ -55,6 +56,10 @@ export async function generateMetadata({
   return {
     title: `${tech.name} · Technique Dragon Ball`,
     description,
+    keywords: mergeKeywords(
+      [tech.name, tech.nameJa, tech.nameRomaji, tech.creatorName, "technique Dragon Ball"],
+      DRAGON_BALL_WIKI_KEYWORDS,
+    ),
     ...ogMeta({
       title: `${tech.name} · DBFR`,
       description,
@@ -609,7 +614,10 @@ export default async function TechniqueDetailPage({
     "@context": "https://schema.org",
     "@type": "DefinedTerm",
     name: tech.name,
+    alternateName: [tech.nameJa, tech.nameRomaji].filter(Boolean) as string[],
     description: tech.description ?? undefined,
+    url: `${SITE_URL}/wiki/techniques/${slug}`,
+    image: artwork?.image ? assetUrl(artwork.image) : undefined,
     termCode: String(tech.id),
     inDefinedTermSet: `${SITE_URL}/wiki/techniques`,
   };

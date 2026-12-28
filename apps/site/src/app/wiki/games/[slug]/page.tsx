@@ -6,8 +6,10 @@ import { GameRosterSection } from "@/components/wiki/GameRosterSection";
 import { resolveGameRoster } from "@/lib/game-roster-resolve";
 import { EntityRating, EntityRatingSummary } from "@/components/ratings/EntityRating";
 import { CommunityRankBadge } from "@/components/ratings/CommunityRankBadge";
+import { SITE_URL } from "@/lib/config";
 import { dbUniverse, assetUrl } from "@/lib/db-universe";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_GAMES_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { WikiDetailPage, WikiEntityHeader } from "@/components/wiki/WikiDetailPage";
 import { T, TDate } from "@/components/T";
 import Image from "next/image";
@@ -36,6 +38,10 @@ export async function generateMetadata({
   return {
     title: `${g.title} — Jeu vidéo Dragon Ball`,
     description,
+    keywords: mergeKeywords(
+      [g.title, g.title_ja, g.developer, g.publisher, "jeu vidéo Dragon Ball"],
+      DRAGON_BALL_GAMES_KEYWORDS,
+    ),
     ...ogMeta({
       title: `${g.title} — DBFR`,
       description,
@@ -61,9 +67,12 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
     "@context": "https://schema.org",
     "@type": "VideoGame",
     name: g.title,
+    alternateName: g.title_ja ?? undefined,
+    url: `${SITE_URL}/wiki/games/${slug}`,
     image: g.cover ? assetUrl(g.cover) : undefined,
     description: g.description ?? undefined,
     genre: "Fighting",
+    inLanguage: "fr",
     author: g.developer ? { "@type": "Organization", name: g.developer } : undefined,
     publisher: g.publisher ? { "@type": "Organization", name: g.publisher } : undefined,
     gamePlatform: platforms,

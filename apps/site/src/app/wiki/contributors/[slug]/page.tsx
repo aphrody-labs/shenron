@@ -2,8 +2,10 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { WikiDetailPage, WikiEntityHeader } from "@/components/wiki/WikiDetailPage";
+import { SITE_URL } from "@/lib/config";
 import { dbUniverse } from "@/lib/db-universe";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import {
   Award,
   Calendar,
@@ -28,26 +30,55 @@ interface ContributorPageProps {
 export async function generateMetadata({ params }: ContributorPageProps): Promise<Metadata> {
   const { slug } = await params;
   if (slug === "akira-toriyama") {
-    return ogMeta({
-      title: "Akira Toriyama — L'Auteur & Créateur Démiurge de Dragon Ball",
-      description:
-        "Biographie officielle et paroles authentiques d'Akira Toriyama, créateur de Dragon Ball.",
-      canonical: "/wiki/toriyama",
-      type: "website",
-    });
+    const title = "Akira Toriyama — Créateur de Dragon Ball";
+    const description =
+      "Biographie officielle et paroles authentiques d'Akira Toriyama, créateur de Dragon Ball.";
+    return {
+      title,
+      description,
+      keywords: mergeKeywords(
+        ["Akira Toriyama", "鳥山明", "créateur Dragon Ball", "Bird Studio"],
+        DRAGON_BALL_WIKI_KEYWORDS,
+      ),
+      ...ogMeta({
+        title,
+        description,
+        canonical: "/wiki/toriyama",
+        type: "website",
+      }),
+    };
   }
 
   const contributor = await dbUniverse.contributorBySlug(slug);
   if (!contributor) return {};
 
+  const title = `${contributor.name} — Bâtisseurs de Dragon Ball`;
+  const description = contributor.biography_fr
+    ? `${contributor.name} : ${contributor.biography_fr.slice(0, 160)}...`
+    : `Fiche encyclopédique de ${contributor.name}, contributeur officiel de Dragon Ball.`;
+  const ogTitle = contributor.name_ja
+    ? `${contributor.name} (${contributor.name_ja}) — Dragon Ball`
+    : `${contributor.name} — Dragon Ball`;
+  const image =
+    contributor.image && !contributor.image.includes(".svg") ? contributor.image : undefined;
+
   return {
-    title: `${contributor.name} — Bâtisseurs de Dragon Ball`,
-    description: contributor.biography_fr
-      ? `${contributor.name} : ${contributor.biography_fr.slice(0, 160)}...`
-      : `Fiche encyclopédique de ${contributor.name}, contributeur officiel de Dragon Ball.`,
+    title,
+    description,
+    keywords: mergeKeywords(
+      [
+        contributor.name,
+        contributor.name_ja,
+        contributor.name_romaji,
+        "staff Dragon Ball",
+        "créateurs Dragon Ball",
+      ],
+      DRAGON_BALL_WIKI_KEYWORDS,
+    ),
     ...ogMeta({
-      title: `${contributor.name} (${contributor.name_ja ?? ""}) — DBFR`,
-      description: contributor.biography_fr ?? `Profil officiel de ${contributor.name}.`,
+      title: ogTitle,
+      description,
+      image,
       canonical: `/wiki/contributors/${slug}`,
       type: "website",
     }),
@@ -151,13 +182,18 @@ export default async function ContributorDetailPage({ params }: ContributorPageP
   const birthYear = yearOf(contributor.birth_date);
   const deathYear = yearOf(contributor.death_date);
 
+  const imageUrl =
+    contributor.image && !contributor.image.includes(".svg") ? contributor.image : undefined;
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Person",
     name: contributor.name,
     alternateName: [contributor.name_ja, contributor.name_romaji].filter(Boolean),
     jobTitle: referenceT(`categories.${catKey}` as Parameters<typeof referenceT>[0]),
-    description: contributor.biography_fr,
+    description: contributor.biography_fr ?? undefined,
+    url: `${SITE_URL}/wiki/contributors/${slug}`,
+    ...(imageUrl ? { image: imageUrl } : {}),
     birthDate: birthDateStr,
     deathDate: deathDateStr,
   };

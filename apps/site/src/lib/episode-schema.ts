@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { TVEpisode, WatchAction, WithContext } from "schema-dts";
-import { SITE_URL } from "./config";
 import type { Episode } from "./db-universe";
 import { episodeJsonLd, type EpisodeJsonLdInput } from "./episode-jsonld";
 import { isShenronEpisodeVideoURL } from "./episode-video-source";
+import { MEDIA_ORIGIN } from "./tv";
 import { normalizeAvailability } from "./video-languages";
 
 export type EpisodeSchemaInput = EpisodeJsonLdInput & Pick<Episode, "availability">;
@@ -30,7 +30,7 @@ function isFirstPartyVideo(source: string | null): source is string {
  */
 export function buildEpisodeSchema(
   ep: EpisodeSchemaInput,
-  { seriesLabel, siteUrl = SITE_URL }: { seriesLabel: string; siteUrl?: string },
+  { seriesLabel, siteUrl = MEDIA_ORIGIN }: { seriesLabel: string; siteUrl?: string },
 ): WithContext<TVEpisode> {
   const contentUrl = [ep.video_url, ep.stream_url].find(isFirstPartyVideo) ?? null;
   const schema = episodeJsonLd(

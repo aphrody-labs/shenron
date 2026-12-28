@@ -1,182 +1,94 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/config";
 import { db } from "@/lib/db";
-import { posts, wikiCategories, wikiPages } from "@/db/schema";
 import {
-  botEpisodes,
-  botMovies,
-  botMangaVolumes,
-  botMangaChapters,
-  botSagas,
-  botArcs,
+  cardCatalogCards,
+  cardCatalogSeries,
+  cardCatalogSets,
+  faqPosts,
+  posts,
+  tierlists,
+  wikiCategories,
+  wikiPages,
+} from "@/db/schema";
+import {
   botGames,
   botCharacters,
   botRaces,
   botTechniques,
-  botDatabooks,
   botTransformations,
   botLocations,
   botItems,
 } from "@/db/bot-schema";
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { publicPostFilter } from "@/lib/posts";
+import { publicFaqFilter } from "@/lib/faq";
 import { getLaunchConfig } from "@/lib/wiki-launch-config";
 import { isPathPublic, type AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 import { sitemapDestinations } from "@/lib/site-map";
-import { isDatabookIndexable } from "@/lib/databooks-rules";
 import { formatCharacterSlug, formatTransformationSlug } from "@/lib/wiki-slugs";
 import {
   canonicalCharacterSitemapRows,
   canonicalTransformationSitemapRows,
   slugSitemapPaths,
 } from "@/lib/wiki-sitemap";
-import { contentDate, contentDateFromSeconds, isIndexablePath } from "@/lib/sitemap-entries";
+import { contentDate, isIndexablePath } from "@/lib/sitemap-entries";
 import { getPublishedCardCount } from "@/lib/card-catalog";
-import { episodeSeriesSlug } from "@/lib/episode-series-links";
-import { tvCanonicalUrl } from "@/lib/tv";
+import { getAllInterviews } from "@/lib/interviews-catalog";
+import migratedInterviewSlugs from "@/data/news/migrated-interview-slugs.json";
 
-export const revalidate = 86400; // Cache le sitemap pendant 24 heures
+const MIGRATED_INTERVIEW_SLUGS = new Set<string>(migratedInterviewSlugs);
+
+export const revalidate = 86400; // Cache sitemap for 24 hours
 
 /**
- * Sitemap **dérivé de la configuration d'accès réelle** (`public."WikiLaunch"`),
- * et non d'une liste écrite en dur.
- *
- * L'ancienne version figeait la liste bêta (episodes/films/manga/chronologie) en
- * constante. Le gating ayant migré en base, les deux ont divergé : au 2026-08-21,
- * `/wiki/sagas` (33 sagas) et `/wiki/games` (58 jeux) répondaient 200 en
- * production sans qu'aucune de leurs URL ne figure au sitemap — une centaine de
- * pages publiques invisibles de Google, et une régression garantie à chaque
- * ouverture de rubrique. Ici, ouvrir une rubrique depuis /admin/launch la fait
- * entrer au sitemap à la revalidation suivante, sans toucher au code.
- *
- * `isPathPublic` est la MÊME fonction que celle qui décide d'émettre un lien
- * dans les pages : ce qu'on déclare à Google est ce qu'un anonyme obtient.
+ * Single-host XML sitemap for `dragonballfr.com`, derived from `public."WikiLaunch"`.
+ * Media hub URLs built via `tvCanonicalUrl` (`https://dbmedia.fun/...`) are served
+ * exclusively by `/media-sitemap.xml` (`https://dbmedia.fun/sitemap.xml`) so each
+ * host complies strictly with the Sitemaps protocol.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const cfg = await getLaunchConfig().catch(() => null);
-  // Sans config lisible, on retombe sur « rien de /wiki » plutôt que de publier
-  // des URL qui redirigeraient : un sitemap plein de 307 abîme le crawl.
   const snapshot: AccessSnapshot = cfg ?? { openKeys: [], access: {} };
   const isPublic = (path: string) => isPathPublic(path, snapshot);
 
   const entries: MetadataRoute.Sitemap = [];
+  const seen = new Set<string>();
   const push = (
     path: string,
     priority: number,
     changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"] = "weekly",
     lastModified?: Date,
   ) => {
+    // Skip external/media-domain URLs (e.g. `tvCanonicalUrl` targets on dbmedia.fun).
     if (path.startsWith("http://") || path.startsWith("https://")) {
-      entries.push({ url: path, lastModified, changeFrequency, priority });
       return;
     }
     if (!isIndexablePath(path) || !isPublic(path)) return;
-    entries.push({ url: `${SITE_URL}${path}`, lastModified, changeFrequency, priority });
+    const url = `${SITE_URL}${path}`;
+    if (seen.has(url)) return;
+    seen.add(url);
+    entries.push({ url, lastModified, changeFrequency, priority });
   };
 
-  // ── Pages fixes ───────────────────────────────────────────────────────────
-  // Dérivées de `lib/site-map.ts` (lui-même dérivé du registre d'accès), et non
-  // plus de deux tableaux écrits à la main. Ces tableaux avaient divergé : ni
-  // `/tierlists`, ni `/wiki/modifications`, ni `/wiki/contribute`, ni
-  // `/wiki/tools` n'y figuraient, alors que ces pages répondaient 200. Une
-  // rubrique qui s'ouvre depuis /admin/launch entre désormais au sitemap à la
-  // revalidation suivante, sans toucher à ce fichier.
-  //
-  // `isPathPublic` filtre toujours : une rubrique fermée n'est pas annoncée, et
-  // les pages hors registre (mentions légales…) passent telles quelles.
+  // Fixed public destinations from `lib/site-map.ts` (derived from WikiLaunch registry).
   const hasPublishedCards = (await getPublishedCardCount().catch(() => 0)) > 0;
   for (const dest of sitemapDestinations()) {
     if (dest.href === "/wiki/cards" && !hasPublishedCards) continue;
     push(dest.href === "/" ? "" : dest.href, dest.priority, dest.changeFrequency ?? "weekly");
   }
-  // Fil des discussions communautaires (les articles vivent sur `/news`).
-  push("/news/feed/discussions", 0.5, "daily");
 
-  // ── Entités ───────────────────────────────────────────────────────────────
-  // Chaque bloc est indépendant : une table en échec ne doit pas vider tout le
-  // sitemap. `visible` est filtré ici comme dans les pages publiques — un
-  // contenu masqué en base ne doit jamais être annoncé à Google.
+  // Dynamic entities on `dragonballfr.com` — each block is isolated so one failing table
+  // never empties the sitemap.
   await Promise.all([
-    block(entries, isPublic, async () => {
-      if (!isPublic("/wiki/episodes")) return [];
-      const rows = await db
-        .select({ id: botEpisodes.id, series: botEpisodes.series, airDate: botEpisodes.airDate })
-        .from(botEpisodes)
-        .where(eq(botEpisodes.visible, true));
-      const out: Array<[string, number, Date | undefined]> = [];
-      const series = new Set<string>();
-      for (const r of rows) {
-        out.push([tvCanonicalUrl(`/watch/${r.id}`), 0.6, contentDateFromSeconds(r.airDate)]);
-        if (r.series) series.add(r.series);
-      }
-      for (const s of series) {
-        out.push([tvCanonicalUrl(`/series/${episodeSeriesSlug(s)}`), 0.7, undefined]);
-      }
-      return out;
-    }),
-    block(entries, isPublic, async () => {
-      if (!isPublic("/wiki/movies")) return [];
-      const rows = await db
-        .select({ slug: botMovies.slug, releaseDate: botMovies.releaseDate })
-        .from(botMovies)
-        .where(eq(botMovies.visible, true));
-      return rows.map(
-        (m) =>
-          [
-            tvCanonicalUrl(`/movies/${m.slug}`),
-            0.7,
-            contentDateFromSeconds(m.releaseDate),
-          ] as const,
-      );
-    }),
-    block(entries, isPublic, async () => {
-      if (!isPublic("/wiki/manga")) return [];
-      const vols = await db
-        .select({ id: botMangaVolumes.id, publishedAt: botMangaVolumes.publishedAt })
-        .from(botMangaVolumes)
-        .where(eq(botMangaVolumes.visible, true));
-      return vols.map(
-        (v) =>
-          [
-            tvCanonicalUrl(`/manga/volume/${v.id}`),
-            0.6,
-            contentDateFromSeconds(v.publishedAt),
-          ] as const,
-      );
-    }),
-    block(entries, isPublic, async () => {
-      if (!isPublic("/wiki/manga")) return [];
-      const chaps = await db
-        .select({ id: botMangaChapters.id, publishedAt: botMangaChapters.publishedAt })
-        .from(botMangaChapters)
-        .where(eq(botMangaChapters.visible, true));
-      return chaps.map(
-        (c) =>
-          [tvCanonicalUrl(`/manga/${c.id}`), 0.6, contentDateFromSeconds(c.publishedAt)] as const,
-      );
-    }),
-    block(entries, isPublic, async () => {
-      const rows = await db
-        .select({ slug: botSagas.slug })
-        .from(botSagas)
-        .where(eq(botSagas.visible, true));
-      return rows.map((r) => [`/wiki/sagas/${r.slug}`, 0.7, undefined] as const);
-    }),
-    block(entries, isPublic, async () => {
-      const rows = await db
-        .select({ slug: botArcs.slug })
-        .from(botArcs)
-        .where(eq(botArcs.visible, true));
-      return rows.map((r) => [`/wiki/arcs/${r.slug}`, 0.6, undefined] as const);
-    }),
-    block(entries, isPublic, async () => {
+    block(entries, seen, isPublic, async () => {
       const rows = await db
         .select({ slug: botGames.slug })
         .from(botGames)
         .where(eq(botGames.visible, true));
       return rows.map((r) => [`/wiki/games/${r.slug}`, 0.6, undefined] as const);
     }),
-    block(entries, isPublic, async () => {
+    block(entries, seen, isPublic, async () => {
       const rows = await db
         .select({
           id: botCharacters.id,
@@ -190,39 +102,36 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         (r) => [`/wiki/characters/${formatCharacterSlug(r)}`, 0.6, undefined] as const,
       );
     }),
-    block(entries, isPublic, async () => {
+    block(entries, seen, isPublic, async () => {
       const rows = await db
         .select({ slug: botRaces.slug })
         .from(botRaces)
         .where(eq(botRaces.visible, true));
       return rows.map((r) => [`/wiki/races/${r.slug}`, 0.5, undefined] as const);
     }),
-    block(entries, isPublic, async () => {
+    block(entries, seen, isPublic, async () => {
       const rows = await db
         .select({ slug: botTechniques.slug })
         .from(botTechniques)
         .where(eq(botTechniques.visible, true));
       return rows.map((r) => [`/wiki/techniques/${r.slug}`, 0.5, undefined] as const);
     }),
-    block(entries, isPublic, async () => {
+    block(entries, seen, isPublic, async () => {
       const rows = await db
         .select({ slug: botLocations.slug })
         .from(botLocations)
         .where(eq(botLocations.visible, true));
       return slugSitemapPaths("/wiki/locations", rows);
     }),
-    block(entries, isPublic, async () => {
+    block(entries, seen, isPublic, async () => {
       const rows = await db
         .select({ slug: botItems.slug })
         .from(botItems)
         .where(eq(botItems.visible, true));
       return slugSitemapPaths("/wiki/items", rows);
     }),
-    block(entries, isPublic, async () => {
-      // Seules les transformations qui ont un ARTICLE ont une page : c'est le
-      // même filtre que `generateStaticParams`, sinon on annoncerait à un
-      // moteur 58 URL qui n'existent pas. L'index les listait toutes sans
-      // qu'aucune n'ait de fiche — 23 articles rédigés restaient invisibles.
+    block(entries, seen, isPublic, async () => {
+      // Only transformations with an authored article have a public detail page.
       const rows = await db
         .select({ id: botTransformations.id, name: botTransformations.name })
         .from(botTransformations)
@@ -236,29 +145,59 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         (r) => [`/wiki/transformations/${formatTransformationSlug(r)}`, 0.5, undefined] as const,
       );
     }),
-    block(entries, isPublic, async () => {
-      if (!isPublic("/wiki/databooks")) return [];
-      // On n'annonce pas une fiche vide. 21 des 318 databooks n'ont ni planche
-      // ni description — les lister, c'est promettre à un moteur un contenu
-      // qui n'existe pas. `isDatabookIndexable` gouverne aussi le `robots` de
-      // la page : le sitemap et la balise disent la même chose, par
-      // construction. Le jour où la transcription arrive, la fiche revient.
+    // Editorial interviews (excluding slugs migrated via 308 to `/news/[slug]`).
+    block(entries, seen, isPublic, async () => {
+      if (!isPublic("/wiki/interviews")) return [];
+      return getAllInterviews()
+        .filter((interview) => !MIGRATED_INTERVIEW_SLUGS.has(interview.slug))
+        .map((interview) => [`/wiki/interviews/${interview.slug}`, 0.6, undefined] as const);
+    }),
+    // Published cards in the public card catalog.
+    block(entries, seen, isPublic, async () => {
+      if (!hasPublishedCards || !isPublic("/wiki/cards")) return [];
       const rows = await db
         .select({
-          id: botDatabooks.id,
-          description: botDatabooks.description,
-          pages: botDatabooks.pages,
+          slug: cardCatalogCards.slug,
+          updatedAt: cardCatalogCards.updatedAt,
         })
-        .from(botDatabooks)
-        .where(eq(botDatabooks.visible, true));
-      return rows
-        .filter((r) => isDatabookIndexable(r as never))
-        .map((r) => [tvCanonicalUrl(`/databooks/${r.id}`), 0.5, undefined] as const);
+        .from(cardCatalogCards)
+        .innerJoin(cardCatalogSets, eq(cardCatalogCards.setId, cardCatalogSets.id))
+        .innerJoin(cardCatalogSeries, eq(cardCatalogSets.seriesId, cardCatalogSeries.id))
+        .where(
+          and(
+            eq(cardCatalogCards.status, "published"),
+            eq(cardCatalogSets.status, "published"),
+            eq(cardCatalogSeries.status, "published"),
+          ),
+        )
+        .orderBy(desc(cardCatalogCards.updatedAt))
+        .limit(5000);
+      return rows.map((c) => [`/wiki/cards/${c.slug}`, 0.5, contentDate(c.updatedAt)] as const);
     }),
-    // Journal : `publicPostFilter()` et non `published = true` — un article
-    // programmé est « publié » avec une date future, le lister l'exposerait
-    // avant l'heure.
-    block(entries, isPublic, async () => {
+    // Public FAQ answers (excluding noindex entries).
+    block(entries, seen, isPublic, async () => {
+      if (!isPublic("/faq")) return [];
+      const rows = await db
+        .select({ slug: faqPosts.slug, updatedAt: faqPosts.updatedAt })
+        .from(faqPosts)
+        .where(and(publicFaqFilter(), eq(faqPosts.noindex, false)))
+        .orderBy(desc(faqPosts.updatedAt))
+        .limit(1000);
+      return rows.map((f) => [`/faq/${f.slug}`, 0.7, contentDate(f.updatedAt)] as const);
+    }),
+    // Public community tierlists.
+    block(entries, seen, isPublic, async () => {
+      if (!isPublic("/tierlists")) return [];
+      const rows = await db
+        .select({ slug: tierlists.slug, updatedAt: tierlists.updatedAt })
+        .from(tierlists)
+        .where(eq(tierlists.published, true))
+        .orderBy(desc(tierlists.updatedAt))
+        .limit(1000);
+      return rows.map((t) => [`/tierlists/${t.slug}`, 0.6, contentDate(t.updatedAt)] as const);
+    }),
+    // News articles and active theme archives.
+    block(entries, seen, isPublic, async () => {
       const rows = await db
         .select({ slug: posts.slug, updatedAt: posts.updatedAt, tags: posts.tags })
         .from(posts)
@@ -266,7 +205,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const out: Array<readonly [string, number, Date | undefined]> = rows.map(
         (p) => [`/news/${p.slug}`, 0.8, contentDate(p.updatedAt)] as const,
       );
-      // Une page de thème n'est référencée que si elle a du contenu.
       const tags = new Set<string>();
       for (const p of rows) for (const t of p.tags ?? []) tags.add(t.toLowerCase());
       for (const tag of tags) {
@@ -274,8 +212,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }
       return out;
     }),
-    // Pages wiki éditoriales (Articles libres, Archives Akira Toriyama, etc.)
-    block(entries, isPublic, async () => {
+    // Editorial wiki pages (freeform articles, dossiers).
+    block(entries, seen, isPublic, async () => {
       const categories = await db
         .select({
           id: wikiCategories.id,
@@ -310,35 +248,30 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return entries;
 }
 
-/**
- * Exécute un bloc de collecte et pousse ses URL, en absorbant son échec : une
- * table injoignable ne doit pas amputer le sitemap des autres.
- */
+/** Run an isolated sitemap block and absorb errors so one unreachable table cannot break the rest. */
 async function block(
   entries: MetadataRoute.Sitemap,
+  seen: Set<string>,
   isPublic: (path: string) => boolean,
   fn: () => Promise<ReadonlyArray<readonly [string, number, Date | undefined]>>,
 ): Promise<void> {
   try {
     for (const [path, priority, lastModified] of await fn()) {
       if (path.startsWith("http://") || path.startsWith("https://")) {
-        entries.push({
-          url: path,
-          lastModified,
-          changeFrequency: "weekly",
-          priority,
-        });
         continue;
       }
       if (!isIndexablePath(path) || !isPublic(path)) continue;
+      const url = `${SITE_URL}${path}`;
+      if (seen.has(url)) continue;
+      seen.add(url);
       entries.push({
-        url: `${SITE_URL}${path}`,
+        url,
         lastModified,
         changeFrequency: "weekly",
         priority,
       });
     }
   } catch (error) {
-    console.error("[sitemap] bloc ignoré :", error);
+    console.error("[sitemap] block skipped:", error);
   }
 }

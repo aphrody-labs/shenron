@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import { PageShell } from "@/components/kit";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { getSessionUser } from "@/lib/session";
 import {
   EMPTY_KNOWLEDGE_STATS,
@@ -20,9 +21,13 @@ import "../../quiz/quiz.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Examen Dragon Ball — Épreuve Générale & Bulletin /10 | DBFR",
+  title: "Examen Dragon Ball — Épreuve Générale & Bulletin /10",
   description:
     "Examen de connaissance globale sur Dragon Ball (900 questions vérifiées — 100 par matière), bulletin /10 et classements.",
+  keywords: mergeKeywords(
+    ["canon Dragon Ball", "examen Dragon Ball", "quiz Dragon Ball", "épreuve Dragon Ball"],
+    DRAGON_BALL_WIKI_KEYWORDS,
+  ),
   ...ogMeta({
     title: "Examen Dragon Ball — Épreuve Générale & Bulletin /10",
     description:

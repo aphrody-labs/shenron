@@ -1,45 +1,46 @@
 ---
 title: CDN, Images & Streaming Vidéo
-description: Accès public au CDN Cloudflare R2 (cdn.dragonballfr.com), assets wiki, couvertures manga, planches databooks et streaming vidéo MP4/HLS avec HTTP Range et CORS *.
+description: Accès public au CDN Cloudflare R2 canonique (cdn.dbmedia.fun, alias cdn.dragonballfr.com) pour les médias Dragon Ball — assets wiki, couvertures manga, planches databooks et streaming vidéo MP4/HLS avec HTTP Range et CORS *.
+keywords: [Dragon Ball, CDN, cdn.dbmedia.fun, cdn.dragonballfr.com, Cloudflare R2, streaming MP4, HLS, images wiki]
 section: api-reference
 order: 7
 ---
 
 Toutes les ressources visuelles et vidéo de **dragonballfr.com** sont accessibles publiquement avec `Access-Control-Allow-Origin: *`, `Cross-Origin-Resource-Policy: cross-origin`, `Accept-Ranges: bytes` et mise en cache immuable.
 
-## CDN immuable Cloudflare R2 (`https://cdn.dragonballfr.com`)
+## CDN immuable Cloudflare R2 (`https://cdn.dbmedia.fun`, alias `cdn.dragonballfr.com`)
 
 <Endpoint
   method="GET"
-  host="https://cdn.dragonballfr.com"
+  host="https://cdn.dbmedia.fun"
   path="/health"
   auth="public"
   summary="Sonde texte de santé du Worker shenron-cdn (retourne cdn ok)."
 />
 <Endpoint
   method="GET"
-  host="https://cdn.dragonballfr.com"
+  host="https://cdn.dbmedia.fun"
   path="/health.json"
   auth="public"
   summary="Sonde JSON structurée avec les capacités actives (range, etag, cors, zstd, br, hls, mp4, webp, avif)."
 />
 <Endpoint
   method="GET"
-  host="https://cdn.dragonballfr.com"
+  host="https://cdn.dbmedia.fun"
   path="/assets/wiki/{chemin}"
   auth="public"
   summary="Portraits personnages, cartes, visuels wiki (WebP, AVIF, PNG, JPEG, GIF, SVG)."
 />
 <Endpoint
   method="GET"
-  host="https://cdn.dragonballfr.com"
+  host="https://cdn.dbmedia.fun"
   path="/assets/ext/{chemin}"
   auth="public"
   summary="Couvertures manga, planches databooks, jaquettes officielles HD et modèles 3D .glb."
 />
 <Endpoint
   method="GET"
-  host="https://cdn.dragonballfr.com"
+  host="https://cdn.dbmedia.fun"
   path="/releases/{chemin}"
   auth="public"
   summary="Artefacts de release publics et manifests SHA256SUMS (Range + ETag)."

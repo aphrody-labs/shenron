@@ -229,6 +229,14 @@ export function startActivityServer(options: ActivityServerOptions): RunningActi
     hostname: config.host,
     port: config.port,
     routes: {
+      "/robots.txt": (request: Request) =>
+        new Response(request.method === "HEAD" ? null : "User-agent: *\nDisallow: /\n", {
+          headers: {
+            ...headers,
+            "Content-Type": "text/plain; charset=utf-8",
+            "Cache-Control": "public, max-age=3600",
+          },
+        }),
       "/health": () => health(),
       "/api/health": () => health(),
       // The client id is public (it is in the OAuth URL); serving it keeps one build for every

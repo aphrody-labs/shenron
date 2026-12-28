@@ -1,45 +1,46 @@
 ---
 title: CDN, Images & Video Streaming
-description: Public Cloudflare R2 CDN (cdn.dragonballfr.com), wiki images, manga covers, databook plates, and MP4/HLS video streaming with HTTP Range and CORS *.
+description: Public canonical Cloudflare R2 CDN (cdn.dbmedia.fun, with cdn.dragonballfr.com alias) for Dragon Ball media — wiki images, manga covers, databook plates, and MP4/HLS video streaming with HTTP Range and CORS *.
+keywords: [Dragon Ball, CDN, cdn.dbmedia.fun, cdn.dragonballfr.com, Cloudflare R2, MP4 streaming, HLS, wiki images]
 section: api-reference
 order: 7
 ---
 
 All image and video assets on **dragonballfr.com** are publicly accessible with `Access-Control-Allow-Origin: *`, `Cross-Origin-Resource-Policy: cross-origin`, `Accept-Ranges: bytes`, and immutable edge caching.
 
-## Immutable Cloudflare R2 CDN (`https://cdn.dragonballfr.com`)
+## Immutable Cloudflare R2 CDN (`https://cdn.dbmedia.fun`, alias `cdn.dragonballfr.com`)
 
 <Endpoint
   method="GET"
-  host="https://cdn.dragonballfr.com"
+  host="https://cdn.dbmedia.fun"
   path="/health"
   auth="public"
   summary="Plain-text health probe for the shenron-cdn Worker (returns cdn ok)."
 />
 <Endpoint
   method="GET"
-  host="https://cdn.dragonballfr.com"
+  host="https://cdn.dbmedia.fun"
   path="/health.json"
   auth="public"
   summary="Structured JSON probe listing active capabilities (range, etag, cors, zstd, br, hls, mp4, webp, avif)."
 />
 <Endpoint
   method="GET"
-  host="https://cdn.dragonballfr.com"
+  host="https://cdn.dbmedia.fun"
   path="/assets/wiki/{path}"
   auth="public"
   summary="Character portraits, cards, and wiki imagery (WebP, AVIF, PNG, JPEG, GIF, SVG)."
 />
 <Endpoint
   method="GET"
-  host="https://cdn.dragonballfr.com"
+  host="https://cdn.dbmedia.fun"
   path="/assets/ext/{path}"
   auth="public"
   summary="Manga covers, databook plates, official HD box art, and 3D .glb models."
 />
 <Endpoint
   method="GET"
-  host="https://cdn.dragonballfr.com"
+  host="https://cdn.dbmedia.fun"
   path="/releases/{path}"
   auth="public"
   summary="Public release artifacts and SHA256SUMS manifests (Range + ETag)."

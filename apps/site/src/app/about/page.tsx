@@ -1,9 +1,14 @@
 import { PageShell } from "@/components/kit";
+import { JsonLd } from "@/components/JsonLd";
+import type { Metadata } from "next";
+import type { AboutPage as AboutPageSchema, WithContext } from "schema-dts";
 import React from "react";
 import { PageHero } from "@/components/PageHero";
 import Link from "next/link";
 import { Bouclier, Bulle, Etincelle, Groupe, Livre, Recompense } from "@aphrody/shenron-ui/icones";
-import { DISCORD_INVITE } from "@/lib/config";
+import { DISCORD_INVITE, SITE_URL } from "@/lib/config";
+import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_CORE_KEYWORDS } from "@/lib/seo-keywords";
 import { T } from "@/components/T";
 import { PublicOpenDataPanel } from "@/components/wiki/PublicOpenDataPanel";
 import { getPublicDbCatalog } from "@/lib/public-db-catalog";
@@ -13,17 +18,35 @@ export const revalidate = 300;
 /** The original manga runs to 42 volumes: a fact of the work, kept out of the catalogue. */
 const MANGA_VOLUMES = 42;
 
-export const metadata = {
-  title: "À propos",
-  description:
-    "Découvrez DBFR, le hub communautaire français dédié à l'univers de Dragon Ball. Wiki, bot interactif et communauté active.",
-  alternates: { canonical: "/about" },
+const ABOUT_TITLE = "À propos de Dragon Ball France";
+const ABOUT_DESCRIPTION =
+  "Découvrez DBFR, le hub communautaire français dédié à l'univers de Dragon Ball. Wiki sourcé, bot Discord Shenron et communauté active.";
+
+export const metadata: Metadata = {
+  title: ABOUT_TITLE,
+  description: ABOUT_DESCRIPTION,
+  keywords: [...DRAGON_BALL_CORE_KEYWORDS],
+  ...ogMeta({
+    title: ABOUT_TITLE,
+    description: ABOUT_DESCRIPTION,
+    canonical: "/about",
+    type: "website",
+  }),
 };
 
 export default async function AboutPage() {
   const publicDb = await getPublicDbCatalog();
+  const aboutLd: WithContext<AboutPageSchema> = {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    name: ABOUT_TITLE,
+    description: ABOUT_DESCRIPTION,
+    url: `${SITE_URL}/about`,
+    inLanguage: "fr",
+  };
   return (
     <>
+      <JsonLd data={aboutLd} />
       <PageHero
         eyebrow={<T k="about.eyebrow" />}
         title={<T k="about.title" />}

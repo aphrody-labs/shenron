@@ -1018,6 +1018,7 @@ export function DocsShell({
   slugPath,
   title,
   description,
+  sectionKey,
   sectionTitle,
   currentHref,
   sections,
@@ -1025,12 +1026,16 @@ export function DocsShell({
   prev,
   next,
   githubPath,
+  keywords,
+  dateModified,
+  isNotFound = false,
   children,
 }: {
   locale: DocsLocale;
   slugPath: string;
   title: string;
   description: string;
+  sectionKey?: string;
   sectionTitle: string;
   currentHref: string;
   sections: NavSection[];
@@ -1038,6 +1043,9 @@ export function DocsShell({
   prev?: PageLink;
   next?: PageLink;
   githubPath?: string;
+  keywords?: readonly string[];
+  dateModified?: string;
+  isNotFound?: boolean;
   children?: ReactNode;
 }) {
   const s = DOCS_STRINGS[locale];
@@ -1046,25 +1054,49 @@ export function DocsShell({
   const homeUrl = `https://docs.dragonballfr.com${homeHref}`;
   const canonicalUrl = `https://docs.dragonballfr.com${localizedHref(locale, slugPath)}`;
   const ogImageUrl = "https://dragonballfr.com/opengraph-image";
-  const pageTitle = `${title} | ${s.siteTitle}`;
-  const isHome = slugPath === "";
+  const isHome = !isNotFound && slugPath === "";
+  const pageTitle = isHome ? s.homeTitle : `${title} — Shenron Docs | DBFR`;
+  const alternateLocales = DOCS_LOCALES.filter((loc) => loc !== locale);
+
+  const mergedKeywords: string[] = [];
+  const seenKeywords = new Set<string>();
+  for (const kw of [...(keywords ?? []), ...s.defaultKeywords]) {
+    const cleaned = kw.trim();
+    const low = cleaned.toLowerCase();
+    if (!cleaned || seenKeywords.has(low)) continue;
+    seenKeywords.add(low);
+    mergedKeywords.push(cleaned);
+  }
+  const keywordsContent = mergedKeywords.join(", ");
+
+  const activeSection = sections.find(
+    (sec) => (sectionKey && sec.key === sectionKey) || (sectionTitle && sec.title === sectionTitle),
+  );
+  const sectionLandingHref =
+    activeSection?.items.find((item) => item.href !== homeHref)?.href ?? activeSection?.items[0]?.href;
+  const sectionLandingUrl = sectionLandingHref
+    ? `https://docs.dragonballfr.com${sectionLandingHref}`
+    : undefined;
+  const isSectionLanding = Boolean(sectionLandingUrl && sectionLandingUrl === canonicalUrl);
 
   const breadcrumbItems: Array<{ "@type": string; position: number; name: string; item: string }> =
-    [{ "@type": "ListItem", position: 1, name: s.siteTitle, item: homeUrl }];
-  if (!isHome) {
-    if (sectionTitle) {
+    [{ "@type": "ListItem", position: 1, name: "Shenron Docs", item: homeUrl }];
+  if (!isHome && !isNotFound) {
+    if (sectionTitle && sectionLandingUrl && sectionLandingUrl !== homeUrl) {
       breadcrumbItems.push({
         "@type": "ListItem",
         position: 2,
         name: sectionTitle,
-        item: canonicalUrl,
+        item: sectionLandingUrl,
       });
-      breadcrumbItems.push({
-        "@type": "ListItem",
-        position: 3,
-        name: title,
-        item: canonicalUrl,
-      });
+      if (!isSectionLanding) {
+        breadcrumbItems.push({
+          "@type": "ListItem",
+          position: 3,
+          name: title,
+          item: canonicalUrl,
+        });
+      }
     } else {
       breadcrumbItems.push({
         "@type": "ListItem",
@@ -1075,46 +1107,134 @@ export function DocsShell({
     }
   }
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@graph": [
-      isHome
-        ? {
+  const publisher = {
+    "@type": "Organization",
+    name: "DBFR — Dragon Ball FR",
+    url: "https://dragonballfr.com",
+    logo: {
+      "@type": "ImageObject",
+      url: "https://docs.dragonballfr.com/icon.svg",
+    },
+  };
+  const author = {
+    "@type": "Organization",
+    name: "DBFR — Dragon Ball FR",
+    url: "https://dragonballfr.com",
+  };
+  const modifiedDate = dateModified ?? new Date().toISOString().slice(0, 10);
+
+  const isApiPage = isHome || slugPath === "api" || slugPath.startsWith("api/");
+  const isSoftwarePage =
+    isHome ||
+    slugPath === "client" ||
+    slugPath.startsWith("client/") ||
+    slugPath === "api/mcp" ||
+    slugPath.startsWith("api/mcp/") ||
+    slugPath === "plugins" ||
+    slugPath.startsWith("plugins/");
+
+  const graph: Array<Record<string, unknown>> = [
+    isHome
+      ? {
+          "@type": "WebSite",
+          name: s.siteTitle,
+          url: homeUrl,
+          inLanguage: meta.htmlLang,
+          description,
+          image: ogImageUrl,
+          keywords: keywordsContent,
+          publisher,
+        }
+      : {
+          "@type": "TechArticle",
+          headline: title,
+          description,
+          url: canonicalUrl,
+          mainEntityOfPage: {
+            "@type": "WebPage",
+            "@id": canonicalUrl,
+          },
+          inLanguage: meta.htmlLang,
+          image: ogImageUrl,
+          ...(sectionTitle ? { articleSection: sectionTitle } : {}),
+          keywords: keywordsContent,
+          dateModified: modifiedDate,
+          author,
+          isPartOf: {
             "@type": "WebSite",
             name: s.siteTitle,
             url: homeUrl,
-            inLanguage: meta.htmlLang,
-            description,
-            publisher: {
-              "@type": "Organization",
-              name: "DBFR — Dragon Ball FR",
-              url: "https://dragonballfr.com",
-            },
-          }
-        : {
-            "@type": "TechArticle",
-            headline: title,
-            description,
-            url: canonicalUrl,
-            inLanguage: meta.htmlLang,
-            isPartOf: {
-              "@type": "WebSite",
-              name: s.siteTitle,
-              url: homeUrl,
-            },
-            publisher: {
-              "@type": "Organization",
-              name: "DBFR — Dragon Ball FR",
-              url: "https://dragonballfr.com",
-            },
           },
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: breadcrumbItems,
+          publisher,
+        },
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: breadcrumbItems,
+    },
+  ];
+
+  if (isApiPage) {
+    graph.push({
+      "@type": "WebAPI",
+      name: "Shenron Dragon Ball API",
+      description,
+      url: "https://api.dragonballfr.com",
+      documentation: isHome ? homeUrl : canonicalUrl,
+      termsOfService: "https://dragonballfr.com",
+      provider: publisher,
+    });
+  }
+
+  if (isSoftwarePage) {
+    const appName =
+      slugPath === "api/mcp" || slugPath.startsWith("api/mcp/")
+        ? "Shenron Public MCP Server"
+        : slugPath === "plugins" || slugPath.startsWith("plugins/")
+          ? "Shenron AI Plugins"
+          : "@aphrody/shenron-client";
+    graph.push({
+      "@type": "SoftwareApplication",
+      name: appName,
+      applicationCategory: "DeveloperApplication",
+      operatingSystem: "Cross-platform",
+      url: isHome ? homeUrl : canonicalUrl,
+      description,
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "EUR",
       },
-    ],
+      author,
+      publisher,
+    });
+  }
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": graph,
   };
   const jsonLdScript = JSON.stringify(jsonLd).replace(/</g, "\\u003c");
+  const speculationRulesScript = JSON.stringify({
+    prefetch: [
+      {
+        tag: "shenron-docs-prefetch",
+        where: {
+          and: [
+            { href_matches: "/*" },
+            { not: { href_matches: "/openapi.json" } },
+            { not: { href_matches: "/llms.txt" } },
+            { not: { href_matches: "/robots.txt" } },
+            { not: { href_matches: "/sitemap.xml" } },
+            { not: { href_matches: "/health" } },
+            { not: { href_matches: "/404*" } },
+            { not: { href_matches: "/assets/*" } },
+            { not: { selector_matches: "[rel~=nofollow]" } },
+          ],
+        },
+        eagerness: "moderate",
+      },
+    ],
+  }).replace(/</g, "\\u003c");
 
   return (
     <html
@@ -1129,34 +1249,67 @@ export function DocsShell({
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>{pageTitle}</title>
         <meta name="description" content={description} />
-        <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-        <link rel="canonical" href={canonicalUrl} />
-        {DOCS_LOCALES.map((loc) => (
-          <link
-            key={loc}
-            rel="alternate"
-            hrefLang={loc}
-            href={`https://docs.dragonballfr.com${localizedHref(loc, slugPath)}`}
-          />
-        ))}
-        <link
-          rel="alternate"
-          hrefLang="x-default"
-          href={`https://docs.dragonballfr.com${localizedHref("fr", slugPath)}`}
+        <meta name="keywords" content={keywordsContent} />
+        <meta
+          name="robots"
+          content={
+            isNotFound
+              ? "noindex, nofollow"
+              : "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+          }
         />
+        <meta name="theme-color" content="#0b0f19" />
+        <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+        {!isNotFound ? (
+          <>
+            <link rel="canonical" href={canonicalUrl} />
+            {DOCS_LOCALES.map((loc) => (
+              <link
+                key={loc}
+                rel="alternate"
+                hrefLang={loc}
+                href={`https://docs.dragonballfr.com${localizedHref(loc, slugPath)}`}
+              />
+            ))}
+            <link
+              rel="alternate"
+              hrefLang="x-default"
+              href={`https://docs.dragonballfr.com${localizedHref("fr", slugPath)}`}
+            />
+          </>
+        ) : null}
         <link rel="alternate" type="text/plain" title="llms.txt" href="/llms.txt" />
         <meta property="og:type" content={isHome ? "website" : "article"} />
         <meta property="og:site_name" content="Shenron Docs — DBFR" />
         <meta property="og:locale" content={meta.ogLocale} />
+        {alternateLocales.map((loc) => (
+          <meta
+            key={`og-locale-${loc}`}
+            property="og:locale:alternate"
+            content={LOCALE_META[loc].ogLocale}
+          />
+        ))}
         <meta property="og:title" content={pageTitle} />
         <meta property="og:description" content={description} />
-        <meta property="og:url" content={canonicalUrl} />
+        {!isNotFound ? <meta property="og:url" content={canonicalUrl} /> : null}
         <meta property="og:image" content={ogImageUrl} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={s.ogImageAlt} />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={pageTitle} />
         <meta name="twitter:description" content={description} />
         <meta name="twitter:image" content={ogImageUrl} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript }} />
+        <meta name="twitter:image:alt" content={s.ogImageAlt} />
+        {!isNotFound ? (
+          <>
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript }} />
+            <script
+              type="speculationrules"
+              dangerouslySetInnerHTML={{ __html: speculationRulesScript }}
+            />
+          </>
+        ) : null}
         <link rel="stylesheet" href="/assets/docs.css" />
         <script dangerouslySetInnerHTML={{ __html: DOCS_THEME_BOOT_JS }} />
       </head>

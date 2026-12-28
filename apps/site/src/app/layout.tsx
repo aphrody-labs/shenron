@@ -28,10 +28,12 @@ import { themeCssVars } from "@/lib/site-theme";
 import { EPISODE_THEME_BOOT } from "@/lib/episode-theme";
 import { ARC_THEME_BOOT } from "@/lib/arc-theme";
 import { PwaProvider } from "@/components/PwaProvider";
+import { DRAGON_BALL_CORE_KEYWORDS } from "@/lib/seo-keywords";
 
 // FAB Discord lazy : composant client gated par localStorage, jamais critical.
 /** Site map for LLM agents (llmstxt.org), linked from <head> and the HTTP `Link` header. */
 const LLMS_TXT = { title: "llms.txt", href: "/llms.txt" } as const;
+const RSS_FEED = { title: "Dragon Ball France RSS", href: "/news/rss.xml" } as const;
 
 const DiscordInviteFAB = dynamic(() =>
   import("@/components/DiscordInviteFAB").then((m) => m.DiscordInviteFAB),
@@ -65,25 +67,11 @@ export const metadata: Metadata = {
   description:
     "Un voyage à travers l'univers Dragon Ball en français : personnages, sagas, planètes, films, jeux et actualités anime + manga.",
   applicationName: "DBFR",
-  keywords: [
-    "Dragon Ball",
-    "Dragon Ball Z",
-    "Dragon Ball Super",
-    "Daima",
-    "wiki",
-    "manga",
-    "databook",
-    "Akira Toriyama",
-    "canon",
-    "encyclopédie",
-    "Dragon Ball wiki",
-    "Dragon Ball encyclopedia",
-    "Dragon Ball canon",
-    "Dragon Ball manga",
-    "Dragon Ball databooks",
-    "Dragon Ball timeline",
-    "ドラゴンボール",
-  ],
+  authors: [{ name: "Dragon Ball France (DBFR)", url: SITE_URL }],
+  creator: "Dragon Ball France (DBFR)",
+  publisher: "Dragon Ball France (DBFR)",
+  category: "entertainment",
+  keywords: [...DRAGON_BALL_CORE_KEYWORDS],
   robots: {
     index: true,
     follow: true,
@@ -112,12 +100,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "fr_FR",
+    alternateLocale: ["en_US", "ja_JP"],
     siteName: "DBFR",
-    // Image OG par défaut = `app/opengraph-image.tsx` (carte de marque 1200×630,
-    // générée à la volée), héritée par toutes les routes sans image propre.
+    // Default OG image = `app/opengraph-image.tsx` (1200x630 brand card), inherited when no page image is set.
   },
   twitter: {
     card: "summary_large_image",
+    site: "@dragonballfr",
+    creator: "@dragonballfr",
   },
   // Uniquement si la vraie valeur est posée en env — pas de placeholder factice
   // dans le <head> (bruit Search Console / meta AdSense inerte sinon).
@@ -178,13 +168,17 @@ export default async function RootLayout({
 				    d'entre elles — un aller-retour complet, avant tout octet d'image.
 				    `crossOrigin` est requis pour que la connexion préouverte serve
 				    aussi les requêtes CORS (vidéos, fetch). */}
-        {/* Preconnect & DNS-prefetch vers le CDN principal et les sources d'assets */}
-        <link rel="preconnect" href={ASSET_ORIGIN} />
-        <link rel="preconnect" href={ASSET_ORIGIN} crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href={ASSET_ORIGIN} />
+        {/* Preconnect & DNS-prefetch to the canonical CDN and API origins (deduplicated). */}
         <link rel="preconnect" href={CDN_ORIGIN} />
         <link rel="preconnect" href={CDN_ORIGIN} crossOrigin="anonymous" />
         <link rel="dns-prefetch" href={CDN_ORIGIN} />
+        {ASSET_ORIGIN !== CDN_ORIGIN && (
+          <>
+            <link rel="preconnect" href={ASSET_ORIGIN} />
+            <link rel="preconnect" href={ASSET_ORIGIN} crossOrigin="anonymous" />
+            <link rel="dns-prefetch" href={ASSET_ORIGIN} />
+          </>
+        )}
         <link rel="dns-prefetch" href="https://dbmedia.fun" />
         <link
           rel="preconnect"
@@ -239,6 +233,7 @@ export default async function RootLayout({
             visible ; les mêmes liens partent en en-tête HTTP `Link` (next.config.ts). */}
         <link rel="alternate" type="text/plain" title={LLMS_TXT.title} href={LLMS_TXT.href} />
         <link rel="describedby" type="text/plain" href={LLMS_TXT.href} />
+        <link rel="alternate" type="application/rss+xml" title={RSS_FEED.title} href={RSS_FEED.href} />
         <link rel="service-desc" type="application/json" href="/.well-known/mcp.json" />
         {/* Thème de design global surchargeant les tokens `--dbz-*` (voir globals.css). */}
         {themeCss && (

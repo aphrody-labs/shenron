@@ -1,23 +1,37 @@
 // SPDX-License-Identifier: Apache-2.0
 import Link from "next/link";
 import type { Metadata } from "next";
+import type { WebApplication, WithContext } from "schema-dts";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
 import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
 import { SectionHeading } from "@aphrody/shenron-ui/layout/SectionHeading";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
 import { LibraryNav } from "@/components/library/LibraryNav";
 import { StudioSourceContext } from "@/components/studio/StudioSourceContext";
 import { T } from "@/components/T";
+import { SITE_URL } from "@/lib/config";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_CORE_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { StudioEditor } from "./StudioEditor";
 
-const title = "Shenron Studio, l'éditeur de traduction manga";
+const title = "Shenron Studio — Éditeur manga Dragon Ball";
 const description =
   "Shenron Studio détecte les bulles, transcrit le japonais, traduit avec le lexique canonique Dragon Ball de DBFR, nettoie et relettre la planche jusqu'à l'export PSD.";
 
 export const metadata: Metadata = {
   title,
   description,
+  keywords: mergeKeywords(
+    [
+      "Shenron Studio",
+      "traduction manga Dragon Ball",
+      "OCR manga japonais",
+      "lettrage manga",
+      "export PSD",
+    ],
+    DRAGON_BALL_CORE_KEYWORDS,
+  ),
   ...ogMeta({ title, description, type: "website", canonical: "/studio" }),
 };
 
@@ -109,5 +123,20 @@ export default async function StudioPage({
   searchParams: Promise<{ chapter?: string; databook?: string; page?: string }>;
 }) {
   const source = studioSource(await searchParams);
-  return <StudioEditor source={source} fallback={<StudioPresentation source={source} />} />;
+  const appLd: WithContext<WebApplication> = {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: title,
+    description,
+    url: `${SITE_URL}/studio`,
+    applicationCategory: "DesignApplication",
+    operatingSystem: "Web Browser",
+    inLanguage: "fr",
+  };
+  return (
+    <>
+      <JsonLd data={appLd} />
+      <StudioEditor source={source} fallback={<StudioPresentation source={source} />} />
+    </>
+  );
 }

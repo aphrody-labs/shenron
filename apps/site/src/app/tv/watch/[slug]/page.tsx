@@ -14,7 +14,6 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   return buildTvMetadata({
     watchSlug: slug,
     v: query?.v,
-    canonicalPath: `/tv/watch/${slug}`,
   });
 }
 
@@ -23,6 +22,5 @@ export default async function TvWatchSlugPage({ params, searchParams }: Props) {
   return renderTvPage({
     watchSlug: slug,
     v: query?.v,
-    canonicalPath: `/tv/watch/${slug}`,
   });
 }

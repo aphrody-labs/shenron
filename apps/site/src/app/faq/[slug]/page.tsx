@@ -3,10 +3,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, EyeOff, HelpCircle } from "lucide-react";
-import type { Article, WithContext } from "schema-dts";
+import type { Article, FAQPage, WithContext } from "schema-dts";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
+import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { ShareButton } from "@/components/ShareButton";
 import { CommentThread } from "@/components/social/CommentThread";
 import { LikeButton } from "@/components/social/LikeButton";
@@ -65,6 +66,11 @@ export async function generateMetadata({
   return {
     title: post.seoTitle ?? post.title,
     description,
+    keywords: mergeKeywords(
+      post.tags,
+      ["FAQ Dragon Ball", "questions Dragon Ball"],
+      DRAGON_BALL_WIKI_KEYWORDS,
+    ),
     alternates: { canonical: `/faq/${post.slug}` },
     robots: post.noindex ? { index: false, follow: true } : undefined,
     openGraph: {
@@ -124,6 +130,11 @@ export default async function FaqPostPage({ params }: { params: Promise<{ slug: 
   ]);
 
   const coverUrl = assetUrl(post.cover);
+  const faqKeywords = mergeKeywords(
+    post.tags,
+    ["FAQ Dragon Ball", "questions Dragon Ball"],
+    DRAGON_BALL_WIKI_KEYWORDS,
+  );
   const articleSchema: WithContext<Article> = {
     "@context": "https://schema.org",
     "@type": "Article",
@@ -135,9 +146,8 @@ export default async function FaqPostPage({ params }: { params: Promise<{ slug: 
     datePublished: post.publishedAt?.toISOString(),
     dateModified: post.updatedAt.toISOString(),
     wordCount: post.wordCount || undefined,
-    keywords: post.tags?.length ? post.tags.join(", ") : undefined,
-    // Language the answer is written in (editorial content is French), not visitor-facing.
-    inLanguage: "fr-FR",
+    keywords: faqKeywords.join(", "),
+    inLanguage: "fr",
     author: post.author?.username
       ? { "@type": "Person", name: post.author.username }
       : { "@type": "Organization", name: "Dragon Ball France" },
@@ -148,10 +158,29 @@ export default async function FaqPostPage({ params }: { params: Promise<{ slug: 
     },
     mainEntityOfPage: { "@type": "WebPage", "@id": url },
   };
+  const faqSchema: WithContext<FAQPage> = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    name: post.title,
+    url,
+    inLanguage: "fr",
+    mainEntity: [
+      {
+        "@type": "Question",
+        name: post.question?.title ?? post.title,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: post.seoDescription ?? post.excerpt,
+          url,
+        },
+      },
+    ],
+  };
 
   return (
     <>
       <JsonLd data={articleSchema} />
+      <JsonLd data={faqSchema} />
       <ReadingProgress />
 
       <PageShell rhythm="tight" className="font-sans">

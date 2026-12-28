@@ -1,11 +1,15 @@
 import { PageShell } from "@/components/kit";
+import { JsonLd } from "@/components/JsonLd";
 import type { Metadata } from "next";
+import type { WebPage, WithContext } from "schema-dts";
 import Link from "next/link";
 import { Etincelle, Groupe, Oeil, Tendance } from "@aphrody/shenron-ui/icones";
 import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
+import { SITE_URL } from "@/lib/config";
 import { getShenronStats } from "@/lib/shenron";
 import { getPublicActivitySafe, prettyPath } from "@/lib/analytics";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_CORE_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { T, TNumber } from "@/components/T";
 import { PublicCorpusStats } from "@/components/wiki/PublicCorpusStats";
 import { PublicOpenDataPanel } from "@/components/wiki/PublicOpenDataPanel";
@@ -17,10 +21,17 @@ import { getPublicDbCatalog } from "@/lib/public-db-catalog";
 // aucune donnée par visiteur, aucun referrer).
 export const revalidate = 30;
 
+const STATS_TITLE = "Statistiques Dragon Ball France";
+const STATS_DESCRIPTION =
+  "Dragon Ball France en chiffres : la communauté du bot (guerriers, XP, Zénis) et l'activité du site (visiteurs, pages vues, pages populaires). Anonymisé, en direct.";
+
 export const metadata: Metadata = {
-  title: "Statistiques",
-  description:
-    "Dragon Ball France en chiffres : la communauté du bot (guerriers, XP, Zénis) et l'activité du site (visiteurs, pages vues, pages populaires). Anonymisé, en direct.",
+  title: STATS_TITLE,
+  description: STATS_DESCRIPTION,
+  keywords: mergeKeywords(
+    ["statistiques Dragon Ball France", "chiffres DBFR", "audience Dragon Ball FR"],
+    DRAGON_BALL_CORE_KEYWORDS,
+  ),
   ...ogMeta({
     title: "Statistiques — Dragon Ball France",
     description:
@@ -39,8 +50,18 @@ export default async function StatsPage() {
   ]);
   const maxViews = Math.max(1, ...activity.popularPages.map((p) => p.views));
 
+  const webPageLd: WithContext<WebPage> = {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: STATS_TITLE,
+    description: STATS_DESCRIPTION,
+    url: `${SITE_URL}/stats`,
+    inLanguage: "fr",
+  };
+
   return (
     <PageShell width="narrow">
+      <JsonLd data={webPageLd} />
       <PageHeader
         eyebrow={<T k="statsPage.eyebrow" />}
         title={<T k="statsPage.title" />}

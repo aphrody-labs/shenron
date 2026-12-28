@@ -14,21 +14,35 @@
  * de carte.
  */
 import type { Metadata } from "next";
+import type { CollectionPage, WithContext } from "schema-dts";
 import Link from "next/link";
 import { PageShell, SectionHeading, Stack } from "@/components/kit";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
 import { T } from "@/components/T";
+import { SITE_URL } from "@/lib/config";
+import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_CORE_KEYWORDS } from "@/lib/seo-keywords";
 import { buildSiteMap } from "@/lib/site-map";
 import { getLaunchConfig } from "@/lib/wiki-launch-config";
 import { isPathPublic, type AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 
 export const revalidate = 3600;
 
+const SITEMAP_TITLE = "Plan du site — toutes les rubriques Dragon Ball";
+const SITEMAP_DESCRIPTION =
+  "La carte complète de dragonballfr.com : encyclopédie, épisodes, films, manga, databooks, canon, actualités, classements et participation.";
+
 export const metadata: Metadata = {
-  title: "Plan du site — toutes les rubriques Dragon Ball",
-  description:
-    "La carte complète de dragonballfr.com : encyclopédie, épisodes, films, manga, databooks, canon, actualités, classements et participation.",
-  alternates: { canonical: "/site-map" },
+  title: SITEMAP_TITLE,
+  description: SITEMAP_DESCRIPTION,
+  keywords: [...DRAGON_BALL_CORE_KEYWORDS],
+  ...ogMeta({
+    title: SITEMAP_TITLE,
+    description: SITEMAP_DESCRIPTION,
+    canonical: "/site-map",
+    type: "website",
+  }),
 };
 
 export default async function PlanDuSitePage() {
@@ -44,8 +58,18 @@ export default async function PlanDuSitePage() {
     includeStaff: false,
   });
 
+  const collectionLd: WithContext<CollectionPage> = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: SITEMAP_TITLE,
+    description: SITEMAP_DESCRIPTION,
+    url: `${SITE_URL}/site-map`,
+    inLanguage: "fr",
+  };
+
   return (
     <PageShell rhythm="loose">
+      <JsonLd data={collectionLd} />
       <Breadcrumbs
         className="mb-8"
         items={[{ label: "Plan du site", display: <T k="siteMap.title" /> }]}

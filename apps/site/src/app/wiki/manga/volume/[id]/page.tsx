@@ -19,6 +19,7 @@ import { EntityParticipation } from "@/components/social/EntityParticipation";
 import { isEditableAsset } from "@/lib/images";
 import { assetUrl } from "@/lib/db-universe";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_MEDIA_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { mediaCanonicalUrl } from "@/lib/tv";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -30,7 +31,6 @@ import { MangaUnavailableNotice } from "@/components/manga/MangaUnavailableNotic
 import { CadreCase, PastilleTome } from "@aphrody/shenron-ui/toriyama/MotifsCouverture";
 import { idDeFiche } from "../../../_id-fiche";
 import { AccesApi } from "@/components/manga/AccesApi";
-import { SITE_URL } from "@/lib/config";
 import { LienExterne } from "@aphrody/shenron-ui/icones";
 import { T } from "@/components/T";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -62,7 +62,7 @@ export async function generateMetadata({
   const { id } = await params;
   const numero = idDeFiche(id);
   const volume = numero === null ? null : await mangaData.mangaVolume(numero);
-  if (!volume) return { title: "Volume Manga" };
+  if (!volume) return { title: "Volume Manga", robots: { index: false, follow: true } };
   // Description écrite sur ce que la fiche contient RÉELLEMENT (titre du tome,
   // chapitres lisibles, planches, date) plutôt que le seul titre — qui, pour 41
   // tomes sur 42, ne dit que « Dragon Ball Vol. N » et ne distingue rien.
@@ -92,6 +92,20 @@ export async function generateMetadata({
         : ""
     } — Manga`,
     description,
+    keywords: mergeKeywords(
+      [
+        serieLisible,
+        `${serieLisible} tome ${volume.volume_number}`,
+        `Dragon Ball tome ${volume.volume_number}`,
+        volume.title,
+        volume.title_ja,
+        volume.isbn,
+        "manga Dragon Ball",
+        "Akira Toriyama",
+      ],
+      DRAGON_BALL_MEDIA_KEYWORDS,
+    ),
+    robots: chapitres.length === 0 ? { index: false, follow: true } : { index: true, follow: true },
     ...ogMeta({
       title: `${volume.series} — Volume ${volume.volume_number}`,
       description,
@@ -143,7 +157,7 @@ export default async function MangaVolumePage({ params }: { params: Promise<{ id
     },
     author: { "@type": "Person", name: "Akira Toriyama" },
     publisher: { "@type": "Organization", name: "Shueisha" },
-    url: `${SITE_URL}/wiki/manga/volume/${volume.id}`,
+    url: mediaCanonicalUrl(`/manga/volume/${volume.id}`),
     // Les chapitres LISIBLES sont déclarés comme parties du tome : c'est ce qui
     // relie, pour un moteur comme pour un agent, la fiche du tome aux pages de
     // lecture — jusqu'ici deux ensembles d'URL sans lien sémantique entre eux.
@@ -151,7 +165,7 @@ export default async function MangaVolumePage({ params }: { params: Promise<{ id
       "@type": "ComicStory" as const,
       name: c.title?.trim() || `Chapitre ${c.chapter_number}`,
       position: c.chapter_number,
-      url: `${SITE_URL}/wiki/manga/${c.id}`,
+      url: mediaCanonicalUrl(`/manga/${c.id}`),
       ...(c.pages?.length ? { pageStart: 1, pageEnd: c.pages.length } : {}),
     })),
   };

@@ -230,6 +230,26 @@ function handleMediaDomain(request: NextRequest): NextResponse {
   const rawPath = request.nextUrl.pathname;
   const path = rawPath.replace(/^\/(?:fr|en|ja)(?=\/|$)/, "") || "/";
 
+  // Rewrite clean `dbmedia.fun` routes to their internal App Router pages.
+  const rewriteTo = (internalPath: string, surface = "media") => {
+    const url = request.nextUrl.clone();
+    if (url.hostname === "localhost" || url.hostname === "127.0.0.1") {
+      url.protocol = "http:";
+    }
+    url.pathname = internalPath;
+    const response = NextResponse.rewrite(url);
+    response.headers.set("x-shenron-surface", surface);
+    response.headers.set("x-shenron-media-domain", MEDIA_HOSTNAME);
+    return response;
+  };
+
+  // Serve dedicated `dbmedia.fun` crawler endpoints before the static-file passthrough.
+  if (path === "/sitemap.xml") return rewriteTo("/media-sitemap.xml", "media");
+  if (path === "/robots.txt") return rewriteTo("/media-robots.txt", "media");
+  if (path === "/sources/sitemap.xml") {
+    return NextResponse.redirect(new URL("/sources/sitemap.xml", CANONICAL_URL), 308);
+  }
+
   // Static files with extensions (including `.webmanifest`, `.xml`, `.txt`, `.js`, images) pass through untouched.
   if (/\.[a-z0-9]{2,12}$/i.test(path)) return NextResponse.next();
 
@@ -252,19 +272,6 @@ function handleMediaDomain(request: NextRequest): NextResponse {
   if (canonicalAlias && canonicalAlias !== path) {
     return redirectMedia(canonicalAlias);
   }
-
-  // Rewrite clean `dbmedia.fun` routes to their internal App Router pages.
-  const rewriteTo = (internalPath: string, surface = "media") => {
-    const url = request.nextUrl.clone();
-    if (url.hostname === "localhost" || url.hostname === "127.0.0.1") {
-      url.protocol = "http:";
-    }
-    url.pathname = internalPath;
-    const response = NextResponse.rewrite(url);
-    response.headers.set("x-shenron-surface", surface);
-    response.headers.set("x-shenron-media-domain", MEDIA_HOSTNAME);
-    return response;
-  };
 
   // TV, episodes, series, movies, timeline, gallery
   if (path === "/" || path === "/series") return rewriteTo("/tv", "tv");
@@ -641,17 +648,65 @@ function permanentTo(request: NextRequest, target: string) {
   return NextResponse.redirect(url, 308);
 }
 
+const NOINDEX_ROBOTS_HEADER = "noindex, nofollow";
+
+function isNoindexPrivatePath(pathname: string): boolean {
+  const clean = pathname.replace(/\/+$/, "") || "/";
+  return (
+    clean === "/admin" ||
+    clean.startsWith("/admin/") ||
+    clean === "/workshop" ||
+    clean.startsWith("/workshop/") ||
+    clean === "/dashboard" ||
+    clean.startsWith("/dashboard/") ||
+    clean === "/account" ||
+    clean.startsWith("/account/") ||
+    clean === "/coming-soon"
+  );
+}
+
+function isRscPrefetchRequest(request: NextRequest): boolean {
+  return (
+    request.headers.has("rsc") ||
+    request.headers.has("next-router-prefetch") ||
+    request.headers.has("next-router-segment-prefetch") ||
+    request.headers.has("x-vinext-rsc-render-mode") ||
+    request.nextUrl.searchParams.has("_rsc")
+  );
+}
+
 export async function proxy(request: NextRequest) {
   const host = (request.headers.get("x-forwarded-host") || request.headers.get("host") || "")
     .split(",")[0]!
     .trim();
-  // API handlers enforce their own guards.
-  if (request.nextUrl.pathname.startsWith("/api/")) return NextResponse.next();
-
   const normalizedHost = host.toLowerCase().replace(/:\d+$/, "");
   const isDevHost =
     normalizedHost === `dev.${CANONICAL_HOSTNAME}` ||
     normalizedHost.endsWith(`.dev.${CANONICAL_HOSTNAME}`);
+  const { pathname } = request.nextUrl;
+  const isRscPrefetch = isRscPrefetchRequest(request);
+
+  const response = await routeProxy(request, { host, normalizedHost, isDevHost, isRscPrefetch });
+  if (
+    isDevHost ||
+    pathname === "/api" ||
+    pathname.startsWith("/api/") ||
+    isNoindexPrivatePath(pathname) ||
+    isRscPrefetch
+  ) {
+    response.headers.set("X-Robots-Tag", NOINDEX_ROBOTS_HEADER);
+  }
+  return response;
+}
+
+async function routeProxy(
+  request: NextRequest,
+  ctx: { host: string; normalizedHost: string; isDevHost: boolean; isRscPrefetch: boolean },
+): Promise<NextResponse> {
+  const { host, normalizedHost, isDevHost, isRscPrefetch } = ctx;
+  // API handlers enforce their own guards.
+  if (request.nextUrl.pathname.startsWith("/api/")) return NextResponse.next();
+
   const isLoopback = normalizedHost === "localhost" || normalizedHost === "127.0.0.1";
   const isMediaHost =
     normalizedHost === MEDIA_HOSTNAME || normalizedHost === `tv.dev.${CANONICAL_HOSTNAME}`;
@@ -685,8 +740,8 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(dest, 308);
   }
 
-  // Rediriger vers le domaine unique canonique si la requête provient d'un autre hôte,
-  // tout en autorisant localhost et dev.dragonballfr.com.
+  // Redirect to the single canonical domain if the request comes from another host,
+  // while still allowing localhost and dev.dragonballfr.com.
   if (host && normalizedHost !== CANONICAL_HOSTNAME && !isDevHost && !isLoopback) {
     const url = request.nextUrl.clone();
     url.host = CANONICAL_HOST;
@@ -696,14 +751,13 @@ export async function proxy(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
+  // Apex crawler metadata routes pass straight through to App Router handlers.
+  if (pathname === "/sitemap.xml" || pathname === "/robots.txt") {
+    return NextResponse.next();
+  }
+
   // Media pages (episodes, movies, chronology, manga, databooks, gifs, music, publications) live on `dbmedia.fun`.
   // Skip cross-origin 308 on Next.js RSC prefetch requests so Chrome does not log CORS errors.
-  const isRscPrefetch =
-    request.headers.has("rsc") ||
-    request.headers.has("next-router-prefetch") ||
-    request.headers.has("next-router-segment-prefetch") ||
-    request.headers.has("x-vinext-rsc-render-mode") ||
-    request.nextUrl.searchParams.has("_rsc");
   if (normalizedHost === CANONICAL_HOSTNAME && !isRscPrefetch) {
     const mediaDestPath = apexToMediaDomainPath(pathname);
     if (mediaDestPath) {
@@ -876,12 +930,13 @@ export const config = {
   matcher: [
     "/api/:path*",
     /*
-     * Appliquer le proxy sur toutes les routes sauf :
+     * Apply proxy on all routes except:
      * - api (selected separately above: unchanged site fast path, narrowed game profile)
-     * - _next/static (fichiers statiques Next.js)
-     * - _next/image (optimisation d'images)
-     * - favicon.ico, sitemap.xml, robots.txt (métadonnées)
+     * - _next/static (Next.js static files)
+     * - _next/image (image optimization)
+     * - favicon.ico
+     * `sitemap.xml` and `robots.txt` flow through so `dbmedia.fun` rewrites to dedicated media routes.
      */
-    "/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico).*)",
   ],
 };

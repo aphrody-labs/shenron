@@ -1,29 +1,47 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Metadata } from "next";
+import type { VideoGame, WithContext } from "schema-dts";
 import { sql } from "drizzle-orm";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
+import { JsonLd } from "@/components/JsonLd";
 import {
   DragonBallArenaGame,
   type ArenaFighter,
   type ArenaStage,
   type StoryBossStage,
 } from "@/components/games/DragonBallArenaGame";
+import { SITE_URL } from "@/lib/config";
 import { db } from "@/lib/db";
 import { dbUniverse } from "@/lib/db-universe";
 import { assetUrl } from "@/lib/assets";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_GAMES_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 
 export const revalidate = 600;
 
+const ARENA_TITLE = "Tenkaichi Arena — Jeu Dragon Ball";
+const ARENA_DESCRIPTION =
+  "Affrontez les guerriers de l'encyclopédie Dragon Ball en Duel 1v1, Mode Histoire Boss Raid, Tournoi Tenkaichi, Entraînement et Arène WebGPU 3D avec les vraies données et arènes DBFR.";
+
 export const metadata: Metadata = {
-  title: "Tenkaichi Arena — Jeu Dragon Ball",
-  description:
-    "Affrontez les guerriers de l'encyclopédie Dragon Ball en Duel 1v1, Mode Histoire Boss Raid, Tournoi Tenkaichi, Entraînement et Arène WebGPU 3D avec les vraies données et arènes DBFR.",
+  title: ARENA_TITLE,
+  description: ARENA_DESCRIPTION,
+  keywords: mergeKeywords(
+    [
+      "Tenkaichi Arena",
+      "jeu Dragon Ball navigateur",
+      "jeu de combat Dragon Ball",
+      "Tournoi Tenkaichi",
+      "Boss Raid Dragon Ball",
+    ],
+    DRAGON_BALL_GAMES_KEYWORDS,
+  ),
   ...ogMeta({
     title: "Tenkaichi Arena — Dragon Ball — DBFR",
     description:
       "Duel 1v1, Mode Histoire Boss Raid, Tournoi Tenkaichi et Arène WebGPU alimentés par les personnages, techniques et arènes Dragon Ball.",
     canonical: "/games",
+    type: "website",
   }),
 };
 
@@ -345,8 +363,26 @@ export default async function GamesPage() {
     arenaWsUrl: "/arena-ws",
   };
 
+  const videoGameLd: WithContext<VideoGame> = {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    name: ARENA_TITLE,
+    description: ARENA_DESCRIPTION,
+    url: `${SITE_URL}/games`,
+    genre: ["Fighting", "Action"],
+    gamePlatform: "Web Browser",
+    applicationCategory: "Game",
+    inLanguage: "fr",
+    publisher: {
+      "@type": "Organization",
+      name: "Dragon Ball France",
+      url: SITE_URL,
+    },
+  };
+
   return (
     <PageShell rhythm="tight">
+      <JsonLd data={videoGameLd} />
       <DragonBallArenaGame
         fighters={fighters}
         stages={stages}

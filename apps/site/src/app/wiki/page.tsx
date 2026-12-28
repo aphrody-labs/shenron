@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import type { CollectionPage, WithContext } from "schema-dts";
 import { isPathPublic } from "@aphrody/shenron-config/wiki-launch";
+import { JsonLd } from "@/components/JsonLd";
 import { DomainBar } from "@/components/kit/DomainBar";
+import { SITE_URL } from "@/lib/config";
+import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_WIKI_KEYWORDS } from "@/lib/seo-keywords";
 import {
   WikiEditorialPortal,
   WikiPortalLoading,
@@ -16,19 +21,39 @@ import { recentPortalPublications } from "@/lib/wiki-publications";
 import { assetUrl } from "@/lib/assets";
 import { mangaLibraryImageUrl } from "@/lib/manga-library-image";
 
+const WIKI_TITLE = "L'univers Dragon Ball";
+const WIKI_DESCRIPTION =
+  "Explorez l’univers Dragon Ball : personnages, sagas, mondes, techniques, jeux, manga et databooks.";
+
 export const revalidate = 3600;
 export const metadata: Metadata = {
-  title: "L'univers Dragon Ball",
-  description:
-    "Explorez l’univers Dragon Ball : personnages, sagas, mondes, techniques, jeux, manga et databooks.",
-  alternates: { canonical: "/wiki" },
+  title: WIKI_TITLE,
+  description: WIKI_DESCRIPTION,
+  keywords: [...DRAGON_BALL_WIKI_KEYWORDS],
+  ...ogMeta({
+    title: WIKI_TITLE,
+    description: WIKI_DESCRIPTION,
+    canonical: "/wiki",
+    type: "website",
+  }),
 };
 
 export default function WikiIndex() {
+  const collectionLd: WithContext<CollectionPage> = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: WIKI_TITLE,
+    description: WIKI_DESCRIPTION,
+    url: `${SITE_URL}/wiki`,
+    inLanguage: "fr",
+  };
   return (
-    <Suspense fallback={<WikiPortalLoading />}>
-      <WikiIndexContent />
-    </Suspense>
+    <>
+      <JsonLd data={collectionLd} />
+      <Suspense fallback={<WikiPortalLoading />}>
+        <WikiIndexContent />
+      </Suspense>
+    </>
   );
 }
 

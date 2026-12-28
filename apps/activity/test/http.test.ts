@@ -67,6 +67,7 @@ describe("response headers", () => {
       expect(csp).not.toContain("'unsafe-eval'");
       expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/);
       expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+      expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
     });
   }
 
@@ -89,6 +90,15 @@ describe("response headers", () => {
   test("frame-ancestors lists only Discord origins", () => {
     for (const origin of FRAME_ANCESTORS) expect(origin).toMatch(/^https:\/\/(\*\.)?discord/);
     expect(securityHeaders()).not.toHaveProperty("X-Frame-Options");
+    expect(securityHeaders()["X-Robots-Tag"]).toBe("noindex, nofollow");
+  });
+
+  test("GET /robots.txt disallows crawling with X-Robots-Tag", async () => {
+    const response = await get("/robots.txt");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("text/plain; charset=utf-8");
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(await response.text()).toBe("User-agent: *\nDisallow: /\n");
   });
 });
 

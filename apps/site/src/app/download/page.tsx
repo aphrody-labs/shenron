@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Metadata } from "next";
+import type { SoftwareApplication, WithContext } from "schema-dts";
 import { headers } from "next/headers";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { JsonLd } from "@/components/JsonLd";
 import { PageShell } from "@/components/kit";
 import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
+import { SITE_URL } from "@/lib/config";
+import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_CORE_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import {
   assetUrl,
   assetsFor,
@@ -17,7 +22,22 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("releases");
-  return { title: t("title"), description: t("subtitle") };
+  const title = t("title");
+  const description = t("subtitle");
+  return {
+    title,
+    description,
+    keywords: mergeKeywords(
+      ["télécharger Shenron", "application Dragon Ball", "DBFR desktop", "Windows", "Linux"],
+      DRAGON_BALL_CORE_KEYWORDS,
+    ),
+    ...ogMeta({
+      title,
+      description,
+      canonical: "/download",
+      type: "website",
+    }),
+  };
 }
 
 const OS_ORDER: readonly ReleaseOs[] = ["windows", "linux"];
@@ -27,9 +47,27 @@ export default async function DownloadPage() {
   const t = await getTranslations("releases");
   const format = await getFormatter();
   const manifest = await latestRelease();
+  const softwareLd: WithContext<SoftwareApplication> = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: t("title"),
+    description: t("subtitle"),
+    url: `${SITE_URL}/download`,
+    applicationCategory: "UtilitiesApplication",
+    operatingSystem: "Windows, Linux",
+    softwareVersion: manifest?.version,
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "EUR",
+    },
+    inLanguage: "fr",
+  };
+
   if (!manifest) {
     return (
       <PageShell width="narrow" rhythm="loose">
+        <JsonLd data={softwareLd} />
         <PageHeader title={t("title")} subtitle={t("empty")} />
       </PageShell>
     );
@@ -43,6 +81,7 @@ export default async function DownloadPage() {
   });
   return (
     <PageShell width="narrow" rhythm="loose">
+      <JsonLd data={softwareLd} />
       <PageHeader title={t("title")} subtitle={t("subtitle")} />
       {primary && (
         <section className="flex flex-col items-start gap-3">

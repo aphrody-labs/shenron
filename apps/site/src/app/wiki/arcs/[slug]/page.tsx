@@ -11,7 +11,11 @@ import { WikiDetailPage, WikiEntityHeader } from "@/components/wiki/WikiDetailPa
 import { GatedLink } from "@/components/GatedLink";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import type { CreativeWork, WithContext } from "schema-dts";
+import { SITE_URL } from "@/lib/config";
+import { markdownToPlainText } from "@/lib/markdown-plain";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { hasEditorialDatabase } from "@/lib/prerender";
 import { ArcPerimeterIntro } from "./ArcPerimeterIntro";
 
@@ -38,12 +42,19 @@ export async function generateMetadata({
   // fiche d'arc ne servait AUCUN `og:image` — un partage Discord tombait sur
   // une carte nue. Un arc n'a pas d'illustration propre : on prend celle de sa
   // saga, qui est bien la scène dont l'arc fait partie.
+  const description =
+    markdownToPlainText(data.arc.description, { max: 160 }) ||
+    `Détails de l'arc ${data.arc.name} dans l'univers Dragon Ball.`;
   return {
     title: `${data.arc.name} — Arc Dragon Ball`,
-    description: data.arc.description ?? `Détails de l'arc ${data.arc.name}.`,
+    description,
+    keywords: mergeKeywords(
+      [data.arc.name, data.arc.name_ja, data.saga?.name, "arc Dragon Ball"],
+      DRAGON_BALL_WIKI_KEYWORDS,
+    ),
     ...ogMeta({
       title: `${data.arc.name} — Arc Dragon Ball`,
-      description: data.arc.description ?? `Détails de l'arc ${data.arc.name}.`,
+      description,
       image: data.saga?.image ? assetUrl(data.saga.image) : null,
       canonical: `/wiki/arcs/${slug}`,
     }),
@@ -66,10 +77,29 @@ export default async function ArcPage({ params }: { params: Promise<{ slug: stri
     !!saga &&
     (sagaVolumes.length > 0 || sagaEpisodes.length > 0);
 
+  const arcLd: WithContext<CreativeWork> = {
+    "@context": "https://schema.org",
+    "@type": "CreativeWork",
+    name: arc.name,
+    alternateName: arc.name_ja ?? undefined,
+    url: `${SITE_URL}/wiki/arcs/${slug}`,
+    image: saga?.image ? assetUrl(saga.image) : undefined,
+    description: markdownToPlainText(arc.description, { max: 300 }) || undefined,
+    inLanguage: "fr",
+    isPartOf: saga
+      ? {
+          "@type": "CreativeWorkSeries",
+          name: saga.name,
+          url: `${SITE_URL}/wiki/sagas/${saga.slug}`,
+        }
+      : { "@type": "CreativeWorkSeries", name: "Dragon Ball" },
+  };
+
   return (
     <WikiDetailPage
       entity={arc.name}
       source="db_arcs"
+      jsonLd={arcLd}
       image={saga?.image}
       imageAlt={saga?.name}
       imageCaption={saga?.image && <T k="wikiNarrative.sagaArtwork" values={{ name: saga.name }} />}

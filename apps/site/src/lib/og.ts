@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { SITE_URL } from "@/lib/config";
+import { mergeKeywords } from "@/lib/seo-keywords";
+
+const MEDIA_ORIGIN_PREFIX = "https://dbmedia.fun";
 
 /**
- * Fragment de métadonnées Open Graph + Twitter Card réutilisable.
- * `image` doit être une URL ABSOLUE (ex. `assetUrl(...)` renvoie déjà des URLs
- * absolues vers le bot) ; les chemins relatifs ne sont PAS résolus ici — pour
- * un défaut relatif, c'est `metadataBase` du layout + le fichier
- * `app/opengraph-image.tsx` qui s'en chargent.
- * Sans `image`, on retombe sur la carte de marque (`app/opengraph-image.tsx`),
- * référencée par son URL. Compter sur l'héritage ne marche PAS : déclarer
- * `openGraph` sur une page remplace l'objet hérité, image comprise.
+ * Reusable Open Graph + Twitter Card metadata helper.
+ * `image` must be an ABSOLUTE URL (e.g. `assetUrl(...)` returns absolute URLs).
+ * Without an image, explicitly points to the generated 1200x630 brand card
+ * (`app/opengraph-image.tsx`), because setting `openGraph` on a page replaces
+ * the inherited layout object rather than merging images.
  */
 export function ogMeta({
   title,
@@ -18,36 +18,37 @@ export function ogMeta({
   video,
   type = "article",
   canonical,
+  keywords,
+  publishedTime,
+  modifiedTime,
+  authors,
+  section,
+  tags,
 }: {
   title: string;
   description?: string;
   image?: string | null;
   video?: string | null;
   type?: "article" | "website" | "video.episode" | "video.movie";
-  /**
-   * URL canonique auto-référente de la page (chemin relatif, ex. `/wiki/sagas`,
-   * résolu contre `metadataBase` du layout). À renseigner page par page :
-   * une canonical globale pointerait à tort toutes les pages vers la home.
-   */
+  /** Self-referencing canonical URL (relative path resolved against `metadataBase`, or absolute URL). */
   canonical?: string;
-}): Pick<Metadata, "openGraph" | "twitter" | "alternates" | "other"> {
-  // Sans image propre, on pointe EXPLICITEMENT la carte de marque.
-  //
-  // Le commentaire d'origine affirmait que la page « hérite alors de l'OG image
-  // par défaut » : c'est faux, et vérifié deux fois en production le
-  // 2026-08-21. Déclarer `openGraph` dans les métadonnées d'une page REMPLACE
-  // l'objet hérité — l'image dérivée de `app/opengraph-image.tsx` comprise. Ni
-  // `images: undefined`, ni l'omission de la clé n'y changent rien. Résultat :
-  // `/shop`, `/leaderboard`, `/rankings`, `/stats`, `/games` et toutes les
-  // fiches sans visuel n'émettaient AUCUN `og:image` — un partage Discord ou
-  // Twitter sans vignette, sur un site adossé à Discord — alors que les pages
-  // n'appelant PAS ce helper, elles, l'avaient.
-  //
-  // L'URL est celle de la route générée, sans sa clé de cache (un simple
-  // paramètre de requête) : elle sert bien le PNG 1200×630.
+  keywords?: readonly string[];
+  publishedTime?: string;
+  modifiedTime?: string;
+  authors?: readonly string[];
+  section?: string;
+  tags?: readonly string[];
+}): Pick<Metadata, "openGraph" | "twitter" | "alternates" | "other" | "keywords"> {
   const fallback = `${SITE_URL}/opengraph-image`;
+  const hasCustomImage = Boolean(image);
   const src = image ?? fallback;
-  const images = { images: [{ url: src, alt: title }] };
+  const images = {
+    images: [
+      hasCustomImage
+        ? { url: src, alt: title }
+        : { url: fallback, alt: title, width: 1200, height: 630, type: "image/png" },
+    ],
+  };
   const twitterImages = { images: [src] };
   const isVideo = Boolean(video && (type === "video.episode" || type === "video.movie"));
   const videoEntries =
@@ -81,7 +82,23 @@ export function ogMeta({
       ? canonical
       : `${SITE_URL}${canonical.startsWith("/") ? "" : "/"}${canonical}`
     : SITE_URL;
+  const siteName = canonical?.startsWith(MEDIA_ORIGIN_PREFIX)
+    ? "DBMedia — Dragon Ball France"
+    : "Dragon Ball FR · Shenron";
+  const mergedKeywords = keywords?.length ? mergeKeywords(keywords) : undefined;
+  const articleEntries =
+    type === "article"
+      ? {
+          ...(publishedTime ? { publishedTime } : {}),
+          ...(modifiedTime ? { modifiedTime } : {}),
+          ...(authors?.length ? { authors: [...authors] } : {}),
+          ...(section ? { section } : {}),
+          ...(tags?.length ? { tags: [...tags] } : {}),
+        }
+      : {};
+
   return {
+    ...(mergedKeywords?.length ? { keywords: mergedKeywords } : {}),
     alternates: {
       ...(canonical ? { canonical } : {}),
       types: {
@@ -89,13 +106,14 @@ export function ogMeta({
       },
     },
     openGraph: {
-      siteName: "Dragon Ball FR · Shenron",
+      siteName,
       locale: "fr_FR",
       alternateLocale: ["ja_JP", "en_US"],
       title,
       description,
       type: type === "video.episode" || type === "video.movie" ? "video.other" : type,
       ...(canonical ? { url: canonical } : {}),
+      ...articleEntries,
       ...images,
       ...videoEntries,
     },

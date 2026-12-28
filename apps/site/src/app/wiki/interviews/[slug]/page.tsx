@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Metadata } from "next";
+import type { Article, WithContext } from "schema-dts";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { WikiDetailPage, WikiEntityHeader } from "@/components/wiki/WikiDetailPage";
 import { InterviewDetailView } from "@/components/wiki/InterviewDetailView";
 import { getAllInterviews, getInterviewBySlug } from "@/lib/interviews-catalog";
 import { assetUrl } from "@/lib/assets";
+import { SITE_URL } from "@/lib/config";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { T } from "@/components/T";
 import migratedInterviewSlugs from "@/data/news/migrated-interview-slugs.json";
 
@@ -32,12 +35,28 @@ export async function generateMetadata({ params }: InterviewDetailPageProps): Pr
     interview.summaryFr ||
     interview.summaryEn ||
     `${title} — Interview Dragon Ball (${interview.publication})`;
+  const image = interview.image
+    ? interview.image.startsWith("http")
+      ? interview.image
+      : assetUrl(interview.image)
+    : undefined;
   return {
     title: `${title} — Interview Dragon Ball`,
     description,
+    keywords: mergeKeywords(
+      [
+        title,
+        interview.publication,
+        ...interview.topics,
+        ...interview.participants.map((p) => p.name),
+        "interview Dragon Ball",
+      ],
+      DRAGON_BALL_WIKI_KEYWORDS,
+    ),
     ...ogMeta({
       title: `${title} — Archive Interviews DBFR`,
       description,
+      image,
       canonical: `/wiki/interviews/${slug}`,
       type: "article",
     }),
@@ -62,11 +81,41 @@ export default async function InterviewDetailPage({ params }: InterviewDetailPag
     .slice(0, 4);
 
   const displayTitle = interview.titleFr || interview.titleEn;
+  const interviewDescription =
+    interview.summaryFr ||
+    interview.summaryEn ||
+    `${displayTitle} — Interview Dragon Ball (${interview.publication})`;
+  const interviewImage = interview.image
+    ? interview.image.startsWith("http")
+      ? interview.image
+      : assetUrl(interview.image)
+    : undefined;
+  const interviewUrl = `${SITE_URL}/wiki/interviews/${slug}`;
+  const articleLd: WithContext<Article> = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: displayTitle,
+    description: interviewDescription,
+    image: interviewImage ? [interviewImage] : undefined,
+    datePublished: interview.date || (interview.year ? String(interview.year) : undefined),
+    inLanguage: "fr",
+    author:
+      interview.participants.length > 0
+        ? interview.participants.map((p) => ({ "@type": "Person" as const, name: p.name }))
+        : { "@type": "Organization", name: interview.publication || "Dragon Ball France" },
+    publisher: {
+      "@type": "Organization",
+      name: "Dragon Ball France",
+      logo: { "@type": "ImageObject", url: `${SITE_URL}/favicon-96.png` },
+    },
+    mainEntityOfPage: { "@type": "WebPage", "@id": interviewUrl },
+  };
 
   return (
     <WikiDetailPage
       entity={displayTitle}
       source="interviews_catalog"
+      jsonLd={articleLd}
       crumbs={[
         {
           label: "Interviews",

@@ -23,6 +23,7 @@ import { getLocation3dOverride } from "@/lib/shenron";
 import { SITE_URL } from "@/lib/config";
 import { assetUrl, dbUniverse } from "@/lib/db-universe";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { capParams, hasEditorialDatabase } from "@/lib/prerender";
 import { mergeArticleAndColumnEvents, resolveMangaChapterHref } from "@/lib/wiki-internal-sources";
 import { buildWikiContentPanels } from "@/lib/wiki-panels";
@@ -51,6 +52,10 @@ export async function generateMetadata({
   return {
     title: `${loc.name} · Cosmologie & Lieux Dragon Ball`,
     description: loc.description,
+    keywords: mergeKeywords(
+      [loc.name, loc.name_ja, loc.name_romaji, loc.planet, loc.realm_type, "lieu Dragon Ball"],
+      DRAGON_BALL_WIKI_KEYWORDS,
+    ),
     ...ogMeta({
       title: `${loc.name} · Dragon Ball FR`,
       description: loc.description,
@@ -200,13 +205,23 @@ export default async function LocationDetailPage({
     });
   }
 
+  const alternateNames = [loc.name_ja, loc.name_romaji].filter(Boolean) as string[];
   const jsonLdData: WithContext<Place> = {
     "@context": "https://schema.org",
     "@type": "Place",
     name: loc.name,
+    ...(alternateNames.length > 0 ? { alternateName: alternateNames } : {}),
     description: loc.description,
     image: loc.image ? assetUrl(loc.image) : undefined,
     url: `${SITE_URL}/wiki/locations/${loc.slug}`,
+    ...(loc.planet
+      ? {
+          containedInPlace: {
+            "@type": "Place",
+            name: loc.planet,
+          },
+        }
+      : {}),
   };
 
   return (

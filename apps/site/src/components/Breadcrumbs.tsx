@@ -32,18 +32,40 @@ import { getLaunchConfig } from "@/lib/wiki-launch-config";
  */
 export type Crumb = { label: string; display?: ReactNode; href?: string };
 
+const MEDIA_ORIGIN = "https://dbmedia.fun";
+
+function resolveBreadcrumbItemUrl(href: string, origin: string): string {
+  if (/^https?:\/\//i.test(href)) return href;
+  const base = origin.replace(/\/+$/, "");
+  let path = href.startsWith("/") ? href : `/${href}`;
+  if (
+    base === MEDIA_ORIGIN &&
+    (path === "/wiki/manga" ||
+      path.startsWith("/wiki/manga/") ||
+      path === "/wiki/databooks" ||
+      path.startsWith("/wiki/databooks/") ||
+      path === "/wiki/gifs" ||
+      path.startsWith("/wiki/gifs/") ||
+      path === "/wiki/music" ||
+      path.startsWith("/wiki/music/"))
+  ) {
+    path = path.slice("/wiki".length);
+  }
+  return `${base}${path}`;
+}
+
 export async function Breadcrumbs({
   items,
   className = "",
+  origin = SITE_URL,
 }: {
   items: Crumb[];
-  /** Classes du `<nav>` (marges). */
+  /** Extra classes for the `<nav>` container. */
   className?: string;
+  /** Canonical origin for JSON-LD `BreadcrumbList` item URLs (defaults to `SITE_URL`). */
+  origin?: string;
 }) {
-  // Un maillon qui pointe une rubrique refermée depuis /admin/launch est une
-  // impasse — et, balisé en `BreadcrumbList`, une impasse **annoncée à Google**.
-  // On garde le maillon (le chemin reste lisible) mais on retire sa cible : il
-  // devient un simple repère, exactement comme la page courante.
+  // Closed sections from /admin/launch must not emit dead links in BreadcrumbList.
   const cfg = await getLaunchConfig().catch(() => null);
   // The JSON-LD name of the root crumb is the reference-language catalogue value.
   const home = getDictionary(DEFAULT_LOCALE).shell.home;
@@ -59,9 +81,8 @@ export async function Breadcrumbs({
       "@type": "ListItem" as const,
       position: i + 1,
       name: c.label,
-      // `item` seulement quand il y a une cible : un ListItem final sans URL
-      // est la forme recommandée pour la page courante.
-      ...(c.href ? { item: `${SITE_URL}${c.href}` } : {}),
+      // Omit `item` on the final crumb (current page) per Schema.org guidance.
+      ...(c.href ? { item: resolveBreadcrumbItemUrl(c.href, origin) } : {}),
     })),
   };
 

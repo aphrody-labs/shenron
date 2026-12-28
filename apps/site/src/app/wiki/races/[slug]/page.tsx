@@ -12,7 +12,11 @@ import { GatedWrap } from "@/components/GatedLink";
 import { RaceMembersGrid } from "@/components/wiki/RaceMembersGrid";
 import { getRaceLoreMeta, RACE_CATEGORY_KEYS } from "@/lib/races-lore";
 import type { Metadata } from "next";
+import type { DefinedTerm, WithContext } from "schema-dts";
+import { SITE_URL } from "@/lib/config";
+import { markdownToPlainText } from "@/lib/markdown-plain";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { T } from "@/components/T";
 
 export const revalidate = 3600;
@@ -35,12 +39,19 @@ export async function generateMetadata({
   // Cf. `@/lib/og` : sans `ogMeta`, la fiche n'émettait aucun `og:image`.
   // `db_races` ne porte pas d'illustration — on laisse `image` vide, ce qui
   // fait pointer explicitement la carte de marque au lieu de rien.
+  const description =
+    markdownToPlainText(race.description, { max: 160 }) ||
+    `Détails de la race ${race.name} dans l'univers Dragon Ball.`;
   return {
     title: `${race.name} — Race Dragon Ball`,
-    description: race.description ?? `Détails de la race ${race.name}.`,
+    description,
+    keywords: mergeKeywords(
+      [race.name, race.nameJa, "race Dragon Ball", "peuples Dragon Ball"],
+      DRAGON_BALL_WIKI_KEYWORDS,
+    ),
     ...ogMeta({
       title: `${race.name} — Race Dragon Ball`,
-      description: race.description ?? `Détails de la race ${race.name}.`,
+      description,
       canonical: `/wiki/races/${slug}`,
     }),
   };
@@ -165,11 +176,21 @@ export default async function RaceDetailPage({ params }: { params: Promise<{ slu
 
   const theme = colorThemes[slug] || defaultTheme;
   const representative = race.characters.find((character) => character.image);
+  const raceLd: WithContext<DefinedTerm> = {
+    "@context": "https://schema.org",
+    "@type": "DefinedTerm",
+    name: race.name,
+    alternateName: race.nameJa ?? undefined,
+    description: markdownToPlainText(race.description, { max: 300 }) || undefined,
+    url: `${SITE_URL}/wiki/races/${slug}`,
+    inDefinedTermSet: `${SITE_URL}/wiki/races`,
+  };
 
   return (
     <WikiDetailPage
       entity={race.name}
       source="db_races"
+      jsonLd={raceLd}
       image={representative?.image}
       imageAlt={representative?.name}
       imageCaption={

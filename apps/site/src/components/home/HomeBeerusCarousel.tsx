@@ -299,7 +299,7 @@ export function HomeBeerusCarousel({ slides }: { slides: readonly BeerusSlide[] 
                   alt=""
                   width={1440}
                   height={810}
-                  loading={position === 0 || near ? "eager" : "lazy"}
+                  loading={position === 0 ? "eager" : "lazy"}
                   fetchPriority={position === 0 ? "high" : "low"}
                   decoding={position === 0 ? "sync" : "async"}
                   className={styles.mediaImage}

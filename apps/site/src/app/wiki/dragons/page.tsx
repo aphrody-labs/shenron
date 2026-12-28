@@ -1,18 +1,37 @@
+import { JsonLd } from "@/components/JsonLd";
+import { SITE_URL } from "@/lib/config";
 import { dbUniverse } from "@/lib/db-universe";
 import { WishesLedger } from "@/components/wiki/WishesLedger";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { getLaunchConfig } from "@/lib/wiki-launch-config";
 import type { Metadata } from "next";
+import type { CollectionPage, WithContext } from "schema-dts";
 import { T } from "@/components/T";
 import { DragonBallsLawNote } from "./_law-note";
 
 export const revalidate = 3600;
 
+const DRAGONS_TITLE = "Dragons Sacrés & Registre des Vœux Dragon Ball";
+const DRAGONS_DESCRIPTION =
+  "Shenron, Polunga, Super Shenron, Toronbo et Ultimate Shenron. Règles divines, formules d'invocation et historique complet de chaque vœu canonique exaucé.";
+
 export const metadata: Metadata = {
-  title: "Dragons Sacrés & Registre des Vœux Dragon Ball",
-  description:
-    "Shenron, Polunga, Super Shenron, Toronbo et Ultimate Shenron. Règles divines, formules d'invocation et historique complet de chaque vœu canonique exaucé.",
+  title: DRAGONS_TITLE,
+  description: DRAGONS_DESCRIPTION,
+  keywords: mergeKeywords(
+    [
+      "Shenron",
+      "Polunga",
+      "Super Shenron",
+      "Toronbo",
+      "Dragons Sacrés Dragon Ball",
+      "vœux Dragon Ball",
+      "Super Dragon Balls",
+    ],
+    DRAGON_BALL_WIKI_KEYWORDS,
+  ),
   ...ogMeta({
     title: "Dragons Sacrés & Registre des Vœux — DBFR",
     description:
@@ -31,6 +50,15 @@ export default async function DragonsPage() {
   const access = launch ? { openKeys: launch.openKeys, access: launch.access } : null;
   const artwork = dragons?.find((dragon) => dragon.image);
 
+  const collectionLd: WithContext<CollectionPage> = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: DRAGONS_TITLE,
+    description: DRAGONS_DESCRIPTION,
+    url: `${SITE_URL}/wiki/dragons`,
+    inLanguage: "fr",
+  };
+
   return (
     <WikiIndexPage
       eyebrow={<T k="wikiExplorer.home" />}
@@ -42,6 +70,7 @@ export default async function DragonsPage() {
       category="dragons"
       contributeKey="kit.contribute.what.dragon"
     >
+      <JsonLd data={collectionLd} />
       <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-4 text-xs leading-relaxed text-amber-200/80">
         <DragonBallsLawNote />
       </div>

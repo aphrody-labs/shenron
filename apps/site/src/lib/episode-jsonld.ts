@@ -3,7 +3,9 @@ import type { TVEpisode, WithContext } from "schema-dts";
 import { excerpt } from "@/lib/episode-text";
 import { assetUrl } from "./assets";
 import { episodeNumberText } from "./episode-number";
+import { episodeSeriesSlug, episodeSlug } from "./episode-series-links";
 import type { Episode } from "./db-universe";
+import { MEDIA_ORIGIN } from "./tv";
 
 export type EpisodeJsonLdInput = Pick<
   Episode,
@@ -21,7 +23,7 @@ export type EpisodeJsonLdInput = Pick<
 
 export interface EpisodeJsonLdOptions {
   seriesLabel: string;
-  siteUrl: string;
+  siteUrl?: string;
 }
 
 /** ISO 8601 duration for a positive whole number of seconds, `undefined` otherwise. */
@@ -39,7 +41,7 @@ function isoDate(seconds: number | null): string | undefined {
 /** Schema.org TVEpisode for a catalogue row; every field is omitted when the row lacks it. */
 export function episodeJsonLd(
   ep: EpisodeJsonLdInput,
-  { seriesLabel, siteUrl }: EpisodeJsonLdOptions,
+  { seriesLabel, siteUrl = MEDIA_ORIGIN }: EpisodeJsonLdOptions,
 ): WithContext<TVEpisode> {
   const origin = siteUrl.replace(/\/+$/, "");
   const episodeNumber = episodeNumberText(ep.number_in_series);
@@ -52,7 +54,7 @@ export function episodeJsonLd(
   return {
     "@context": "https://schema.org",
     "@type": "TVEpisode",
-    url: `${origin}/wiki/episodes/${ep.id}`,
+    url: `${origin}/watch/${episodeSlug(ep)}`,
     ...(episodeNumber === null ? {} : { episodeNumber }),
     name: ep.title,
     ...(titleJa && titleJa !== ep.title ? { alternateName: titleJa } : {}),
@@ -64,7 +66,7 @@ export function episodeJsonLd(
     partOfSeries: {
       "@type": "TVSeries",
       name: seriesLabel,
-      url: `${origin}/wiki/episodes/series/${ep.series}`,
+      url: `${origin}/series/${episodeSeriesSlug(ep.series)}`,
     },
     ...(contentUrl
       ? {

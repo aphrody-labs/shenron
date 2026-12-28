@@ -10,17 +10,26 @@ import { readCdnPage } from "@/lib/cdn-catalog";
 import { SITE_URL } from "@/lib/config";
 import { getDictionary } from "@/lib/i18n";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_CORE_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
+import { clampTitle } from "@/lib/seo-title";
 import { getPublicDbCatalog } from "@/lib/public-db-catalog";
 
 export const dynamic = "force-dynamic";
 
 const frAssets = getDictionary("fr").assetsPage;
+const assetsTitle = frAssets.title.toLowerCase().includes("dragon ball")
+  ? clampTitle(frAssets.title)
+  : clampTitle(frAssets.title, " — Dragon Ball");
 
 export const metadata: Metadata = {
-  title: frAssets.title,
+  title: assetsTitle,
   description: frAssets.subtitle,
+  keywords: mergeKeywords(
+    ["assets Dragon Ball", "open data Dragon Ball", "API Dragon Ball", "CDN Dragon Ball"],
+    DRAGON_BALL_CORE_KEYWORDS,
+  ),
   ...ogMeta({
-    title: frAssets.title,
+    title: assetsTitle,
     description: frAssets.subtitle,
     type: "website",
     canonical: "/assets",
@@ -73,9 +82,10 @@ export default async function AssetsHubPage() {
   const collectionSchema = {
     "@context": "https://schema.org" as const,
     "@type": "CollectionPage" as const,
-    name: frAssets.title,
+    name: assetsTitle,
     description: frAssets.subtitle,
     url: assetsCanonical,
+    inLanguage: "fr",
     isPartOf: { "@type": "WebSite" as const, name: "Dragon Ball France", url: SITE_URL },
   };
   const breadcrumbSchema = {

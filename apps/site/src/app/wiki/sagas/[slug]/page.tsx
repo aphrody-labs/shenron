@@ -11,7 +11,9 @@ import { dbUniverse, assetUrl } from "@/lib/db-universe";
 import { getAggregateSummary, getRatingSummaries } from "@/lib/ratings";
 import { getShenronSagaCharacters } from "@/lib/shenron";
 import { WikiImg } from "@/components/wiki/WikiImg";
+import { SITE_URL } from "@/lib/config";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { markdownToPlainText } from "@/lib/markdown-plain";
 import Link from "next/link";
 import { WikiDetailPage, WikiEntityHeader } from "@/components/wiki/WikiDetailPage";
@@ -58,12 +60,16 @@ export async function generateMetadata({
   if (!data) notFound();
   // La description est du markdown (`**tomes 20 à 24**`, `*Dragon Ball Z*`) : la page la
   // rend avec `WikiMarkdown`, la balise meta et le JSON-LD n'en veulent que le texte.
+  const seriesLabel = SERIES_LABELS[data.series] ?? data.series;
   const description =
-    markdownToPlainText(data.description, { max: 160 }) ||
-    `Saga ${data.name} de ${SERIES_LABELS[data.series] ?? data.series}.`;
+    markdownToPlainText(data.description, { max: 160 }) || `Saga ${data.name} de ${seriesLabel}.`;
   return {
     title: `${data.name} — Saga Dragon Ball`,
     description,
+    keywords: mergeKeywords(
+      [data.name, data.name_ja, seriesLabel, "saga Dragon Ball"],
+      DRAGON_BALL_WIKI_KEYWORDS,
+    ),
     ...ogMeta({
       title: `${data.name} — DBFR`,
       description,
@@ -127,8 +133,11 @@ export default async function SagaPage({ params }: { params: Promise<{ slug: str
     "@context": "https://schema.org",
     "@type": "CreativeWork",
     name: saga.name,
+    alternateName: saga.name_ja ?? undefined,
+    url: `${SITE_URL}/wiki/sagas/${slug}`,
     image: saga.image ? assetUrl(saga.image) : undefined,
     description: markdownToPlainText(saga.description, { max: 300 }) || undefined,
+    inLanguage: "fr",
     isPartOf: {
       "@type": "CreativeWorkSeries",
       name: seriesLabel,

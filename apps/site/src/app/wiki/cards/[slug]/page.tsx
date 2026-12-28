@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
+import type { CreativeWork, WithContext } from "schema-dts";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { JsonLd } from "@/components/JsonLd";
 import { ReportButton } from "@/components/ReportButton";
 import { CardDetailAdminEditor } from "@/components/wiki/CardDetailAdminEditor";
 import { CardDetailShowcase } from "@/components/wiki/CardDetailShowcase";
@@ -15,6 +17,9 @@ import {
 } from "@/components/wiki/card-catalog-theme";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { assetUrl } from "@/lib/assets";
+import { SITE_URL } from "@/lib/config";
+import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_GAMES_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { getPublishedCardBySlug } from "@/lib/card-catalog";
 
 export const revalidate = 3600;
@@ -63,12 +68,17 @@ export async function generateMetadata({
   return {
     title,
     description,
-    alternates: { canonical: `/wiki/cards/${card.slug}` },
-    openGraph: {
+    keywords: mergeKeywords(
+      [displayName, card.nameJa, card.cardNumber, series.name, set.name, card.rarity, "carte Dragon Ball"],
+      DRAGON_BALL_GAMES_KEYWORDS,
+    ),
+    ...ogMeta({
       title,
       description,
-      ...(image ? { images: [{ url: image, alt: displayName }] } : {}),
-    },
+      image,
+      canonical: `/wiki/cards/${card.slug}`,
+      type: "article",
+    }),
   };
 }
 
@@ -116,6 +126,23 @@ export default async function OfficialCardDetailPage({
   const latestValuation = valuations[0] ?? null;
   const theme = getRarityTheme(card.rarity);
 
+  const cardLd: WithContext<CreativeWork> = {
+    "@context": "https://schema.org",
+    "@type": "CreativeWork",
+    name: displayName,
+    alternateName: japaneseName ?? undefined,
+    identifier: card.cardNumber,
+    description: `${displayName} · ${series.name} · ${formattedSetName} (#${card.cardNumber})`,
+    url: `${SITE_URL}/wiki/cards/${card.slug}`,
+    image: card.frontImageUrl ? assetUrl(card.frontImageUrl) : undefined,
+    datePublished: rawDate ?? undefined,
+    inLanguage: card.language || "fr",
+    isPartOf: {
+      "@type": "CreativeWorkSeries",
+      name: series.name,
+    },
+  };
+
   return (
     <WikiIndexPage
       eyebrow={`${series.name} · ${formattedSetName}`}
@@ -124,6 +151,7 @@ export default async function OfficialCardDetailPage({
       crumbs={[{ label: t("title"), href: "/wiki/cards" }, { label: displayName }]}
       width="wide"
     >
+      <JsonLd data={cardLd} />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <Link

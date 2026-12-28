@@ -112,6 +112,81 @@ function applyCanonicalAliasHeaders(headers: Headers, requestUrl: URL): Headers 
   return headers;
 }
 
+const OWN_CDN_HOSTS = new Set([
+  "cdn.dbmedia.fun",
+  "media.dbmedia.fun",
+  "cdn.dragonballfr.com",
+  "origin-cdn.dragonballfr.com",
+]);
+
+const INDEXABLE_MEDIA_MIME =
+  /^(?:image\/|video\/|audio\/|text\/vtt$|application\/vnd\.apple\.mpegurl$|model\/gltf)/i;
+
+const NON_INDEXABLE_MIME =
+  /^(?:application\/(?:json|javascript|wasm|octet-stream)|text\/(?:javascript|css|plain)|font\/)/i;
+
+const CDN_ROBOTS_TXT = [
+  "User-agent: *",
+  "Allow: /assets/",
+  "Allow: /media/",
+  "Allow: /publications/*/objects/",
+  "Allow: /episodes/",
+  "Allow: /dragonball-super/",
+  "Allow: /games/",
+  "Allow: /wiki/",
+  "Allow: /wiki-diorama/",
+  "Disallow: /_migration/",
+  "Disallow: /_objects/",
+  "Disallow: /private/",
+  "Disallow: /manifests/",
+  "Disallow: /api/",
+  "Disallow: /health",
+  "Disallow: /health.json",
+  "Disallow: /releases/",
+  "Disallow: /wasm/",
+  "Disallow: /_next/image",
+  "Disallow: /publications/*.json",
+  "Disallow: /*/index.json",
+  "Disallow: /catalog/",
+  "",
+].join("\n");
+
+export function applyRobotsHeaders(
+  headers: Headers,
+  path: string,
+  contentType?: string | null,
+): Headers {
+  if (path === "/robots.txt") return headers;
+  if (
+    path === "/health" ||
+    path === "/health.json" ||
+    path === "/api/health" ||
+    path.startsWith("/releases/") ||
+    path.startsWith("/.well-known/")
+  ) {
+    headers.set("X-Robots-Tag", "noindex, nofollow");
+    return headers;
+  }
+  if (
+    path === "/_next/image" ||
+    path.startsWith("/_next/static/") ||
+    path.startsWith("/fonts/") ||
+    path.startsWith("/wasm/")
+  ) {
+    headers.set("X-Robots-Tag", "noindex");
+    return headers;
+  }
+  const mime = (contentType ?? headers.get("Content-Type") ?? "")
+    .split(";")[0]
+    ?.trim()
+    .toLowerCase();
+  if (!mime || INDEXABLE_MEDIA_MIME.test(mime)) return headers;
+  if (NON_INDEXABLE_MIME.test(mime)) {
+    headers.set("X-Robots-Tag", "noindex");
+  }
+  return headers;
+}
+
 /**
  * Hashed or static assets receive maximal immutable caching; mutable index.json stays no-store.
  * A bare 64-hex file name (`/dragonball-super/<sha256>.png`) is a content address like `/objects/<sha256>.ext`.
@@ -226,8 +301,9 @@ function directObjectHeaders(
   expectedSha256?: string,
 ): Headers {
   const etag = expectedSha256 ? `"${expectedSha256}"` : formatObjectEtag(obj);
+  const contentType = resolveDirectObjectContentType(path, obj.httpMetadata?.contentType);
   const headers = new Headers({
-    "Content-Type": resolveDirectObjectContentType(path, obj.httpMetadata?.contentType),
+    "Content-Type": contentType,
     "Cache-Control": resolveCacheControl(
       path,
       obj.httpMetadata?.cacheControl || defaultCacheControl,
@@ -244,7 +320,7 @@ function directObjectHeaders(
     headers.set("X-Content-SHA256", expectedSha256);
     headers.set("X-Content-Size", String(obj.size));
   }
-  return applyZeroTrustHeaders(headers);
+  return applyRobotsHeaders(applyZeroTrustHeaders(headers), path, contentType);
 }
 
 async function serveDirectR2Object(
@@ -467,8 +543,9 @@ function validEntry(entry: unknown): entry is ManifestEntry {
 }
 
 function responseHeaders(entry: ManifestEntry, path?: string): Headers {
+  const contentType = path ? resolveAssetContentType(path, entry.contentType) : entry.contentType;
   const headers = new Headers({
-    "Content-Type": path ? resolveAssetContentType(path, entry.contentType) : entry.contentType,
+    "Content-Type": contentType,
     "Cache-Control": path ? resolveCacheControl(path, entry.cacheControl) : entry.cacheControl,
     "Content-Length": String(entry.size),
     ETag: `"${entry.sha256}"`,
@@ -479,7 +556,8 @@ function responseHeaders(entry: ManifestEntry, path?: string): Headers {
     "Access-Control-Expose-Headers":
       "Content-Length, Content-Range, ETag, X-Content-SHA256, X-Content-Size",
   });
-  return applyZeroTrustHeaders(headers);
+  applyZeroTrustHeaders(headers);
+  return path ? applyRobotsHeaders(headers, path, contentType) : headers;
 }
 
 function imageSource(value: string, baseOrigin = CANONICAL_CDN_ORIGIN): URL | undefined {
@@ -528,8 +606,11 @@ async function dynamicRoute(
     headers.set("Location", location);
     return new Response(null, { status: 302, headers });
   }
-  if (url.pathname === "/health") return text("cdn ok\n");
-  if (url.pathname === "/robots.txt") return text("User-agent: *\nAllow: /\n");
+  if (url.pathname === "/health") {
+    applyRobotsHeaders(headers, "/health", "text/plain");
+    return text("cdn ok\n");
+  }
+  if (url.pathname === "/robots.txt") return text(CDN_ROBOTS_TXT);
   if (url.pathname !== "/api/health" && url.pathname !== "/_next/image") return;
   const isImage = url.pathname === "/_next/image";
   let source: URL | undefined;
@@ -558,6 +639,12 @@ async function dynamicRoute(
     )
       return failure(400);
     for (const key of ["url", "w", "q"]) target.searchParams.set(key, url.searchParams.get(key)!);
+    applyRobotsHeaders(headers, "/_next/image");
+    if (OWN_CDN_HOSTS.has(source.hostname.toLowerCase())) {
+      headers.set("Link", `<${CANONICAL_CDN_ORIGIN}${source.pathname}>; rel="canonical"`);
+    }
+  } else {
+    applyRobotsHeaders(headers, "/api/health", "application/json");
   }
   const unavailable = () => {
     if (isImage && source) {
@@ -690,13 +777,17 @@ export async function handleCdn(
           }),
       {
         status: 200,
-        headers: applyZeroTrustHeaders(
-          new Headers({
-            "Content-Type": "application/json; charset=utf-8",
-            "Access-Control-Allow-Origin": "*",
-            "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
-            "Cache-Control": "no-store",
-          }),
+        headers: applyRobotsHeaders(
+          applyZeroTrustHeaders(
+            new Headers({
+              "Content-Type": "application/json; charset=utf-8",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+              "Cache-Control": "no-store",
+            }),
+          ),
+          path,
+          "application/json; charset=utf-8",
         ),
       },
     );
@@ -706,27 +797,32 @@ export async function handleCdn(
     const obj = await env.CDN.get(r2Key);
     if (!obj) return failure(404);
     const isMeta = r2Key.endsWith("/latest.json") || r2Key.endsWith("/SHA256SUMS");
-    const headers = applyCanonicalAliasHeaders(
-      applyZeroTrustHeaders(
-        new Headers({
-          "Content-Type":
-            obj.httpMetadata?.contentType ??
-            (r2Key.endsWith(".json")
-              ? "application/json; charset=utf-8"
-              : r2Key.endsWith("SHA256SUMS")
-                ? "text/plain; charset=utf-8"
-                : "application/octet-stream"),
-          "Cache-Control": isMeta
-            ? "public, max-age=60, stale-while-revalidate=300"
-            : "public, max-age=31536000, immutable",
-          "Access-Control-Allow-Origin": "*",
-          "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
-          "Accept-Ranges": "bytes",
-          "Content-Length": String(obj.size),
-          ...(obj.etag ? { ETag: obj.etag } : {}),
-        }),
+    const contentType =
+      obj.httpMetadata?.contentType ??
+      (r2Key.endsWith(".json")
+        ? "application/json; charset=utf-8"
+        : r2Key.endsWith("SHA256SUMS")
+          ? "text/plain; charset=utf-8"
+          : "application/octet-stream");
+    const headers = applyRobotsHeaders(
+      applyCanonicalAliasHeaders(
+        applyZeroTrustHeaders(
+          new Headers({
+            "Content-Type": contentType,
+            "Cache-Control": isMeta
+              ? "public, max-age=60, stale-while-revalidate=300"
+              : "public, max-age=31536000, immutable",
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+            "Accept-Ranges": "bytes",
+            "Content-Length": String(obj.size),
+            ...(obj.etag ? { ETag: obj.etag } : {}),
+          }),
+        ),
+        requestUrl,
       ),
-      requestUrl,
+      path,
+      contentType,
     );
     return new Response(request.method === "HEAD" ? null : obj.body, { status: 200, headers });
   }
@@ -801,9 +897,13 @@ export async function handleCdn(
           const defaultCache =
             upstream.headers.get("Cache-Control") ??
             "public, max-age=3600, stale-while-revalidate=86400";
+          const proxyContentType = resolveAssetContentType(
+            path,
+            upstream.headers.get("Content-Type"),
+          );
           const proxyHeaders = applyZeroTrustHeaders(
             new Headers({
-              "Content-Type": resolveAssetContentType(path, upstream.headers.get("Content-Type")),
+              "Content-Type": proxyContentType,
               "Cache-Control": resolveCacheControl(path, defaultCache),
               "Accept-Ranges": "bytes",
               "Access-Control-Allow-Origin": "*",
@@ -817,6 +917,7 @@ export async function handleCdn(
           const etag = upstream.headers.get("ETag");
           if (etag) proxyHeaders.set("ETag", etag);
           applyCanonicalAliasHeaders(proxyHeaders, requestUrl);
+          applyRobotsHeaders(proxyHeaders, path, proxyContentType);
           return new Response(request.method === "HEAD" ? null : upstream.body, {
             status: 200,
             headers: proxyHeaders,

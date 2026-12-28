@@ -1,19 +1,37 @@
 import type { Metadata } from "next";
+import type { CollectionPage, WithContext } from "schema-dts";
+import { JsonLd } from "@/components/JsonLd";
 import { T } from "@/components/T";
 import { CosmologyAtlas } from "@/components/wiki/CosmologyAtlas";
 import { LocationsGrid } from "@/components/wiki/LocationsGrid";
 import { WikiCanonicalFooter } from "@/components/wiki/WikiCanonicalFooter";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
+import { SITE_URL } from "@/lib/config";
 import type { WikiSource } from "@/lib/shenron";
 import { dbUniverse } from "@/lib/db-universe";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 
 export const revalidate = 3600;
 
+const LOCATIONS_TITLE = "Cosmologie, Lieux & Sanctuaires de Dragon Ball";
+const LOCATIONS_DESCRIPTION =
+  "Architecture cosmologique complète de Dragon Ball (Macrocosme, Univers 7, Autre Monde, Paradis, Enfer, Kaiōshinkai, Royaume des Démons, 12 Univers) et géographie de la Terre et des planètes d'après le Daizenshuu 4.";
+
 export const metadata: Metadata = {
-  title: "Cosmologie, Lieux & Sanctuaires de Dragon Ball",
-  description:
-    "Architecture cosmologique complète de Dragon Ball (Macrocosme, Univers 7, Autre Monde, Paradis, Enfer, Kaiōshinkai, Royaume des Démons, 12 Univers) et géographie de la Terre et des planètes d'après le Daizenshuu 4.",
+  title: LOCATIONS_TITLE,
+  description: LOCATIONS_DESCRIPTION,
+  keywords: mergeKeywords(
+    [
+      "cosmologie Dragon Ball",
+      "lieux Dragon Ball",
+      "planètes Dragon Ball",
+      "Univers 7",
+      "Macrocosme Dragon Ball",
+      "Daizenshuu 4",
+    ],
+    DRAGON_BALL_WIKI_KEYWORDS,
+  ),
   ...ogMeta({
     title: "Cosmologie, Lieux & Sanctuaires · Encyclopédie Dragon Ball",
     description:
@@ -103,6 +121,15 @@ export default async function LocationsIndexPage() {
     locations.find((loc) => loc.slug === "domaine-kaioshin" && loc.image) ??
     locations.find((loc) => Boolean(loc.image));
 
+  const collectionLd: WithContext<CollectionPage> = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: LOCATIONS_TITLE,
+    description: LOCATIONS_DESCRIPTION,
+    url: `${SITE_URL}/wiki/locations`,
+    inLanguage: "fr",
+  };
+
   return (
     <WikiIndexPage
       eyebrow={<T k="wiki.locationsHub.eyebrow" />}
@@ -119,6 +146,7 @@ export default async function LocationsIndexPage() {
       category="locations"
       contributeKey="kit.contribute.what.place"
     >
+      <JsonLd data={collectionLd} />
       <CosmologyAtlas locations={locations} />
 
       <LocationsGrid locations={locations} />

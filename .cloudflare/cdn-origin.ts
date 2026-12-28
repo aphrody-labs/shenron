@@ -145,6 +145,7 @@ export async function startCdnOrigin(configPath: string) {
             "Content-Type": "application/json",
             "Cache-Control": "no-store",
             "Access-Control-Allow-Origin": "*",
+            "X-Robots-Tag": "noindex, nofollow",
           },
         });
       }

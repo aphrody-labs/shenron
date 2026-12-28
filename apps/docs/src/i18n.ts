@@ -58,6 +58,9 @@ export const SECTION_ORDER: readonly SectionKey[] = [
 
 export interface DocsStrings {
   siteTitle: string;
+  homeTitle: string;
+  ogImageAlt: string;
+  defaultKeywords: readonly string[];
   docsBadge: string;
   skipToContent: string;
   topNavLabel: string;
@@ -120,6 +123,19 @@ export interface DocsStrings {
 export const DOCS_STRINGS: Record<DocsLocale, DocsStrings> = {
   fr: {
     siteTitle: "Shenron Docs | Dragon Ball FR",
+    homeTitle: "Shenron Docs — API Dragon Ball, OpenAPI 3.1, MCP & SDK TypeScript | DBFR",
+    ogImageAlt: "Shenron Docs — Documentation développeur Dragon Ball FR (API, OpenAPI 3.1, MCP, SDK)",
+    defaultKeywords: [
+      "Dragon Ball",
+      "API Dragon Ball",
+      "OpenAPI 3.1",
+      "MCP",
+      "SDK TypeScript",
+      "Corpus Dragon Ball",
+      "Shenron",
+      "dragonballfr.com",
+      "DBFR",
+    ],
     docsBadge: "Docs",
     skipToContent: "Aller au contenu principal",
     topNavLabel: "Navigation principale",
@@ -195,6 +211,19 @@ export const DOCS_STRINGS: Record<DocsLocale, DocsStrings> = {
   },
   en: {
     siteTitle: "Shenron Docs | Dragon Ball FR",
+    homeTitle: "Shenron Docs — Dragon Ball API, OpenAPI 3.1, MCP & TypeScript SDK | DBFR",
+    ogImageAlt: "Shenron Docs — Dragon Ball FR Developer Documentation (API, OpenAPI 3.1, MCP, SDK)",
+    defaultKeywords: [
+      "Dragon Ball",
+      "Dragon Ball API",
+      "OpenAPI 3.1",
+      "MCP",
+      "TypeScript SDK",
+      "Dragon Ball Corpus",
+      "Shenron",
+      "dragonballfr.com",
+      "DBFR",
+    ],
     docsBadge: "Docs",
     skipToContent: "Skip to main content",
     topNavLabel: "Primary navigation",
@@ -270,6 +299,20 @@ export const DOCS_STRINGS: Record<DocsLocale, DocsStrings> = {
   },
   ja: {
     siteTitle: "Shenron Docs | Dragon Ball FR",
+    homeTitle: "Shenron Docs — ドラゴンボール API・OpenAPI 3.1・MCP・TypeScript SDK | DBFR",
+    ogImageAlt: "Shenron Docs — ドラゴンボール FR 開発者ドキュメント（API・OpenAPI 3.1・MCP・SDK）",
+    defaultKeywords: [
+      "ドラゴンボール",
+      "Dragon Ball",
+      "ドラゴンボール API",
+      "OpenAPI 3.1",
+      "MCP",
+      "TypeScript SDK",
+      "コーパス",
+      "Shenron",
+      "dragonballfr.com",
+      "DBFR",
+    ],
     docsBadge: "Docs",
     skipToContent: "本文へスキップ",
     topNavLabel: "メインナビゲーション",

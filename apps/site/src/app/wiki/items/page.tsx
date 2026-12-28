@@ -1,20 +1,39 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Metadata } from "next";
+import type { CollectionPage, WithContext } from "schema-dts";
+import { JsonLd } from "@/components/JsonLd";
 import { T } from "@/components/T";
 import { ItemsAtlas } from "@/components/wiki/ItemsAtlas";
 import { ItemsGrid } from "@/components/wiki/ItemsGrid";
 import { WikiCanonicalFooter } from "@/components/wiki/WikiCanonicalFooter";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
+import { SITE_URL } from "@/lib/config";
 import { dbUniverse } from "@/lib/db-universe";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import type { WikiSource } from "@/lib/shenron";
 
 export const revalidate = 3600;
 
+const ITEMS_TITLE = "Objets, Véhicules, Artefacts & Technologies Dragon Ball";
+const ITEMS_DESCRIPTION =
+  "Encyclopédie complète des objets, capsules Hoi-Poi, véhicules terrestres, vaisseaux spatiaux, armes et reliques sacrées de Dragon Ball d'après le Daizenshuu 7, le Chōzenshū 4 et le Daizenshuu 4.";
+
 export const metadata: Metadata = {
-  title: "Objets, Véhicules, Artefacts & Technologies Dragon Ball",
-  description:
-    "Encyclopédie complète des objets, capsules Hoi-Poi, véhicules terrestres, vaisseaux spatiaux, armes et reliques sacrées de Dragon Ball d'après le Daizenshuu 7, le Chōzenshū 4 et le Daizenshuu 4.",
+  title: ITEMS_TITLE,
+  description: ITEMS_DESCRIPTION,
+  keywords: mergeKeywords(
+    [
+      "objets Dragon Ball",
+      "Capsules Hoi-Poi",
+      "Dragon Radar",
+      "Senzu",
+      "Potalas",
+      "Scouter",
+      "véhicules Dragon Ball",
+    ],
+    DRAGON_BALL_WIKI_KEYWORDS,
+  ),
   ...ogMeta({
     title: "Objets, Véhicules & Technologies · Encyclopédie Dragon Ball",
     description:
@@ -90,6 +109,15 @@ export default async function ObjetsPage() {
     items.find((it) => it.slug === "dragon-radar" && it.image) ??
     items.find((it) => Boolean(it.image));
 
+  const collectionLd: WithContext<CollectionPage> = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: ITEMS_TITLE,
+    description: ITEMS_DESCRIPTION,
+    url: `${SITE_URL}/wiki/items`,
+    inLanguage: "fr",
+  };
+
   return (
     <WikiIndexPage
       eyebrow={<T k="wiki.itemsHub.eyebrow" />}
@@ -106,6 +134,7 @@ export default async function ObjetsPage() {
       category="items"
       contributeKey="kit.contribute.what.object"
     >
+      <JsonLd data={collectionLd} />
       <ItemsAtlas items={items} />
 
       <ItemsGrid items={items} />

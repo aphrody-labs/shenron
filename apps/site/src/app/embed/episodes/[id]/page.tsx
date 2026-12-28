@@ -16,7 +16,15 @@ export async function generateMetadata({
   const { id } = await params;
   const numero = idDeFiche(id);
   const ep = numero === null ? null : await dbUniverse.episode(numero);
-  if (!ep) return { title: "Épisode introuvable" };
+  if (!ep) {
+    return {
+      title: "Épisode introuvable",
+      robots: {
+        index: false,
+        follow: false,
+      },
+    };
+  }
 
   return {
     title: `${ep.title} — Lecteur Intégré`,

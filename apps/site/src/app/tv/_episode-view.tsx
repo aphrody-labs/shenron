@@ -2,12 +2,12 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import type { BreadcrumbList, WithContext } from "schema-dts";
 import { excerpt } from "@/lib/episode-text";
 import { JsonLd } from "@/components/JsonLd";
 import type { SubtitleTrack } from "@/components/tv/TvPlayer";
 import { TvWatchView, type TvEpisodeItem, type TvSeriesTab } from "@/components/tv/TvWatchView";
 import { assetUrl } from "@/lib/assets";
-import { SITE_URL } from "@/lib/config";
 import { dbUniverse, type Episode } from "@/lib/db-universe";
 import { buildEpisodeSchema } from "@/lib/episode-schema";
 import {
@@ -16,8 +16,11 @@ import {
   episodeSlug,
   resolveEpisodeSeriesCode,
 } from "@/lib/episode-series-links";
+import { SERIES_YEARS } from "@/lib/episodes-shared";
 import { ogMeta } from "@/lib/og";
-import { isTvHostname, resolveTvHref, tvCanonicalUrl } from "@/lib/tv";
+import { DRAGON_BALL_MEDIA_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
+import { seriesJsonLd } from "@/lib/series-jsonld";
+import { isTvHostname, MEDIA_ORIGIN, resolveTvHref, tvCanonicalUrl } from "@/lib/tv";
 import { tvSourcesForEpisode } from "@/lib/tv-sources";
 import { videoLanguages } from "@/lib/video-languages";
 import { T } from "@/components/T";
@@ -96,6 +99,27 @@ export async function resolveTvEpisode(options: {
   return { episode: defaultEp, explicitMissing: false };
 }
 
+function resolveTvCanonicalUrl(
+  options: {
+    ep?: string;
+    v?: string;
+    series?: string;
+    watchSlug?: string;
+    seriesSlug?: string;
+  },
+  ep: Pick<Episode, "id" | "title" | "series"> | null,
+): string {
+  if (ep && (options.watchSlug || options.ep || options.v)) {
+    return tvCanonicalUrl(`/watch/${episodeSlug(ep)}`);
+  }
+  const rawSeries = options.seriesSlug ?? options.series;
+  if (rawSeries) {
+    const code = resolveEpisodeSeriesCode(rawSeries) ?? ep?.series;
+    if (code) return tvCanonicalUrl(`/series/${episodeSeriesSlug(code)}`);
+  }
+  return tvCanonicalUrl("/");
+}
+
 export async function buildTvMetadata(options: {
   ep?: string;
   v?: string;
@@ -109,12 +133,13 @@ export async function buildTvMetadata(options: {
     return {
       title: { absolute: DEFAULT_TV_TITLE },
       description: DEFAULT_TV_DESCRIPTION,
-      robots: { index: true, follow: true },
+      keywords: mergeKeywords(["DBFR TV", "streaming Dragon Ball"], DRAGON_BALL_MEDIA_KEYWORDS),
+      robots: { index: false, follow: true },
       ...ogMeta({
         title: DEFAULT_TV_TITLE,
         description: DEFAULT_TV_DESCRIPTION,
         type: "website",
-        canonical: tvCanonicalUrl((options.canonicalPath ?? "/").replace(/^\/tv/, "") || "/"),
+        canonical: resolveTvCanonicalUrl(options, null),
       }),
     };
   }
@@ -128,19 +153,25 @@ export async function buildTvMetadata(options: {
   const sources = tvSourcesForEpisode(ep, { includeApiFailover: true });
   // Zero hollow episodes: never render a watch page without at least one playable source.
   if (sources.length === 0) notFound();
-  const canonicalSubpath = (
-    options.canonicalPath ??
-    (options.watchSlug
-      ? `/watch/${episodeSlug(ep)}`
-      : options.ep || options.v || options.series
-        ? `/?ep=${ep.id}`
-        : "/")
-  ).replace(/^\/tv(?=\/|$|\?)/, "");
-  const canonical = tvCanonicalUrl(canonicalSubpath || "/");
+  const canonical = resolveTvCanonicalUrl(options, ep);
+  const keywords = mergeKeywords(
+    [
+      seriesLabel,
+      ep.title,
+      ep.title_ja,
+      ep.number_in_series !== null ? `${seriesLabel} épisode ${ep.number_in_series}` : null,
+      `${seriesLabel} VF`,
+      `${seriesLabel} VOSTFR`,
+      `regarder ${seriesLabel}`,
+      "streaming Dragon Ball",
+    ],
+    DRAGON_BALL_MEDIA_KEYWORDS,
+  );
 
   return {
     title: { absolute: title },
     description,
+    keywords,
     robots: { index: true, follow: true },
     ...ogMeta({
       title,
@@ -253,13 +284,39 @@ export async function renderTvPage(options: {
 
   const airDate = ep.air_date ? ep.air_date * 1000 : undefined;
 
-  const canonicalSubpath = (
-    options.canonicalPath ?? (options.watchSlug ? `/watch/${episodeSlug(ep)}` : `/?ep=${ep.id}`)
-  ).replace(/^\/tv(?=\/|$|\?)/, "");
+  const canonicalUrl = resolveTvCanonicalUrl(options, ep);
+  const seriesCanonical = tvCanonicalUrl(`/series/${episodeSeriesSlug(ep.series)}`);
+  const episodeCanonical = tvCanonicalUrl(`/watch/${episodeSlug(ep)}`);
+  const episodeCrumbName =
+    ep.number_in_series !== null ? `Épisode ${ep.number_in_series} : ${ep.title}` : ep.title;
+  const breadcrumbSchema: WithContext<BreadcrumbList> = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "DBFR TV", item: MEDIA_ORIGIN },
+      { "@type": "ListItem", position: 2, name: seriesLabel, item: seriesCanonical },
+      { "@type": "ListItem", position: 3, name: episodeCrumbName, item: episodeCanonical },
+    ],
+  };
+  const firstSeriesEpisode = playableSeriesEpisodes[0] ?? ep;
+  const seriesSchema = options.seriesSlug
+    ? seriesJsonLd({
+        code: ep.series,
+        label: seriesLabel,
+        total: seriesCountMap.get(ep.series) ?? playableSeriesEpisodes.length,
+        years: SERIES_YEARS[ep.series],
+        firstEpisodeId: firstSeriesEpisode.id,
+        firstEpisodeNumber: firstSeriesEpisode.number_in_series,
+        firstEpisodeTitle: firstSeriesEpisode.title,
+        image: ep.image ? assetUrl(ep.image) : undefined,
+      })
+    : null;
 
   return (
     <>
       <JsonLd data={episodeSchema} />
+      {seriesSchema ? <JsonLd data={seriesSchema} /> : null}
+      <JsonLd data={breadcrumbSchema} />
       <TvWatchView
         seriesTitle={seriesLabel}
         episodeId={ep.id}
@@ -273,7 +330,7 @@ export async function renderTvPage(options: {
         initialFrames={initialFrames}
         episodesList={episodesList}
         seriesTabs={seriesTabs}
-        canonicalUrl={tvCanonicalUrl(canonicalSubpath || "/")}
+        canonicalUrl={canonicalUrl}
       />
     </>
   );

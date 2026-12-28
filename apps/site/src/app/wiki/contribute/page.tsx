@@ -18,11 +18,15 @@ import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
 import Link from "next/link";
 import { Etincelle } from "@aphrody/shenron-ui/icones";
 import type { Metadata } from "next";
+import type { WebPage, WithContext } from "schema-dts";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
 import { MesContributions } from "@/components/wiki/MesContributions";
 import { listeChantiers } from "@/lib/wiki-chantiers";
 import { topContributors } from "@/lib/wiki-contributions";
+import { SITE_URL } from "@/lib/config";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { T, TNumber } from "@/components/T";
 import {
   ContributionJourneyText,
@@ -32,13 +36,24 @@ import styles from "@/components/wiki/wiki-contribution-journey.module.css";
 
 export const revalidate = 600;
 
-export const metadata: Metadata = ogMeta({
-  title: "Contribuer au wiki",
-  description:
-    "Corrigez et complétez le wiki Dragon Ball : chaque fiche s'édite depuis sa page, la proposition est relue puis publiée à votre nom.",
-  canonical: "/wiki/contribute",
-  type: "website",
-});
+const CONTRIBUTE_TITLE = "Contribuer au wiki Dragon Ball";
+const CONTRIBUTE_DESCRIPTION =
+  "Corrigez et complétez le wiki Dragon Ball : chaque fiche s'édite depuis sa page, la proposition est relue puis publiée à votre nom.";
+
+export const metadata: Metadata = {
+  title: CONTRIBUTE_TITLE,
+  description: CONTRIBUTE_DESCRIPTION,
+  keywords: mergeKeywords(
+    ["contribuer wiki Dragon Ball", "éditer encyclopédie Dragon Ball", "sources officielles"],
+    DRAGON_BALL_WIKI_KEYWORDS,
+  ),
+  ...ogMeta({
+    title: CONTRIBUTE_TITLE,
+    description: CONTRIBUTE_DESCRIPTION,
+    canonical: "/wiki/contribute",
+    type: "website",
+  }),
+};
 
 /** Les 42 tomes du manga : un nombre imprimé, pas un compteur — mais il ne
  *  s'écrit pas dans le dictionnaire, où il deviendrait intraduisible. */
@@ -55,8 +70,18 @@ export default async function PageContribuer() {
 
   const totalVides = chantiers.reduce((n, c) => n + c.vides, 0);
 
+  const webPageLd: WithContext<WebPage> = {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: CONTRIBUTE_TITLE,
+    description: CONTRIBUTE_DESCRIPTION,
+    url: `${SITE_URL}/wiki/contribute`,
+    inLanguage: "fr",
+  };
+
   return (
     <PageShell width="wide" rhythm="loose" className={styles.page} wikiDecorative>
+      <JsonLd data={webPageLd} />
       <Breadcrumbs
         items={[{ label: "Contribuer", display: <T k="wiki.contribuer.breadcrumb" /> }]}
       />

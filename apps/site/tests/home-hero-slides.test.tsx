@@ -103,8 +103,9 @@ describe("Beerus hero slides", () => {
     const heroImages = html.match(/<img\b[^>]*sizes="100vw"[^>]*>/g) ?? [];
     expect(heroImages).toHaveLength(3);
     expect(heroImages[0]).toContain('fetchPriority="high"');
+    expect(heroImages[0]).toContain('loading="eager"');
     expect(heroImages[1]).toContain('fetchPriority="low"');
-    expect(heroImages[1]).toContain('loading="eager"');
+    expect(heroImages[1]).toContain('loading="lazy"');
     expect(heroImages[2]).toContain('fetchPriority="low"');
     expect(html).not.toContain('fetchPriority="auto"');
     expect(html.split(`src="${LOGO_SRC}"`)).toHaveLength(2);

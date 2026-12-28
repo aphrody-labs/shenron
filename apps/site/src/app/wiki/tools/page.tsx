@@ -1,20 +1,37 @@
 import { Star } from "lucide-react";
+import { JsonLd } from "@/components/JsonLd";
+import { SITE_URL } from "@/lib/config";
 import { dbUniverse } from "@/lib/db-universe";
+import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_GAMES_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { pageHero } from "@/lib/banner-config";
 import { SectionUnavailable } from "@/components/wiki/SectionUnavailable";
 import type { Metadata } from "next";
+import type { CollectionPage, WithContext } from "schema-dts";
 import { nowMs } from "@/lib/clock";
 import { T } from "@/components/T";
 import { ToolMaintenanceBadge } from "./_maintenance-badge";
 
 export const revalidate = 3600;
 
+const TOOLS_TITLE = "Outils & Modding Dragon Ball";
+const TOOLS_DESCRIPTION =
+  "Outils communautaires Dragon Ball : modding, shaders, API publiques et utilitaires de recherche.";
+
 export const metadata: Metadata = {
-  title: "Outils & Modding Dragon Ball",
-  description:
-    "Outils communautaires Dragon Ball : modding, shaders, API publiques et utilitaires de recherche.",
-  alternates: { canonical: "/wiki/tools" },
+  title: TOOLS_TITLE,
+  description: TOOLS_DESCRIPTION,
+  keywords: mergeKeywords(
+    ["outils Dragon Ball", "modding Dragon Ball", "shaders Dragon Ball", "API Dragon Ball"],
+    DRAGON_BALL_GAMES_KEYWORDS,
+  ),
+  ...ogMeta({
+    title: TOOLS_TITLE,
+    description: TOOLS_DESCRIPTION,
+    canonical: "/wiki/tools",
+    type: "website",
+  }),
 };
 
 export default async function ToolsPage() {
@@ -70,6 +87,15 @@ export default async function ToolsPage() {
     return null;
   };
 
+  const collectionLd: WithContext<CollectionPage> = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: TOOLS_TITLE,
+    description: TOOLS_DESCRIPTION,
+    url: `${SITE_URL}/wiki/tools`,
+    inLanguage: "fr",
+  };
+
   return (
     <WikiIndexPage
       eyebrow={<T k="nav.communaute" />}
@@ -78,6 +104,7 @@ export default async function ToolsPage() {
       imageAltKey="wiki.tools.heroAlt"
       crumbs={[{ label: "Outils & Modding", display: <T k="categories.tools.label" /> }]}
     >
+      <JsonLd data={collectionLd} />
       {Object.entries(categories).map(([key, labelKey]) => {
         const catTools = tools.filter((t) => t.category === key);
         if (catTools.length === 0) return null;

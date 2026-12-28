@@ -15,6 +15,7 @@ import { botSagas, botCharacters, botTechniques } from "@/db/bot-schema";
 import { and, asc, desc, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { listFeed } from "@/lib/feed";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_CORE_KEYWORDS } from "@/lib/seo-keywords";
 import { getLaunchConfig } from "@/lib/wiki-launch-config";
 import { readMediaCatalog } from "@/lib/media-catalog";
 import { pageHero } from "@/lib/banner-config";
@@ -34,15 +35,18 @@ import { readDailyQuizBank } from "@/lib/daily-quiz-db";
 /** Real-time 60s edge ISR; live community state refreshes immediately after hydration. */
 export const revalidate = 60;
 
+const HOME_DESCRIPTION =
+  "L'encyclopédie francophone de Dragon Ball, DBZ, DBS et Daima : personnages, sagas, manga, databooks officiels, doctrine canon, jeux et communauté DBFR.";
+
 export const metadata: Metadata = {
   title: {
     absolute: "DBFR — L'encyclopédie Dragon Ball",
   },
-  description:
-    "Dragon Ball en français : personnages, sagas, films, manga et actualités, sourcés sur le manga.",
+  description: HOME_DESCRIPTION,
+  keywords: [...DRAGON_BALL_CORE_KEYWORDS],
   ...ogMeta({
     title: "DBFR — L'encyclopédie Dragon Ball",
-    description: "Dragon Ball en français : personnages, sagas, films, manga et actualités.",
+    description: HOME_DESCRIPTION,
     type: "website",
     canonical: "/",
   }),

@@ -6,7 +6,13 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
+import { SITE_URL } from "@/lib/config";
+import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_NEWS_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
+import { clampTitle } from "@/lib/seo-title";
 import type { Metadata } from "next";
+import type { CollectionPage, WithContext } from "schema-dts";
 
 import { publicPostFilter } from "@/lib/posts";
 import { countCommentsBatch, reactionCounts } from "@/lib/social";
@@ -82,10 +88,18 @@ export async function generateMetadata({
   const label = decoded ? await resolveTagLabel(decoded) : null;
   if (!label || !decoded) return { title: "Thème introuvable" };
 
+  const title = clampTitle(label, " — Actualités Dragon Ball");
+  const description = `Tous les articles Dragon Ball classés sous « ${label} » : actualités, analyses et dossiers.`;
   return {
-    title: `${label} — Le Journal`,
-    description: `Tous les articles Dragon Ball classés sous « ${label} » : actualités, analyses et dossiers.`,
-    alternates: { canonical: `/news/theme/${encodeURIComponent(decoded)}` },
+    title,
+    description,
+    keywords: mergeKeywords([label], DRAGON_BALL_NEWS_KEYWORDS),
+    ...ogMeta({
+      title,
+      description,
+      canonical: `/news/theme/${encodeURIComponent(decoded)}`,
+      type: "website",
+    }),
   };
 }
 
@@ -125,8 +139,18 @@ export default async function TagPage({ params }: { params: Promise<{ tag: strin
     countCommentsBatch("post", ids).catch(() => new Map<string, number>()),
   ]);
 
+  const collectionLd: WithContext<CollectionPage> = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: `${label} — Actualités Dragon Ball`,
+    description: `Tous les articles Dragon Ball classés sous « ${label} » : actualités, analyses et dossiers.`,
+    url: `${SITE_URL}/news/theme/${encodeURIComponent(decoded)}`,
+    inLanguage: "fr",
+  };
+
   return (
     <PageShell rhythm="tight">
+      <JsonLd data={collectionLd} />
       <Breadcrumbs
         className="mb-8"
         items={[

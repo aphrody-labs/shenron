@@ -1,24 +1,44 @@
 // SPDX-License-Identifier: Apache-2.0
+import type { Metadata } from "next";
+import type { ImageGallery, WithContext } from "schema-dts";
 import { PageShell } from "@/components/kit";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
 import { T } from "@/components/T";
 import { GifLibrary } from "@/components/gifs/GifLibrary";
 import { readGifCatalog } from "@/lib/gif-catalog";
 import { gifPage, gifQuery } from "@/lib/gif-catalog-contract";
 import { getDictionary } from "@/lib/i18n";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_MEDIA_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { mediaCanonicalUrl } from "@/lib/tv";
+
 export const dynamic = "force-dynamic";
-export const metadata = {
-  title: getDictionary("fr").gifLibrary.title,
-  description: getDictionary("fr").gifLibrary.description,
+
+const gifDict = getDictionary("fr").gifLibrary;
+
+export const metadata: Metadata = {
+  title: gifDict.title,
+  description: gifDict.description,
+  keywords: mergeKeywords(
+    [
+      "GIFs Dragon Ball",
+      "Goku GIF",
+      "Vegeta GIF",
+      "Kamehameha GIF",
+      "Super Saiyan GIF",
+      "GIFs animés Dragon Ball",
+    ],
+    DRAGON_BALL_MEDIA_KEYWORDS,
+  ),
   ...ogMeta({
-    title: getDictionary("fr").gifLibrary.title,
-    description: getDictionary("fr").gifLibrary.description,
+    title: gifDict.title,
+    description: gifDict.description,
     type: "website",
     canonical: mediaCanonicalUrl("/gifs"),
   }),
 };
+
 export default async function GifIndexPage({
   searchParams,
 }: {
@@ -37,8 +57,17 @@ export default async function GifIndexPage({
   } catch {
     error = true;
   }
+  const galleryJsonLd: WithContext<ImageGallery> = {
+    "@context": "https://schema.org",
+    "@type": "ImageGallery",
+    name: gifDict.title,
+    description: gifDict.description,
+    url: mediaCanonicalUrl("/gifs"),
+    inLanguage: "fr",
+  };
   return (
     <PageShell rhythm="loose">
+      <JsonLd data={galleryJsonLd} />
       <Breadcrumbs items={[{ label: "GIFs", display: <T k="gifLibrary.title" /> }]} />
       <h1 className="font-display text-3xl text-dbz-gold">
         <T k="gifLibrary.title" />

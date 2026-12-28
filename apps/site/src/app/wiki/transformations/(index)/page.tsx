@@ -2,22 +2,40 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { getShenronCharacterCards } from "@/lib/shenron";
+import { JsonLd } from "@/components/JsonLd";
+import { SITE_URL } from "@/lib/config";
 import { dbUniverse } from "@/lib/db-universe";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { formatTransformationSlug } from "@/lib/wiki-slugs";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import type { Metadata } from "next";
+import type { CollectionPage, WithContext } from "schema-dts";
 
 export const revalidate = 3600;
 
+const TRANSFORMATIONS_TITLE = "Transformations Dragon Ball";
+const TRANSFORMATIONS_DESCRIPTION =
+  "Toutes les transformations de l'univers Dragon Ball : Super Saiyan, Super Saiyan God, Ultra Instinct, formes finales et leurs guerriers.";
+
 export const metadata: Metadata = {
-  title: "Transformations Dragon Ball",
-  description:
-    "Toutes les transformations de l'univers Dragon Ball : Super Saiyan, Super Saiyan God, Ultra Instinct, formes finales et leurs guerriers.",
+  title: TRANSFORMATIONS_TITLE,
+  description: TRANSFORMATIONS_DESCRIPTION,
+  keywords: mergeKeywords(
+    [
+      "transformations Dragon Ball",
+      "Super Saiyan",
+      "Super Saiyan God",
+      "Super Saiyan Blue",
+      "Ultra Instinct",
+      "Ultra Ego",
+      "Beast Gohan",
+    ],
+    DRAGON_BALL_WIKI_KEYWORDS,
+  ),
   ...ogMeta({
     title: "Transformations Dragon Ball — DBFR",
-    description:
-      "Toutes les transformations de l'univers Dragon Ball : Super Saiyan, Super Saiyan God, Ultra Instinct, formes finales et leurs guerriers.",
+    description: TRANSFORMATIONS_DESCRIPTION,
     canonical: "/wiki/transformations",
     type: "website",
   }),
@@ -92,6 +110,14 @@ export default async function TransformationsPage() {
   );
 
   const artwork = list.find((group) => group.image);
+  const collectionLd: WithContext<CollectionPage> = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: TRANSFORMATIONS_TITLE,
+    description: TRANSFORMATIONS_DESCRIPTION,
+    url: `${SITE_URL}/wiki/transformations`,
+    inLanguage: "fr",
+  };
   return (
     <WikiIndexPage
       eyebrow={<T k="wikiExplorer.home" />}
@@ -103,6 +129,7 @@ export default async function TransformationsPage() {
       category="transformations"
       contributeKey="kit.contribute.what.transformation"
     >
+      <JsonLd data={collectionLd} />
       <TransformationPowerCharts groups={list} />
       <TransformationsCatalogue groups={list} />
       <TransformationTreesView />

@@ -6,10 +6,18 @@ const shortcutIcons = [{ src: "/icon-192.png", sizes: "192x192", type: "image/pn
 
 export function GET(request: Request) {
   const reqUrl = new URL(request.url);
+  const forwardedHost = (
+    request.headers.get("x-forwarded-host") ||
+    request.headers.get("host") ||
+    ""
+  )
+    .split(",")[0]!
+    .trim();
+  const hostname = forwardedHost ? forwardedHost.replace(/:\d+$/, "") : reqUrl.hostname;
   const lang = normalizeLocale(reqUrl.searchParams.get("lang"));
   const t = pwaText(lang);
   const colors = pwaPalette[pwaTheme(reqUrl.searchParams.get("theme"))];
-  const isTv = isTvHostname(reqUrl.hostname);
+  const isTv = isTvHostname(hostname);
 
   return Response.json(
     {

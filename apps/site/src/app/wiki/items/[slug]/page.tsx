@@ -2,7 +2,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import type { DefinedTerm, WithContext } from "schema-dts";
 import { GatedLink } from "@/components/GatedLink";
+import { SITE_URL } from "@/lib/config";
+import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { EntityParticipation } from "@/components/social/EntityParticipation";
 import { T } from "@/components/T";
 import {
@@ -58,6 +61,10 @@ export async function generateMetadata({ params }: ItemDetailPageProps): Promise
   return {
     title: `${item.name} · Objets & Véhicules Dragon Ball`,
     description: item.description,
+    keywords: mergeKeywords(
+      [item.name, item.name_ja, item.name_romaji, item.creator, "objet Dragon Ball"],
+      DRAGON_BALL_WIKI_KEYWORDS,
+    ),
     ...ogMeta({
       title: `${item.name} · Dragon Ball FR`,
       description: item.description,
@@ -135,10 +142,24 @@ export default async function ItemDetailPage({ params }: ItemDetailPageProps) {
     });
   }
 
+  const alternateNames = [item.name_ja, item.name_romaji].filter(Boolean) as string[];
+  const itemLd: WithContext<DefinedTerm> = {
+    "@context": "https://schema.org",
+    "@type": "DefinedTerm",
+    name: item.name,
+    ...(alternateNames.length > 0 ? { alternateName: alternateNames } : {}),
+    description: item.description ?? undefined,
+    url: `${SITE_URL}/wiki/items/${item.slug}`,
+    image: item.image ? assetUrl(item.image) : undefined,
+    termCode: String(item.id),
+    inDefinedTermSet: `${SITE_URL}/wiki/items`,
+  };
+
   return (
     <WikiDetailPage
       entity={item.name}
       source="db_items"
+      jsonLd={itemLd}
       image={item.image}
       fallbackImage={
         <ItemVisualFallback category={item.category} slug={item.slug} nameJa={item.name_ja} />

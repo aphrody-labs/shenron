@@ -2374,5 +2374,38 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(nextConfigSrc).toContain('destination: "/api/wiki-assets/:path*"');
     const docsWrangler = readFileSync(join(REPO_ROOT, "apps", "docs", "wrangler.jsonc"), "utf8");
     expect(docsWrangler).toContain('"traces": { "enabled": true');
+
+    // Multi-domain SEO & Google Modern Web Guidance guards.
+    expect(existsSync(join(SITE_SRC, "lib", "seo-keywords.ts"))).toBe(true);
+    expect(existsSync(join(SITE_SRC, "app", "media-sitemap.xml", "route.ts"))).toBe(true);
+    expect(existsSync(join(SITE_SRC, "app", "media-robots.txt", "route.ts"))).toBe(true);
+    expect(proxySrc).toContain("/media-sitemap.xml");
+    expect(proxySrc).toContain("/media-robots.txt");
+    expect(proxySrc).toContain("X-Robots-Tag");
+    const docsShell = readFileSync(join(REPO_ROOT, "apps", "docs", "src", "layout", "shell.tsx"), "utf8");
+    expect(docsShell).toContain("speculationrules");
+    expect(docsShell).toContain("WebAPI");
+    const toriyamaPage = readFileSync(join(SITE_SRC, "app", "wiki", "toriyama", "page.tsx"), "utf8");
+    expect(toriyamaPage).toContain("title:");
+    expect(toriyamaPage).toContain("description:");
+    const lensPage = readFileSync(join(SITE_SRC, "app", "lens", "page.tsx"), "utf8");
+    expect(lensPage).toContain('mediaCanonicalUrl("/lens")');
+  });
+
+  it("guards RAG chat against empty thinking completions and FTS stopword starvation", () => {
+    const aiClientSrc = readFileSync(
+      join(REPO_ROOT, "crates", "shenron-rag", "src", "ai_client.rs"),
+      "utf8",
+    );
+    expect(aiClientSrc).toContain('"chat_template_kwargs"');
+    expect(aiClientSrc).toContain('"enable_thinking": false');
+
+    const ragPgSrc = readFileSync(
+      join(REPO_ROOT, "crates", "shenron-api", "src", "rag_pg.rs"),
+      "utf8",
+    );
+    expect(ragPgSrc).toContain("fn extract_fts_keywords");
+    expect(ragPgSrc).toContain('keywords.join(" OR ")');
+    expect(ragPgSrc).toContain("if used_vec {");
   });
 });

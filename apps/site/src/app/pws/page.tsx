@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Metadata } from "next";
+import type { CollectionPage, WithContext } from "schema-dts";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
 import { DomainBar } from "@/components/kit";
 import { PowerConsensusSection } from "@/components/faq/PowerConsensusSection";
+import { SITE_URL } from "@/lib/config";
+import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import {
   POWER_CONSENSUS_ENTRIES,
   POWER_CONSENSUS_SAGAS,
@@ -15,10 +20,29 @@ import "../faq/faq.css";
 
 export const dynamic = "force-dynamic";
 
+const PWS_TITLE = "Classement de Puissance Dragon Ball (PWS) par Saga";
+const PWS_DESCRIPTION =
+  "Classement de puissance général sourcé regroupant tous les personnages Dragon Ball et leurs versions par Saga, paliers T0–T6, chaînes de scaling et comparateur 1v1.";
+
 export const metadata: Metadata = {
-  title: "Classement de Puissance PWS par Saga",
-  description:
-    "Classement de puissance général sourcé regroupant tous les personnages et leurs versions par Saga, paliers T0–T6, chaînes de scaling et comparateur 1v1.",
+  title: PWS_TITLE,
+  description: PWS_DESCRIPTION,
+  keywords: mergeKeywords(
+    [
+      "puissance Dragon Ball",
+      "power scaling Dragon Ball",
+      "PWS Dragon Ball",
+      "classement puissance Dragon Ball",
+      "force de combat Dragon Ball",
+    ],
+    DRAGON_BALL_WIKI_KEYWORDS,
+  ),
+  ...ogMeta({
+    title: PWS_TITLE,
+    description: PWS_DESCRIPTION,
+    canonical: "/pws",
+    type: "website",
+  }),
 };
 
 function fallbackPwsPayload(): PowerConsensusPagePayload {
@@ -45,8 +69,18 @@ export default async function PwsRankingPage() {
     resolvePowerConsensusPayload().catch(() => fallbackPwsPayload()),
   ]);
 
+  const collectionLd: WithContext<CollectionPage> = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: PWS_TITLE,
+    description: PWS_DESCRIPTION,
+    url: `${SITE_URL}/pws`,
+    inLanguage: "fr",
+  };
+
   return (
     <PageShell rhythm="tight" className="faq-cosmic-shell font-sans">
+      <JsonLd data={collectionLd} />
       <DomainBar
         domain="news"
         className="mb-6"

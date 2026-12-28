@@ -8,12 +8,15 @@
  * Multilingual parity: French reference, native Japanese, and English via <T />.
  */
 import type { Metadata } from "next";
+import type { Person, WithContext } from "schema-dts";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
 import { SITE_URL } from "@/lib/config";
+import { DRAGON_BALL_CORE_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import {
   Chip,
   ChipRow,
@@ -48,13 +51,35 @@ import "./toriyama-memorial.css";
 
 export const revalidate = 3600;
 
-export const metadata: Metadata = ogMeta({
-  title: "Akira Toriyama (鳥山明) : l'auteur de Dragon Ball et ses mots",
-  description:
-    "Akira Toriyama, 1955-2024 : Dr. Slump, Dragon Ball, Dragon Quest. Repères, œuvres, et toutes ses déclarations citées avec leur source et leur traduction.",
-  canonical: "/wiki/toriyama",
-  type: "website",
-});
+const TORIYAMA_TITLE = "Akira Toriyama (鳥山明) : l'auteur de Dragon Ball et ses mots";
+const TORIYAMA_DESCRIPTION =
+  "Akira Toriyama, 1955-2024 : Dr. Slump, Dragon Ball, Dragon Quest. Repères, œuvres, et toutes ses déclarations citées avec leur source et leur traduction.";
+
+export const metadata: Metadata = {
+  title: TORIYAMA_TITLE,
+  description: TORIYAMA_DESCRIPTION,
+  keywords: mergeKeywords(
+    [
+      "Akira Toriyama",
+      "鳥山明",
+      "Bird Studio",
+      "Dr. Slump",
+      "Dragon Quest",
+      "Chrono Trigger",
+      "Sand Land",
+      "Jaco",
+      "interviews Akira Toriyama",
+      "créateur Dragon Ball",
+    ],
+    DRAGON_BALL_CORE_KEYWORDS,
+  ),
+  ...ogMeta({
+    title: TORIYAMA_TITLE,
+    description: TORIYAMA_DESCRIPTION,
+    canonical: "/wiki/toriyama",
+    type: "website",
+  }),
+};
 
 /** Reference facts. Anything not printed in an official source stays out. */
 interface Repere {
@@ -207,24 +232,35 @@ export default async function ToriyamaPage() {
   const databooksOuverts = access ? isPathPublic("/wiki/databooks", access) : true;
   const themes = pickThemes(groups.flatMap((g) => g.words));
 
-  const personLd = {
+  const personLd: WithContext<Person> = {
     "@context": "https://schema.org",
     "@type": "Person",
     name: "Akira Toriyama",
     alternateName: ["鳥山明", "Toriyama Akira"],
+    description: TORIYAMA_DESCRIPTION,
     birthDate: "1955-04-05",
     deathDate: "2024-03-01",
     birthPlace: { "@type": "Place", name: "Nagoya, Aichi, Japon" },
     jobTitle: "Mangaka",
+    knowsAbout: [
+      "Dragon Ball",
+      "Dr. Slump",
+      "Dragon Quest",
+      "Chrono Trigger",
+      "Sand Land",
+      "Manga",
+    ],
+    sameAs: [
+      "https://fr.wikipedia.org/wiki/Akira_Toriyama",
+      "https://en.wikipedia.org/wiki/Akira_Toriyama",
+      "https://www.wikidata.org/wiki/Q208582",
+    ],
     url: `${SITE_URL}/wiki/toriyama`,
   };
 
   return (
     <PageShell rhythm="loose" className={researchStyles.archive}>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(personLd) }}
-      />
+      <JsonLd data={personLd} />
       <Breadcrumbs
         items={[
           { label: "Wiki", display: <T k="wiki.breadcrumb" />, href: "/wiki" },

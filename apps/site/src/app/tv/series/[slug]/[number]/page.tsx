@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
+import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { botEpisodes } from "@/db/bot-schema";
 import { episodeSlug, resolveEpisodeSeriesCode } from "@/lib/episode-series-links";
+import { tvCanonicalUrl } from "@/lib/tv";
 
 export const revalidate = 3600;
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: true },
+};
 
 export default async function TvSeriesEpisodeNumberPage({
   params,
@@ -30,5 +36,5 @@ export default async function TvSeriesEpisodeNumberPage({
     .limit(1);
 
   if (!episode) notFound();
-  permanentRedirect(`/tv/watch/${episodeSlug(episode)}`);
+  permanentRedirect(tvCanonicalUrl(`/watch/${episodeSlug(episode)}`));
 }

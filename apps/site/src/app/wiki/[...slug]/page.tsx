@@ -1,12 +1,17 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
 import { DomainBar } from "@/components/kit/DomainBar";
 import { T } from "@/components/T";
 import { WikiMarkdown } from "@/components/wiki/WikiMarkdown";
+import { SITE_URL } from "@/lib/config";
 import { db } from "@/lib/db";
+import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { isCurrentUserAdmin } from "@/lib/session";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import type { Article, WithContext } from "schema-dts";
 import Image from "next/image";
 import { getFormatter, getTranslations } from "next-intl/server";
 
@@ -44,17 +49,27 @@ export async function generateMetadata({
     (page.category.parent && !page.category.parent.visible)
   )
     notFound();
+  const description = extrait(page.body) || `${page.title} — article du wiki Dragon Ball France.`;
   return {
     title: page.title,
     // Pas de champ résumé sur `WikiPage` : on dérive un extrait du corps
     // (markdown débarrassé de sa syntaxe la plus bruyante).
-    description: extrait(page.body) || `${page.title} — article du wiki Dragon Ball France.`,
+    description,
+    keywords: mergeKeywords(
+      [page.title, page.category.name, page.category.parent?.name],
+      DRAGON_BALL_WIKI_KEYWORDS,
+    ),
     // La canonique suit le SLUG, jamais le chemin demandé. La recherche ne
     // retient que le dernier segment : `/wiki/n-importe-quoi/toriyama` servait
     // donc la même page que `/wiki/toriyama` en se déclarant canonique à SA
     // propre URL — une famille infinie de doublons indexables, fabricable
     // depuis l'extérieur. Le sitemap, lui, n'a jamais publié qu'un segment.
-    alternates: { canonical: `/wiki/${page.slug}` },
+    ...ogMeta({
+      title: page.title,
+      description,
+      canonical: `/wiki/${page.slug}`,
+      type: "article",
+    }),
   };
 }
 
@@ -80,8 +95,26 @@ export default async function WikiPage({ params }: { params: Promise<{ slug: str
     getTranslations("wikiPublic.reader"),
   ]);
 
+  const url = `${SITE_URL}/wiki/${page.slug}`;
+  const articleLd: WithContext<Article> = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: page.title,
+    description: extrait(page.body) || `${page.title} — article du wiki Dragon Ball France.`,
+    dateModified: new Date(page.updatedAt).toISOString(),
+    inLanguage: "fr",
+    author: { "@type": "Organization", name: "Dragon Ball France" },
+    publisher: {
+      "@type": "Organization",
+      name: "Dragon Ball France",
+      logo: { "@type": "ImageObject", url: `${SITE_URL}/favicon-96.png` },
+    },
+    mainEntityOfPage: { "@type": "WebPage", "@id": url },
+  };
+
   return (
     <div className="wiki-container">
+      <JsonLd data={articleLd} />
       <DomainBar domain="wiki" />
       <Breadcrumbs
         className="mb-8"

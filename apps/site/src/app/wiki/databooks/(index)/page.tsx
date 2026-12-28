@@ -12,10 +12,13 @@ import { DomainBar, ContributeRail } from "@/components/kit";
 import { getLocale } from "next-intl/server";
 
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_MEDIA_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { mediaCanonicalUrl } from "@/lib/tv";
+import { JsonLd } from "@/components/JsonLd";
 import { LibraryNav } from "@/components/library/LibraryNav";
 import { databookVariantUrl } from "@/lib/databook-media";
 import { isToriyamaInterviewBook } from "@/lib/toriyama-words";
+import type { CollectionPage, WithContext } from "schema-dts";
 
 /** Part arrondie à l'entier, « — » quand le dénominateur est nul. */
 const pourcentage = (part: number, total: number): string =>
@@ -30,6 +33,19 @@ const description =
 export const metadata: Metadata = {
   title,
   description,
+  keywords: mergeKeywords(
+    [
+      "Daizenshuu",
+      "Chozenshu",
+      "Super Exciting Guide",
+      "databooks Dragon Ball",
+      "guides officiels Akira Toriyama",
+      "artbooks Dragon Ball",
+      "Dragon Ball Landmark",
+      "Dragon Ball Forever",
+    ],
+    DRAGON_BALL_MEDIA_KEYWORDS,
+  ),
   ...ogMeta({
     title: "Databooks Dragon Ball — DBFR",
     description,
@@ -81,8 +97,28 @@ export default async function DatabooksIndexPage() {
       }
     : null;
 
+  const collectionJsonLd: WithContext<CollectionPage> = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: title,
+    description,
+    url: mediaCanonicalUrl("/databooks"),
+    inLanguage: "fr",
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: items.length,
+      itemListElement: items.slice(0, 50).map((item, idx) => ({
+        "@type": "ListItem" as const,
+        position: idx + 1,
+        name: item.title,
+        url: mediaCanonicalUrl(`/databooks/${item.id}`),
+      })),
+    },
+  };
+
   return (
     <PageShell rhythm="tight">
+      <JsonLd data={collectionJsonLd} />
       <DomainBar
         domain="databooks"
         className="mb-2"

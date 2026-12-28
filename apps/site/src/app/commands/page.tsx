@@ -1,18 +1,29 @@
 /* oxlint-disable react/no-array-index-key -- legacy UI kept as-is (behavior-preserving lint pass) */
 import { PageShell } from "@/components/kit";
+import { JsonLd } from "@/components/JsonLd";
 import type { Metadata } from "next";
+import type { CollectionPage, WithContext } from "schema-dts";
+import { SITE_URL } from "@/lib/config";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_CORE_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { getShenronCommands, getShenronPersonas } from "@/lib/shenron";
 import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
 import { T } from "@/components/T";
 import { CommandSearch, CommandsEmpty } from "./CommandsClient";
 
+const COMMANDS_TITLE = "Commandes Discord Dragon Ball";
+const COMMANDS_DESCRIPTION =
+  "La liste complète des commandes Discord de Dragon Ball France, persona par persona : économie, niveaux, wiki, modération et mini-jeux.";
+
 export const metadata: Metadata = {
-  title: "Toutes les commandes du bot",
-  description:
-    "La liste complète des commandes Discord de Dragon Ball France, persona par persona : économie, niveaux, wiki, modération et mini-jeux.",
+  title: COMMANDS_TITLE,
+  description: COMMANDS_DESCRIPTION,
+  keywords: mergeKeywords(
+    ["commandes Discord Dragon Ball", "bot Shenron", "bot Discord Dragon Ball"],
+    DRAGON_BALL_CORE_KEYWORDS,
+  ),
   ...ogMeta({
-    title: "Commandes du bot — DBFR",
+    title: "Commandes du bot Dragon Ball — DBFR",
     description: "Toutes les commandes Discord de Dragon Ball France, persona par persona.",
     type: "website",
     canonical: "/commands",
@@ -68,8 +79,18 @@ export default async function CommandsPage({
         : cmds.length > 0,
     );
 
+  const collectionLd: WithContext<CollectionPage> = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: COMMANDS_TITLE,
+    description: COMMANDS_DESCRIPTION,
+    url: `${SITE_URL}/commands`,
+    inLanguage: "fr",
+  };
+
   return (
     <PageShell width="default">
+      <JsonLd data={collectionLd} />
       <PageHeader
         eyebrow={<T k="commands.eyebrow" />}
         title={<T k="commands.title" />}

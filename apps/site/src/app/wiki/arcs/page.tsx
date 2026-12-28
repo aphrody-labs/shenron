@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import { GatedLink } from "@/components/GatedLink";
+import { JsonLd } from "@/components/JsonLd";
+import { SITE_URL } from "@/lib/config";
 import { dbUniverse } from "@/lib/db-universe";
+import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { pageHero } from "@/lib/banner-config";
 import { WikiDiscoveryCard } from "@/components/wiki/WikiDiscoveryCard";
@@ -9,16 +13,29 @@ import { markdownToPlainText } from "@/lib/markdown-plain";
 import { getReferenceTranslations } from "@/lib/i18n/reference";
 import styles from "@/components/wiki/wiki-editorial.module.css";
 import type { Metadata } from "next";
+import type { CollectionPage, WithContext } from "schema-dts";
 
 const reference = getReferenceTranslations("wikiNarrative");
 
 export const revalidate = 3600;
 
+const ARCS_TITLE = "Arcs narratifs Dragon Ball";
+const ARCS_DESCRIPTION =
+  "Tous les arcs narratifs de Dragon Ball, regroupés par saga : de la quête des Dragon Balls aux combats contre Freezer, Cell, Majin Boo et au-delà.";
+
 export const metadata: Metadata = {
-  title: "Arcs narratifs Dragon Ball",
-  description:
-    "Tous les arcs narratifs de Dragon Ball, regroupés par saga : de la quête des Dragon Balls aux combats contre Freezer, Cell, Majin Boo et au-delà.",
-  alternates: { canonical: "/wiki/arcs" },
+  title: ARCS_TITLE,
+  description: ARCS_DESCRIPTION,
+  keywords: mergeKeywords(
+    ["arcs Dragon Ball", "sagas Dragon Ball", "chronologie Dragon Ball"],
+    DRAGON_BALL_WIKI_KEYWORDS,
+  ),
+  ...ogMeta({
+    title: ARCS_TITLE,
+    description: ARCS_DESCRIPTION,
+    canonical: "/wiki/arcs",
+    type: "website",
+  }),
 };
 
 export default async function ArcsPage() {
@@ -48,6 +65,15 @@ export default async function ArcsPage() {
     g.arcs.push(a);
   }
 
+  const collectionLd: WithContext<CollectionPage> = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: ARCS_TITLE,
+    description: ARCS_DESCRIPTION,
+    url: `${SITE_URL}/wiki/arcs`,
+    inLanguage: "fr",
+  };
+
   return (
     <WikiIndexPage
       eyebrow={<T k="wikiExplorer.home" />}
@@ -59,6 +85,7 @@ export default async function ArcsPage() {
       category="arcs"
       contributeKey="kit.contribute.what.arc"
     >
+      <JsonLd data={collectionLd} />
       {sagas.length === 0 ? (
         <p className={styles.catalogueEmpty}>
           <T k="wikiNarrative.noArcs" />

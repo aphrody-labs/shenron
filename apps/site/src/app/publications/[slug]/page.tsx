@@ -3,19 +3,40 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import type { Article, BreadcrumbList, WithContext } from "schema-dts";
 import { PageShell } from "@/components/kit";
+import { JsonLd } from "@/components/JsonLd";
 import { T } from "@/components/T";
 import { CatalogControls } from "@/components/catalog/CatalogControls";
 import { ogMeta } from "@/lib/og";
-import { mediaCanonicalUrl } from "@/lib/tv";
+import { DRAGON_BALL_MEDIA_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
+import { MEDIA_ORIGIN, mediaCanonicalUrl } from "@/lib/tv";
 import { DEFAULT_PUBLIC_ORIGINS } from "@aphrody/shenron-config/public-urls";
 import {
   readSourcePublication,
   readPublicationBody,
   publicationDocumentHref,
+  type PublicationDocument,
 } from "@/lib/public-source-publication";
 
 export const dynamic = "force-dynamic";
+
+function publicationExcerpt(markdown: string, fallbackTitle: string, max = 160): string {
+  const plain = markdown
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/<[^>]+>/g, "")
+    .replace(/[#*_`>~|]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const base = plain || `${fallbackTitle} — DBMedia`;
+  return base.length > max ? `${base.slice(0, max - 1).trimEnd()}…` : base;
+}
+
+function firstPublicationImage(doc: PublicationDocument): string | undefined {
+  const firstImg = doc.media.find((entry) => entry.mime?.startsWith("image/"));
+  return firstImg ? new URL(firstImg.path, DEFAULT_PUBLIC_ORIGINS.cdn).href : undefined;
+}
 
 export async function generateMetadata({
   params,
@@ -25,11 +46,21 @@ export async function generateMetadata({
   const { slug } = await params;
   const publication = await readSourcePublication(slug);
   const doc = publication?.documents.find((entry) => entry.sourceUrl === publication.sourceUrl);
-  if (!publication || !doc) return { robots: { index: false } };
+  if (!publication || !doc) return { robots: { index: false, follow: false } };
+  const body = await readPublicationBody(doc).catch(() => "");
+  const description = publicationExcerpt(body, doc.title);
+  const image = firstPublicationImage(doc);
   return {
     title: doc.title,
+    description,
+    keywords: mergeKeywords(
+      [doc.title, publication.title, "publications Dragon Ball", "archives Dragon Ball"],
+      DRAGON_BALL_MEDIA_KEYWORDS,
+    ),
     ...ogMeta({
       title: doc.title,
+      description,
+      image,
       type: "article",
       canonical: mediaCanonicalUrl(`/publications/${slug}`),
     }),
@@ -55,8 +86,39 @@ export default async function PublicSourcePublication({
         );
   if (!doc) notFound();
   const body = await readPublicationBody(doc);
+  const canonicalUrl = mediaCanonicalUrl(`/publications/${slug}`);
+  const description = publicationExcerpt(body, doc.title);
+  const image = firstPublicationImage(doc);
+  const articleJsonLd: WithContext<Article> = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: doc.title,
+    name: doc.title,
+    description,
+    url: canonicalUrl,
+    datePublished: publication.publishedAt,
+    inLanguage: "fr",
+    ...(image ? { image } : {}),
+    isBasedOn: doc.sourceUrl,
+    publisher: {
+      "@type": "Organization",
+      name: "Dragon Ball FR · DBMedia",
+      url: MEDIA_ORIGIN,
+    },
+  };
+  const breadcrumbJsonLd: WithContext<BreadcrumbList> = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "DBMedia", item: MEDIA_ORIGIN },
+      { "@type": "ListItem", position: 2, name: doc.title, item: canonicalUrl },
+    ],
+  };
+
   return (
     <PageShell rhythm="loose">
+      <JsonLd data={articleJsonLd} />
+      <JsonLd data={breadcrumbJsonLd} />
       <article className="mx-auto min-w-0 max-w-4xl">
         <Link href="/catalog" className="text-dbz-gold">
           <T k="catalog.title" />

@@ -1,8 +1,13 @@
 // Keep the index loader scoped to the catalogue, not streamed detail routes.
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import type { CollectionPage, WithContext } from "schema-dts";
+import { JsonLd } from "@/components/JsonLd";
 import { SectionUnavailable } from "@/components/wiki/SectionUnavailable";
+import { SITE_URL } from "@/lib/config";
 import { dbUniverse } from "@/lib/db-universe";
+import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { T } from "@/components/T";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { SagasEventsHub, type ArcLite } from "@/components/wiki/SagasEventsHub";
@@ -12,11 +17,29 @@ import { pageHero } from "@/lib/banner-config";
 
 export const revalidate = 3600;
 
+const SAGAS_TITLE = "Sagas, arcs & événements Dragon Ball";
+const SAGAS_DESCRIPTION =
+  "Toutes les sagas, arcs narratifs, combats d'anthologie, tournois martiaux et repères chronologiques de Dragon Ball, Z, Super, GT et Daima.";
+
 export const metadata: Metadata = {
-  title: "Sagas, arcs & événements Dragon Ball",
-  description:
-    "Toutes les sagas, arcs narratifs, combats d'anthologie, tournois martiaux et repères chronologiques de Dragon Ball, Z, Super, GT et Daima.",
-  alternates: { canonical: "/wiki/sagas" },
+  title: SAGAS_TITLE,
+  description: SAGAS_DESCRIPTION,
+  keywords: mergeKeywords(
+    [
+      "sagas Dragon Ball",
+      "arcs Dragon Ball",
+      "combats Dragon Ball",
+      "tournois Dragon Ball",
+      "chronologie Dragon Ball",
+    ],
+    DRAGON_BALL_WIKI_KEYWORDS,
+  ),
+  ...ogMeta({
+    title: SAGAS_TITLE,
+    description: SAGAS_DESCRIPTION,
+    canonical: "/wiki/sagas",
+    type: "website",
+  }),
 };
 
 export default async function SagasPage() {
@@ -43,6 +66,15 @@ export default async function SagasPage() {
   const totalEvents =
     enrichedBattles.length + enrichedTournaments.length + enrichedTimelineEvents.length;
 
+  const collectionLd: WithContext<CollectionPage> = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: SAGAS_TITLE,
+    description: SAGAS_DESCRIPTION,
+    url: `${SITE_URL}/wiki/sagas`,
+    inLanguage: "fr",
+  };
+
   return (
     <WikiIndexPage
       eyebrow={<T k="wiki.sagas.eyebrow" />}
@@ -59,6 +91,7 @@ export default async function SagasPage() {
       category="sagas"
       contributeKey="kit.contribute.what.saga"
     >
+      <JsonLd data={collectionLd} />
       <Suspense
         fallback={
           <div className="p-8 text-center text-xs text-white/50">

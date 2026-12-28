@@ -8,11 +8,12 @@ import {
   getTimelineItems,
 } from "@/lib/chronology-config";
 import { ogMeta } from "@/lib/og";
-import { rewriteLegacyTvHref, tvCanonicalUrl } from "@/lib/tv";
+import { DRAGON_BALL_MEDIA_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
+import { MEDIA_ORIGIN, rewriteLegacyTvHref, tvCanonicalUrl } from "@/lib/tv";
 import { JsonLd } from "@/components/JsonLd";
 import { ChronologieTabs } from "@/components/wiki/ChronologieTabs";
 import { TvTimelineView } from "@/components/tv/TvTimelineView";
-import type { ItemList, WithContext } from "schema-dts";
+import type { BreadcrumbList, ItemList, WithContext } from "schema-dts";
 
 export const revalidate = 300;
 
@@ -20,6 +21,17 @@ export const metadata: Metadata = {
   title: { absolute: "Chronologie universelle — DBFR TV" },
   description:
     "La chronologie complète de Dragon Ball : épisodes, films, OAV et manga (DB, DBZ, GT, Super, Daima) réunis sur une seule frise sur DBFR TV.",
+  keywords: mergeKeywords(
+    [
+      "chronologie Dragon Ball",
+      "ordre visionnage Dragon Ball",
+      "ordre de visionnage Dragon Ball",
+      "arcs Dragon Ball",
+      "sagas Dragon Ball",
+      "canon Dragon Ball",
+    ],
+    DRAGON_BALL_MEDIA_KEYWORDS,
+  ),
   ...ogMeta({
     title: "Chronologie universelle Dragon Ball — DBFR TV",
     description: "Tous les épisodes, films et tomes du manga Dragon Ball sur une frise unique.",
@@ -43,8 +55,22 @@ export default async function TvTimelinePage() {
         )
       : [];
 
+  const breadcrumbJsonLd: WithContext<BreadcrumbList> = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "DBFR TV", item: MEDIA_ORIGIN },
+      { "@type": "ListItem", position: 2, name: "Chronologie", item: tvCanonicalUrl("/timeline") },
+    ],
+  };
+
   if (items.length === 0) {
-    return <TvTimelineView empty episodesCount={0} moviesCount={0} ageEventsCount={0} />;
+    return (
+      <>
+        <JsonLd data={breadcrumbJsonLd} />
+        <TvTimelineView empty episodesCount={0} moviesCount={0} ageEventsCount={0} />
+      </>
+    );
   }
 
   const episodes = items.filter((i) => i.kind === "episode").length;
@@ -68,6 +94,7 @@ export default async function TvTimelinePage() {
   return (
     <>
       <JsonLd data={jsonLd} />
+      <JsonLd data={breadcrumbJsonLd} />
       <TvTimelineView
         empty={false}
         episodesCount={episodes}

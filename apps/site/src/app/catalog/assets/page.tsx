@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { PageShell, LinkPager } from "@/components/kit";
@@ -8,6 +9,13 @@ import { CatalogAssetsNavigation } from "@/components/catalog/CatalogAssetsNavig
 import { readCdnPage } from "@/lib/cdn-catalog";
 import { DEFAULT_PUBLIC_ORIGINS } from "@aphrody/shenron-config/public-urls";
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Explorateur d'assets CDN Dragon Ball",
+  description: "Explorateur technique des fichiers publics du CDN Dragon Ball FR.",
+  alternates: { canonical: "/catalog/assets" },
+  robots: { index: false, follow: true },
+};
 export default async function AssetsCatalog({
   searchParams,
 }: {

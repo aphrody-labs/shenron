@@ -1,8 +1,12 @@
 import { PageShell } from "@/components/kit";
+import { JsonLd } from "@/components/JsonLd";
 import Link from "next/link";
 import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
 import type { Metadata } from "next";
-import { DISCORD_INVITE } from "@/lib/config";
+import type { WebPage, WithContext } from "schema-dts";
+import { DISCORD_INVITE, SITE_URL } from "@/lib/config";
+import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_CORE_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { T } from "@/components/T";
 import { PublicOpenDataPanel } from "@/components/wiki/PublicOpenDataPanel";
 import { getPublicDbCatalog } from "@/lib/public-db-catalog";
@@ -14,11 +18,23 @@ export const revalidate = 300;
 /** The takedown delay is a commitment: it lives here, not in the catalogue. */
 const TAKEDOWN_HOURS = 48;
 
+const CREDITS_TITLE = "Crédits & sources Dragon Ball";
+const CREDITS_DESCRIPTION =
+  "Crédits, attributions et sources des contenus utilisés sur DBFR. Marque Dragon Ball © Bird Studio / Shueisha / Toei Animation.";
+
 export const metadata: Metadata = {
-  title: "Crédits & sources",
-  description:
-    "Crédits, attributions et sources des contenus utilisés sur DBFR. Marque Dragon Ball © Bird Studio / Shueisha / Toei Animation.",
-  alternates: { canonical: "/credits" },
+  title: CREDITS_TITLE,
+  description: CREDITS_DESCRIPTION,
+  keywords: mergeKeywords(
+    ["crédits Dragon Ball", "Bird Studio", "Shueisha", "Toei Animation", "sources DBFR"],
+    DRAGON_BALL_CORE_KEYWORDS,
+  ),
+  ...ogMeta({
+    title: CREDITS_TITLE,
+    description: CREDITS_DESCRIPTION,
+    canonical: "/credits",
+    type: "website",
+  }),
 };
 
 const RIGHTS_HOLDERS = [
@@ -98,8 +114,17 @@ const TECH = [
 export default async function CreditsPage() {
   const publicDb = await getPublicDbCatalog();
   const supporters = await getPublicSupportersForCredits(24);
+  const webPageLd: WithContext<WebPage> = {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: CREDITS_TITLE,
+    description: CREDITS_DESCRIPTION,
+    url: `${SITE_URL}/credits`,
+    inLanguage: "fr",
+  };
   return (
     <PageShell width="narrow" rhythm="loose">
+      <JsonLd data={webPageLd} />
       <PageHeader
         eyebrow={<T k="legal.eyebrow" />}
         title={<T k="legal.credits.title" />}

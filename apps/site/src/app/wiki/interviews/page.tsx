@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
+import type { CollectionPage, WithContext } from "schema-dts";
 import Link from "next/link";
+import { JsonLd } from "@/components/JsonLd";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
+import { SITE_URL } from "@/lib/config";
 import { listToriyamaWords } from "@/lib/toriyama-words";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { T, TNumber } from "@/components/T";
 import { InterviewsExplorer } from "@/components/wiki/InterviewsExplorer";
 import { InterviewsAtlas } from "@/components/wiki/InterviewsAtlas";
@@ -20,6 +24,17 @@ export const revalidate = 3600;
 export const metadata: Metadata = {
   title: reference("pageTitle"),
   description: reference("pageLead"),
+  keywords: mergeKeywords(
+    [
+      "interviews Dragon Ball",
+      "interviews Akira Toriyama",
+      "déclarations Akira Toriyama",
+      "Toyotaro",
+      "Shueisha",
+      "Daizenshuu",
+    ],
+    DRAGON_BALL_WIKI_KEYWORDS,
+  ),
   ...ogMeta({
     title: `${reference("pageTitle")} — DBFR`,
     description: reference("pageLead"),
@@ -40,6 +55,15 @@ export default async function InterviewsPage() {
   const groups = mergeInterviewGallery(authorGroups, catalogue?.items ?? []);
   const interviews = getAllInterviews();
 
+  const collectionLd: WithContext<CollectionPage> = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: reference("pageTitle"),
+    description: reference("pageLead"),
+    url: `${SITE_URL}/wiki/interviews`,
+    inLanguage: "fr",
+  };
+
   return (
     <WikiIndexPage
       eyebrow={<T k="wiki.interviews.eyebrow" />}
@@ -48,6 +72,7 @@ export default async function InterviewsPage() {
       crumbs={[{ label: reference("pageTitle"), display: <T k="interviewUi.pageTitle" /> }]}
       contributeKey="kit.contribute.what.interview"
     >
+      <JsonLd data={collectionLd} />
       <InterviewsAtlas interviews={interviews} />
 
       <details className="mt-10 rounded-2xl border border-white/10 bg-black/30 p-4">

@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Metadata } from "next";
+import type { WebApplication, WithContext } from "schema-dts";
 import { sql } from "drizzle-orm";
+import { JsonLd } from "@/components/JsonLd";
 import { PageShell } from "@/components/kit";
+import { SITE_URL } from "@/lib/config";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_GAMES_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { DokkanHubClient } from "@/components/games/DokkanHubClient";
@@ -11,15 +15,31 @@ import "../legends/legends-dokkan.css";
 
 export const dynamic = "force-dynamic";
 
+const DOKKAN_TITLE = "Dokkan Battle Dragon Ball — Team Builder 200 % & IA";
+const DOKKAN_DESCRIPTION =
+  "Enregistre ta Box Dokkan Battle (55 % à 100 % ★, ZLR/SEZA, Liens), construis tes équipes 200 % Leader Skill et laisse l'IA planifier tes meilleures rotations.";
+
 export const metadata: Metadata = {
-  title: "Dokkan Battle — Team Builder 200 %, Rotations & Box IA",
-  description:
-    "Enregistre ta Box Dokkan Battle (55 % à 100 % ★, ZLR/SEZA, Liens), construis tes équipes 200 % Leader Skill et laisse l'IA planifier tes meilleures rotations.",
+  title: DOKKAN_TITLE,
+  description: DOKKAN_DESCRIPTION,
+  keywords: mergeKeywords(
+    [
+      "Dokkan Battle",
+      "Dragon Ball Z Dokkan Battle",
+      "Dokkan team builder",
+      "Leader Skill 200%",
+      "ZLR",
+      "SEZA",
+      "rotations Dokkan",
+    ],
+    DRAGON_BALL_GAMES_KEYWORDS,
+  ),
   ...ogMeta({
-    title: "Dokkan Battle — Team Builder 200 % & Optimiseur IA",
+    title: "Dokkan Battle Dragon Ball — Team Builder 200 % & Optimiseur IA",
     description:
       "Box synchronisée (55 %–100 % ★, ZLR, Link Levels), Team Builder 200 %, Planificateur de Rotations et Optimiseur IA.",
     canonical: "/dokkan",
+    type: "website",
   }),
 };
 
@@ -61,8 +81,20 @@ export default async function DokkanPage() {
     }
   }
 
+  const appLd: WithContext<WebApplication> = {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: DOKKAN_TITLE,
+    description: DOKKAN_DESCRIPTION,
+    url: `${SITE_URL}/dokkan`,
+    applicationCategory: "GameApplication",
+    operatingSystem: "Web Browser",
+    inLanguage: "fr",
+  };
+
   return (
     <PageShell width="wide">
+      <JsonLd data={appLd} />
       <DokkanHubClient
         initialAuthenticated={Boolean(session?.discordId)}
         initialState={initialState}

@@ -55,6 +55,7 @@ interface Frontmatter {
   description: string;
   section: SectionKey;
   order: number;
+  keywords?: string[];
 }
 
 interface CompiledPage {
@@ -73,6 +74,19 @@ const VALID_SECTIONS = new Set<string>(SECTION_ORDER);
 function normalizeSection(raw?: string): SectionKey {
   if (raw && VALID_SECTIONS.has(raw)) return raw as SectionKey;
   return "getting-started";
+}
+
+function parseKeywords(raw?: string): string[] | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  const inner =
+    trimmed.startsWith("[") && trimmed.endsWith("]") ? trimmed.slice(1, -1) : trimmed;
+  const items = inner
+    .split(",")
+    .map((item) => item.trim().replace(/^["']|["']$/g, ""))
+    .filter(Boolean);
+  return items.length > 0 ? items : undefined;
 }
 
 function parseFrontmatter(raw: string): { frontmatter: Frontmatter; body: string } {
@@ -97,6 +111,7 @@ function parseFrontmatter(raw: string): { frontmatter: Frontmatter; body: string
       description: meta.description || "",
       section: normalizeSection(meta.section),
       order: Number.parseInt(meta.order || "50", 10) || 50,
+      keywords: parseKeywords(meta.keywords),
     },
     body,
   };
@@ -246,6 +261,8 @@ export async function buildDocs(): Promise<{
   writeFileSync(join(DIST_DIR, "openapi.json"), openApiRaw, "utf8");
   copyBrandAssets();
 
+  const buildDate = new Date().toISOString().slice(0, 10);
+
   writeFileSync(
     join(DIST_DIR, "_headers"),
     [
@@ -255,6 +272,10 @@ export async function buildDocs(): Promise<{
       "  X-Frame-Options: DENY",
       "/assets/fonts/*",
       "  Cache-Control: public, max-age=31536000, immutable",
+      "/assets/search-index.*",
+      "  X-Robots-Tag: noindex",
+      "/404.html",
+      "  X-Robots-Tag: noindex",
       "",
     ].join("\n"),
     "utf8",
@@ -350,6 +371,7 @@ export async function buildDocs(): Promise<{
               slugPath: page.slugPath,
               title: page.frontmatter.title,
               description: page.frontmatter.description,
+              sectionKey: page.frontmatter.section,
               sectionTitle: strings.sections[page.frontmatter.section],
               currentHref: page.href,
               sections,
@@ -361,6 +383,8 @@ export async function buildDocs(): Promise<{
                 ? { title: nextPage.frontmatter.title, href: nextPage.href }
                 : undefined,
               githubPath: page.relPath,
+              keywords: page.frontmatter.keywords,
+              dateModified: buildDate,
             },
             contentEl,
           ),
@@ -408,6 +432,7 @@ export async function buildDocs(): Promise<{
           currentHref: "/404",
           sections: defaultSections,
           headings: [],
+          isNotFound: true,
         },
         createElement(
           "p",
@@ -429,6 +454,7 @@ export async function buildDocs(): Promise<{
     [
       "User-agent: *",
       "Allow: /",
+      "Disallow: /assets/search-index.",
       "",
       "Sitemap: https://docs.dragonballfr.com/sitemap.xml",
       "",
@@ -437,11 +463,36 @@ export async function buildDocs(): Promise<{
   );
 
   // Emit sitemap.xml (canonical localized URLs only; root `/` is mirrored from `/fr/`)
-  const urls = allPages.map((p) => `https://docs.dragonballfr.com${p.href}`);
+  const localesBySlug = new Map<string, Set<DocsLocale>>();
+  for (const p of allPages) {
+    const set = localesBySlug.get(p.slugPath) ?? new Set<DocsLocale>();
+    set.add(p.locale);
+    localesBySlug.set(p.slugPath, set);
+  }
+  const sitemapEntries = allPages.map((p) => {
+    const available = localesBySlug.get(p.slugPath) ?? new Set<DocsLocale>([p.locale]);
+    const alternates = DOCS_LOCALES.filter((loc) => available.has(loc)).map(
+      (loc) =>
+        `    <xhtml:link rel="alternate" hreflang="${loc}" href="https://docs.dragonballfr.com${localizedHref(loc, p.slugPath)}" />`,
+    );
+    const defaultLoc: DocsLocale = available.has(DEFAULT_DOCS_LOCALE)
+      ? DEFAULT_DOCS_LOCALE
+      : p.locale;
+    alternates.push(
+      `    <xhtml:link rel="alternate" hreflang="x-default" href="https://docs.dragonballfr.com${localizedHref(defaultLoc, p.slugPath)}" />`,
+    );
+    return [
+      "  <url>",
+      `    <loc>https://docs.dragonballfr.com${p.href}</loc>`,
+      `    <lastmod>${buildDate}</lastmod>`,
+      ...alternates,
+      "  </url>",
+    ].join("\n");
+  });
   const sitemapXml =
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
-    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-    urls.map((u) => `  <url><loc>${u}</loc></url>`).join("\n") +
+    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n` +
+    sitemapEntries.join("\n") +
     `\n</urlset>\n`;
   writeFileSync(join(DIST_DIR, "sitemap.xml"), sitemapXml, "utf8");
 
@@ -455,9 +506,11 @@ export async function buildDocs(): Promise<{
     "- Docs Home (FR): https://docs.dragonballfr.com/fr/",
     "- Docs Home (EN): https://docs.dragonballfr.com/en/",
     "- Docs Home (JA): https://docs.dragonballfr.com/ja/",
+    "- Docs Sitemap: https://docs.dragonballfr.com/sitemap.xml",
     "- OpenAPI 3.1 JSON: https://docs.dragonballfr.com/openapi.json",
     "- Public MCP Server: https://dragonballfr.com/mcp",
     "- MCP Discovery Card: https://dragonballfr.com/.well-known/mcp.json",
+    "- Canonical Media CDN: https://cdn.dbmedia.fun",
     "- Public TV Gallery: https://tv.dragonballfr.com/gallery",
     "- Public Assets & Open Data: https://dragonballfr.com/assets",
     "- Public Gallery API: https://dragonballfr.com/api/gallery",

@@ -1,5 +1,7 @@
 import type { TVSeries, WithContext } from "schema-dts";
 import { episodeNumberText } from "./episode-number";
+import { episodeSeriesSlug, episodeSlug } from "./episode-series-links";
+import { MEDIA_ORIGIN } from "./tv";
 
 export type SeriesJsonLdInput = {
   code: string;
@@ -7,10 +9,12 @@ export type SeriesJsonLdInput = {
   total: number;
   /** `SERIES_YEARS` entry: `YYYY-YYYY` for a run, `YYYY` for a single year. */
   years?: string;
-  siteUrl: string;
+  siteUrl?: string;
   firstEpisodeId?: number;
   /** `number_in_series` of that episode; the episode number is omitted when null or absent. */
   firstEpisodeNumber?: number | null;
+  /** Optional title for slugged `/watch/<id>-<slug>` episode URLs. */
+  firstEpisodeTitle?: string | null;
   /** Resolved backdrop, absolute or relative to the site. */
   image?: string;
 };
@@ -36,9 +40,10 @@ export function seriesJsonLd({
   label,
   total,
   years,
-  siteUrl,
+  siteUrl = MEDIA_ORIGIN,
   firstEpisodeId,
   firstEpisodeNumber,
+  firstEpisodeTitle,
   image,
 }: SeriesJsonLdInput): WithContext<TVSeries> {
   const base = siteUrl.replace(/\/+$/, "");
@@ -47,7 +52,7 @@ export function seriesJsonLd({
     "@context": "https://schema.org",
     "@type": "TVSeries",
     name: label,
-    url: absolute(`/wiki/episodes/series/${encodeURIComponent(code)}`, base),
+    url: absolute(`/series/${episodeSeriesSlug(code)}`, base),
     numberOfEpisodes: total,
     inLanguage: "fr",
     ...parseYears(years),
@@ -58,7 +63,10 @@ export function seriesJsonLd({
           episode: {
             "@type": "TVEpisode" as const,
             ...(episodeNumber === null ? {} : { episodeNumber }),
-            url: absolute(`/wiki/episodes/${firstEpisodeId}`, base),
+            url: absolute(
+              `/watch/${episodeSlug({ id: firstEpisodeId, title: firstEpisodeTitle })}`,
+              base,
+            ),
           },
         }),
   };

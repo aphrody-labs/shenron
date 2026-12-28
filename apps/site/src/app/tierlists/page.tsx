@@ -1,28 +1,45 @@
 import { DomainBar, PageShell } from "@/components/kit";
+import { JsonLd } from "@/components/JsonLd";
 import type { Metadata } from "next";
+import type { CollectionPage, WithContext } from "schema-dts";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Flame, Sparkles, Trophy } from "lucide-react";
 import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
 import { TierlistView } from "@/components/tierlist/TierlistView";
+import { SITE_URL } from "@/lib/config";
 import {
   getCommunityConsensus,
   listTierlistsGallery,
   type TierlistGallerySort,
 } from "@/lib/tierlists";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_CORE_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { T } from "@/components/T";
 
 export const dynamic = "force-dynamic";
 
+const TIERLISTS_TITLE = "Tierlists Dragon Ball";
+const TIERLISTS_DESCRIPTION =
+  "Classe l'univers Dragon Ball : tierlists de personnages, transformations, techniques, sagas et films créées et partagées par la communauté.";
+
 export const metadata: Metadata = {
-  title: "Tierlists",
-  description:
-    "Classe l'univers Dragon Ball : tierlists de personnages, transformations, techniques, sagas et films créées et partagées par la communauté.",
+  title: TIERLISTS_TITLE,
+  description: TIERLISTS_DESCRIPTION,
+  keywords: mergeKeywords(
+    [
+      "tierlist Dragon Ball",
+      "tierlists Dragon Ball",
+      "classement personnages Dragon Ball",
+      "tierlist Super Saiyan",
+    ],
+    DRAGON_BALL_CORE_KEYWORDS,
+  ),
   ...ogMeta({
-    title: "Tierlists Dragon Ball",
+    title: TIERLISTS_TITLE,
     description: "Classe les personnages de Dragon Ball. Tierlists créées par la communauté.",
     canonical: "/tierlists",
+    type: "website",
   }),
 };
 
@@ -82,8 +99,18 @@ export default async function TierlistsPage({
     return qs ? `/tierlists?${qs}` : "/tierlists";
   }
 
+  const collectionLd: WithContext<CollectionPage> = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: TIERLISTS_TITLE,
+    description: TIERLISTS_DESCRIPTION,
+    url: `${SITE_URL}/tierlists`,
+    inLanguage: "fr",
+  };
+
   return (
     <PageShell width="narrow">
+      <JsonLd data={collectionLd} />
       {/* Pont staff → curation des tier lists, invisible pour les visiteurs. */}
       <DomainBar domain="tierlists" className="mb-6" />
 

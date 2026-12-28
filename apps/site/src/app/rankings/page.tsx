@@ -1,13 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Metadata } from "next";
+import type { CollectionPage, WithContext } from "schema-dts";
 import { asc, eq } from "drizzle-orm";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
+import { JsonLd } from "@/components/JsonLd";
+import { SITE_URL } from "@/lib/config";
 import { db } from "@/lib/db";
 import { botCharacters, botTechniques } from "@/db/bot-schema";
 import { getCommunityTops } from "@/lib/community-tops-data";
 import { getCommunityConsensus } from "@/lib/tierlists";
 import type { TierlistConsensusResult } from "@/lib/tierlist-consensus";
 import { ogMeta } from "@/lib/og";
+import {
+  DRAGON_BALL_CORE_KEYWORDS,
+  DRAGON_BALL_GAMES_KEYWORDS,
+  mergeKeywords,
+} from "@/lib/seo-keywords";
 import { RankingsDomainBar } from "./RankingsNav";
 import {
   RankingsHubClient,
@@ -17,12 +25,26 @@ import {
 
 export const revalidate = 60;
 
+const RANKINGS_TITLE = "Classements Dragon Ball — Œuvres, Personnages & Méta";
+const RANKINGS_DESCRIPTION =
+  "Podiums des meilleurs épisodes, films, jeux vidéo, personnages et techniques Dragon Ball, plus Méta auto-actualisée DB Legends & Dokkan Battle.";
+
 export const metadata: Metadata = {
-  title: "Classements Dragon Ball — Œuvres, Personnages, Techniques & Méta Jeux",
-  description:
-    "Podiums des meilleurs épisodes, films, jeux vidéo, personnages et techniques Dragon Ball, plus Méta auto-actualisée DB Legends & Dokkan Battle.",
+  title: RANKINGS_TITLE,
+  description: RANKINGS_DESCRIPTION,
+  keywords: mergeKeywords(
+    [
+      "classements Dragon Ball",
+      "top personnages Dragon Ball",
+      "meilleurs films Dragon Ball",
+      "méta DB Legends",
+      "méta Dokkan Battle",
+    ],
+    DRAGON_BALL_CORE_KEYWORDS,
+    DRAGON_BALL_GAMES_KEYWORDS,
+  ),
   ...ogMeta({
-    title: "Classements Dragon Ball — Œuvres, Personnages, Techniques & Méta",
+    title: RANKINGS_TITLE,
     description:
       "Tous les classements de l'univers Dragon Ball : Top 10 œuvres, Personnages, Techniques, Méta Legends & Dokkan.",
     type: "website",
@@ -158,8 +180,18 @@ export default async function ClassementsPage() {
     loadTechniqueRankings(techConsensus),
   ]);
 
+  const collectionLd: WithContext<CollectionPage> = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: RANKINGS_TITLE,
+    description: RANKINGS_DESCRIPTION,
+    url: `${SITE_URL}/rankings`,
+    inLanguage: "fr",
+  };
+
   return (
     <PageShell width="wide" rhythm="tight">
+      <JsonLd data={collectionLd} />
       {/* Pont staff → gestion des classements, invisible pour les visiteurs. */}
       <RankingsDomainBar className="mb-4" />
       <RankingsHubClient

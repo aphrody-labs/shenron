@@ -1,18 +1,42 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Metadata } from "next";
+import type { BreadcrumbList, CollectionPage, WithContext } from "schema-dts";
 import { dbUniverse } from "@/lib/db-universe";
 import { assetUrl } from "@/lib/assets";
 import { langBadges, stripSourceTags } from "@/lib/media";
 import { ogMeta } from "@/lib/og";
-import { sortTvMovies, tvCanonicalUrl, tvMovieKind, type TvMovieCard } from "@/lib/tv";
+import { DRAGON_BALL_MEDIA_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
+import {
+  MEDIA_ORIGIN,
+  sortTvMovies,
+  tvCanonicalUrl,
+  tvMovieKind,
+  type TvMovieCard,
+} from "@/lib/tv";
+import { JsonLd } from "@/components/JsonLd";
 import { TvMoviesView } from "@/components/tv/TvMoviesView";
 
 export const revalidate = 3600;
 
+const MOVIES_TITLE = "Films & OAV — DBFR TV";
+const MOVIES_DESCRIPTION =
+  "Tous les films, téléfilms et OAV Dragon Ball, Z, GT, Super et Daima en streaming sur DBFR TV.";
+
 export const metadata: Metadata = {
-  title: { absolute: "Films & OAV — DBFR TV" },
-  description:
-    "Tous les films, téléfilms et OAV Dragon Ball, Z, GT, Super et Daima en streaming sur DBFR TV.",
+  title: { absolute: MOVIES_TITLE },
+  description: MOVIES_DESCRIPTION,
+  keywords: mergeKeywords(
+    [
+      "films Dragon Ball",
+      "OAV Dragon Ball",
+      "Dragon Ball Z films",
+      "Dragon Ball Super Broly",
+      "Dragon Ball Super Super Hero",
+      "Battle of Gods",
+      "téléfilms Dragon Ball",
+    ],
+    DRAGON_BALL_MEDIA_KEYWORDS,
+  ),
   ...ogMeta({
     title: "Films & OAV Dragon Ball — DBFR TV",
     description: "Tous les longs métrages, téléfilms et OAV Dragon Ball en streaming VF et VOSTFR.",
@@ -55,5 +79,39 @@ export default async function TvMoviesPage() {
     movies[0] ??
     null;
 
-  return <TvMoviesView movies={movies} featured={featured} />;
+  const canonicalUrl = tvCanonicalUrl("/movies");
+  const collectionJsonLd: WithContext<CollectionPage> = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: MOVIES_TITLE,
+    description: MOVIES_DESCRIPTION,
+    url: canonicalUrl,
+    inLanguage: "fr",
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: movies.length,
+      itemListElement: movies.map((m, idx) => ({
+        "@type": "ListItem" as const,
+        position: idx + 1,
+        name: m.title,
+        url: tvCanonicalUrl(`/movies/${m.slug}`),
+      })),
+    },
+  };
+  const breadcrumbJsonLd: WithContext<BreadcrumbList> = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "DBFR TV", item: MEDIA_ORIGIN },
+      { "@type": "ListItem", position: 2, name: "Films & OAV", item: canonicalUrl },
+    ],
+  };
+
+  return (
+    <>
+      <JsonLd data={collectionJsonLd} />
+      <JsonLd data={breadcrumbJsonLd} />
+      <TvMoviesView movies={movies} featured={featured} />
+    </>
+  );
 }

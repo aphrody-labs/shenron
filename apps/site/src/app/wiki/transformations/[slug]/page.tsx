@@ -2,6 +2,9 @@ import { hasEditorialDatabase } from "@/lib/prerender";
 import { EntityParticipation } from "@/components/social/EntityParticipation";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
+import type { DefinedTerm, WithContext } from "schema-dts";
+import { SITE_URL } from "@/lib/config";
+import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import {
   WikiCanonicalFooter,
   type CanonicalFactEntry,
@@ -49,6 +52,10 @@ export async function generateMetadata({
   return {
     title: `${t.name} · Transformation Dragon Ball`,
     description,
+    keywords: mergeKeywords(
+      [t.name, t.character?.name, "transformation Dragon Ball", "Super Saiyan"],
+      DRAGON_BALL_WIKI_KEYWORDS,
+    ),
     ...ogMeta({
       title: `${t.name} · DBFR`,
       description,
@@ -100,11 +107,22 @@ export default async function TransformationPage({
   const displayName = formatTransformationDisplayName(t.name);
   const supplement = getTransformationSupplement(t.name);
   const aura = getAuraTheme(contentPanels[0]?.accent ?? inferTransformationAccent(t.name));
+  const transformationLd: WithContext<DefinedTerm> = {
+    "@context": "https://schema.org",
+    "@type": "DefinedTerm",
+    name: displayName,
+    description: `La transformation ${t.name}${t.character ? ` de ${t.character.name}` : ""} : origine, apparence et effets dans l'univers Dragon Ball.`,
+    url: `${SITE_URL}/wiki/transformations/${t.slug}`,
+    image: t.image ? assetUrl(t.image) : undefined,
+    termCode: String(t.id),
+    inDefinedTermSet: `${SITE_URL}/wiki/transformations`,
+  };
 
   return (
     <WikiDetailPage
       entity={displayName}
       source="db_transformations"
+      jsonLd={transformationLd}
       tracker={
         <TrackView
           entityType="transformation"

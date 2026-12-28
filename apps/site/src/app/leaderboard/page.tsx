@@ -1,24 +1,36 @@
 import { PageShell } from "@/components/kit";
+import { JsonLd } from "@/components/JsonLd";
 import type { Metadata } from "next";
+import type { CollectionPage, WithContext } from "schema-dts";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { SITE_URL } from "@/lib/config";
 import { getShenronLeaderboard } from "@/lib/shenron";
 import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
 import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_CORE_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 import { Avatar } from "@/components/Avatar";
 import { VipBadge } from "@/components/stripe/VipBadge";
 import { getVipTiersByDiscordIds } from "@/lib/vip-entitlements";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 
+const LEADERBOARD_TITLE = "Classement XP & Zénis Dragon Ball";
+const LEADERBOARD_DESCRIPTION =
+  "Les tops XP et zéni du serveur Dragon Ball France, au total ou pour le mois en cours.";
+
 export const metadata: Metadata = {
-  title: "Classement",
-  description:
-    "Les tops XP et zéni du serveur Dragon Ball France, au total ou pour le mois en cours.",
+  title: LEADERBOARD_TITLE,
+  description: LEADERBOARD_DESCRIPTION,
+  keywords: mergeKeywords(
+    ["classement Dragon Ball", "leaderboard DBFR", "top XP Dragon Ball", "top Zénis"],
+    DRAGON_BALL_CORE_KEYWORDS,
+  ),
   ...ogMeta({
-    title: "Classement — DBFR",
+    title: "Classement XP & Zénis Dragon Ball — DBFR",
     description: "Les tops XP et zéni du serveur Dragon Ball France.",
     canonical: "/leaderboard",
+    type: "website",
   }),
 };
 
@@ -58,8 +70,18 @@ export default async function LeaderboardPage({
   const format = await getFormatter();
   const locale = await getLocale();
 
+  const collectionLd: WithContext<CollectionPage> = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: LEADERBOARD_TITLE,
+    description: LEADERBOARD_DESCRIPTION,
+    url: `${SITE_URL}/leaderboard`,
+    inLanguage: "fr",
+  };
+
   return (
     <PageShell width="prose">
+      <JsonLd data={collectionLd} />
       <PageHeader
         eyebrow={t("leaderboard.eyebrow")}
         title={t("leaderboard.title")}

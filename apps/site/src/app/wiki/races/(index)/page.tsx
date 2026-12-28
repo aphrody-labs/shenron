@@ -11,15 +11,32 @@ import {
 } from "@/components/wiki/RacesCatalogueClient";
 import { getRaceLoreMeta } from "@/lib/races-lore";
 import type { Metadata } from "next";
+import type { CollectionPage, WithContext } from "schema-dts";
+import { JsonLd } from "@/components/JsonLd";
 import { T } from "@/components/T";
+import { SITE_URL } from "@/lib/config";
+import { ogMeta } from "@/lib/og";
+import { DRAGON_BALL_WIKI_KEYWORDS, mergeKeywords } from "@/lib/seo-keywords";
 
 export const revalidate = 3600;
 
+const RACES_TITLE = "Races Dragon Ball";
+const RACES_DESCRIPTION =
+  "Les races de l'univers Dragon Ball : Saiyans, Nameks, Humains, Cyborgs, Démons du Froid et bien plus.";
+
 export const metadata: Metadata = {
-  title: "Races Dragon Ball",
-  description:
-    "Les races de l'univers Dragon Ball : Saiyans, Nameks, Humains, Cyborgs, Démons du Froid et bien plus.",
-  alternates: { canonical: "/wiki/races" },
+  title: RACES_TITLE,
+  description: RACES_DESCRIPTION,
+  keywords: mergeKeywords(
+    ["races Dragon Ball", "Saiyans", "Nameks", "Démons du Froid", "Cyborgs", "Anges", "Kaioshin"],
+    DRAGON_BALL_WIKI_KEYWORDS,
+  ),
+  ...ogMeta({
+    title: RACES_TITLE,
+    description: RACES_DESCRIPTION,
+    canonical: "/wiki/races",
+    type: "website",
+  }),
 };
 
 const defaultTheme = {
@@ -151,6 +168,15 @@ export default async function RacesPage() {
     };
   });
 
+  const collectionLd: WithContext<CollectionPage> = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: RACES_TITLE,
+    description: RACES_DESCRIPTION,
+    url: `${SITE_URL}/wiki/races`,
+    inLanguage: "fr",
+  };
+
   return (
     <WikiIndexPage
       eyebrow={<T k="wikiExplorer.home" />}
@@ -162,6 +188,7 @@ export default async function RacesPage() {
       category="races"
       contributeKey="kit.contribute.what.race"
     >
+      <JsonLd data={collectionLd} />
       <RacesCatalogueClient races={cards} heroImage={heroImage} />
     </WikiIndexPage>
   );
