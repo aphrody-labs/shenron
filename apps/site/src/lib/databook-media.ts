@@ -28,7 +28,7 @@ export function publicDatabookImage(raw: string | null | undefined): string | nu
 }
 
 const WIKI_ASSET_PATH_RE =
-  /^(?:https?:\/\/(?:(?:www|cdn)\.)?dragonballfr\.com)?(?:\/api\/wiki-assets\/|(?:\.\/|\/)?assets\/wiki\/)([a-z0-9-]{1,32}\/[^?#]+\.(?:png|jpe?g|webp|avif))(?:\?.*)?$/i;
+  /^(?:https?:\/\/(?:(?:www|cdn)\.)?(?:dragonballfr\.com|dbmedia\.fun))?(?:\/api\/wiki-assets\/|(?:\.\/|\/)?assets\/wiki\/)([a-z0-9-]{1,32}\/[^?#]+\.(?:png|jpe?g|webp|avif))(?:\?.*)?$/i;
 
 export type DatabookImageWidth = 160 | 360 | 720 | 1400;
 
@@ -47,7 +47,7 @@ export function databookVariantUrl(
   if (!match) return normalized;
   const rel = match[1]!;
   if (width === null) {
-    return `https://cdn.dragonballfr.com/assets/wiki/${rel}`;
+    return `https://cdn.dbmedia.fun/assets/wiki/${rel}`;
   }
   return `/api/wiki-assets/${rel}?w=${width}`;
 }

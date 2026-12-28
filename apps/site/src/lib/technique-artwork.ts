@@ -92,9 +92,12 @@ export function resolveTechniqueArtwork(technique: {
       // This namespace is a storage identity, not proof of manga/anime provenance.
       if (
         url.protocol === "https:" &&
-        ["dragonballfr.com", "bot.dragonballfr.com", "cdn.dragonballfr.com"].includes(
-          url.hostname,
-        ) &&
+        [
+          "dragonballfr.com",
+          "bot.dragonballfr.com",
+          "cdn.dragonballfr.com",
+          "cdn.dbmedia.fun",
+        ].includes(url.hostname) &&
         !url.username &&
         !url.password &&
         !url.search &&

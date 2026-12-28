@@ -372,7 +372,7 @@ async fn dispatch_job_command(job: &QueueJob) -> Result<String> {
             let tv_url = payload
                 .get("tv_url")
                 .and_then(serde_json::Value::as_str)
-                .unwrap_or("https://tv.dragonballfr.com")
+                .unwrap_or("https://dbmedia.fun")
                 .to_owned();
             crate::ops_cmd::run(crate::ops_cmd::OpsAction::Verify(crate::ops_cmd::VerifyArgs {
                 base_url,

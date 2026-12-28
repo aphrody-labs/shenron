@@ -52,7 +52,8 @@ export const PUBLIC_ROUTE_RENAMES: readonly RouteRename[] = [
   { from: "/wiki/episodes/serie", to: "/tv", restTo: "/tv/series" },
   { from: "/wiki/series", to: "/tv", restTo: "/tv/series" },
   { from: "/wiki/manga/revue", to: "/wiki/manga/review" },
-  { from: "/manga", to: "/wiki/manga" },
+  // Note: `/manga` is now a first-class canonical route on `dbmedia.fun` (rewritten by proxy.ts
+  // to `/wiki/manga` on `dbmedia.fun` and 308-redirected to `https://dbmedia.fun/manga` from apex).
   // Retired sections, merged into their hub (former and English names alike).
   { from: "/wiki/combats", to: "/wiki/sagas", keepRest: false },
   { from: "/wiki/battles", to: "/wiki/sagas", keepRest: false },

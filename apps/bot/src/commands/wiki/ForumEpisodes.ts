@@ -4,7 +4,7 @@ import { inject, injectable } from "tsyringe";
 import { lireValeurEpisode, PREFIXE_MENU_EPISODES } from "~/lib/episode-menus";
 import { logger } from "~/lib/logger";
 import { EpisodesService } from "~/services/EpisodesService";
-import { API_URL, SITE_URL, clip, linkRow, wikiFooter } from "~/lib/wiki-embeds";
+import { API_URL, TV_URL, clip, linkRow, wikiFooter } from "~/lib/wiki-embeds";
 
 /**
  * Le menu déroulant d'épisodes des fils du forum `🎬・animes-et-films`.
@@ -68,7 +68,7 @@ export class ForumEpisodesComponents {
       await interaction.editReply({
         content:
           "Cet épisode n'est plus dans la base (ou elle est momentanément injoignable). " +
-          `La fiche reste lisible sur ${SITE_URL}/wiki/episodes/${id}.`,
+          `La fiche reste lisible sur ${TV_URL}/watch/${id}.`,
       });
       return;
     }
@@ -77,7 +77,7 @@ export class ForumEpisodesComponents {
     const embed = new EmbedBuilder()
       .setColor(0xf59e0b)
       .setTitle(clip(`${episode.numero ? `#${episode.numero} · ` : ""}${titre}`, 256))
-      .setURL(`${SITE_URL}/wiki/episodes/${episode.id}`);
+      .setURL(`${TV_URL}/watch/${episode.id}`);
 
     if (episode.titreJa) embed.setAuthor({ name: clip(episode.titreJa, 256) });
 
@@ -102,7 +102,7 @@ export class ForumEpisodesComponents {
     } else {
       embed.addFields({
         name: "Lecture",
-        value: `Consulte la [fiche de l'épisode](${SITE_URL}/wiki/episodes/${episode.id}) pour les offres disponibles.`,
+        value: `Consulte la [fiche de l'épisode](${TV_URL}/watch/${episode.id}) pour les offres disponibles.`,
       });
     }
 
@@ -111,7 +111,7 @@ export class ForumEpisodesComponents {
     embed.setFooter(wikiFooter(episode.series));
 
     const links = [
-      { label: "Fiche de l'épisode", url: `/wiki/episodes/${episode.id}`, emoji: "📺" },
+      { label: "Fiche de l'épisode", url: `${TV_URL}/watch/${episode.id}`, emoji: "📺" },
     ];
     if (episode.officialWatchUrl) {
       links.push({

@@ -137,6 +137,12 @@ export const useLangue = () => useContext(Contexte);
  * affichée telle quelle, en français — jamais vide.
  */
 const RUBRIQUES: Record<string, keyof Dictionary["categories"]> = {
+  "https://dbmedia.fun": "episodes",
+  "https://dbmedia.fun/movies": "films",
+  "https://dbmedia.fun/timeline": "chronologie",
+  "https://dbmedia.fun/gallery": "gallery",
+  "https://dbmedia.fun/manga": "manga",
+  "https://dbmedia.fun/databooks": "databooks",
   "https://tv.dragonballfr.com": "episodes",
   "https://tv.dragonballfr.com/movies": "films",
   "https://tv.dragonballfr.com/timeline": "chronologie",

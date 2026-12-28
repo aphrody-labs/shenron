@@ -20,6 +20,10 @@ const SITE_PRODUCTION_HOSTS = [
   "www.dragonballfr.com",
   "tv.dragonballfr.com",
   "api.dragonballfr.com",
+  "dbmedia.fun",
+  "www.dbmedia.fun",
+  "tv.dbmedia.fun",
+  "cdn.dbmedia.fun",
 ] as const;
 const SITE_DEVELOPMENT_HOSTS = [
   "localhost:3000",
@@ -33,6 +37,10 @@ const SITE_PRODUCTION_ORIGINS = [
   "https://www.dragonballfr.com",
   "https://tv.dragonballfr.com",
   "https://api.dragonballfr.com",
+  "https://dbmedia.fun",
+  "https://www.dbmedia.fun",
+  "https://tv.dbmedia.fun",
+  "https://cdn.dbmedia.fun",
 ] as const;
 const SITE_DEVELOPMENT_ORIGINS = [
   "http://localhost:3000",
@@ -47,6 +55,10 @@ const BOT_PRODUCTION_ORIGINS = [
   "https://tv.dragonballfr.com",
   "https://api.dragonballfr.com",
   "https://bot.dragonballfr.com",
+  "https://dbmedia.fun",
+  "https://www.dbmedia.fun",
+  "https://tv.dbmedia.fun",
+  "https://cdn.dbmedia.fun",
 ] as const;
 const BOT_DEVELOPMENT_ORIGINS = [
   "http://localhost:3000",

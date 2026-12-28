@@ -73,6 +73,9 @@ export interface PoolTask {
 export const poolDigest = (value: string | Uint8Array) =>
   new Bun.CryptoHasher("sha256").update(value).digest("hex");
 const ownHosts = new Set([
+  "dbmedia.fun",
+  "cdn.dbmedia.fun",
+  "media.dbmedia.fun",
   "dragonballfr.com",
   "cdn.dragonballfr.com",
   "bot.dragonballfr.com",
@@ -239,11 +242,11 @@ export function structuredPoolUrls(value: unknown, base: string): string[] {
       )
         continue;
       if (entry.path.endsWith("/")) {
-        const next = new URL("https://dragonballfr.com/api/catalog?category=assets");
+        const next = new URL("/api/catalog?category=assets", url.origin);
         next.searchParams.set("path", entry.path);
         found.add(next.href);
       } else if (typeof entry.mime === "string" && entry.mime.startsWith("image/")) {
-        found.add(new URL("/assets" + entry.path, "https://dragonballfr.com").href);
+        found.add(new URL("/assets" + entry.path, url.origin).href);
       }
     }
     const pages = Number(body.page?.totalPages);
@@ -900,8 +903,12 @@ export async function executeTask(
         sha256?: string;
       }
     | undefined;
-  if (task.kind === "catalog" && url.href === "https://dragonballfr.com/api/manga") {
-    const coverageUrl = "https://dragonballfr.com/api/manga/coverage";
+  if (
+    task.kind === "catalog" &&
+    (url.href === "https://dragonballfr.com/api/manga" ||
+      url.href === "https://dbmedia.fun/api/manga")
+  ) {
+    const coverageUrl = `${url.origin}/api/manga/coverage`;
     try {
       const coverageResponse = await fetcher(coverageUrl, {
         redirect: "error",

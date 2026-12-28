@@ -40,7 +40,7 @@ function projection(
     {
       ...(cover
         ? {
-            [new URL(cover.replace(/^\.\//, "/"), "https://cdn.dragonballfr.com").pathname]: {
+            [new URL(cover.replace(/^\.\//, "/"), "https://cdn.dbmedia.fun").pathname]: {
               sha256: mangaDigest("qualified cover"),
               size: 21,
               contentType: "image/webp",
@@ -113,7 +113,7 @@ function transport(isbn: string | null = null, volumeId = 1, cover: string | nul
       expect(options?.cache).toBe("no-store");
       expect(options?.credentials).toBe("omit");
       expect(options?.redirect).toBe("manual");
-      expect(new URL(url).origin).toBe("https://cdn.dragonballfr.com");
+      expect(new URL(url).origin).toBe("https://cdn.dbmedia.fun");
       if (options?.method === "HEAD") {
         const response = new Response(null, {
           status: failure === "head" ? 404 : 200,
@@ -240,7 +240,7 @@ test("verified ISBN bibliography enriches the CDN hub and detail without replaci
   expect(volume?.sourceKind).toBe("cdn");
   expect(volume?.chapters[0]?.pages).toHaveLength(4);
   expect(volume?.chapters[0]?.pages?.[0]).toBe(
-    "https://cdn.dragonballfr.com/assets/manga/DB/page.webp",
+    "https://cdn.dbmedia.fun/assets/manga/DB/page.webp",
   );
   expect(fallback.calls).toEqual([]);
 });
@@ -303,7 +303,7 @@ test("editorial cover740 immediately overrides CDN metadata in catalogue, series
   expect(volume?.cover).toBe(cover);
   expect(volume?.sourceKind).toBe("cdn");
   expect(volume?.chapters[0]?.pages).toEqual(
-    Array(4).fill("https://cdn.dragonballfr.com/assets/manga/DB/page.webp"),
+    Array(4).fill("https://cdn.dbmedia.fun/assets/manga/DB/page.webp"),
   );
   cover = "/wiki/manga/admin-replacement.jpg";
   expect((await data.mangaVolume(740))?.cover).toBe(cover);
@@ -346,7 +346,7 @@ test("a missing or failed editorial overlay preserves qualified legacy covers an
       network.fetcher,
     );
     expect((await data.mangaVolume(1))?.cover).toBe(
-      "https://cdn.dragonballfr.com/assets/dragonballcn/dragonball_jp_original/001.webp",
+      "https://cdn.dbmedia.fun/assets/dragonballcn/dragonball_jp_original/001.webp",
     );
   }
 });

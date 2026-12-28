@@ -38,7 +38,7 @@ async function probeUrl(url: string): Promise<{ ok: boolean; status: number; ms:
       method: "HEAD",
       redirect: "follow",
       signal: AbortSignal.timeout(4000),
-      headers: { "User-Agent": "ShenronSourceRouter/1.0 (+https://tv.dragonballfr.com)" },
+      headers: { "User-Agent": "ShenronSourceRouter/1.0 (+https://dbmedia.fun)" },
     });
     const ok = res.ok || res.status === 206 || res.status === 405;
     return { ok, status: res.status, ms: Math.round(performance.now() - start) };
@@ -91,7 +91,8 @@ async function main() {
       const target = (p.embedUrl ?? p.url ?? "").trim();
       if (!target) continue;
       checked += 1;
-      const firstParty = target.includes("cdn.dragonballfr.com");
+      const firstParty =
+        target.includes("cdn.dbmedia.fun") || target.includes("cdn.dragonballfr.com");
       const probe = await probeUrl(target);
       if (probe.ok) healthy += 1;
       scored.push({ player: p, ok: probe.ok, ms: probe.ms, firstParty });

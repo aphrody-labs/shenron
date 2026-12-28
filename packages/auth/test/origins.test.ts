@@ -47,12 +47,20 @@ describe("S2 — origin policy", () => {
       "www.dragonballfr.com",
       "tv.dragonballfr.com",
       "api.dragonballfr.com",
+      "dbmedia.fun",
+      "www.dbmedia.fun",
+      "tv.dbmedia.fun",
+      "cdn.dbmedia.fun",
     ]);
     expect(siteTrustedOrigins(production)).toEqual([
       "https://dragonballfr.com",
       "https://www.dragonballfr.com",
       "https://tv.dragonballfr.com",
       "https://api.dragonballfr.com",
+      "https://dbmedia.fun",
+      "https://www.dbmedia.fun",
+      "https://tv.dbmedia.fun",
+      "https://cdn.dbmedia.fun",
     ]);
     expect(botTrustedOrigins(production)).toEqual([
       "https://dragonballfr.com",
@@ -60,6 +68,10 @@ describe("S2 — origin policy", () => {
       "https://tv.dragonballfr.com",
       "https://api.dragonballfr.com",
       "https://bot.dragonballfr.com",
+      "https://dbmedia.fun",
+      "https://www.dbmedia.fun",
+      "https://tv.dbmedia.fun",
+      "https://cdn.dbmedia.fun",
     ]);
   });
 

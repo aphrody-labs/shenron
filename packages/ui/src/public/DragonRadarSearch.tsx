@@ -347,7 +347,7 @@ export function DragonRadarSearch({
                   {results.mangaChapters.slice(0, 6).map((ch) => (
                     <Link
                       key={ch.id}
-                      href={`/wiki/manga/${ch.id}`}
+                      href={`https://dbmedia.fun/manga/${ch.id}`}
                       className="flex items-center justify-between p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:border-orange-500 hover:bg-orange-950/20 transition-all group"
                     >
                       <div>
@@ -365,7 +365,7 @@ export function DragonRadarSearch({
                   {results.mangaVolumes.slice(0, 3).map((vol) => (
                     <Link
                       key={vol.id}
-                      href={`/wiki/manga/volume/${vol.id}`}
+                      href={`https://dbmedia.fun/manga/volume/${vol.id}`}
                       className="flex items-center gap-3 p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:border-orange-500 hover:bg-orange-950/20 transition-all group"
                     >
                       {vol.cover && (
@@ -404,7 +404,7 @@ export function DragonRadarSearch({
                   {results.episodes.slice(0, 6).map((ep) => (
                     <Link
                       key={ep.id}
-                      href={`/wiki/episodes/${ep.id}`}
+                      href={`https://dbmedia.fun/watch/${ep.id}`}
                       className="p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:border-sky-500 hover:bg-sky-950/20 transition-all group block"
                     >
                       <span className="text-[11px] font-mono text-sky-400 uppercase font-bold">
@@ -419,7 +419,7 @@ export function DragonRadarSearch({
                   {results.movies.map((m) => (
                     <Link
                       key={m.id}
-                      href={`/wiki/movies/${m.id}`}
+                      href={`https://dbmedia.fun/movies/${m.id}`}
                       className="p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:border-sky-500 hover:bg-sky-950/20 transition-all group block"
                     >
                       <span className="text-[11px] font-mono text-sky-400 uppercase font-bold">

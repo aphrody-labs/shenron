@@ -48,7 +48,10 @@ export interface CdnEnvironment {
 
 export type OriginFetch = (input: string, init: RequestInit) => Promise<Response>;
 
-const ORIGIN = "https://cdn.dragonballfr.com";
+export const CANONICAL_CDN_ORIGIN = "https://cdn.dbmedia.fun";
+export const LEGACY_CDN_ORIGIN = "https://cdn.dragonballfr.com";
+export const MEDIA_SITE_ORIGIN = "https://dbmedia.fun";
+const CANONICAL_CDN_HOST = "cdn.dbmedia.fun";
 const ALLOWED_DYNAMIC_ORIGINS = new Set([
   "https://dragonballfr.com",
   "https://www.dragonballfr.com",
@@ -58,9 +61,14 @@ const ALLOWED_DYNAMIC_ORIGINS = new Set([
   "https://games.dragonballfr.com",
   "https://dev.dragonballfr.com",
   "https://origin-cdn.dragonballfr.com",
+  "https://dbmedia.fun",
+  "https://www.dbmedia.fun",
+  "https://cdn.dbmedia.fun",
+  "https://media.dbmedia.fun",
+  "https://tv.dbmedia.fun",
 ]);
 const HASH = /^[a-f0-9]{64}$/;
-const MANIFEST_SOURCE = `${ORIGIN}/assets/ext/cf-migrate-20261011/manifests/`;
+const MANIFEST_SOURCE = `${LEGACY_CDN_ORIGIN}/assets/ext/cf-migrate-20261011/manifests/`;
 const MANIFEST_LIMIT = 2 * 1024 * 1024;
 const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
 const MAX_CACHED_SHARDS = 256;
@@ -87,6 +95,19 @@ const ZERO_TRUST_SECURITY_HEADERS: Readonly<Record<string, string>> = {
 function applyZeroTrustHeaders(headers: Headers): Headers {
   for (const [key, value] of Object.entries(ZERO_TRUST_SECURITY_HEADERS)) {
     if (!headers.has(key)) headers.set(key, value);
+  }
+  return headers;
+}
+
+function isDbmediaHost(hostname: string): boolean {
+  const lower = hostname.toLowerCase();
+  return lower === "dbmedia.fun" || lower.endsWith(".dbmedia.fun");
+}
+
+function applyCanonicalAliasHeaders(headers: Headers, requestUrl: URL): Headers {
+  if (requestUrl.hostname.toLowerCase() !== CANONICAL_CDN_HOST) {
+    headers.set("Link", `<${CANONICAL_CDN_ORIGIN}${requestUrl.pathname}>; rel="canonical"`);
+    headers.set("X-Canonical-CDN", CANONICAL_CDN_ORIGIN);
   }
   return headers;
 }
@@ -234,13 +255,17 @@ async function serveDirectR2Object(
   r2KeyOverride?: string,
   expectedSha256?: string,
 ): Promise<Response | undefined> {
+  const requestUrl = new URL(request.url);
   const r2Key = r2KeyOverride ?? path.slice(1);
   const shaMatches = (obj: StoredObject | null): obj is StoredObject =>
     Boolean(obj && (!expectedSha256 || obj.customMetadata?.sha256 === expectedSha256));
   if (request.method === "HEAD") {
     const meta = await env.CDN.head(r2Key);
     if (!shaMatches(meta)) return undefined;
-    const headers = directObjectHeaders(path, meta, defaultCacheControl, expectedSha256);
+    const headers = applyCanonicalAliasHeaders(
+      directObjectHeaders(path, meta, defaultCacheControl, expectedSha256),
+      requestUrl,
+    );
     if (matchesIfNoneMatch(request, headers.get("ETag"))) {
       headers.delete("Content-Length");
       return new Response(null, { status: 304, headers });
@@ -254,6 +279,7 @@ async function serveDirectR2Object(
     const headers = directObjectHeaders(path, meta, defaultCacheControl, expectedSha256);
     if (matchesIfNoneMatch(request, headers.get("ETag"))) {
       headers.delete("Content-Length");
+      applyCanonicalAliasHeaders(headers, requestUrl);
       return new Response(null, { status: 304, headers });
     }
     const ifRange = request.headers.get("If-Range");
@@ -266,6 +292,7 @@ async function serveDirectR2Object(
     }
     const obj = await env.CDN.get(r2Key, range ? { range } : undefined);
     if (!shaMatches(obj) || !obj.body) return undefined;
+    applyCanonicalAliasHeaders(headers, requestUrl);
     if (range) {
       headers.set("Content-Length", String(range.length));
       headers.set(
@@ -278,7 +305,10 @@ async function serveDirectR2Object(
   }
   const obj = await env.CDN.get(r2Key);
   if (!shaMatches(obj) || !obj.body) return undefined;
-  const headers = directObjectHeaders(path, obj, defaultCacheControl, expectedSha256);
+  const headers = applyCanonicalAliasHeaders(
+    directObjectHeaders(path, obj, defaultCacheControl, expectedSha256),
+    requestUrl,
+  );
   return new Response(obj.body, { status: 200, headers });
 }
 
@@ -452,10 +482,10 @@ function responseHeaders(entry: ManifestEntry, path?: string): Headers {
   return applyZeroTrustHeaders(headers);
 }
 
-function imageSource(value: string): URL | undefined {
+function imageSource(value: string, baseOrigin = CANONICAL_CDN_ORIGIN): URL | undefined {
   if (value.length > 2048 || (!value.startsWith("/") && !/^https?:\/\//.test(value))) return;
   try {
-    const source = new URL(value, ORIGIN);
+    const source = new URL(value, baseOrigin);
     if (
       source.username ||
       source.password ||
@@ -490,7 +520,12 @@ async function dynamicRoute(
     return new Response(request.method === "HEAD" ? null : body, { status, headers });
   };
   if (url.pathname === "/") {
-    headers.set("Location", "https://dragonballfr.com/");
+    const host = url.hostname.toLowerCase();
+    const location =
+      host === CANONICAL_CDN_HOST || host === "media.dbmedia.fun"
+        ? `${MEDIA_SITE_ORIGIN}/`
+        : "https://dragonballfr.com/";
+    headers.set("Location", location);
     return new Response(null, { status: 302, headers });
   }
   if (url.pathname === "/health") return text("cdn ok\n");
@@ -498,6 +533,7 @@ async function dynamicRoute(
   if (url.pathname !== "/api/health" && url.pathname !== "/_next/image") return;
   const isImage = url.pathname === "/_next/image";
   let source: URL | undefined;
+  const imageOrigin = isDbmediaHost(url.hostname) ? CANONICAL_CDN_ORIGIN : LEGACY_CDN_ORIGIN;
   const dynamicOrigin = env.DYNAMIC_ORIGIN?.trim().replace(/\/+$/, "") ?? "";
   const targetOrigin = ALLOWED_DYNAMIC_ORIGINS.has(dynamicOrigin)
     ? dynamicOrigin
@@ -508,7 +544,7 @@ async function dynamicRoute(
       return failure(400);
     if (["url", "w", "q"].some((key) => url.searchParams.getAll(key).length !== 1))
       return failure(400);
-    source = imageSource(url.searchParams.get("url")!);
+    source = imageSource(url.searchParams.get("url")!, imageOrigin);
     const width = Number(url.searchParams.get("w"));
     const quality = Number(url.searchParams.get("q"));
     if (
@@ -547,7 +583,7 @@ async function dynamicRoute(
     }
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get("Location");
-      const redirect = location && source ? new URL(location, ORIGIN) : undefined;
+      const redirect = location && source ? new URL(location, imageOrigin) : undefined;
       await response.body?.cancel();
       if (!redirect || redirect.href !== source!.href) return failure(503);
       headers.set("Location", redirect.href);
@@ -638,7 +674,8 @@ export async function handleCdn(
   }
   const dynamic = await dynamicRoute(request, env, fetchOrigin);
   if (dynamic) return dynamic;
-  const path = publicPath(new URL(request.url));
+  const requestUrl = new URL(request.url);
+  const path = publicPath(requestUrl);
   if (!path) return failure(404);
   if (path === "/health.json") {
     return new Response(
@@ -647,7 +684,8 @@ export async function handleCdn(
         : JSON.stringify({
             ok: true,
             service: "shenron-cdn",
-            origin: ORIGIN,
+            origin: CANONICAL_CDN_ORIGIN,
+            aliases: [LEGACY_CDN_ORIGIN, "https://media.dbmedia.fun"],
             features: ["range", "etag", "cors", "zstd", "br", "hls", "mp4", "webp", "avif"],
           }),
       {
@@ -668,24 +706,27 @@ export async function handleCdn(
     const obj = await env.CDN.get(r2Key);
     if (!obj) return failure(404);
     const isMeta = r2Key.endsWith("/latest.json") || r2Key.endsWith("/SHA256SUMS");
-    const headers = applyZeroTrustHeaders(
-      new Headers({
-        "Content-Type":
-          obj.httpMetadata?.contentType ??
-          (r2Key.endsWith(".json")
-            ? "application/json; charset=utf-8"
-            : r2Key.endsWith("SHA256SUMS")
-              ? "text/plain; charset=utf-8"
-              : "application/octet-stream"),
-        "Cache-Control": isMeta
-          ? "public, max-age=60, stale-while-revalidate=300"
-          : "public, max-age=31536000, immutable",
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
-        "Accept-Ranges": "bytes",
-        "Content-Length": String(obj.size),
-        ...(obj.etag ? { ETag: obj.etag } : {}),
-      }),
+    const headers = applyCanonicalAliasHeaders(
+      applyZeroTrustHeaders(
+        new Headers({
+          "Content-Type":
+            obj.httpMetadata?.contentType ??
+            (r2Key.endsWith(".json")
+              ? "application/json; charset=utf-8"
+              : r2Key.endsWith("SHA256SUMS")
+                ? "text/plain; charset=utf-8"
+                : "application/octet-stream"),
+          "Cache-Control": isMeta
+            ? "public, max-age=60, stale-while-revalidate=300"
+            : "public, max-age=31536000, immutable",
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+          "Accept-Ranges": "bytes",
+          "Content-Length": String(obj.size),
+          ...(obj.etag ? { ETag: obj.etag } : {}),
+        }),
+      ),
+      requestUrl,
     );
     return new Response(request.method === "HEAD" ? null : obj.body, { status: 200, headers });
   }
@@ -775,6 +816,7 @@ export async function handleCdn(
           if (len) proxyHeaders.set("Content-Length", len);
           const etag = upstream.headers.get("ETag");
           if (etag) proxyHeaders.set("ETag", etag);
+          applyCanonicalAliasHeaders(proxyHeaders, requestUrl);
           return new Response(request.method === "HEAD" ? null : upstream.body, {
             status: 200,
             headers: proxyHeaders,
@@ -810,7 +852,7 @@ export async function handleCdn(
       }
       if (!metadata && env.IMPORT_ENABLED === "true") {
         const source = await fetchOrigin(
-          `${ORIGIN}${path.split("/").map(encodeURIComponent).join("/")}`,
+          `${LEGACY_CDN_ORIGIN}${path.split("/").map(encodeURIComponent).join("/")}`,
           {
             method: "GET",
             redirect: "manual",
@@ -834,6 +876,7 @@ export async function handleCdn(
         });
       }
       if (!verified(metadata, entry)) return failure(503);
+      applyCanonicalAliasHeaders(headers, requestUrl);
       if (isConditionalMatch) {
         headers.delete("Content-Length");
         return new Response(null, { status: 304, headers });
@@ -845,6 +888,7 @@ export async function handleCdn(
       let metadata = await env.CDN.head(key);
       if (!verified(metadata, entry)) return failure(503);
       headers.delete("Content-Length");
+      applyCanonicalAliasHeaders(headers, requestUrl);
       return new Response(null, { status: 304, headers });
     }
 
@@ -862,6 +906,7 @@ export async function handleCdn(
     }
     let object = await env.CDN.get(key, range ? { range } : undefined);
     if (!verified(object, entry) || !object.body) return failure(503);
+    applyCanonicalAliasHeaders(headers, requestUrl);
     if (range) {
       headers.set("Content-Length", String(range.length));
       headers.set(

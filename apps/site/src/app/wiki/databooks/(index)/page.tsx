@@ -12,6 +12,7 @@ import { DomainBar, ContributeRail } from "@/components/kit";
 import { getLocale } from "next-intl/server";
 
 import { ogMeta } from "@/lib/og";
+import { mediaCanonicalUrl } from "@/lib/tv";
 import { LibraryNav } from "@/components/library/LibraryNav";
 import { databookVariantUrl } from "@/lib/databook-media";
 import { isToriyamaInterviewBook } from "@/lib/toriyama-words";
@@ -33,7 +34,7 @@ export const metadata: Metadata = {
     title: "Databooks Dragon Ball — DBFR",
     description,
     type: "website",
-    canonical: "/wiki/databooks",
+    canonical: mediaCanonicalUrl("/databooks"),
   }),
 };
 

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
+const SHENRON_EPISODE_VIDEO_HOSTS = new Set(["cdn.dbmedia.fun", "cdn.dragonballfr.com"]);
+
 /** Clear MP4 origin selected by the owner for this catalogue. */
 export function isShenronEpisodeVideoURL(url: URL): boolean {
   return (
     url.protocol === "https:" &&
-    url.hostname === "cdn.dragonballfr.com" &&
+    SHENRON_EPISODE_VIDEO_HOSTS.has(url.hostname) &&
     !url.port &&
     !url.username &&
     !url.password &&

@@ -60,11 +60,14 @@ describe("databookVariantUrl", () => {
 
   test("returns direct untouched CDN HD URL when width is null", () => {
     expect(databookVariantUrl("/api/wiki-assets/databooks/cover.jpg", null)).toBe(
-      "https://cdn.dragonballfr.com/assets/wiki/databooks/cover.jpg",
+      "https://cdn.dbmedia.fun/assets/wiki/databooks/cover.jpg",
     );
     expect(databookVariantUrl("assets/wiki/databooks/page.jpg", null)).toBe(
-      "https://cdn.dragonballfr.com/assets/wiki/databooks/page.jpg",
+      "https://cdn.dbmedia.fun/assets/wiki/databooks/page.jpg",
     );
+    expect(
+      databookVariantUrl("https://cdn.dragonballfr.com/assets/wiki/databooks/scan.jpeg", null),
+    ).toBe("https://cdn.dbmedia.fun/assets/wiki/databooks/scan.jpeg");
   });
 
   test("leaves external URLs untouched and rejects invalid inputs", () => {

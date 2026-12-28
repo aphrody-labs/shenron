@@ -450,13 +450,13 @@ describe("Tier 2 lens-index-visuals CLI helpers & UI rendering", () => {
     const norm = normalizeEmbeddingVector([3, 4]);
     expect(cosineSimilarity(norm, [0.6, 0.8])).toBeCloseTo(1, 4);
     expect(resolveMediaUrlForIndex("./assets/wiki/databooks/a.jpg")).toBe(
-      "https://cdn.dragonballfr.com/assets/wiki/databooks/a.jpg",
+      "https://cdn.dbmedia.fun/assets/wiki/databooks/a.jpg",
     );
     expect(
       formatSiteIndexModule({
         version: 1,
         generatedAt: "2026-12-13T00:00:00.000Z",
-        frameBase: "https://cdn.dragonballfr.com/assets/ext/db_episodes_frames/",
+        frameBase: "https://cdn.dbmedia.fun/assets/ext/db_episodes_frames/",
         totals: { frames: 0, withPerceptualHash: 0, extraVisuals: 0 },
         frames: [],
         extraVisuals: [],

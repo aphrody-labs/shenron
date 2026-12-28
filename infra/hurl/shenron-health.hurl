@@ -46,21 +46,77 @@ HTTP 200
 header "Content-Type" contains "application/json"
 jsonpath "$.result.serverInfo.name" == "shenron-mcp"
 
-# 6. Canonical TV subdomain routes (episodes, movies, timeline)
-GET https://tv.dragonballfr.com/
+# 6. Canonical Media domain routes on dbmedia.fun (TV, movies, timeline, manga, databooks, gifs, music)
+GET https://dbmedia.fun/
 HTTP 200
 [Asserts]
 header "Content-Type" contains "text/html"
+
+GET https://dbmedia.fun/movies
+HTTP 200
+[Asserts]
+header "Content-Type" contains "text/html"
+
+GET https://dbmedia.fun/timeline
+HTTP 200
+[Asserts]
+header "Content-Type" contains "text/html"
+
+GET https://dbmedia.fun/manga
+HTTP 200
+[Asserts]
+header "Content-Type" contains "text/html"
+
+GET https://dbmedia.fun/databooks
+HTTP 200
+[Asserts]
+header "Content-Type" contains "text/html"
+
+GET https://dbmedia.fun/gifs
+HTTP 200
+[Asserts]
+header "Content-Type" contains "text/html"
+
+GET https://dbmedia.fun/music
+HTTP 200
+[Asserts]
+header "Content-Type" contains "text/html"
+
+# 6b. Zero-loss 1-hop 308 redirects from legacy TV/manga/wiki media URLs to dbmedia.fun
+GET https://tv.dragonballfr.com/
+HTTP 308
+[Asserts]
+header "Location" == "https://dbmedia.fun/"
 
 GET https://tv.dragonballfr.com/movies
-HTTP 200
+HTTP 308
 [Asserts]
-header "Content-Type" contains "text/html"
+header "Location" == "https://dbmedia.fun/movies"
 
 GET https://tv.dragonballfr.com/timeline
-HTTP 200
+HTTP 308
 [Asserts]
-header "Content-Type" contains "text/html"
+header "Location" == "https://dbmedia.fun/timeline"
+
+GET https://manga.dragonballfr.com/
+HTTP 308
+[Asserts]
+header "Location" == "https://dbmedia.fun/manga"
+
+GET https://dragonballfr.com/wiki/manga
+HTTP 308
+[Asserts]
+header "Location" == "https://dbmedia.fun/manga"
+
+GET https://dragonballfr.com/wiki/databooks
+HTTP 308
+[Asserts]
+header "Location" == "https://dbmedia.fun/databooks"
+
+GET https://www.dbmedia.fun/movies
+HTTP 308
+[Asserts]
+header "Location" == "https://dbmedia.fun/movies"
 
 # 7. Self-hosted fonts stylesheet
 GET https://dragonballfr.com/fonts/fonts.css
@@ -74,12 +130,33 @@ HTTP 308
 [Asserts]
 header "Location" == "https://dragonballfr.com/wiki"
 
-# 9. Cloudflare R2 CDN immutable asset delivery
+# 9. Cloudflare R2 CDN immutable asset delivery (canonical cdn.dbmedia.fun + zero-loss cdn.dragonballfr.com alias)
+HEAD https://cdn.dbmedia.fun/assets/wiki/characters/068c1dc8-22cc-4ee4-9423-17dc101e0705.jpg
+HTTP 200
+[Asserts]
+header "Content-Type" contains "image/jpeg"
+header "Access-Control-Allow-Origin" == "*"
+
 HEAD https://cdn.dragonballfr.com/assets/wiki/characters/068c1dc8-22cc-4ee4-9423-17dc101e0705.jpg
 HTTP 200
 [Asserts]
 header "Content-Type" contains "image/jpeg"
 header "Access-Control-Allow-Origin" == "*"
+header "Link" contains "https://cdn.dbmedia.fun/assets/wiki/characters/068c1dc8-22cc-4ee4-9423-17dc101e0705.jpg"
+header "X-Canonical-CDN" == "https://cdn.dbmedia.fun"
+
+GET https://cdn.dbmedia.fun/health.json
+HTTP 200
+[Asserts]
+header "Content-Type" contains "application/json"
+jsonpath "$.ok" == true
+jsonpath "$.origin" == "https://cdn.dbmedia.fun"
+
+GET https://dbmedia.fun/api/v1/health
+HTTP 200
+[Asserts]
+header "Content-Type" contains "application/json"
+jsonpath "$.ok" == true
 
 # 10. Rust 25 Hz Arena WebSocket backend health (n3 via Cloudflare Tunnel)
 GET https://api.dragonballfr.com/arena-ws/health

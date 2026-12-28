@@ -495,7 +495,7 @@ export default function ChronologyEditor() {
           </p>
         </div>
         <a
-          href="https://tv.dragonballfr.com/timeline"
+          href="https://dbmedia.fun/timeline"
           target="_blank"
           rel="noreferrer"
           className="btn btn-ghost"

@@ -18,6 +18,9 @@ const API = "https://api.cloudflare.com/client/v4";
 const ENTRY = resolve(import.meta.dir, "../cdn-worker.ts");
 const WRANGLER_CONFIG = resolve(import.meta.dir, "../wrangler.jsonc");
 
+/** Public CDN origins probed after every deploy (canonical + legacy alias). */
+export const PROBE_ORIGINS = ["https://cdn.dbmedia.fun", "https://cdn.dragonballfr.com"] as const;
+
 /** Public paths that must answer 200 before and after a deploy. */
 export const MUST_STAY_UP = [
   "/assets/covers/dragonballcn/arale_zh_cn/17.jpg",
@@ -94,7 +97,8 @@ async function main(): Promise<number> {
       );
     return body.result;
   };
-  const account = (await call("/accounts"))[0].id as string;
+  const account =
+    process.env.CLOUDFLARE_ACCOUNT_ID?.trim() || ((await call("/accounts"))[0].id as string);
   const script = `/accounts/${account}/workers/scripts/shenron-cdn`;
   const settings = await call(`${script}/settings`);
   const previous = (await call(`${script}/deployments`)).deployments[0].versions[0]
@@ -131,11 +135,13 @@ async function main(): Promise<number> {
   await Bun.sleep(8_000);
 
   let broken = 0;
-  for (const path of MUST_STAY_UP) {
-    const response = await fetch(`https://cdn.dragonballfr.com${path}?cb=${Math.random()}`);
-    await response.body?.cancel();
-    console.log(`${response.status} ${path}`);
-    if (response.status !== 200) broken++;
+  for (const origin of PROBE_ORIGINS) {
+    for (const path of MUST_STAY_UP) {
+      const response = await fetch(`${origin}${path}?cb=${Math.random()}`);
+      await response.body?.cancel();
+      console.log(`${response.status} ${origin}${path}`);
+      if (response.status !== 200) broken++;
+    }
   }
   if (broken === 0) return 0;
   await call(`${script}/deployments`, {

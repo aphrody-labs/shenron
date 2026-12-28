@@ -6,7 +6,7 @@ import type { LensFrameIndexDocument } from "@/lib/lens-types";
 export const LENS_FRAME_INDEX: LensFrameIndexDocument = {
   version: 1,
   generatedAt: "2026-12-13T20:58:55.310Z",
-  frameBase: "https://cdn.dragonballfr.com/assets/ext/db_episodes_frames/",
+  frameBase: "https://cdn.dbmedia.fun/assets/ext/db_episodes_frames/",
   totals: { frames: 311, withPerceptualHash: 311, extraVisuals: 0 },
   frames: [
     {

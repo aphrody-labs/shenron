@@ -58,16 +58,18 @@ describe("public shell navigation", () => {
 
   test("gallery and assets stay staff-gated in sidebar and excluded from public sitemap", () => {
     const sitemapHrefs = sitemapDestinations().map((dest) => dest.href);
+    expect(sitemapHrefs).not.toContain("https://dbmedia.fun/gallery");
     expect(sitemapHrefs).not.toContain("https://tv.dragonballfr.com/gallery");
     expect(sitemapHrefs).not.toContain("/assets");
 
     const shellItems = publicShellJourneys(null).flatMap((journey) => journey.items);
-    const galleryItem = shellItems.find((i) => i.href === "https://tv.dragonballfr.com/gallery");
+    const galleryItem = shellItems.find((i) => i.href === "https://dbmedia.fun/gallery");
     const assetsItem = shellItems.find((i) => i.href === "/assets");
     expect(galleryItem?.staff).toBe(true);
     expect(assetsItem?.staff).toBe(true);
 
     const mobileHrefs = MOBILE_MORE_DESTINATIONS.map((dest) => dest.href);
+    expect(mobileHrefs).not.toContain("https://dbmedia.fun/gallery");
     expect(mobileHrefs).not.toContain("https://tv.dragonballfr.com/gallery");
     expect(mobileHrefs).not.toContain("/assets");
   });

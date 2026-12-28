@@ -29,7 +29,7 @@ export function computeSceneTimecodes(
 
 export function buildCdnAssetUrls(
   episodeId: number,
-  cdnBase: string = "https://cdn.dragonballfr.com",
+  cdnBase: string = "https://cdn.dbmedia.fun",
 ) {
   return {
     sourceMp4: `${cdnBase}/media/episodes/${episodeId}/source.mp4`,

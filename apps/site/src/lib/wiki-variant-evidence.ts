@@ -77,12 +77,14 @@ function primaryReference(value: string): boolean {
     /^\/wiki\/(?:manga|databooks|episodes)(?:\/|$)/.test(url.pathname)
   );
 }
+const VARIANT_CDN_HOSTS = new Set(["cdn.dbmedia.fun", "cdn.dragonballfr.com"]);
+
 function primaryImage(value: unknown): value is string {
   if (typeof value !== "string") return false;
   const url = safeHttps(value);
   return (
     !!url &&
-    ((url.hostname === "cdn.dragonballfr.com" &&
+    ((VARIANT_CDN_HOSTS.has(url.hostname) &&
       (/^\/assets\/(?:manga|dbz\/officiel-|wiki\/episodes\/)/.test(url.pathname) ||
         /^\/assets\/wiki\/variants\/(?:manga|anime)-[a-f0-9]{64}\.jpg$/i.test(url.pathname))) ||
       (PRIMARY_HOSTS.has(url.hostname) && url.hostname !== "dragonballfr.com"))
@@ -93,7 +95,7 @@ function generatedNamespace(value: unknown): boolean {
   try {
     const url = new URL(value, "https://dragonballfr.com");
     return (
-      ["dragonballfr.com", "cdn.dragonballfr.com"].includes(url.hostname) &&
+      ["dragonballfr.com", "cdn.dragonballfr.com", "cdn.dbmedia.fun"].includes(url.hostname) &&
       /^\/assets\/wiki\/generated-portraits(?:\/|$)/i.test(decodeURIComponent(url.pathname))
     );
   } catch {
@@ -133,7 +135,7 @@ function fail(message: string): never {
 const ADMIN_UPLOAD_IMAGE_RE =
   /^(?:\.?\/?assets\/wiki|\/api\/wiki-assets)\/[a-z0-9-]{1,32}\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.(?:png|jpg|jpeg|webp|gif|avif)$/i;
 const OWNED_MANGA_OR_FORM_RE =
-  /^(?:\/assets\/manga\/[a-zA-Z0-9/_.-]+\.(?:webp|png|jpg|jpeg)|\/dbz\/transformations\/[a-z0-9-]+\.(?:webp|png|jpg)|https:\/\/(?:cdn\.)?dragonballfr\.com\/assets\/manga\/[a-zA-Z0-9/_.-]+\.(?:webp|png|jpg|jpeg))$/;
+  /^(?:\/assets\/manga\/[a-zA-Z0-9/_.-]+\.(?:webp|png|jpg|jpeg)|\/dbz\/transformations\/[a-z0-9-]+\.(?:webp|png|jpg)|https:\/\/(?:(?:cdn\.)?dragonballfr\.com|cdn\.dbmedia\.fun)\/assets\/manga\/[a-zA-Z0-9/_.-]+\.(?:webp|png|jpg|jpeg))$/;
 
 function isOwnedAdminVariantImage(value: unknown): boolean {
   if (value === null || value === "") return true;
@@ -192,10 +194,9 @@ export function assertVariantEvidenceUpdate(before: Row, patch: Row): void {
     if (!primaryImage(image) || !imageReference)
       fail("Variant image changes require a primary source image and reference");
     const url = safeHttps(image)!;
-    const contentHash =
-      url.hostname === "cdn.dragonballfr.com"
-        ? /^\/assets\/wiki\/variants\/(?:manga|anime)-([a-f0-9]{64})\.jpg$/i.exec(url.pathname)?.[1]
-        : undefined;
+    const contentHash = VARIANT_CDN_HOSTS.has(url.hostname)
+      ? /^\/assets\/wiki\/variants\/(?:manga|anime)-([a-f0-9]{64})\.jpg$/i.exec(url.pathname)?.[1]
+      : undefined;
     if (contentHash && !imageReference.locator.toLowerCase().includes(contentHash.toLowerCase()))
       fail("Published source image hash must match its editorial locator");
   }

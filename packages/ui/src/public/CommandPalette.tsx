@@ -432,7 +432,7 @@ export function CommandPalette({
                       resolveAsset={resolveAsset}
                       key={`movie-${m.id}`}
                       value={`movie-${m.id}-${m.title}`}
-                      onSelect={() => go(`/wiki/movies/${m.slug}`)}
+                      onSelect={() => go(`https://dbmedia.fun/movies/${m.slug}`)}
                       title={m.title}
                       subtitle={m.title_ja ?? m.series ?? undefined}
                       kind={palette.kMovie}
@@ -466,7 +466,7 @@ export function CommandPalette({
                       resolveAsset={resolveAsset}
                       key={`ep-${e.id}`}
                       value={`ep-${e.id}-${e.title}`}
-                      onSelect={() => go(`/wiki/episodes/${e.id}`)}
+                      onSelect={() => go(`https://dbmedia.fun/watch/${e.id}`)}
                       image={e.image}
                       title={e.title}
                       subtitle={paletteText(palette, "episodeSubtitle", {
@@ -555,7 +555,7 @@ export function CommandPalette({
                       resolveAsset={resolveAsset}
                       key={`vol-${v.id}`}
                       value={`vol-${v.id}-${v.title ?? v.volume_number}`}
-                      onSelect={() => go(`/wiki/manga/volume/${v.id}`)}
+                      onSelect={() => go(`https://dbmedia.fun/manga/volume/${v.id}`)}
                       image={v.cover}
                       title={`${paletteText(palette, "volume", { number: v.volume_number ?? "" })}${v.title ? ` — ${v.title}` : ""}`}
                       subtitle={v.series}
@@ -573,7 +573,7 @@ export function CommandPalette({
                       resolveAsset={resolveAsset}
                       key={`chap-${c.id}`}
                       value={`chap-${c.id}-${c.title ?? c.chapter_number}`}
-                      onSelect={() => go(`/wiki/manga/${c.id}`)}
+                      onSelect={() => go(`https://dbmedia.fun/manga/${c.id}`)}
                       title={`${paletteText(palette, "chapter", { number: c.chapter_number ?? "" })}${c.title ? ` — ${c.title}` : ""}`}
                       subtitle={c.series}
                       kind={palette.kChapter}
@@ -685,7 +685,7 @@ export function CommandPalette({
                       resolveAsset={resolveAsset}
                       key={`ost-${s.id}`}
                       value={`ost-${s.id}-${s.title}`}
-                      onSelect={() => go(`/wiki/music`)}
+                      onSelect={() => go(`https://dbmedia.fun/music`)}
                       title={s.title}
                       subtitle={s.title_ja ?? s.series ?? undefined}
                       kind={palette.kSoundtrack}
@@ -760,7 +760,7 @@ export function CommandPalette({
                       resolveAsset={resolveAsset}
                       key={`databook-${book.id}`}
                       value={`databook-${book.id}-${book.title}`}
-                      onSelect={() => go(`/wiki/databooks/${book.id}`)}
+                      onSelect={() => go(`https://dbmedia.fun/databooks/${book.id}`)}
                       image={book.cover}
                       title={book.title}
                       subtitle={book.title_ja ?? book.category ?? undefined}
@@ -777,7 +777,7 @@ export function CommandPalette({
                       resolveAsset={resolveAsset}
                       key={`novel-${book.id}`}
                       value={`novel-${book.id}-${book.title}`}
-                      onSelect={() => go("/wiki/manga")}
+                      onSelect={() => go("https://dbmedia.fun/manga")}
                       image={book.cover}
                       title={book.title}
                       subtitle={book.title_ja ?? undefined}

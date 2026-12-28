@@ -1,6 +1,7 @@
 import type { VariantEvidence } from "@/db/bot-schema";
 
 const WIKI_ARTWORK_HOSTS = new Set([
+  "cdn.dbmedia.fun",
   "cdn.dragonballfr.com",
   "dragonballfr.com",
   "dragon-ball-official.com",
@@ -18,6 +19,12 @@ const WIKI_ARTWORK_HOSTS = new Set([
   "lineup.toei.co.jp",
   "toei-animation.com",
   "www.toei-animation.com",
+]);
+
+const OWNED_WIKI_ARTWORK_HOSTS = new Set([
+  "cdn.dbmedia.fun",
+  "cdn.dragonballfr.com",
+  "dragonballfr.com",
 ]);
 
 const LOCAL_OWNED_ARTWORK_RE =
@@ -40,7 +47,7 @@ export function safePrimaryUrl(value: string): string | null {
     for (const key of url.searchParams.keys())
       if (/token|secret|auth|password|signature|credential|api.?key/i.test(key)) return null;
     if (
-      (url.hostname === "cdn.dragonballfr.com" || url.hostname === "dragonballfr.com") &&
+      OWNED_WIKI_ARTWORK_HOSTS.has(url.hostname) &&
       !/^\/assets\/(?:manga|dbz\/officiel-|wiki\/episodes\/|wiki\/variants\/)/.test(url.pathname)
     )
       return null;

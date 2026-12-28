@@ -130,21 +130,29 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       );
     }),
     block(entries, isPublic, async () => {
+      if (!isPublic("/wiki/manga")) return [];
       const vols = await db
         .select({ id: botMangaVolumes.id, publishedAt: botMangaVolumes.publishedAt })
         .from(botMangaVolumes)
         .where(eq(botMangaVolumes.visible, true));
       return vols.map(
-        (v) => [`/wiki/manga/volume/${v.id}`, 0.6, contentDateFromSeconds(v.publishedAt)] as const,
+        (v) =>
+          [
+            tvCanonicalUrl(`/manga/volume/${v.id}`),
+            0.6,
+            contentDateFromSeconds(v.publishedAt),
+          ] as const,
       );
     }),
     block(entries, isPublic, async () => {
+      if (!isPublic("/wiki/manga")) return [];
       const chaps = await db
         .select({ id: botMangaChapters.id, publishedAt: botMangaChapters.publishedAt })
         .from(botMangaChapters)
         .where(eq(botMangaChapters.visible, true));
       return chaps.map(
-        (c) => [`/wiki/manga/${c.id}`, 0.6, contentDateFromSeconds(c.publishedAt)] as const,
+        (c) =>
+          [tvCanonicalUrl(`/manga/${c.id}`), 0.6, contentDateFromSeconds(c.publishedAt)] as const,
       );
     }),
     block(entries, isPublic, async () => {
@@ -229,6 +237,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       );
     }),
     block(entries, isPublic, async () => {
+      if (!isPublic("/wiki/databooks")) return [];
       // On n'annonce pas une fiche vide. 21 des 318 databooks n'ont ni planche
       // ni description — les lister, c'est promettre à un moteur un contenu
       // qui n'existe pas. `isDatabookIndexable` gouverne aussi le `robots` de
@@ -244,7 +253,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .where(eq(botDatabooks.visible, true));
       return rows
         .filter((r) => isDatabookIndexable(r as never))
-        .map((r) => [`/wiki/databooks/${r.id}`, 0.5, undefined] as const);
+        .map((r) => [tvCanonicalUrl(`/databooks/${r.id}`), 0.5, undefined] as const);
     }),
     // Journal : `publicPostFilter()` et non `published = true` — un article
     // programmé est « publié » avec une date future, le lister l'exposerait

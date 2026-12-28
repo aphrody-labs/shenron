@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { NextRequest } from "next/server";
+import { DEFAULT_PUBLIC_ORIGINS } from "@aphrody/shenron-config/public-urls";
 
 const MEDIA_DIR =
   process.env.SHENRON_INTERVIEWS_MEDIA_DIR || "/var/lib/shenron/data/interviews-media";
@@ -14,7 +15,7 @@ const VIDEO_CORS_HEADERS: Record<string, string> = {
   "Cross-Origin-Resource-Policy": "cross-origin",
 };
 
-const CDN_INTERVIEWS_BASE = "https://cdn.dragonballfr.com/assets/interviews-media";
+const CDN_INTERVIEWS_BASE = `${DEFAULT_PUBLIC_ORIGINS.cdn}/assets/interviews-media`;
 
 export function OPTIONS() {
   return new Response(null, { status: 204, headers: VIDEO_CORS_HEADERS });

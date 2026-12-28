@@ -22,6 +22,9 @@ import { join } from "node:path";
 
 export const UA = "ShenronPlanchesBot/1.0 (+https://dragonballfr.com; contact@aphrody.com)";
 export const OWN_HOSTS = new Set([
+  "dbmedia.fun",
+  "cdn.dbmedia.fun",
+  "media.dbmedia.fun",
   "dragonballfr.com",
   "www.dragonballfr.com",
   "cdn.dragonballfr.com",

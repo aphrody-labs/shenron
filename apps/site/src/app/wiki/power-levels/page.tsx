@@ -205,7 +205,7 @@ const CHARACTER_IMAGE_PATHS: Record<string, string> = {
 };
 
 const KAIOKEN_IMAGE_URL =
-  "https://cdn.dragonballfr.com/media/techniques/kaioken/7c35a32cdc575e2f2e0d4db0b6902e50d59035f21b07d99700290b04df3c2c69.webp";
+  "https://cdn.dbmedia.fun/media/techniques/kaioken/7c35a32cdc575e2f2e0d4db0b6902e50d59035f21b07d99700290b04df3c2c69.webp";
 
 export default async function PuissancesPage() {
   const [powersData, transformationsData, launch, t] = await Promise.all([

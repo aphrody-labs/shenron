@@ -75,9 +75,12 @@ describe("response headers", () => {
     expect(csp).toContain("connect-src 'self' https://discord.com wss://*.discordsays.com");
     expect(csp).toContain("wss://activity.dragonballfr.com");
     expect(csp).toContain("img-src 'self' data: https://cdn.discordapp.com");
+    expect(csp).toContain("https://cdn.dbmedia.fun");
+    expect(csp).toContain("https://dbmedia.fun");
+    expect(csp).toContain("https://media.dbmedia.fun");
     expect(csp).toContain("https://cdn.dragonballfr.com");
     expect(csp).toContain(
-      "media-src 'self' https://cdn.dragonballfr.com https://origin-cdn.dragonballfr.com blob:",
+      "media-src 'self' https://cdn.dbmedia.fun https://dbmedia.fun https://media.dbmedia.fun https://cdn.dragonballfr.com https://origin-cdn.dragonballfr.com blob:",
     );
     expect(csp).not.toContain("ws://localhost");
     expect(contentSecurityPolicy({ development: true })).toContain("ws://localhost:*");

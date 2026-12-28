@@ -14,6 +14,7 @@ import { WikiMarkdown } from "@/components/wiki/WikiMarkdown";
 import { resolveDatabookCategory } from "@/lib/databook-categories";
 import { assetUrl, dbUniverse } from "@/lib/db-universe";
 import { ogMeta } from "@/lib/og";
+import { mediaCanonicalUrl } from "@/lib/tv";
 import { JsonLd } from "@/components/JsonLd";
 import { parseDatabookId } from "@/lib/databooks-rules";
 import { toMillis, yearOf } from "@/lib/epoch";
@@ -157,7 +158,7 @@ export async function generateMetadata({
       // `n` et non `id` : `parseDatabookId` accepte les zéros de tête, donc
       // `/wiki/databooks/007` servait la fiche 7 en se déclarant canonique à
       // SA propre URL — un doublon indexable fabricable depuis l'extérieur.
-      canonical: `/wiki/databooks/${n}`,
+      canonical: mediaCanonicalUrl(`/databooks/${n}`),
     }),
   };
 }
@@ -182,7 +183,9 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
   const category = resolveDatabookCategory(book.category);
   const isInterview = book.kind === "interview" || category === "Interview";
   const coverRaw = publicDatabookImage(book.cover);
-  const coverOriginal = coverRaw ? (databookVariantUrl(coverRaw, null) ?? assetUrl(coverRaw)) : null;
+  const coverOriginal = coverRaw
+    ? (databookVariantUrl(coverRaw, null) ?? assetUrl(coverRaw))
+    : null;
   const coverDisplay = coverRaw ? (databookVariantUrl(coverRaw, 720) ?? coverOriginal) : null;
   const coverThumb = coverRaw ? (databookVariantUrl(coverRaw, 360) ?? coverDisplay) : null;
   const coverAmbient = coverRaw ? (databookVariantUrl(coverRaw, 160) ?? coverDisplay) : null;
@@ -494,10 +497,7 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
       )}
 
       {relatedBooks.length > 0 && (
-        <section
-          className="mt-12 space-y-4"
-          aria-labelledby="databook-same-collection-heading"
-        >
+        <section className="mt-12 space-y-4" aria-labelledby="databook-same-collection-heading">
           <div className="flex items-baseline justify-between gap-2">
             <h2
               id="databook-same-collection-heading"

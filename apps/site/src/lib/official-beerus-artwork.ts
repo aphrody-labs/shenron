@@ -32,7 +32,7 @@ export const OFFICIAL_BEERUS_ARTWORK = [
   {
     id: "background-wordmark",
     role: "decorative",
-    src: "https://cdn.dragonballfr.com/dragonball-super/e828e02158101c2c38efdf879d012a83977045857d56fed9a9a178455144d307.svg",
+    src: "https://cdn.dbmedia.fun/dragonball-super/e828e02158101c2c38efdf879d012a83977045857d56fed9a9a178455144d307.svg",
     sourceUrl: "https://dragonball-super.com/img/bg-txt.svg",
     sourcePage: "https://dragonball-super.com/en/",
     width: 6586.7,
@@ -44,7 +44,7 @@ export const OFFICIAL_BEERUS_ARTWORK = [
   {
     id: "beerus-portrait",
     role: "character",
-    src: "https://cdn.dragonballfr.com/dragonball-super/86effaa5c7f990d25f49ff6527312977332c35282f051a7ca3d00afbd4e8b336.jpg",
+    src: "https://cdn.dbmedia.fun/dragonball-super/86effaa5c7f990d25f49ff6527312977332c35282f051a7ca3d00afbd4e8b336.jpg",
     sourceUrl: "https://dragonball-super.com/img/chara/cr-beerus.jpg",
     sourcePage: "https://dragonball-super.com/en/",
     width: 1000,
@@ -56,7 +56,7 @@ export const OFFICIAL_BEERUS_ARTWORK = [
   {
     id: "broadcast-announcement-en",
     role: "announcement",
-    src: "https://cdn.dragonballfr.com/dragonball-super/317db92a510fb5ceb09df63a579fc53de75e9d17b0c34fa28c18f07369a68218.webp",
+    src: "https://cdn.dbmedia.fun/dragonball-super/317db92a510fb5ceb09df63a579fc53de75e9d17b0c34fa28c18f07369a68218.webp",
     sourceUrl: "https://dragonball-super.com/img/tp-txt2-02_en.webp",
     sourcePage: "https://dragonball-super.com/en/",
     width: 869,
@@ -68,7 +68,7 @@ export const OFFICIAL_BEERUS_ARTWORK = [
   {
     id: "button-highlight",
     role: "decorative",
-    src: "https://cdn.dragonballfr.com/dragonball-super/9962b0e402c10e9dbacdc2f564dcf72e979ec515b8979a7b1127580cffb6697e.png",
+    src: "https://cdn.dbmedia.fun/dragonball-super/9962b0e402c10e9dbacdc2f564dcf72e979ec515b8979a7b1127580cffb6697e.png",
     sourceUrl: "https://dragonball-super.com/img/btHL.png",
     sourcePage: "https://dragonball-super.com/en/",
     width: 170,
@@ -80,7 +80,7 @@ export const OFFICIAL_BEERUS_ARTWORK = [
   {
     id: "diamond-pattern",
     role: "decorative",
-    src: "https://cdn.dragonballfr.com/dragonball-super/d35315af83a9d56c424fd07df7583445614811b1a491494c7e65b54d96bc8eab.png",
+    src: "https://cdn.dbmedia.fun/dragonball-super/d35315af83a9d56c424fd07df7583445614811b1a491494c7e65b54d96bc8eab.png",
     sourceUrl: "https://dragonball-super.com/img/rhom.png",
     sourcePage: "https://dragonball-super.com/en/",
     width: 312,
@@ -92,7 +92,7 @@ export const OFFICIAL_BEERUS_ARTWORK = [
   {
     id: "dotted-divider",
     role: "decorative",
-    src: "https://cdn.dragonballfr.com/dragonball-super/d5562d42eddc016c3ff69e31cb27d5d651165a750dd141d4e41951e936f0b4e4.png",
+    src: "https://cdn.dbmedia.fun/dragonball-super/d5562d42eddc016c3ff69e31cb27d5d651165a750dd141d4e41951e936f0b4e4.png",
     sourceUrl: "https://dragonball-super.com/img/dot-line.png",
     sourcePage: "https://dragonball-super.com/en/",
     width: 41,
@@ -104,7 +104,7 @@ export const OFFICIAL_BEERUS_ARTWORK = [
   {
     id: "favicon",
     role: "icon",
-    src: "https://cdn.dragonballfr.com/dragonball-super/48f1e2b1deee6e2ad3c2bc29bd0f93cf77284141b44ae75b6c748d0378eda096.ico",
+    src: "https://cdn.dbmedia.fun/dragonball-super/48f1e2b1deee6e2ad3c2bc29bd0f93cf77284141b44ae75b6c748d0378eda096.ico",
     sourceUrl: "https://dragonball-super.com/img/favicon.ico",
     sourcePage: "https://dragonball-super.com/en/",
     width: 48,
@@ -116,7 +116,7 @@ export const OFFICIAL_BEERUS_ARTWORK = [
   {
     id: "footer-highlight",
     role: "decorative",
-    src: "https://cdn.dragonballfr.com/dragonball-super/de19ce170acdcf1692b700de668eea9bd8a74855edff98ef548a6eb62b76c4bf.png",
+    src: "https://cdn.dbmedia.fun/dragonball-super/de19ce170acdcf1692b700de668eea9bd8a74855edff98ef548a6eb62b76c4bf.png",
     sourceUrl: "https://dragonball-super.com/img/ftHL.png",
     sourcePage: "https://dragonball-super.com/en/",
     width: 1002,
@@ -128,7 +128,7 @@ export const OFFICIAL_BEERUS_ARTWORK = [
   {
     id: "gekitou-trailer-thumbnail",
     role: "trailer",
-    src: "https://cdn.dragonballfr.com/dragonball-super/de4b8cfe3584c10e388372024822798ada7a8d0cd723a0850cebd584187b410c.jpg",
+    src: "https://cdn.dbmedia.fun/dragonball-super/de4b8cfe3584c10e388372024822798ada7a8d0cd723a0850cebd584187b410c.jpg",
     sourceUrl: "https://dragonball-super.com/img/mv-thum02.jpg",
     sourcePage: "https://dragonball-super.com/en/",
     width: 1200,
@@ -140,7 +140,7 @@ export const OFFICIAL_BEERUS_ARTWORK = [
   {
     id: "goku-portrait",
     role: "character",
-    src: "https://cdn.dragonballfr.com/dragonball-super/d2bcc22bafb170b97fa57299e81000ca41c6f49998f569317976977c5cbc0f07.jpg",
+    src: "https://cdn.dbmedia.fun/dragonball-super/d2bcc22bafb170b97fa57299e81000ca41c6f49998f569317976977c5cbc0f07.jpg",
     sourceUrl: "https://dragonball-super.com/img/chara/cr-goku.jpg",
     sourcePage: "https://dragonball-super.com/en/",
     width: 1000,
@@ -152,7 +152,7 @@ export const OFFICIAL_BEERUS_ARTWORK = [
   {
     id: "header-highlight",
     role: "decorative",
-    src: "https://cdn.dragonballfr.com/dragonball-super/434f200232e25be1473bd92aec84c9cfc1ec2783bea8ebe2351f641f2a16c9d2.webp",
+    src: "https://cdn.dbmedia.fun/dragonball-super/434f200232e25be1473bd92aec84c9cfc1ec2783bea8ebe2351f641f2a16c9d2.webp",
     sourceUrl: "https://dragonball-super.com/img/hdHL.webp",
     sourcePage: "https://dragonball-super.com/en/",
     width: 1538,
@@ -164,7 +164,7 @@ export const OFFICIAL_BEERUS_ARTWORK = [
   {
     id: "introduction-space",
     role: "background",
-    src: "https://cdn.dragonballfr.com/dragonball-super/90bac0ee85a0fec71e717c6af29ebd63c8164f244b93ef9b9da25f46e2001599.jpg",
+    src: "https://cdn.dbmedia.fun/dragonball-super/90bac0ee85a0fec71e717c6af29ebd63c8164f244b93ef9b9da25f46e2001599.jpg",
     sourceUrl: "https://dragonball-super.com/img/bg-intro.jpg",
     sourcePage: "https://dragonball-super.com/en/",
     width: 3000,
@@ -176,7 +176,7 @@ export const OFFICIAL_BEERUS_ARTWORK = [
   {
     id: "key-visual",
     role: "keyVisual",
-    src: "https://cdn.dragonballfr.com/dragonball-super/12e1fc4845a0cd50e1d7f84450b19cf36d179aa623452f9defea582b8f331900.webp",
+    src: "https://cdn.dbmedia.fun/dragonball-super/12e1fc4845a0cd50e1d7f84450b19cf36d179aa623452f9defea582b8f331900.webp",
     sourceUrl: "https://dragonball-super.com/img/kv-2.webp",
     sourcePage: "https://dragonball-super.com/en/",
     width: 2800,
@@ -188,7 +188,7 @@ export const OFFICIAL_BEERUS_ARTWORK = [
   {
     id: "launch-trailer-thumbnail",
     role: "trailer",
-    src: "https://cdn.dragonballfr.com/dragonball-super/a5d9fec6d565ac73ee56f1578fa4134cfe52f81a8446251d52bf773fc15cfc4a.jpg",
+    src: "https://cdn.dbmedia.fun/dragonball-super/a5d9fec6d565ac73ee56f1578fa4134cfe52f81a8446251d52bf773fc15cfc4a.jpg",
     sourceUrl: "https://dragonball-super.com/img/mv-thum01.jpg",
     sourcePage: "https://dragonball-super.com/en/",
     width: 1200,
@@ -200,7 +200,7 @@ export const OFFICIAL_BEERUS_ARTWORK = [
   {
     id: "loading-emblem",
     role: "icon",
-    src: "https://cdn.dragonballfr.com/dragonball-super/d56507e41592e0c4ec35a599391796b56f74978fe1cb67dcc20060480f33e15e.png",
+    src: "https://cdn.dbmedia.fun/dragonball-super/d56507e41592e0c4ec35a599391796b56f74978fe1cb67dcc20060480f33e15e.png",
     sourceUrl: "https://dragonball-super.com/img/load.png",
     sourcePage: "https://dragonball-super.com/en/",
     width: 379,
@@ -212,7 +212,7 @@ export const OFFICIAL_BEERUS_ARTWORK = [
   {
     id: "logo-en",
     role: "logo",
-    src: "https://cdn.dragonballfr.com/dragonball-super/395c6052200aff36709084dcdb72e31e6ace6a5d7a16a6174d5c268c56dd3140.webp",
+    src: "https://cdn.dbmedia.fun/dragonball-super/395c6052200aff36709084dcdb72e31e6ace6a5d7a16a6174d5c268c56dd3140.webp",
     sourceUrl: "https://dragonball-super.com/img/logo_en.webp",
     sourcePage: "https://dragonball-super.com/en/",
     width: 1233,
@@ -224,7 +224,7 @@ export const OFFICIAL_BEERUS_ARTWORK = [
   {
     id: "logo-ja",
     role: "logo",
-    src: "https://cdn.dragonballfr.com/dragonball-super/524c64926fe58cfbefc75430f719a196f97451720843cccf23a22a22bfd2fada.webp",
+    src: "https://cdn.dbmedia.fun/dragonball-super/524c64926fe58cfbefc75430f719a196f97451720843cccf23a22a22bfd2fada.webp",
     sourceUrl: "https://dragonball-super.com/img/logo.webp",
     sourcePage: "https://dragonball-super.com/en/",
     width: 1233,
@@ -236,7 +236,7 @@ export const OFFICIAL_BEERUS_ARTWORK = [
   {
     id: "mega-shinnosuke-portrait",
     role: "artist",
-    src: "https://cdn.dragonballfr.com/dragonball-super/b5957245862be03dc27f9532910e53bc8b3539c245a9ee45492077df5b534e63.jpg",
+    src: "https://cdn.dbmedia.fun/dragonball-super/b5957245862be03dc27f9532910e53bc8b3539c245a9ee45492077df5b534e63.jpg",
     sourceUrl: "https://dragonball-super.com/img/music/at-mega.jpg",
     sourcePage: "https://dragonball-super.com/en/music/index.html",
     width: 1000,
@@ -248,7 +248,7 @@ export const OFFICIAL_BEERUS_ARTWORK = [
   {
     id: "noise-dark",
     role: "texture",
-    src: "https://cdn.dragonballfr.com/dragonball-super/698b9dbccee5e2b85492a24e832724e8f3e2960febee0aa59055d386f6f9e09e.png",
+    src: "https://cdn.dbmedia.fun/dragonball-super/698b9dbccee5e2b85492a24e832724e8f3e2960febee0aa59055d386f6f9e09e.png",
     sourceUrl: "https://dragonball-super.com/img/bg_nz-BL.png",
     sourcePage: "https://dragonball-super.com/en/",
     width: 400,
@@ -260,7 +260,7 @@ export const OFFICIAL_BEERUS_ARTWORK = [
   {
     id: "noise-light",
     role: "texture",
-    src: "https://cdn.dragonballfr.com/dragonball-super/d58b7a773ca4ff8d9509f750710a1352b9b7c6dca78f3057b1d9239942fa4a04.png",
+    src: "https://cdn.dbmedia.fun/dragonball-super/d58b7a773ca4ff8d9509f750710a1352b9b7c6dca78f3057b1d9239942fa4a04.png",
     sourceUrl: "https://dragonball-super.com/img/bg_nz-GL.png",
     sourcePage: "https://dragonball-super.com/en/",
     width: 400,
@@ -272,7 +272,7 @@ export const OFFICIAL_BEERUS_ARTWORK = [
   {
     id: "section-highlight",
     role: "decorative",
-    src: "https://cdn.dragonballfr.com/dragonball-super/1d717cfa19a8cd4b7dabf9690388f534cc3342f8d9df6f84f9e3542115938608.png",
+    src: "https://cdn.dbmedia.fun/dragonball-super/1d717cfa19a8cd4b7dabf9690388f534cc3342f8d9df6f84f9e3542115938608.png",
     sourceUrl: "https://dragonball-super.com/img/HL.png",
     sourcePage: "https://dragonball-super.com/en/",
     width: 379,
@@ -284,7 +284,7 @@ export const OFFICIAL_BEERUS_ARTWORK = [
   {
     id: "staff-space",
     role: "background",
-    src: "https://cdn.dragonballfr.com/dragonball-super/f47b226dc9697dd383d8b52ec15468728de00442cb5a64e7677e8a9a6afafd1f.jpg",
+    src: "https://cdn.dbmedia.fun/dragonball-super/f47b226dc9697dd383d8b52ec15468728de00442cb5a64e7677e8a9a6afafd1f.jpg",
     sourceUrl: "https://dragonball-super.com/img/bg-staff.jpg",
     sourcePage: "https://dragonball-super.com/en/",
     width: 2500,
@@ -296,7 +296,7 @@ export const OFFICIAL_BEERUS_ARTWORK = [
   {
     id: "star-emblem",
     role: "icon",
-    src: "https://cdn.dragonballfr.com/dragonball-super/2071eb0f121fef7d598f35b126e974bd76c1e120f9b37933b4f1c8226631b39f.png",
+    src: "https://cdn.dbmedia.fun/dragonball-super/2071eb0f121fef7d598f35b126e974bd76c1e120f9b37933b4f1c8226631b39f.png",
     sourceUrl: "https://dragonball-super.com/img/star.png",
     sourcePage: "https://dragonball-super.com/en/",
     width: 149,
@@ -308,7 +308,7 @@ export const OFFICIAL_BEERUS_ARTWORK = [
   {
     id: "surge-trailer-thumbnail",
     role: "trailer",
-    src: "https://cdn.dragonballfr.com/dragonball-super/20ed95a0f69f532d5208e8624c9f1933912eb2c595efb06cdadb1ae6a11a6526.jpg",
+    src: "https://cdn.dbmedia.fun/dragonball-super/20ed95a0f69f532d5208e8624c9f1933912eb2c595efb06cdadb1ae6a11a6526.jpg",
     sourceUrl: "https://dragonball-super.com/img/mv-thum03_en.jpg",
     sourcePage: "https://dragonball-super.com/en/",
     width: 1200,
@@ -320,7 +320,7 @@ export const OFFICIAL_BEERUS_ARTWORK = [
   {
     id: "toriyama-credit-en",
     role: "credit",
-    src: "https://cdn.dragonballfr.com/dragonball-super/78d1fee9f08dd2c0fe895723fec709fbebcade31b98bdcc600fcd26a167aa208.webp",
+    src: "https://cdn.dbmedia.fun/dragonball-super/78d1fee9f08dd2c0fe895723fec709fbebcade31b98bdcc600fcd26a167aa208.webp",
     sourceUrl: "https://dragonball-super.com/img/tp-txt1_en.webp",
     sourcePage: "https://dragonball-super.com/en/",
     width: 869,
@@ -332,7 +332,7 @@ export const OFFICIAL_BEERUS_ARTWORK = [
   {
     id: "touch-icon",
     role: "icon",
-    src: "https://cdn.dragonballfr.com/dragonball-super/ee6d5c2335962f09e86fd2336c767ae2770ad7d4b5bc770a42a9a876d33e3717.png",
+    src: "https://cdn.dbmedia.fun/dragonball-super/ee6d5c2335962f09e86fd2336c767ae2770ad7d4b5bc770a42a9a876d33e3717.png",
     sourceUrl: "https://dragonball-super.com/img/favicon180.png",
     sourcePage: "https://dragonball-super.com/en/",
     width: 180,
@@ -344,7 +344,7 @@ export const OFFICIAL_BEERUS_ARTWORK = [
   {
     id: "vicke-blanka-portrait",
     role: "artist",
-    src: "https://cdn.dragonballfr.com/dragonball-super/af64901c4d060811c64814b8a35cd246074d229725cb0a15709a7fc29becc794.jpg",
+    src: "https://cdn.dbmedia.fun/dragonball-super/af64901c4d060811c64814b8a35cd246074d229725cb0a15709a7fc29becc794.jpg",
     sourceUrl: "https://dragonball-super.com/img/music/at-vk.jpg",
     sourcePage: "https://dragonball-super.com/en/music/index.html",
     width: 1000,

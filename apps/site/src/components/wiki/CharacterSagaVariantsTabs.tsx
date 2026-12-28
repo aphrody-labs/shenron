@@ -71,6 +71,8 @@ export type CharacterSagaMessages = Pick<
 >;
 
 const WIKI_ARTWORK_HOSTS = new Set([
+  "cdn.dbmedia.fun",
+  "media.dbmedia.fun",
   "cdn.dragonballfr.com",
   "dragon-ball-official.com",
   "www.dragon-ball-official.com",
@@ -105,7 +107,9 @@ function safePrimaryUrl(value: string): string | null {
     for (const key of url.searchParams.keys())
       if (/token|secret|auth|password|signature|credential|api.?key/i.test(key)) return null;
     if (
-      url.hostname === "cdn.dragonballfr.com" &&
+      (url.hostname === "cdn.dbmedia.fun" ||
+        url.hostname === "media.dbmedia.fun" ||
+        url.hostname === "cdn.dragonballfr.com") &&
       !/^\/assets\/(?:manga|dbz\/officiel-|wiki\/episodes\/|wiki\/variants\/)/.test(url.pathname)
     )
       return null;

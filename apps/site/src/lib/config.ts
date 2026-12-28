@@ -26,6 +26,7 @@ import {
   originOf,
   resolveApiUrl,
   resolveAssetsUrl,
+  resolveMediaUrl,
   resolveSiteUrl,
   resolveTvUrl,
 } from "@aphrody/shenron-config/public-urls";
@@ -37,14 +38,17 @@ import { resolveBotApiServerUrl } from "@aphrody/shenron-config/services";
  */
 const PUBLIC_ENV = {
   NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+  NEXT_PUBLIC_MEDIA_URL: process.env.NEXT_PUBLIC_MEDIA_URL,
   NEXT_PUBLIC_TV_URL: process.env.NEXT_PUBLIC_TV_URL,
   NEXT_PUBLIC_SHENRON_API_URL: process.env.NEXT_PUBLIC_SHENRON_API_URL,
   NEXT_PUBLIC_SHENRON_ASSETS_URL: process.env.NEXT_PUBLIC_SHENRON_ASSETS_URL,
   SHENRON_PUBLIC_SITE_URL: process.env.SHENRON_PUBLIC_SITE_URL,
+  SHENRON_PUBLIC_MEDIA_URL: process.env.SHENRON_PUBLIC_MEDIA_URL,
   SHENRON_PUBLIC_TV_URL: process.env.SHENRON_PUBLIC_TV_URL,
   SHENRON_PUBLIC_API_URL: process.env.SHENRON_PUBLIC_API_URL,
   SHENRON_PUBLIC_ASSETS_URL: process.env.SHENRON_PUBLIC_ASSETS_URL,
   SHENRON_API_URL: process.env.SHENRON_API_URL,
+  SHENRON_MEDIA_URL: process.env.SHENRON_MEDIA_URL,
   SHENRON_TV_URL: process.env.SHENRON_TV_URL,
   BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
 };
@@ -84,8 +88,11 @@ export const API_ORIGIN = originOf(API_URL);
  */
 export const STATIC_PREFIX = (process.env.NEXT_PUBLIC_CDN_URL ?? "").trim().replace(/\/+$/, "");
 
-/** Origine du CDN objet (planches manga, illustrations wiki). */
+/** Canonical object-storage CDN origin (`https://cdn.dbmedia.fun`). */
 export const CDN_ORIGIN: string = DEFAULT_PUBLIC_ORIGINS.cdn;
+
+/** Backwards-compatible legacy CDN alias (`https://cdn.dragonballfr.com`). */
+export const LEGACY_CDN_ORIGIN: string = DEFAULT_PUBLIC_ORIGINS.legacyCdn;
 
 /** Origine de la documentation publique (`https://docs.dragonballfr.com`). */
 export const DOCS_ORIGIN: string = (
@@ -99,7 +106,10 @@ export const DOCS_ORIGIN: string = (
 /** URL publique du site (OG, liens absolus, metadataBase). Sans slash final. */
 export const SITE_URL = resolveSiteUrl(PUBLIC_ENV);
 
-/** URL publique du sous-domaine TV (`https://tv.dragonballfr.com`). Sans slash final. */
+/** Canonical public Media Hub origin (`https://dbmedia.fun`). Sans slash final. */
+export const MEDIA_URL = resolveMediaUrl(PUBLIC_ENV);
+
+/** Alias kept for TV callers (`https://dbmedia.fun`). Sans slash final. */
 export const TV_URL = resolveTvUrl(PUBLIC_ENV);
 
 /** Invitation Discord du serveur DBFR. */

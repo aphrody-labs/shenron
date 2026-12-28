@@ -3,17 +3,29 @@ import { DEFAULT_PUBLIC_ORIGINS } from "@aphrody/shenron-config/public-urls";
 import type { VideoSourceOption } from "@/components/tv/TvPlayer";
 import { isShenronEpisodeVideoURL } from "@/lib/episode-video-source";
 
-const FIRST_PARTY_ROOT_HOST = new URL(DEFAULT_PUBLIC_ORIGINS.site).hostname.toLowerCase();
+const FIRST_PARTY_ROOT_HOSTS = Array.from(
+  new Set([
+    new URL(DEFAULT_PUBLIC_ORIGINS.site).hostname.toLowerCase(),
+    "dragonballfr.com",
+    "dbmedia.fun",
+  ]),
+);
+
+const CDN_MEDIA_HOSTS = new Set(["cdn.dbmedia.fun", "cdn.dragonballfr.com"]);
+
+function isCdnMediaHost(hostname: string): boolean {
+  return CDN_MEDIA_HOSTS.has(hostname.toLowerCase());
+}
 
 /**
- * Only first-party origins (e.g. `cdn.dragonballfr.com`, `api.dragonballfr.com`)
+ * Only first-party origins (e.g. `cdn.dbmedia.fun`, `cdn.dragonballfr.com`, `api.dragonballfr.com`)
  * serve CORS headers and stable non-IP-bound tokens required by `<video>` / `hls.js`.
  * Third-party scraped HLS/MP4 URLs fail CORS in real browsers and must never be
  * selected as direct `<video>` sources ahead of playable iframe embeds.
  */
 export function isFirstPartyDirectMediaUrl(url: URL): boolean {
   const host = url.hostname.toLowerCase();
-  return host === FIRST_PARTY_ROOT_HOST || host.endsWith(`.${FIRST_PARTY_ROOT_HOST}`);
+  return FIRST_PARTY_ROOT_HOSTS.some((root) => host === root || host.endsWith(`.${root}`));
 }
 
 interface TvEpisodeSources {
@@ -74,7 +86,7 @@ export function tvSourcesForEpisode(
     if (isExpiredMailRuDirectUrl(url)) continue;
     if (!isFirstPartyDirectMediaUrl(url)) continue;
     if (
-      url.hostname === "cdn.dragonballfr.com" &&
+      isCdnMediaHost(url.hostname) &&
       !url.pathname.includes(`/episodes/${ep.id}/`) &&
       !(ep.id === 875 && url.pathname.includes("/episodes/beerus-01/"))
     ) {
@@ -98,7 +110,7 @@ export function tvSourcesForEpisode(
     if (isExpiredMailRuDirectUrl(url)) continue;
     if (url.hostname === "crunchyroll.com" || url.hostname.endsWith(".crunchyroll.com")) continue;
     if (
-      url.hostname === "cdn.dragonballfr.com" &&
+      isCdnMediaHost(url.hostname) &&
       !url.pathname.includes(`/episodes/${ep.id}/`) &&
       !(ep.id === 875 && url.pathname.includes("/episodes/beerus-01/"))
     ) {

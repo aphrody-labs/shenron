@@ -685,7 +685,7 @@ export const DEFAULT_HOME_CONFIG: HomeConfig = {
     scenes: HERO_SCENES.map(cloneScene),
     lede: DEFAULT_HERO_LEDE,
     ctaLabel: "Regarder",
-    ctaHref: "https://tv.dragonballfr.com",
+    ctaHref: "https://dbmedia.fun",
   },
   clips: { desktop: 8, tablet: 4 },
   sections: SECTION_ORDER.map((id) => ({

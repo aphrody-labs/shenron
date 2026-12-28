@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, test } from "bun:test";
-import { uploadMetadata } from "./deploy-worker";
+import { PROBE_ORIGINS, uploadMetadata } from "./deploy-worker";
 
 describe("deploy-worker upload metadata", () => {
   test("keeps live variables and R2 bindings, preserves secrets, adds no route", () => {
@@ -46,5 +46,10 @@ describe("deploy-worker upload metadata", () => {
       "_migration/manifests/live/",
     );
     expect(bindings.some((b) => b.name === "MANIFEST_SHARD_HASHES_0")).toBe(true);
+  });
+
+  test("probes both canonical dbmedia.fun and legacy dragonballfr.com CDN origins", () => {
+    expect(PROBE_ORIGINS).toContain("https://cdn.dbmedia.fun");
+    expect(PROBE_ORIGINS).toContain("https://cdn.dragonballfr.com");
   });
 });

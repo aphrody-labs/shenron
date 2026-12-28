@@ -228,7 +228,7 @@ test("CDN files retain complete pagination while lazy previews are bounded to th
   );
   expect(html.match(/<img\b/g)).toHaveLength(96);
   expect(html.match(/loading="lazy"/g)).toHaveLength(96);
-  expect(html).toContain('href="https://cdn.dragonballfr.com/public/cover-199.jpg"');
+  expect(html).toContain('href="https://cdn.dbmedia.fun/public/cover-199.jpg"');
   expect(html).toContain('href="/catalog/assets?path=%2F&amp;page=2&amp;all=1"');
   expect(html).not.toContain("/_next/image");
 });

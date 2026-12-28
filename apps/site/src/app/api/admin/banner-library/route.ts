@@ -30,7 +30,7 @@ export async function GET(req: Request) {
     return Response.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const cdnOrigin = (CDN_ORIGIN || "https://cdn.dragonballfr.com").replace(/\/+$/, "");
+  const cdnOrigin = (CDN_ORIGIN || "https://cdn.dbmedia.fun").replace(/\/+$/, "");
   const items: Entry[] = [];
   try {
     const res = await fetch(`${cdnOrigin}/catalog/assets/index.json`, {

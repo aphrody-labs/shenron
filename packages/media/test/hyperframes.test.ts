@@ -8,6 +8,7 @@ import {
   framesToSeconds,
   findActiveSubtitle,
 } from "../src/remotion-engine";
+import { buildCdnAssetUrls } from "../src/hyperframes/dragonball";
 
 describe("HyperFrames Zero-Download Streaming & Remotion Engine", () => {
   it("finds MP4 atom offsets correctly in binary buffers", () => {
@@ -83,5 +84,11 @@ describe("HyperFrames Zero-Download Streaming & Remotion Engine", () => {
     expect(findActiveSubtitle(subtitles, 150)?.text).toBe("Yamcha apparaît !");
     expect(findActiveSubtitle(subtitles, 250)?.text).toBe("Rōgafūfūken !");
     expect(findActiveSubtitle(subtitles, 400)).toBeNull();
+  });
+
+  it("builds Dragon Ball CDN asset URLs against cdn.dbmedia.fun by default", () => {
+    const urls = buildCdnAssetUrls(875);
+    expect(urls.sourceMp4).toBe("https://cdn.dbmedia.fun/media/episodes/875/source.mp4");
+    expect(urls.hero240).toBe("https://cdn.dbmedia.fun/media/episodes/875/hero-240.webp");
   });
 });

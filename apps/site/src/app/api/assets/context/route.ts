@@ -28,7 +28,7 @@ export async function GET(request: Request) {
       {
         error: "missing_query",
         usage:
-          "Pass ?type=character&slug=son-goku | ?type=episode&id=1 | ?type=manga&id=1 | ?type=databook&id=1 | ?type=soundtrack&slug=... | ?q=goku | ?src=https://cdn.dragonballfr.com/...",
+          "Pass ?type=character&slug=son-goku | ?type=episode&id=1 | ?type=manga&id=1 | ?type=databook&id=1 | ?type=soundtrack&slug=... | ?q=goku | ?src=https://cdn.dbmedia.fun/...",
       },
       { status: 400, headers: PUBLIC_ASSET_CORS },
     );

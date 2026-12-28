@@ -6,7 +6,7 @@
  * Usage:
  *   bunx @aphrody-labs/shenron-client health
  *   bunx @aphrody-labs/shenron-client context character son-goku
- *   bunx @aphrody-labs/shenron-client context --src https://cdn.dragonballfr.com/assets/wiki/...
+ *   bunx @aphrody-labs/shenron-client context --src https://cdn.dbmedia.fun/assets/wiki/...
  *   bunx @aphrody-labs/shenron-client compose character son-goku --layout sheet --embed --out goku.svg
  *   bunx @aphrody-labs/shenron-client svg dragon-ball --stars 4 --out db4.svg
  *   bunx @aphrody-labs/shenron-client crop --chapter 1 --page 1 --x 0 --y 0 --w 0.5 --h 0.5 --out panel.svg

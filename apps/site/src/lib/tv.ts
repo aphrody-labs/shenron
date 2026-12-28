@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Single source of truth for Shenron TV (`tv.dragonballfr.com` / `/tv*`):
+ * Single source of truth for Shenron Media / TV (`dbmedia.fun`, legacy `tv.dragonballfr.com` / `/tv*`):
  * host detection, canonical URLs, movie series metadata, sorting, and shared view types.
  */
 
-export const TV_ORIGIN = "https://tv.dragonballfr.com";
+export const MEDIA_ORIGIN = "https://dbmedia.fun";
+export const TV_ORIGIN = MEDIA_ORIGIN;
+export const LEGACY_TV_ORIGIN = "https://tv.dragonballfr.com";
 
 export type TvSection = "episodes" | "movies" | "timeline" | "gallery";
 
@@ -100,10 +102,20 @@ export function sortTvMovies<T extends { series: string; year: number | null }>(
   });
 }
 
-/** True when running on the dedicated `tv.dragonballfr.com` (or `tv.*`) host. */
+/** True when running on the dedicated `dbmedia.fun` media domain (or legacy `tv.*` host). */
+export function isMediaHostname(hostname: string): boolean {
+  const normalized = hostname.toLowerCase().replace(/:\d+$/, "");
+  return (
+    normalized === "dbmedia.fun" ||
+    normalized.endsWith(".dbmedia.fun") ||
+    normalized === "tv.dragonballfr.com" ||
+    normalized.startsWith("tv.")
+  );
+}
+
+/** Alias kept for backwards compatibility across components and contract tests. */
 export function isTvHostname(hostname: string): boolean {
-  const normalized = hostname.toLowerCase();
-  return normalized === "tv.dragonballfr.com" || normalized.startsWith("tv.");
+  return isMediaHostname(hostname);
 }
 
 /** Resolve an internal TV subpath (`"/"`, `"/movies"`, `"/timeline"`, `"/watch/879"`) for the active host. */
@@ -124,8 +136,13 @@ export function rewriteLegacyTvHref(href: string): string {
   return href;
 }
 
-/** Build a canonical absolute URL on `tv.dragonballfr.com`. */
-export function tvCanonicalUrl(subpath: string): string {
+/** Build a canonical absolute URL on `dbmedia.fun`. */
+export function mediaCanonicalUrl(subpath: string): string {
   const clean = subpath.startsWith("/") ? subpath : `/${subpath}`;
-  return `${TV_ORIGIN}${clean === "/" ? "" : clean}`;
+  return `${MEDIA_ORIGIN}${clean === "/" ? "" : clean}`;
+}
+
+/** Build a canonical absolute URL on `dbmedia.fun` (legacy alias for TV callers). */
+export function tvCanonicalUrl(subpath: string): string {
+  return mediaCanonicalUrl(subpath);
 }

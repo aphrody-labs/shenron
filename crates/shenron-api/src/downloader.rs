@@ -27,6 +27,10 @@ const APPROVED_PROBE_HOSTS: &[&str] = &[
     "cdn.dragonballfr.com",
     "tv.dragonballfr.com",
     "docs.dragonballfr.com",
+    "dbmedia.fun",
+    "www.dbmedia.fun",
+    "cdn.dbmedia.fun",
+    "media.dbmedia.fun",
 ];
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -75,7 +79,11 @@ pub struct AssetProbeRequest {
 
 /// Split a resource of `total_bytes` into deterministic FluxDown HTTP Range segments.
 #[must_use]
-pub fn plan_segments(total_bytes: u64, chunk_bytes: u64, concurrency: usize) -> FluxDownSegmentPlan {
+pub fn plan_segments(
+    total_bytes: u64,
+    chunk_bytes: u64,
+    concurrency: usize,
+) -> FluxDownSegmentPlan {
     if total_bytes == 0 {
         return FluxDownSegmentPlan {
             total_bytes: 0,
@@ -277,15 +285,25 @@ mod tests {
 
     #[test]
     fn manga_batch_planner_generates_ordered_pages_and_crop_urls() {
-        let batch = plan_manga_batch(
-            "db",
-            1,
-            3,
-            "https://dragonballfr.com",
-            "https://cdn.dragonballfr.com",
-        );
+        let batch =
+            plan_manga_batch("db", 1, 3, "https://dragonballfr.com", "https://cdn.dbmedia.fun");
         assert_eq!(batch.total_pages, 3);
         assert_eq!(batch.jobs.len(), 3);
+        assert!(batch.jobs[0].url.starts_with("https://cdn.dbmedia.fun/assets/manga/db/"));
         assert!(batch.jobs[0].crop_url.contains("/api/assets/crop?chapter=1&page=1"));
+    }
+
+    #[test]
+    fn approved_probe_hosts_include_dbmedia_and_legacy_hosts() {
+        for host in [
+            "dbmedia.fun",
+            "www.dbmedia.fun",
+            "cdn.dbmedia.fun",
+            "media.dbmedia.fun",
+            "dragonballfr.com",
+            "cdn.dragonballfr.com",
+        ] {
+            assert!(APPROVED_PROBE_HOSTS.contains(&host), "missing approved host {host}");
+        }
     }
 }

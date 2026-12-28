@@ -29,10 +29,10 @@ export const metadata: Metadata = {
 
 function toCdnUrl(url: string): string {
   const trimmed = url.trim();
-  if (/^https?:\/\/tv\.dragonballfr\.com\/assets\//i.test(trimmed)) {
+  if (/^https?:\/\/(?:tv\.dragonballfr\.com|dbmedia\.fun)\/assets\//i.test(trimmed)) {
     return trimmed.replace(
-      /^https?:\/\/tv\.dragonballfr\.com\/assets\//i,
-      "https://cdn.dragonballfr.com/assets/",
+      /^https?:\/\/(?:tv\.dragonballfr\.com|dbmedia\.fun)\/assets\//i,
+      "https://cdn.dbmedia.fun/assets/",
     );
   }
   return assetUrl(trimmed) ?? trimmed;

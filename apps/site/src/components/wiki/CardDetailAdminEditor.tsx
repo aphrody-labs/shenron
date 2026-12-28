@@ -124,7 +124,7 @@ export function CardDetailAdminEditor({ card }: { card: EditableCardData }) {
         setFrontDims({ w: probe.naturalWidth, h: probe.naturalHeight });
       }
     });
-    probe.src = src.startsWith("./") ? `https://cdn.dragonballfr.com/${src.slice(2)}` : src;
+    probe.src = src.startsWith("./") ? `https://cdn.dbmedia.fun/${src.slice(2)}` : src;
     return () => {
       active = false;
     };

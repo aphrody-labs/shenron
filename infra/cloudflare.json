@@ -1,13 +1,20 @@
 {
   "$comment": "Single declarative manifest of Shenron Cloudflare + single kept OVH VPS (n3) production infrastructure (ADR 0013). n1 and n2 are terminated.",
   "schema": 1,
-  "updatedAt": "2026-12-03",
+  "updatedAt": "2026-12-28",
   "cloudflare": {
     "accountEnv": "CLOUDFLARE_ACCOUNT_ID",
     "zone": {
       "name": "dragonballfr.com",
       "ssl": "strict",
       "nameServers": ["duke.ns.cloudflare.com", "veda.ns.cloudflare.com"]
+    },
+    "mediaZone": {
+      "name": "dbmedia.fun",
+      "id": "86aaf28dd127f8350daff05d3a3f7afb",
+      "ssl": "strict",
+      "canonicalCdn": "https://cdn.dbmedia.fun",
+      "canonicalMediaSite": "https://dbmedia.fun"
     },
     "workers": {
       "site": {
@@ -32,7 +39,12 @@
           "www.dragonballfr.com/*",
           "wiki.dragonballfr.com/*",
           "tv.dragonballfr.com/*",
-          "games.dragonballfr.com/*"
+          "games.dragonballfr.com/*",
+          "manga.dragonballfr.com/*",
+          "dbmedia.fun/*",
+          "www.dbmedia.fun/*",
+          "tv.dbmedia.fun/*",
+          "manga.dbmedia.fun/*"
         ],
         "bypassToOriginTunnel": [
           "dragonballfr.com/api/v1/*",
@@ -41,7 +53,11 @@
           "dragonballfr.com/api/internal/*",
           "dragonballfr.com/api/a2a/*",
           "dragonballfr.com/.well-known/mcp.json",
-          "dragonballfr.com/mcp*"
+          "dragonballfr.com/mcp*",
+          "tv.dragonballfr.com/api/v1/*",
+          "dbmedia.fun/api/v1/*",
+          "dbmedia.fun/api/local/*",
+          "dbmedia.fun/api/public/*"
         ]
       },
       "cdn": {
@@ -57,7 +73,20 @@
           "tv.dragonballfr.com/assets/wiki/*",
           "games.dragonballfr.com/assets/wiki/*",
           "dragonballfr.com/assets/dragonballcn/*",
-          "dragonballfr.com/assets/manga/*"
+          "dragonballfr.com/assets/manga/*",
+          "cdn.dbmedia.fun/*",
+          "media.dbmedia.fun/*",
+          "dbmedia.fun/assets/wiki/*",
+          "dbmedia.fun/assets/dragonballcn/*",
+          "dbmedia.fun/assets/manga/*",
+          "dbmedia.fun/assets/gallery/*",
+          "dbmedia.fun/assets/fluxdown/*",
+          "dbmedia.fun/assets/ext/*",
+          "dbmedia.fun/assets/dbz/*",
+          "dbmedia.fun/media/*",
+          "dbmedia.fun/adn/*",
+          "dbmedia.fun/releases/*",
+          "dbmedia.fun/publications/*"
         ]
       }
     },
@@ -73,7 +102,9 @@
         "admin.dragonballfr.com",
         "manga.dragonballfr.com",
         "dev.dragonballfr.com",
-        "db.dragonballfr.com"
+        "db.dragonballfr.com",
+        "tv.dragonballfr.com",
+        "dbmedia.fun"
       ]
     },
     "hyperdrive": {

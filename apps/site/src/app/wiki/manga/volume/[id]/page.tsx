@@ -19,6 +19,7 @@ import { EntityParticipation } from "@/components/social/EntityParticipation";
 import { isEditableAsset } from "@/lib/images";
 import { assetUrl } from "@/lib/db-universe";
 import { ogMeta } from "@/lib/og";
+import { mediaCanonicalUrl } from "@/lib/tv";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import type { Book as BookSchema, WithContext } from "schema-dts";
@@ -95,7 +96,7 @@ export async function generateMetadata({
       title: `${volume.series} — Volume ${volume.volume_number}`,
       description,
       image: volume.cover ? assetUrl(volume.cover) : undefined,
-      canonical: `/wiki/manga/volume/${volume.id}`,
+      canonical: mediaCanonicalUrl(`/manga/volume/${volume.id}`),
     }),
   };
 }

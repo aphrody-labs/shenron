@@ -49,9 +49,9 @@ test("CDN image selection uses existing revision-pinned owner, encodes URL paths
     totalFiles: 123,
   });
   expect(data.files).toHaveLength(2);
-  expect(data.files[0]?.url).toBe("https://cdn.dragonballfr.com/assets/wiki/episode.mp4");
+  expect(data.files[0]?.url).toBe("https://cdn.dbmedia.fun/assets/wiki/episode.mp4");
   expect(data.files[0]?.kind).toBe("video");
-  expect(data.files[1]?.url).toBe("https://cdn.dragonballfr.com/assets/wiki/scan%20one.png");
+  expect(data.files[1]?.url).toBe("https://cdn.dbmedia.fun/assets/wiki/scan%20one.png");
   expect(data.files[1]?.kind).toBe("image");
   expect(data.folders).toEqual([{ path: "/assets/wiki/other/", name: "other" }]);
 
@@ -59,7 +59,7 @@ test("CDN image selection uses existing revision-pinned owner, encodes URL paths
     new URLSearchParams({ path: "/assets/wiki/", page: "2", kind: "image" }),
   );
   expect(imagesOnly.files).toHaveLength(1);
-  expect(imagesOnly.files[0]?.url).toBe("https://cdn.dragonballfr.com/assets/wiki/scan%20one.png");
+  expect(imagesOnly.files[0]?.url).toBe("https://cdn.dbmedia.fun/assets/wiki/scan%20one.png");
 });
 
 test("invalid namespace and pagination fail before fetching the projection", async () => {

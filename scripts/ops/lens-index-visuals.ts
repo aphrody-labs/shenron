@@ -89,7 +89,7 @@ export interface VisualBackfillRecord {
 const DEFAULT_OUT_PATH = "data/lens-visuals.jsonl";
 const SITE_INDEX_REL_PATH = "apps/site/src/lib/lens-frame-index.ts";
 const FRAME_CATALOG_REL_PATH = "apps/bot/assets/render/frame-catalog.json";
-const DEFAULT_CDN_BASE = "https://cdn.dragonballfr.com";
+const DEFAULT_CDN_BASE = "https://cdn.dbmedia.fun";
 const DEFAULT_SITE_BASE = "https://dragonballfr.com";
 
 export function parseCliArgs(argv: readonly string[]): LensIndexCliOptions {

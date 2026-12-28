@@ -13,7 +13,7 @@ import { FeatureEnabled } from "~/guards/FeatureEnabled";
 import { DatabooksService, type Databook, type PlateHit } from "~/services/DatabooksService";
 import { SHENRON_THEME, SHENRON_SEPARATORS, renderProgressBar } from "~/lib/embeds";
 import {
-  SITE_URL,
+  TV_URL,
   clip,
   linkLabel,
   linkRow,
@@ -44,7 +44,7 @@ function databookButtons(d?: Databook) {
     {
       label: "Consulter sur DragonBallFR",
       emoji: "🌐",
-      url: d ? `/wiki/databooks/${d.id}` : "/wiki/databooks",
+      url: d ? `${TV_URL}/databooks/${d.id}` : `${TV_URL}/databooks`,
     },
     { label: "Arbitre de Canonicité", emoji: "📜", url: "/wiki/canon" },
   ]);
@@ -112,7 +112,7 @@ export class DatabooksCommands {
         ),
       )
       .setTitle(clip(`📚 ${d.title}`, 256))
-      .setURL(`${SITE_URL}/wiki/databooks/${d.id}`)
+      .setURL(`${TV_URL}/databooks/${d.id}`)
       .setColor(couleur(d.category))
       .setDescription(
         [
@@ -230,7 +230,7 @@ export class DatabooksCommands {
           {
             label: `Planche ${p.number} sur le site`,
             emoji: "📖",
-            url: `/wiki/databooks/${p.databookId}`,
+            url: `${TV_URL}/databooks/${p.databookId}`,
           },
         ]),
       ],
@@ -248,7 +248,7 @@ export class DatabooksCommands {
     const embed = new EmbedBuilder()
       .setAuthor(wikiAuthor("ARCHIVES JAPONAISES TRANSCRITES · RECHERCHE"))
       .setTitle(clip(`📖 ${p.title} — Planche ${p.number}`, 256))
-      .setURL(`${SITE_URL}/wiki/databooks/${p.databookId}`)
+      .setURL(`${TV_URL}/databooks/${p.databookId}`)
       .setColor(couleur(p.category))
       .setDescription(
         [
@@ -326,7 +326,7 @@ export class DatabooksCommands {
     const embed = new EmbedBuilder()
       .setAuthor(wikiAuthor(`ARCHIVES & MANUSCRITS · ${fiche.title}`))
       .setTitle(`📖 Planche n°${planche.number}`)
-      .setURL(`${SITE_URL}/wiki/databooks/${fiche.id}`)
+      .setURL(`${TV_URL}/databooks/${fiche.id}`)
       .setColor(couleur(fiche.category))
       .setDescription(
         [
@@ -404,7 +404,7 @@ export class DatabooksCommands {
                 `${SHENRON_SEPARATORS.solid}`,
                 ...lot.map((d) => {
                   const n = d.pages.length;
-                  return `• [**${linkLabel(d.title, 90)}**](${SITE_URL}/wiki/databooks/${d.id}) — **${annee(d.published_at)}**${n ? ` · \`${n} planches\`` : ""}`;
+                  return `• [**${linkLabel(d.title, 90)}**](${TV_URL}/databooks/${d.id}) — **${annee(d.published_at)}**${n ? ` · \`${n} planches\`` : ""}`;
                 }),
                 `${SHENRON_SEPARATORS.solid}`,
               ].join("\n"),

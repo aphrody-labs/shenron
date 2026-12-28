@@ -28,6 +28,8 @@ const ALLOWED_IMAGE_HOSTS = new Set([
   "makeshop-multi-images.akamaized.net",
   "dragonball.center",
   "www.dragonball.center",
+  "cdn.dbmedia.fun",
+  "media.dbmedia.fun",
   "cdn.dragonballfr.com",
 ]);
 
@@ -49,10 +51,10 @@ function normalizeCardAssetUrl(raw: string | null | undefined): string | null {
   const trimmed = raw?.trim() ?? "";
   if (!trimmed) return null;
   if (trimmed.startsWith("./assets/")) {
-    return `https://cdn.dragonballfr.com/${trimmed.slice(2)}`;
+    return `https://cdn.dbmedia.fun/${trimmed.slice(2)}`;
   }
   if (trimmed.startsWith("/assets/")) {
-    return `https://cdn.dragonballfr.com${trimmed}`;
+    return `https://cdn.dbmedia.fun${trimmed}`;
   }
   return /^https?:\/\//i.test(trimmed) ? trimmed : null;
 }
@@ -146,7 +148,7 @@ async function mirrorImageToR2(
   }
 
   return {
-    url: `https://cdn.dragonballfr.com/assets/fluxdown/cards/${sha256}.${kind.ext}`,
+    url: `https://cdn.dbmedia.fun/assets/fluxdown/cards/${sha256}.${kind.ext}`,
     width: dimensions.width,
     height: dimensions.height,
     sha256,

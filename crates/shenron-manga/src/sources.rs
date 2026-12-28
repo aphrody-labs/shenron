@@ -57,7 +57,7 @@ pub const DEFAULT_MANGA_SOURCES: &[SourceDescriptor] = &[
         kind: MangaSourceKind::DragonBallFrCdn,
         series_code: "DATABOOKS",
         language: "ja",
-        base_url: "https://cdn.dragonballfr.com/assets/ext",
+        base_url: "https://cdn.dbmedia.fun/assets/ext",
         editorial_freeze_applies: true,
     },
 ];
@@ -115,6 +115,7 @@ mod tests {
             .find(|s| s.id == "dbfr-cdn-databooks")
             .expect("databooks source registered");
         assert!(db.editorial_freeze_applies);
+        assert_eq!(db.base_url, "https://cdn.dbmedia.fun/assets/ext");
     }
 
     #[test]

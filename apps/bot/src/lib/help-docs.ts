@@ -927,7 +927,7 @@ export const COMMAND_DOCS: Record<string, CommandDocEntry> = {
   gallery: {
     summary: "Recherche dans la galerie officielle Dragon Ball (images, vidéos, SVG).",
     mechanics:
-      "Filtre par mot-clé, type de média, série et tri depuis `tv.dragonballfr.com/gallery`.",
+      "Filtre par mot-clé, type de média, série et tri depuis `dbmedia.fun/gallery`.",
     examples: ["/gallery query:Goku kind:image"],
     guideId: "wiki-pws",
   },

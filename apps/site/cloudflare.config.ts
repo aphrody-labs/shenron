@@ -60,6 +60,12 @@ export default defineConfig({
       NODE_ENV: bindings.text("production"),
       // Better Auth runs directly inside the Worker over Hyperdrive -> n3 PostgreSQL.
       SHENRON_AUTH_LOCAL: bindings.text("1"),
+      // Canonical public origins baked into the Worker runtime (site + dbmedia.fun media hub + R2 CDN).
+      NEXT_PUBLIC_SITE_URL: bindings.text("https://dragonballfr.com"),
+      NEXT_PUBLIC_MEDIA_URL: bindings.text("https://dbmedia.fun"),
+      NEXT_PUBLIC_TV_URL: bindings.text("https://dbmedia.fun"),
+      NEXT_PUBLIC_CDN_URL: bindings.text("https://cdn.dbmedia.fun"),
+      NEXT_PUBLIC_SHENRON_ASSETS_URL: bindings.text("https://cdn.dbmedia.fun"),
       // Serve Vite/vinext static assets & fonts from Workers Static Assets on the site origin.
       SHENRON_WORKERS_ASSETS: bindings.text("1"),
       // CDN images on R2 are already AVIF/WebP; serve directly without /_next/image double-hop.

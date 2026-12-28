@@ -32,6 +32,14 @@ export type PublicUrlEnv = Readonly<Record<string, string | undefined>>;
 
 export const PUBLIC_URL_ENV = {
   site: ["NEXT_PUBLIC_SITE_URL", "SHENRON_PUBLIC_SITE_URL", "SITE_PUBLIC_URL", "BETTER_AUTH_URL"],
+  media: [
+    "NEXT_PUBLIC_MEDIA_URL",
+    "SHENRON_PUBLIC_MEDIA_URL",
+    "SHENRON_MEDIA_URL",
+    "NEXT_PUBLIC_TV_URL",
+    "SHENRON_PUBLIC_TV_URL",
+    "SHENRON_TV_URL",
+  ],
   tv: ["NEXT_PUBLIC_TV_URL", "SHENRON_PUBLIC_TV_URL", "SHENRON_TV_URL"],
   api: [
     "NEXT_PUBLIC_SHENRON_API_URL",
@@ -47,10 +55,14 @@ export const PUBLIC_URL_ENV = {
 /** Fallback origins used only when no variable is set. */
 export const DEFAULT_PUBLIC_ORIGINS = {
   site: "https://dragonballfr.com",
-  tv: "https://tv.dragonballfr.com",
+  /** Canonical dedicated media domain (TV, episodes, movies, manga, databooks, music, gallery). */
+  media: "https://dbmedia.fun",
+  tv: "https://dbmedia.fun",
+  legacyTv: "https://tv.dragonballfr.com",
   api: "https://bot.dragonballfr.com",
-  /** Dedicated object-storage CDN for heavy assets (manga pages, wiki art). */
-  cdn: "https://cdn.dragonballfr.com",
+  /** Dedicated object-storage CDN for heavy assets (manga pages, wiki art, episode media). */
+  cdn: "https://cdn.dbmedia.fun",
+  legacyCdn: "https://cdn.dragonballfr.com",
 } as const;
 
 /**
@@ -78,7 +90,12 @@ export function resolveSiteUrl(env: PublicUrlEnv): string {
   return firstSet(env, PUBLIC_URL_ENV.site) ?? DEFAULT_PUBLIC_ORIGINS.site;
 }
 
-/** Public TV subdomain origin, without trailing slash. */
+/** Public media origin (`dbmedia.fun`), without trailing slash. */
+export function resolveMediaUrl(env: PublicUrlEnv): string {
+  return firstSet(env, PUBLIC_URL_ENV.media) ?? DEFAULT_PUBLIC_ORIGINS.media;
+}
+
+/** Public TV/media origin, without trailing slash. */
 export function resolveTvUrl(env: PublicUrlEnv): string {
   return firstSet(env, PUBLIC_URL_ENV.tv) ?? DEFAULT_PUBLIC_ORIGINS.tv;
 }
@@ -119,6 +136,7 @@ export function canonicalDbzAssetUrl(
   if (url.username || url.password || !["http:", "https:"].includes(url.protocol)) return null;
   const origins = [
     DEFAULT_PUBLIC_ORIGINS.cdn,
+    DEFAULT_PUBLIC_ORIGINS.legacyCdn,
     DEFAULT_PUBLIC_ORIGINS.api,
     DEFAULT_PUBLIC_ORIGINS.site,
     assetsBase,
@@ -128,7 +146,11 @@ export function canonicalDbzAssetUrl(
   if (!relative && !origins.includes(url.origin)) return null;
   if (!url.pathname.startsWith("/assets/dbz/")) return null;
   const assets = originOf(assetsBase);
-  const destination = [originOf(apiBase), originOf(siteBase)].includes(assets)
+  const destination = [
+    originOf(apiBase),
+    originOf(siteBase),
+    originOf(DEFAULT_PUBLIC_ORIGINS.legacyCdn),
+  ].includes(assets)
     ? DEFAULT_PUBLIC_ORIGINS.cdn
     : assetsBase;
   return `${joinUrl(destination, url.pathname)}${url.search}${url.hash}`;
@@ -164,14 +186,16 @@ export function originOf(url: string): string {
 }
 
 /**
- * Mirror host for a failed asset URL: the CDN and the bot serve the same
- * `/assets/**` tree, so a network error on one retries the other. Returns
- * `null` when the URL is on neither host.
+ * Mirror host for a failed asset URL: by default mirrors between the canonical
+ * CDN (`cdn.dbmedia.fun`) and the legacy CDN (`cdn.dragonballfr.com`), and maps
+ * `bot.dragonballfr.com` to `cdn.dbmedia.fun`. When explicit `cdnOrigin` /
+ * `apiOrigin` arguments are passed, swaps strictly between those two hosts.
+ * Returns `null` when the URL is on none of the configured hosts.
  */
 export function assetMirrorUrl(
   url: string,
   cdnOrigin: string = DEFAULT_PUBLIC_ORIGINS.cdn,
-  apiOrigin: string = DEFAULT_PUBLIC_ORIGINS.api,
+  apiOrigin: string = DEFAULT_PUBLIC_ORIGINS.legacyCdn,
 ): string | null {
   let u: URL;
   try {
@@ -181,9 +205,16 @@ export function assetMirrorUrl(
   }
   const cdn = new URL(cdnOrigin).host;
   const api = new URL(apiOrigin).host;
+  const botHost = new URL(DEFAULT_PUBLIC_ORIGINS.api).host;
   if (u.host === cdn) u.host = api;
   else if (u.host === api) u.host = cdn;
-  else return null;
+  else if (
+    cdnOrigin === DEFAULT_PUBLIC_ORIGINS.cdn &&
+    apiOrigin === DEFAULT_PUBLIC_ORIGINS.legacyCdn &&
+    u.host === botHost
+  ) {
+    u.host = cdn;
+  } else return null;
   return u.toString();
 }
 
@@ -282,6 +313,13 @@ export function ownImageRemotePatterns(env: PublicUrlEnv): RemoteImagePattern[] 
     patternFor(DEFAULT_PUBLIC_ORIGINS.cdn, "/assets/**"),
     patternFor(DEFAULT_PUBLIC_ORIGINS.cdn, "/dbz/**"),
     patternFor(DEFAULT_PUBLIC_ORIGINS.cdn, "/adn/*.png"),
+    patternFor(
+      DEFAULT_PUBLIC_ORIGINS.legacyCdn,
+      "/publications/nozawa-yamaguchi-sdbh-ja/objects/**",
+    ),
+    patternFor(DEFAULT_PUBLIC_ORIGINS.legacyCdn, "/assets/**"),
+    patternFor(DEFAULT_PUBLIC_ORIGINS.legacyCdn, "/dbz/**"),
+    patternFor(DEFAULT_PUBLIC_ORIGINS.legacyCdn, "/adn/*.png"),
     patternFor(resolveAssetsUrl(env), "/assets/**"),
     patternFor(resolveAssetsUrl(env), "/dbz/**"),
     patternFor(api, "/db/**"),
@@ -313,6 +351,8 @@ export function ownImageRemotePatterns(env: PublicUrlEnv): RemoteImagePattern[] 
 export const ALL_TRUSTED_MEDIA_HOSTS: readonly string[] = [
   "dragonballfr.com",
   "**.dragonballfr.com",
+  "dbmedia.fun",
+  "**.dbmedia.fun",
   "**.r2.dev",
   "**.r2.cloudflarestorage.com",
   "**.workers.dev",

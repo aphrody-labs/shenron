@@ -65,7 +65,7 @@ export function parseManifest(value: unknown): ReleaseManifest | null {
 }
 
 const CDN_RELEASES_BASE = (
-  process.env.SHENRON_RELEASES_CDN_URL?.trim() || "https://cdn.dragonballfr.com/releases"
+  process.env.SHENRON_RELEASES_CDN_URL?.trim() || "https://cdn.dbmedia.fun/releases"
 ).replace(/\/+$/, "");
 
 export async function latestRelease(): Promise<ReleaseManifest | null> {

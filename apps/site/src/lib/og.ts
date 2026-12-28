@@ -77,7 +77,9 @@ export function ogMeta({
       : {};
 
   const fullCanonical = canonical
-    ? `${SITE_URL}${canonical.startsWith("/") ? "" : "/"}${canonical}`
+    ? /^https?:\/\//i.test(canonical)
+      ? canonical
+      : `${SITE_URL}${canonical.startsWith("/") ? "" : "/"}${canonical}`
     : SITE_URL;
   return {
     alternates: {

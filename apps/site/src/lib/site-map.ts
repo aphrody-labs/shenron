@@ -146,7 +146,7 @@ const MERGED_HIDDEN_KEYS = new Set(["donations"]);
 /** Destinations hors registre : elles ne sont pas refermables, donc pas gatables. */
 const EXTRA_DESTINATIONS: readonly SiteDestination[] = [
   {
-    href: "https://tv.dragonballfr.com/gallery",
+    href: "https://dbmedia.fun/gallery",
     label: getReferenceTranslations("categories")("gallery.label"),
     blurb: getReferenceTranslations("categories")("gallery.blurb"),
     journey: "oeuvres",

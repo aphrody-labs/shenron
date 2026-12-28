@@ -1,3 +1,4 @@
+import { DEFAULT_PUBLIC_ORIGINS } from "@aphrody/shenron-config/public-urls";
 import { container, injectable, inject } from "tsyringe";
 import {
   Bot,
@@ -74,8 +75,7 @@ import {
   type ButtonStyleName,
 } from "~/ui";
 
-export const TICKET_BANNER_URL =
-  "https://cdn.dragonballfr.com/assets/gallery/public/ticket-beerus.png";
+export const TICKET_BANNER_URL = `${DEFAULT_PUBLIC_ORIGINS.cdn}/assets/gallery/public/ticket-beerus.png`;
 
 export function buildTicketPanelMessage() {
   const categories: Array<{

@@ -73,9 +73,9 @@ describe("home redesign UI/UX — hero, immersive sections & click feedback", ()
     expect(html).toContain(`src="${LOGO_SRC}"`);
     expect(html).toContain("<video");
     expect(html).toContain("https://cdn.dragonballfr.com/media/episodes/877/c/source.mp4");
-    expect(html).toContain('href="https://tv.dragonballfr.com/watch/877"');
-    expect(html).toContain('href="https://tv.dragonballfr.com/watch/875"');
-    expect(html).toContain('href="https://tv.dragonballfr.com/watch/876"');
+    expect(html).toContain('href="https://dbmedia.fun/watch/877"');
+    expect(html).toContain('href="https://dbmedia.fun/watch/875"');
+    expect(html).toContain('href="https://dbmedia.fun/watch/876"');
     expect(html).not.toContain('href="/wiki/episodes/');
   });
 

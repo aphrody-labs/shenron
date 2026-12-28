@@ -59,7 +59,8 @@ export * from "./types";
 
 export const DEFAULT_BASE_URL = "https://dragonballfr.com";
 export const DEFAULT_API_BASE_URL = "https://api.dragonballfr.com";
-export const DEFAULT_CDN_BASE_URL = "https://cdn.dragonballfr.com";
+export const DEFAULT_MEDIA_BASE_URL = "https://dbmedia.fun";
+export const DEFAULT_CDN_BASE_URL = "https://cdn.dbmedia.fun";
 export const DEFAULT_TIMEOUT_MS = 15_000;
 export const DEFAULT_RETRIES = 2;
 export const DEFAULT_RETRY_DELAY_MS = 250;

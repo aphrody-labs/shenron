@@ -4,6 +4,7 @@ import { dbUniverse } from "@/lib/db-universe";
 import { SoundtracksGrid } from "@/components/wiki/SoundtracksGrid";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { ogMeta } from "@/lib/og";
+import { mediaCanonicalUrl } from "@/lib/tv";
 import { pageHero } from "@/lib/banner-config";
 import { T } from "@/components/T";
 
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
     description:
       "Explorez les génériques d'ouverture, chansons d'insertion des combats et thèmes orchestraux de Dragon Ball, Z, GT, Super et Daima.",
     type: "website",
-    canonical: "/wiki/music",
+    canonical: mediaCanonicalUrl("/music"),
   }),
 };
 

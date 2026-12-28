@@ -39,7 +39,7 @@ export class GameStorageManager {
     this.secretAccessKey =
       config.secretAccessKey ?? process.env.R2_SECRET_ACCESS_KEY ?? "dev-secret";
     this.publicCdnOrigin =
-      config.publicCdnOrigin ?? process.env.NEXT_PUBLIC_CDN_URL ?? "https://cdn.dragonballfr.com";
+      config.publicCdnOrigin ?? process.env.NEXT_PUBLIC_CDN_URL ?? "https://cdn.dbmedia.fun";
   }
 
   /**

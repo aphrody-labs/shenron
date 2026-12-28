@@ -25,6 +25,7 @@ export const SIDEBAR_JOURNEYS: readonly Journey[] = [
 
 /** Admin-only pages hidden from public visitors but kept in the sidebar for admins. */
 const ADMIN_SIDEBAR_HREFS: ReadonlySet<string> = new Set([
+  "https://dbmedia.fun/gallery",
   "https://tv.dragonballfr.com/gallery",
   "/assets",
   "/catalog",

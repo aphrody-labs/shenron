@@ -156,25 +156,25 @@ export const CURATED_LENS_SAMPLES: readonly LensCuratedSample[] = [
   {
     id: "animeFrame",
     kind: "anime",
-    src: "https://cdn.dragonballfr.com/assets/ext/db_episodes_frames/DBS/ep009/frame-00008.webp",
+    src: "https://cdn.dbmedia.fun/assets/ext/db_episodes_frames/DBS/ep009/frame-00008.webp",
     hint: "DBS ep 9 Beerus ritual",
   },
   {
     id: "mangaPanel",
     kind: "manga",
-    src: "https://dragonballfr.com/assets/manga/DB/regular/vol2/011.webp",
+    src: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol2/011.webp",
     hint: "Manga planche Dragon Ball Tome 2 Kamehameha",
   },
   {
     id: "databookPlate",
     kind: "databook",
-    src: "https://cdn.dragonballfr.com/assets/wiki/databooks/36582dcd-493a-4d2b-b597-edbc28b0f74a.jpg",
+    src: "https://cdn.dbmedia.fun/assets/wiki/databooks/36582dcd-493a-4d2b-b597-edbc28b0f74a.jpg",
     hint: "Databook Dragon Ball Z scan",
   },
   {
     id: "officialCard",
     kind: "card",
-    src: "https://cdn.dragonballfr.com/assets/dbz/characters/gogeta.webp",
+    src: "https://cdn.dbmedia.fun/assets/dbz/characters/gogeta.webp",
     hint: "Gogeta Super Saiyan",
   },
 ];

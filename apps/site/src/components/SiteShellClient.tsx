@@ -35,7 +35,8 @@ import { KintoUn } from "@aphrody/shenron-ui/toriyama/KintoUn";
 import { CommandMenu } from "@/components/CommandMenu";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { NavAuth } from "@/components/NavAuth";
-import { SITE_URL } from "@/lib/config";
+import { isMediaHostname } from "@/lib/tv";
+import { SITE_URL, TV_URL } from "@/lib/config";
 import { useLangue, useRubrique } from "@/lib/i18n/client";
 import { MOBILE_PRIMARY_DESTINATIONS } from "@/lib/site-menu";
 import type { Journey } from "@/lib/site-map";
@@ -50,10 +51,9 @@ import { ScrollToTopButton } from "@/components/ScrollToTopButton";
 import { PwaControls } from "@/components/PwaProvider";
 
 const subscribeHost = () => () => {};
-const readIsTvHost = () =>
-  typeof window !== "undefined" &&
-  (window.location.hostname === "tv.dragonballfr.com" ||
-    window.location.hostname.startsWith("tv."));
+const MEDIA_ORIGIN = TV_URL.replace(/\/+$/, "");
+const readIsMediaHost = () =>
+  typeof window !== "undefined" && isMediaHostname(window.location.hostname);
 const serverFalse = () => false;
 
 export type { ShellJourney };
@@ -72,6 +72,8 @@ const JOURNEY_ICONS: Partial<Record<Journey, ReactNode>> = {
 const TAB_ICONS: Record<string, { icon: ReactNode; activeIcon?: ReactNode }> = {
   "/": { icon: <Maison size={22} />, activeIcon: <MaisonPleine size={22} /> },
   "/wiki": { icon: <DragonRadar size={22} /> },
+  "https://dbmedia.fun": { icon: <Tv size={22} /> },
+  "https://dbmedia.fun/manga": { icon: <PlancheManga size={22} /> },
   "https://tv.dragonballfr.com": { icon: <Tv size={22} /> },
   "/wiki/manga": { icon: <PlancheManga size={22} /> },
   "/wiki/episodes": { icon: <Tv size={22} /> },
@@ -85,23 +87,34 @@ const TAB_ICONS: Record<string, { icon: ReactNode; activeIcon?: ReactNode }> = {
  */
 function NavLink({ href, children, ...rest }: ShellLinkProps) {
   const router = useRouter();
-  const isTvHost = useSyncExternalStore(subscribeHost, readIsTvHost, serverFalse);
+  const isMediaHost = useSyncExternalStore(subscribeHost, readIsMediaHost, serverFalse);
   const resolvedHref = useMemo(() => {
-    if (!isTvHost) return href;
+    if (!isMediaHost) return href;
     if (href.startsWith("http://") || href.startsWith("https://")) {
-      if (href === "https://tv.dragonballfr.com" || href === "https://tv.dragonballfr.com/") {
-        return "/";
-      }
-      if (href.startsWith("https://tv.dragonballfr.com/")) {
-        return href.slice("https://tv.dragonballfr.com".length) || "/";
+      for (const origin of [MEDIA_ORIGIN, "https://dbmedia.fun", "https://tv.dragonballfr.com"]) {
+        if (href === origin || href === `${origin}/`) return "/";
+        if (href.startsWith(`${origin}/`)) return href.slice(origin.length) || "/";
       }
       return href;
     }
     if (href === "/tv" || href === "/tv/") return "/";
     if (href.startsWith("/tv/")) return href.slice("/tv".length);
+    if (href === "/wiki/manga" || href === "/wiki/manga/") return "/manga";
+    if (href.startsWith("/wiki/manga/") && !href.startsWith("/wiki/manga/interviews")) {
+      return `/manga/${href.slice("/wiki/manga/".length)}`;
+    }
+    if (href === "/wiki/databooks" || href === "/wiki/databooks/") return "/databooks";
+    if (href.startsWith("/wiki/databooks/")) {
+      return `/databooks/${href.slice("/wiki/databooks/".length)}`;
+    }
+    if (href === "/wiki/gifs" || href === "/wiki/gifs/") return "/gifs";
+    if (href === "/wiki/music" || href === "/wiki/music/") return "/music";
+    if (href.startsWith("/publications/") || href === "/lens" || href === "/assets" || href === "/catalog") {
+      return href;
+    }
     if (href.startsWith("/")) return `${SITE_URL}${href}`;
     return href;
-  }, [href, isTvHost]);
+  }, [href, isMediaHost]);
 
   const isExternal = resolvedHref.startsWith("http://") || resolvedHref.startsWith("https://");
   const prefetch = useCallback(() => {
@@ -143,7 +156,7 @@ export function SiteShellClient({
   const tk = useTranslations("kit");
   const rubrique = useRubrique();
   const [armed, setArmed] = useState(false);
-  const isTvHost = useSyncExternalStore(subscribeHost, readIsTvHost, serverFalse);
+  const isMediaHost = useSyncExternalStore(subscribeHost, readIsMediaHost, serverFalse);
 
   const labels = useMemo<ShellLabels>(
     () => ({
@@ -196,10 +209,10 @@ export function SiteShellClient({
     [rubrique],
   );
 
-  const effectivePathname = isTvHost
+  const effectivePathname = isMediaHost
     ? pathname === "/"
-      ? "https://tv.dragonballfr.com"
-      : pathname
+      ? MEDIA_ORIGIN
+      : `${MEDIA_ORIGIN}${pathname}`
     : pathname;
 
   return (
@@ -207,7 +220,7 @@ export function SiteShellClient({
       pathname={effectivePathname}
       siteStyle
       brand={{
-        href: isTvHost ? SITE_URL : "/",
+        href: isMediaHost ? SITE_URL : "/",
         label: dico.shell.brandLabel,
         mark: <KintoUn hauteur={22} decorative />,
         // DRAGONBALL.FR logo (`packages/ui/assets/brand`); the link carries the accessible name.

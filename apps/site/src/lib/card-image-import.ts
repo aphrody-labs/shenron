@@ -69,7 +69,8 @@ export async function readCardImageAsset(
     throw new CardImageImportError("image_integrity_mismatch", 422);
   }
   const addressed =
-    url.origin === DEFAULT_PUBLIC_ORIGINS.cdn &&
+    (url.origin === DEFAULT_PUBLIC_ORIGINS.cdn ||
+      url.origin === DEFAULT_PUBLIC_ORIGINS.legacyCdn) &&
     /^\/publications\/[a-z0-9-]+\/objects\/([a-f0-9]{64})\.(?:png|jpe?g|webp|gif|avif)$/.exec(
       url.pathname,
     );

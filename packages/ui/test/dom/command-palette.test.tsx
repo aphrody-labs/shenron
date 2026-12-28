@@ -118,7 +118,7 @@ test("loading is announced, empty results remain visible, and keyboard navigatio
     expect(screen.getByRole("status").textContent).toBe("1 result");
     fireEvent.keyDown(input, { key: "Home" });
     fireEvent.keyDown(input, { key: "Enter" });
-    expect(destinations).toEqual(["/wiki/search?q=guide", "/wiki/databooks/7"]);
+    expect(destinations).toEqual(["/wiki/search?q=guide", "https://dbmedia.fun/databooks/7"]);
   } finally {
     complete(Response.json(empty));
     cleanup();
@@ -223,7 +223,7 @@ test("the shared palette runs without Next against a configurable Bun search ser
     for (const category of categories) expect(document.body.textContent).toContain(category);
     expect(screen.getByText("Primary source")).toBeTruthy();
     fireEvent.click(screen.getByText("databooks"));
-    expect(destinations).toEqual(["/wiki/databooks/22"]);
+    expect(destinations).toEqual(["https://dbmedia.fun/databooks/22"]);
   } finally {
     cleanup();
     await server.stop(true);

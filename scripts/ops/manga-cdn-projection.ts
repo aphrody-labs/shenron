@@ -83,27 +83,42 @@ export function overlayMangaChapter(
   };
 }
 
+const DEFAULT_CDN_ORIGIN = "https://cdn.dbmedia.fun";
+const ALLOWED_CDN_ORIGINS = new Set([
+  "https://cdn.dbmedia.fun",
+  "https://cdn.dragonballfr.com",
+]);
+const ALLOWED_IMAGE_ORIGINS = new Set([
+  "https://cdn.dbmedia.fun",
+  "https://dbmedia.fun",
+  "https://dragonballfr.com",
+  "https://cdn.dragonballfr.com",
+  "https://bot.dragonballfr.com",
+]);
+const ALLOWED_PUBLIC_API_ORIGINS = new Set([
+  "https://dragonballfr.com",
+  "https://dbmedia.fun",
+]);
+
 export function projectMangaCdn(
   snapshot: MangaPublicSnapshot,
   inventory: Record<string, Asset>,
   inventorySha256: string,
-  indexUrl: string,
+  indexUrl = `${DEFAULT_CDN_ORIGIN}/publications/manga-catalogue/index.json`,
 ) {
   const root = mangaPublicationRoot(indexUrl),
     artifacts = new Map<string, string>();
+  const indexOrigin = new URL(indexUrl).origin;
+  const targetCdnOrigin = ALLOWED_CDN_ORIGINS.has(indexOrigin) ? indexOrigin : DEFAULT_CDN_ORIGIN;
   const images = new Map<string, { path: string; originalPath: string; asset: Asset }>();
   if (!/^[a-f0-9]{64}$/.test(inventorySha256) || !Number.isFinite(Date.parse(snapshot.observedAt)))
     throw Error("A pinned public inventory and observed snapshot are required");
   function image(raw: unknown): string | null {
     if (raw === null || raw === undefined || raw === "") return null;
     if (typeof raw !== "string") throw Error("Invalid public image reference");
-    const url = new URL(raw.replace(/^\.\//, "/"), "https://dragonballfr.com");
+    const url = new URL(raw.replace(/^\.\//, "/"), targetCdnOrigin);
     if (
-      ![
-        "https://dragonballfr.com",
-        "https://cdn.dragonballfr.com",
-        "https://bot.dragonballfr.com",
-      ].includes(url.origin) ||
+      !ALLOWED_IMAGE_ORIGINS.has(url.origin) ||
       url.search ||
       url.hash ||
       url.username ||
@@ -123,7 +138,7 @@ export function projectMangaCdn(
       throw Error(`Image is not in the qualified public inventory: ${originalPath}`);
     const path = originalPath;
     images.set(path, { path, originalPath, asset });
-    return new URL(path, "https://cdn.dragonballfr.com").href;
+    return new URL(path, targetCdnOrigin).href;
   }
   const volumes: CdnMangaVolume[] = snapshot.volumes
     .map((row) => ({
@@ -221,7 +236,7 @@ export async function collectPublicMangaSnapshot(
   origin: string,
   fetcher: typeof fetch = fetch,
 ): Promise<MangaPublicSnapshot> {
-  if (new URL(origin).origin !== "https://dragonballfr.com")
+  if (!ALLOWED_PUBLIC_API_ORIGINS.has(new URL(origin).origin))
     throw Error("Only the canonical public API may feed the snapshot");
   const json = async (path: string) => {
     const response = await fetcher(new URL(path, origin), {

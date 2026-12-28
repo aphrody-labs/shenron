@@ -11,7 +11,7 @@ test("the official artwork projection exposes the complete immutable public inve
   expect(new Set(OFFICIAL_BEERUS_ARTWORK.map((asset) => asset.sha256)).size).toBe(27);
   for (const asset of OFFICIAL_BEERUS_ARTWORK) {
     const url = new URL(asset.src);
-    expect(url.origin).toBe("https://cdn.dragonballfr.com");
+    expect(url.origin).toBe("https://cdn.dbmedia.fun");
     expect(asset.sha256).toMatch(/^[a-f0-9]{64}$/);
     expect(url.pathname).toMatch(
       new RegExp(`^/dragonball-super/${asset.sha256}\\.(webp|png|jpg|svg|ico)$`),

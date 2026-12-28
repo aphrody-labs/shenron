@@ -56,19 +56,13 @@ pub const ALIAS_CF_API_TOKEN: &[&str] = &["CLOUDFLARE_API_TOKEN", "CF_API_TOKEN"
 pub const ALIAS_CF_ACCOUNT_ID: &[&str] =
     &["CLOUDFLARE_ACCOUNT_ID", "R2_ACCOUNT_ID", "CF_ACCOUNT_ID"];
 pub const ALIAS_CF_ZONE_ID: &[&str] = &["CLOUDFLARE_ZONE_ID", "CF_ZONE_ID"];
-pub const ALIAS_S3_ENDPOINT: &[&str] =
-    &["SHENRON_S3_ENDPOINT", "R2_ENDPOINT", "S3_ENDPOINT"];
-pub const ALIAS_S3_REGION: &[&str] =
-    &["SHENRON_S3_REGION", "R2_REGION", "AWS_REGION"];
-pub const ALIAS_S3_BUCKET: &[&str] =
-    &["SHENRON_S3_BUCKET", "R2_BUCKET", "S3_BUCKET"];
+pub const ALIAS_S3_ENDPOINT: &[&str] = &["SHENRON_S3_ENDPOINT", "R2_ENDPOINT", "S3_ENDPOINT"];
+pub const ALIAS_S3_REGION: &[&str] = &["SHENRON_S3_REGION", "R2_REGION", "AWS_REGION"];
+pub const ALIAS_S3_BUCKET: &[&str] = &["SHENRON_S3_BUCKET", "R2_BUCKET", "S3_BUCKET"];
 pub const ALIAS_S3_ACCESS_KEY_ID: &[&str] =
     &["SHENRON_S3_ACCESS_KEY_ID", "R2_ACCESS_KEY_ID", "AWS_ACCESS_KEY_ID"];
-pub const ALIAS_S3_SECRET_ACCESS_KEY: &[&str] = &[
-    "SHENRON_S3_SECRET_ACCESS_KEY",
-    "R2_SECRET_ACCESS_KEY",
-    "AWS_SECRET_ACCESS_KEY",
-];
+pub const ALIAS_S3_SECRET_ACCESS_KEY: &[&str] =
+    &["SHENRON_S3_SECRET_ACCESS_KEY", "R2_SECRET_ACCESS_KEY", "AWS_SECRET_ACCESS_KEY"];
 pub const ALIAS_CDN_PUBLIC_URL: &[&str] =
     &["SHENRON_CDN_URL", "NEXT_PUBLIC_CDN_URL", "R2_PUBLIC_URL"];
 pub const ALIAS_GEMINI_API_KEY: &[&str] = &["GEMINI_API_KEY", "GOOGLE_API_KEY"];
@@ -291,11 +285,13 @@ impl ServerEnv {
             }
         });
 
-        let s3_region = env_first(source, ALIAS_S3_REGION).map(|v| v.value).unwrap_or_else(|| "auto".to_owned());
+        let s3_region = env_first(source, ALIAS_S3_REGION)
+            .map(|v| v.value)
+            .unwrap_or_else(|| "auto".to_owned());
 
         let cdn_public_url = env_first(source, ALIAS_CDN_PUBLIC_URL)
             .map(|v| v.value.trim_end_matches('/').to_owned())
-            .unwrap_or_else(|| "https://cdn.dragonballfr.com".to_owned());
+            .unwrap_or_else(|| "https://cdn.dbmedia.fun".to_owned());
 
         let alias_conflicts = STRICT_ALIAS_GROUPS
             .iter()
@@ -353,10 +349,19 @@ impl ServerEnv {
             ai_chat_base_url: env_first(source, ALIAS_AI_CHAT_BASE_URL),
             ai_chat_model: env_first(source, &["SHENRON_AI_CHAT_MODEL"]),
             ai_chat_api_key: env_first(source, &["SHENRON_AI_CHAT_API_KEY"]),
-            ai_http_token: env_first(source, &["SHENRON_AI_HTTP_TOKEN", "SHENRON_API_TOKEN", "SHENRON_AI_TOKEN"]),
-            ai_embed_base_url: env_first(source, &["SHENRON_AI_EMBED_BASE_URL", "SHENRON_EMBED_BASE_URL"]),
+            ai_http_token: env_first(
+                source,
+                &["SHENRON_AI_HTTP_TOKEN", "SHENRON_API_TOKEN", "SHENRON_AI_TOKEN"],
+            ),
+            ai_embed_base_url: env_first(
+                source,
+                &["SHENRON_AI_EMBED_BASE_URL", "SHENRON_EMBED_BASE_URL"],
+            ),
             ai_embed_model: env_first(source, &["SHENRON_AI_EMBED_MODEL", "SHENRON_EMBED_MODEL"]),
-            ai_embed_dimensions: env_first(source, &["SHENRON_AI_EMBED_DIMENSIONS", "SHENRON_EMBED_DIM"]),
+            ai_embed_dimensions: env_first(
+                source,
+                &["SHENRON_AI_EMBED_DIMENSIONS", "SHENRON_EMBED_DIM"],
+            ),
             rag_backend: env_first(source, &["RAG_BACKEND"]),
             gemini_api_key: env_first(source, ALIAS_GEMINI_API_KEY),
             openai_api_key: env_first(source, &["OPENAI_API_KEY"]),
@@ -373,11 +378,7 @@ impl ServerEnv {
             return "unconfigured";
         };
         let lower = ep.value.to_ascii_lowercase();
-        if lower.contains("r2.cloudflarestorage.com") {
-            "cloudflare-r2"
-                } else {
-            "s3-compatible"
-        }
+        if lower.contains("r2.cloudflarestorage.com") { "cloudflare-r2" } else { "s3-compatible" }
     }
 
     /// True when S3/R2 has endpoint, access key, and secret key ready for SigV4 calls.
@@ -610,5 +611,18 @@ mod tests {
         assert!(!diag.contains("r2_key_secret_abc"));
         assert!(!diag.contains("r2_secret_xyz_999"));
         assert!(diag.contains("\"mismatch\""));
+        assert_eq!(env.cdn_public_url, "https://cdn.dbmedia.fun");
+    }
+
+    #[test]
+    fn cdn_public_url_defaults_to_dbmedia_and_respects_overrides() {
+        let empty: HashMap<&'static str, &'static str> = HashMap::new();
+        assert_eq!(ServerEnv::from_source(&empty).cdn_public_url, "https://cdn.dbmedia.fun");
+
+        for var in ["SHENRON_CDN_URL", "NEXT_PUBLIC_CDN_URL", "R2_PUBLIC_URL"] {
+            let mut map = HashMap::new();
+            map.insert(var, "https://cdn.dragonballfr.com/");
+            assert_eq!(ServerEnv::from_source(&map).cdn_public_url, "https://cdn.dragonballfr.com");
+        }
     }
 }

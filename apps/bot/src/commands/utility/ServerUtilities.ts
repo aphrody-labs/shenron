@@ -530,7 +530,7 @@ export class ServerUtilityCommands {
           .setLabel("URL d'image / bannière (optionnel)")
           .setStyle(TextInputStyle.Short)
           .setRequired(false)
-          .setPlaceholder("https://cdn.dragonballfr.com/..."),
+          .setPlaceholder("https://cdn.dbmedia.fun/..."),
       ),
     );
     await interaction.showModal(modal);

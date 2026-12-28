@@ -31,3 +31,29 @@ test("the GIF library inherits the public episode policy, without opening adjace
   expect(isPathPublic("/wiki/gifs", { openKeys: [] })).toBe(true);
   expect(isPathPublic("/wiki/gifs-unpublished", { openKeys: [] })).toBe(false);
 });
+
+test("canonical dbmedia.fun and short media paths resolve and enforce gating", () => {
+  expect(findEntry("https://dbmedia.fun")?.key).toBe("episodes");
+  expect(findEntry("https://dbmedia.fun/watch/875")?.key).toBe("episodes");
+  expect(findEntry("https://dbmedia.fun/movies")?.key).toBe("movies");
+  expect(findEntry("https://dbmedia.fun/movies/broly")?.key).toBe("movies");
+  expect(findEntry("https://dbmedia.fun/timeline")?.key).toBe("timeline");
+  expect(findEntry("https://dbmedia.fun/manga")?.key).toBe("manga");
+  expect(findEntry("/manga")?.key).toBe("manga");
+  expect(findEntry("https://dbmedia.fun/databooks")?.key).toBe("databooks");
+  expect(findEntry("/databooks/7")?.key).toBe("databooks");
+  expect(findEntry("https://dbmedia.fun/music")?.key).toBe("music");
+  expect(findEntry("/music")?.key).toBe("music");
+
+  expect(isPathPublic("https://dbmedia.fun", { openKeys: [] })).toBe(true);
+  expect(isPathPublic("https://dbmedia.fun/movies", { openKeys: [] })).toBe(true);
+  expect(isPathPublic("https://dbmedia.fun/timeline", { openKeys: [] })).toBe(true);
+  expect(isPathPublic("https://dbmedia.fun/manga", { openKeys: [] })).toBe(true);
+  expect(isPathPublic("/manga", { openKeys: [] })).toBe(true);
+  expect(isPathPublic("https://dbmedia.fun/databooks", { openKeys: [] })).toBe(false);
+  expect(isPathPublic("https://dbmedia.fun/databooks", { openKeys: ["databooks"] })).toBe(true);
+  expect(isPathPublic("/databooks/7", { openKeys: [] })).toBe(false);
+  expect(isPathPublic("https://dbmedia.fun/music", { openKeys: [] })).toBe(false);
+  expect(isPathPublic("https://dbmedia.fun/music", { openKeys: ["music"] })).toBe(true);
+  expect(isPathPublic("https://tv.dragonballfr.com/movies", { openKeys: [] })).toBe(true);
+});

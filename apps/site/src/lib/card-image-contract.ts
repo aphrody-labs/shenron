@@ -10,6 +10,12 @@ type CardImageEvidence = {
   frontImageRights?: string;
 };
 
+const ALLOWED_CARD_IMAGE_CDN_ORIGINS = new Set([
+  DEFAULT_PUBLIC_ORIGINS.cdn,
+  "https://cdn.dbmedia.fun",
+  "https://cdn.dragonballfr.com",
+]);
+
 /** Shared by the existing catalogue import and the image-only administrative writer. */
 export function validateCardImageEvidence(row: CardImageEvidence, context: z.RefinementCtx) {
   if (
@@ -36,7 +42,7 @@ export function validateCardImageEvidence(row: CardImageEvidence, context: z.Ref
     const image = new URL(row.frontImageUrl);
     const source = new URL(row.frontImageSourceUrl!);
     if (
-      image.origin !== DEFAULT_PUBLIC_ORIGINS.cdn ||
+      !ALLOWED_CARD_IMAGE_CDN_ORIGINS.has(image.origin) ||
       image.href !== row.frontImageUrl ||
       image.username ||
       image.password ||

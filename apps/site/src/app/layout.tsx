@@ -185,6 +185,7 @@ export default async function RootLayout({
         <link rel="preconnect" href={CDN_ORIGIN} />
         <link rel="preconnect" href={CDN_ORIGIN} crossOrigin="anonymous" />
         <link rel="dns-prefetch" href={CDN_ORIGIN} />
+        <link rel="dns-prefetch" href="https://dbmedia.fun" />
         <link
           rel="preconnect"
           href={

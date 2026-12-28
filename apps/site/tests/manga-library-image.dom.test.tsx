@@ -52,7 +52,7 @@ test("foreign covers retain their identity and owned scan queries retain their s
     mangaLibraryImageUrl("https://bot.dragonballfr.com/assets/manga/DBS/ch1316/001.webp?v=2"),
   ).toBe("/assets/manga/DBS/ch1316/001.webp?v=2");
   expect(mangaLibraryImageUrl("./assets/ext/db_manga_volumes/1.png")).toBe(
-    "https://cdn.dragonballfr.com/assets/ext/db_manga_volumes/1.png",
+    "https://cdn.dbmedia.fun/assets/ext/db_manga_volumes/1.png",
   );
 });
 

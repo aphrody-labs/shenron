@@ -817,4 +817,136 @@ describe("CDN manifest and import", () => {
     const casBad = await handleCdn(request(`/assets/fluxdown/cards/${badSha}.webp`), env);
     expect(casBad.status).toBe(404);
   });
+
+  test("dual-origin dbmedia.fun serving, canonical headers on legacy aliases, root redirects, health.json and dynamic origins", async () => {
+    const bucket = new Bucket();
+    bucket.entries["/media/episodes/1/thumb.webp"] = {
+      ...entry,
+      contentType: "image/webp",
+      cacheControl: "public, max-age=86400",
+    };
+    bucket.objects.set(`_objects/${sha256}`, bytes);
+    const env = { CDN: bucket };
+    const offline: OriginFetch = async () => {
+      throw new Error("must not fetch");
+    };
+
+    // Root redirects per hostname.
+    for (const [host, expectedLocation] of [
+      ["cdn.dbmedia.fun", "https://dbmedia.fun/"],
+      ["media.dbmedia.fun", "https://dbmedia.fun/"],
+      ["cdn.dragonballfr.com", "https://dragonballfr.com/"],
+    ] as const) {
+      const root = await handleCdn(new Request(`https://${host}/`), env, offline);
+      expect(root.status).toBe(302);
+      expect(root.headers.get("Location")).toBe(expectedLocation);
+    }
+
+    // /health.json exposes canonical origin and legacy/alias list.
+    const healthJson = await handleCdn(new Request("https://cdn.dbmedia.fun/health.json"), env);
+    expect(healthJson.status).toBe(200);
+    const payload = (await healthJson.json()) as {
+      ok: boolean;
+      service: string;
+      origin: string;
+      aliases: string[];
+      features: string[];
+    };
+    expect(payload.ok).toBe(true);
+    expect(payload.service).toBe("shenron-cdn");
+    expect(payload.origin).toBe("https://cdn.dbmedia.fun");
+    expect(payload.aliases).toEqual(["https://cdn.dragonballfr.com", "https://media.dbmedia.fun"]);
+    expect(payload.features).toContain("range");
+
+    // Canonical host cdn.dbmedia.fun serves 200 directly from R2 without alias Link/X-Canonical-CDN headers.
+    const canonicalResp = await handleCdn(
+      new Request("https://cdn.dbmedia.fun/media/episodes/1/thumb.webp"),
+      env,
+      offline,
+    );
+    expect(canonicalResp.status).toBe(200);
+    expect(canonicalResp.headers.get("Link")).toBeNull();
+    expect(canonicalResp.headers.get("X-Canonical-CDN")).toBeNull();
+    expect(await canonicalResp.text()).toBe("verified-font");
+
+    // Legacy and alias hosts serve 200 directly from R2 (no redirect) with canonical Link + X-Canonical-CDN headers.
+    for (const host of [
+      "cdn.dragonballfr.com",
+      "media.dbmedia.fun",
+      "dbmedia.fun",
+      "dragonballfr.com",
+    ]) {
+      const aliasResp = await handleCdn(
+        new Request(`https://${host}/media/episodes/1/thumb.webp`),
+        env,
+        offline,
+      );
+      expect(aliasResp.status).toBe(200);
+      expect(aliasResp.headers.get("Link")).toBe(
+        '<https://cdn.dbmedia.fun/media/episodes/1/thumb.webp>; rel="canonical"',
+      );
+      expect(aliasResp.headers.get("X-Canonical-CDN")).toBe("https://cdn.dbmedia.fun");
+      expect(await aliasResp.text()).toBe("verified-font");
+    }
+
+    // Alias 206 Range and 304 Not Modified responses also include canonical headers.
+    const aliasRange = await handleCdn(
+      new Request("https://cdn.dragonballfr.com/fonts/a.woff2", {
+        headers: { Range: "bytes=0-7" },
+      }),
+      env,
+    );
+    expect(aliasRange.status).toBe(206);
+    expect(aliasRange.headers.get("Link")).toBe(
+      '<https://cdn.dbmedia.fun/fonts/a.woff2>; rel="canonical"',
+    );
+    expect(aliasRange.headers.get("X-Canonical-CDN")).toBe("https://cdn.dbmedia.fun");
+
+    const aliasNotMod = await handleCdn(
+      new Request("https://media.dbmedia.fun/fonts/a.woff2", {
+        headers: { "If-None-Match": `"${sha256}"` },
+      }),
+      env,
+    );
+    expect(aliasNotMod.status).toBe(304);
+    expect(aliasNotMod.headers.get("Link")).toBe(
+      '<https://cdn.dbmedia.fun/fonts/a.woff2>; rel="canonical"',
+    );
+    expect(aliasNotMod.headers.get("X-Canonical-CDN")).toBe("https://cdn.dbmedia.fun");
+
+    // dbmedia.fun dynamic origins are allowed for dynamic routes and relative /_next/image resolves against cdn.dbmedia.fun.
+    for (const dynamicOrigin of [
+      "https://dbmedia.fun",
+      "https://www.dbmedia.fun",
+      "https://cdn.dbmedia.fun",
+      "https://media.dbmedia.fun",
+      "https://tv.dbmedia.fun",
+    ]) {
+      const seen: string[] = [];
+      const okOrigin: OriginFetch = async (url) => {
+        seen.push(url);
+        return new Response('{"status":"ok"}', {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      };
+      const health = await handleCdn(
+        new Request("https://cdn.dbmedia.fun/api/health"),
+        { CDN: bucket, DYNAMIC_ORIGIN: dynamicOrigin },
+        okOrigin,
+      );
+      expect(health.status).toBe(200);
+      expect(seen).toEqual([`${dynamicOrigin}/api/health`]);
+    }
+
+    const dbmediaImageFallback = await handleCdn(
+      new Request("https://cdn.dbmedia.fun/_next/image?url=%2Fwiki%2Fa.png&w=384&q=70"),
+      { CDN: bucket, DYNAMIC_ORIGIN: "https://dbmedia.fun" },
+      async () => {
+        throw new Error("origin down");
+      },
+    );
+    expect(dbmediaImageFallback.status).toBe(302);
+    expect(dbmediaImageFallback.headers.get("Location")).toBe("https://cdn.dbmedia.fun/wiki/a.png");
+  });
 });

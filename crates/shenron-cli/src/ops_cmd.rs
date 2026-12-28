@@ -32,7 +32,7 @@ pub enum OpsAction {
     BackupSqlite(BackupSqliteArgs),
     /// Native Drizzle-compatible PostgreSQL migrator with automatic pre-migration backup (dry-run unless `--apply`).
     Migrate(MigrateArgs),
-    /// Automated live contract verifier for `dragonballfr.com` APIs and `tv.dragonballfr.com` pages.
+    /// Automated live contract verifier for `dragonballfr.com` APIs and `dbmedia.fun` pages.
     Verify(VerifyArgs),
 }
 
@@ -127,8 +127,8 @@ pub struct VerifyArgs {
     #[arg(long, env = "SHENRON_SITE_URL", default_value = "https://dragonballfr.com")]
     pub base_url: String,
 
-    /// Dedicated TV subdomain origin.
-    #[arg(long, env = "SHENRON_TV_URL", default_value = "https://tv.dragonballfr.com")]
+    /// Dedicated media origin (`dbmedia.fun`).
+    #[arg(long, env = "SHENRON_TV_URL", default_value = "https://dbmedia.fun")]
     pub tv_url: String,
 
     /// Per-request HTTP timeout in seconds.

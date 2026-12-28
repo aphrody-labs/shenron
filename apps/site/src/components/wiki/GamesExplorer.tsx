@@ -5,7 +5,17 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import Image from "next/image";
 import { assetMirrorUrl, DEFAULT_PUBLIC_ORIGINS } from "@aphrody/shenron-config/public-urls";
-import { ArrowRight, Check, ChevronDown, Gamepad2, ImageOff, Search, Star, Users, X } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Gamepad2,
+  ImageOff,
+  Search,
+  Star,
+  Users,
+  X,
+} from "lucide-react";
 import { getGamePlayableCount } from "@/data/games/game-rosters";
 import { useLangue } from "@/lib/i18n/client";
 import { assetUrl } from "@/lib/assets";
@@ -124,7 +134,10 @@ export function GamesExplorer({
   const featuredGames = games
     .filter((game) => game.cover && !failedCovers.has(game.cover))
     .slice(0, 3);
-  const cdnOrigin = ASSET_ORIGIN === API_ORIGIN ? DEFAULT_PUBLIC_ORIGINS.cdn : ASSET_ORIGIN;
+  const cdnOrigin =
+    ASSET_ORIGIN === API_ORIGIN || ASSET_ORIGIN === DEFAULT_PUBLIC_ORIGINS.legacyCdn
+      ? DEFAULT_PUBLIC_ORIGINS.cdn
+      : ASSET_ORIGIN;
   const coverSource = (cover: string) => {
     const primary = assetUrl(cover);
     return fallbackCovers.has(cover)

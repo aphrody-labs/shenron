@@ -62,7 +62,7 @@ export const LAUNCH_CATEGORIES: LaunchCategory[] = [
   // ── Déjà ouvertes en bêta (verrouillées ON) ──────────────────────────────
   {
     key: "episodes",
-    href: "https://tv.dragonballfr.com",
+    href: "https://dbmedia.fun",
     // The GIF library exposes derivatives of the same published episodes.
     prefixes: ["/wiki/episodes", "/wiki/gifs", "/tv"],
     alwaysOpen: true,
@@ -70,22 +70,22 @@ export const LAUNCH_CATEGORIES: LaunchCategory[] = [
   },
   {
     key: "movies",
-    href: "https://tv.dragonballfr.com/movies",
+    href: "https://dbmedia.fun/movies",
     prefixes: ["/wiki/movies", "/tv/movies"],
     alwaysOpen: true,
     group: "oeuvres",
   },
   {
     key: "timeline",
-    href: "https://tv.dragonballfr.com/timeline",
+    href: "https://dbmedia.fun/timeline",
     prefixes: ["/wiki/timeline", "/tv/timeline"],
     alwaysOpen: true,
     group: "oeuvres",
   },
   {
     key: "manga",
-    href: "/wiki/manga",
-    prefixes: ["/wiki/manga"],
+    href: "https://dbmedia.fun/manga",
+    prefixes: ["/wiki/manga", "/manga"],
     alwaysOpen: true,
     group: "archives",
   },
@@ -153,8 +153,8 @@ export const LAUNCH_CATEGORIES: LaunchCategory[] = [
   },
   {
     key: "databooks",
-    href: "/wiki/databooks",
-    prefixes: ["/wiki/databooks"],
+    href: "https://dbmedia.fun/databooks",
+    prefixes: ["/wiki/databooks", "/databooks"],
     group: "archives",
   },
   // L'espace Bibliothèque (`lib/library.ts`) : manga et databooks ci-dessus, puis
@@ -197,8 +197,8 @@ export const LAUNCH_CATEGORIES: LaunchCategory[] = [
   },
   {
     key: "music",
-    href: "/wiki/music",
-    prefixes: ["/wiki/music"],
+    href: "https://dbmedia.fun/music",
+    prefixes: ["/wiki/music", "/music"],
     group: "oeuvres",
   },
   // Outils communautaires (43 dépôts GitHub : modding, shaders, API).
@@ -495,9 +495,69 @@ export function entryByKey(key: string): LaunchCategory | undefined {
   return BY_KEY.get(key) ?? BY_KEY.get(LEGACY_ENTRY_KEYS[key] ?? "");
 }
 
+const OWNED_LAUNCH_HOSTS = new Set([
+  "dragonballfr.com",
+  "www.dragonballfr.com",
+  "dbmedia.fun",
+  "www.dbmedia.fun",
+  "tv.dbmedia.fun",
+  "tv.dragonballfr.com",
+]);
+
+const MEDIA_LAUNCH_HOSTS = new Set([
+  "dbmedia.fun",
+  "www.dbmedia.fun",
+  "tv.dbmedia.fun",
+  "tv.dragonballfr.com",
+]);
+
 function stripQueryAndHash(pathname: string): string {
   const cut = pathname.search(/[?#]/);
   return cut === -1 ? pathname : pathname.slice(0, cut);
+}
+
+/**
+ * Normalize either a relative path or an absolute owned URL (`dragonballfr.com`,
+ * `dbmedia.fun`, legacy `tv.dragonballfr.com`) into a prefix-matchable path.
+ */
+function normalizeLaunchPath(pathname: string): string {
+  const trimmed = pathname.trim();
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const url = new URL(trimmed);
+      const host = url.hostname.toLowerCase();
+      if (OWNED_LAUNCH_HOSTS.has(host)) {
+        const path = url.pathname.replace(/\/+$/, "") || "/";
+        if (MEDIA_LAUNCH_HOSTS.has(host)) {
+          if (
+            path === "/" ||
+            path === "/series" ||
+            path.startsWith("/series/") ||
+            path === "/watch" ||
+            path.startsWith("/watch/")
+          ) {
+            return "/tv";
+          }
+          if (path === "/episodes" || path.startsWith("/episodes/")) {
+            return `/wiki${path}`;
+          }
+          if (
+            path === "/movies" ||
+            path.startsWith("/movies/") ||
+            path === "/timeline" ||
+            path.startsWith("/timeline/")
+          ) {
+            return `/tv${path}`;
+          }
+        }
+        return path;
+      }
+    } catch {
+      // Fall through to raw path stripping.
+    }
+  }
+  const clean = stripQueryAndHash(trimmed);
+  return clean.length > 1 ? clean.replace(/\/+$/, "") : clean;
 }
 
 /**
@@ -505,7 +565,7 @@ function stripQueryAndHash(pathname: string): string {
  * `/wiki/techniques` serait capté par une entrée `/wiki` plus courte.
  */
 export function findEntry(pathname: string): LaunchCategory | undefined {
-  const cleanPath = stripQueryAndHash(pathname);
+  const cleanPath = normalizeLaunchPath(pathname);
   let best: LaunchCategory | undefined;
   let bestLen = -1;
   for (const e of ALL_ENTRIES) {
@@ -594,7 +654,7 @@ export type AccessSnapshot = {
  * `proxy.ts`), ailleurs la page est publique (accueil, à propos, crédits…).
  */
 export function isPathPublic(pathname: string, cfg: AccessSnapshot): boolean {
-  const cleanPath = stripQueryAndHash(pathname);
+  const cleanPath = normalizeLaunchPath(pathname);
   // `/wiki` exactement = le sommaire, public (cf. `proxy.ts`, même règle).
   if (cleanPath === "/wiki") return true;
   const entry = findEntry(cleanPath);

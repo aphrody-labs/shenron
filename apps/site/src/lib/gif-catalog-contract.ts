@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
+const CANONICAL_GIF_CDN_ORIGIN = "https://cdn.dbmedia.fun";
+const ACCEPTED_GIF_CDN_ORIGINS = [CANONICAL_GIF_CDN_ORIGIN, "https://cdn.dragonballfr.com"] as const;
+
 export const GIF_SOURCE_SHA256 = "db6b365d58a933a18176ffd848b23d79513acb899acf7b4a07bd35203949508e";
-export const GIF_ASSET_BASE = `https://cdn.dragonballfr.com/media/episodes/875/${GIF_SOURCE_SHA256}/`;
+export const GIF_ASSET_BASE = `${CANONICAL_GIF_CDN_ORIGIN}/media/episodes/875/${GIF_SOURCE_SHA256}/`;
 export const GIF_INDEX_URL = `${GIF_ASSET_BASE}gifs/index.json`;
-export const GIF_CATALOG_INDEX_URL = "https://cdn.dragonballfr.com/catalog/gifs/index.json";
+export const GIF_CATALOG_INDEX_URL = `${CANONICAL_GIF_CDN_ORIGIN}/catalog/gifs/index.json`;
 export const GIF_PAGE_SIZE = 12;
 export const GIF_MAX_ITEMS = 64;
 export type PublicGif = {
@@ -37,22 +40,35 @@ export type GifPage = {
 };
 const hex = /^[a-f0-9]{64}$/;
 
-function safeUrl(value: unknown, kind: "gif" | "poster", base: string): value is string {
-  if (typeof value !== "string" || !value.startsWith(base) || value.length > 2048) return false;
-  if (!URL.canParse(value)) return false;
-  const url = new URL(value);
-  const suffix = value.slice(base.length);
-  return (
-    !url.search &&
-    !url.hash &&
-    !url.username &&
-    !url.password &&
-    url.href === value &&
-    (kind === "gif"
-      ? /^gifs\/[a-z0-9-]+\.gif$/
-      : /^(?:storyboard|frames)\/[a-z0-9-]+\.(?:png|webp|jpe?g)$/
-    ).test(suffix)
+function normalizeGifAssetUrl(
+  value: unknown,
+  kind: "gif" | "poster",
+  pathPrefix: string,
+): string | null {
+  if (typeof value !== "string" || value.length > 2048 || !URL.canParse(value)) return null;
+  const matchedOrigin = ACCEPTED_GIF_CDN_ORIGINS.find((origin) =>
+    value.startsWith(`${origin}${pathPrefix}`),
   );
+  if (!matchedOrigin) return null;
+  const url = new URL(value);
+  const base = `${matchedOrigin}${pathPrefix}`;
+  const suffix = value.slice(base.length);
+  if (
+    url.origin !== matchedOrigin ||
+    url.search ||
+    url.hash ||
+    url.username ||
+    url.password ||
+    url.href !== value ||
+    !(
+      kind === "gif"
+        ? /^gifs\/[a-z0-9-]+\.gif$/
+        : /^(?:storyboard|frames)\/[a-z0-9-]+\.(?:png|webp|jpe?g)$/
+    ).test(suffix)
+  ) {
+    return null;
+  }
+  return `${CANONICAL_GIF_CDN_ORIGIN}${pathPrefix}${suffix}`;
 }
 
 /** A publication receipt must qualify every public GIF and its static preview before this index exists. */
@@ -81,14 +97,17 @@ export function parseGifIndex(value: unknown): GifIndex {
     )
       throw new Error("Invalid GIF episode provenance");
     const key = `${episodeId}-${item.id}`;
-    const base = `https://cdn.dragonballfr.com/media/episodes/${episodeId}/${sourceSha256}/`;
+    const pathPrefix = `/media/episodes/${episodeId}/${sourceSha256}/`;
+    const canonicalBase = `${CANONICAL_GIF_CDN_ORIGIN}${pathPrefix}`;
+    const gifUrl = normalizeGifAssetUrl(item.gifUrl, "gif", pathPrefix);
+    const posterUrl = normalizeGifAssetUrl(item.posterUrl, "poster", pathPrefix);
     if (
       typeof item.id !== "string" ||
       !/^[a-z0-9-]{1,80}$/.test(item.id) ||
       seen.has(key) ||
-      !safeUrl(item.gifUrl, "gif", base) ||
-      !safeUrl(item.posterUrl, "poster", base) ||
-      item.gifUrl !== `${base}gifs/${item.id}.gif` ||
+      !gifUrl ||
+      !posterUrl ||
+      gifUrl !== `${canonicalBase}gifs/${item.id}.gif` ||
       !hex.test(item.sha256) ||
       !hex.test(item.posterSha256) ||
       !Number.isSafeInteger(item.width) ||
@@ -114,8 +133,8 @@ export function parseGifIndex(value: unknown): GifIndex {
       key,
       episodeId: episodeId!,
       sourceSha256,
-      gifUrl: item.gifUrl,
-      posterUrl: item.posterUrl,
+      gifUrl,
+      posterUrl,
       width: item.width,
       height: item.height,
       bytes: item.bytes,

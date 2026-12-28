@@ -172,7 +172,7 @@ export async function runDragonBallStreamsSync(
       if (/^https?:\/\/dragonball-super\.com\/img\/story\//i.test(image)) {
         const fixed = image.replace(
           /^https?:\/\/dragonball-super\.com\/img\/story\//i,
-          "https://cdn.dragonballfr.com/assets/crawl/dragon-ball-super.com/",
+          "https://cdn.dbmedia.fun/assets/crawl/dragon-ball-super.com/",
         );
         if (apply) {
           await sql`UPDATE bot.db_episodes SET image = ${fixed} WHERE id = ${id}`;

@@ -7,6 +7,7 @@ import { PageShell } from "@/components/kit";
 import { T } from "@/components/T";
 import { CatalogControls } from "@/components/catalog/CatalogControls";
 import { ogMeta } from "@/lib/og";
+import { mediaCanonicalUrl } from "@/lib/tv";
 import { DEFAULT_PUBLIC_ORIGINS } from "@aphrody/shenron-config/public-urls";
 import {
   readSourcePublication,
@@ -27,7 +28,11 @@ export async function generateMetadata({
   if (!publication || !doc) return { robots: { index: false } };
   return {
     title: doc.title,
-    ...ogMeta({ title: doc.title, type: "article", canonical: `/publications/${slug}` }),
+    ...ogMeta({
+      title: doc.title,
+      type: "article",
+      canonical: mediaCanonicalUrl(`/publications/${slug}`),
+    }),
   };
 }
 

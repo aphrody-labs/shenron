@@ -407,7 +407,7 @@ export class LevelCommands {
         if (trimmed.startsWith("/banners/")) return `assets${trimmed}`;
         if (trimmed.startsWith("/assets/banners/")) return trimmed.slice(1);
         if (trimmed.startsWith("/api/wiki-assets/")) {
-          return `https://cdn.dragonballfr.com/assets/wiki/${trimmed.slice("/api/wiki-assets/".length)}`;
+          return `${DEFAULT_PUBLIC_ORIGINS.cdn}/assets/wiki/${trimmed.slice("/api/wiki-assets/".length)}`;
         }
         if (trimmed.startsWith("/")) return `${siteBase}${trimmed}`;
         return trimmed;

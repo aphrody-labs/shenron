@@ -8,7 +8,8 @@ type BannerEpisode = {
   frames: EpisodeFrame[] | null;
 };
 type ImageMetadata = { width: number; height: number; format: string };
-const CDN_ORIGIN = "https://cdn.dragonballfr.com";
+const CDN_ORIGIN = "https://cdn.dbmedia.fun";
+const ALLOWED_CDN_ORIGINS = new Set([CDN_ORIGIN, "https://cdn.dragonballfr.com"]);
 const MAX_BYTES = 8 * 1024 * 1024;
 const MAX_PROBES = 4;
 
@@ -20,7 +21,7 @@ export function canonicalFrameUrl(value: string | null): string | null {
   if (!URL.canParse(raw)) return null;
   const url = new URL(raw);
   if (
-    url.origin !== CDN_ORIGIN ||
+    !ALLOWED_CDN_ORIGINS.has(url.origin) ||
     url.username ||
     url.password ||
     url.search ||

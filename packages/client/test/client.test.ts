@@ -200,7 +200,7 @@ describe("@aphrody/shenron-client", () => {
     });
 
     expect(client.cdn.url("assets/wiki/goku.webp")).toBe(
-      "https://cdn.dragonballfr.com/assets/wiki/goku.webp",
+      "https://cdn.dbmedia.fun/assets/wiki/goku.webp",
     );
     expect(client.cdn.wikiAssetUrl("goku.webp")).toBe(
       "https://dragonballfr.com/api/wiki-assets/goku.webp",
@@ -329,10 +329,10 @@ describe("@aphrody/shenron-client", () => {
     expect(proto.ok).toBe(true);
     expect(seen[4]?.url).toBe("https://api.dragonballfr.com/api/v1/protocols");
 
-    const probe = await client.probeAsset("https://cdn.dragonballfr.com/health.json");
+    const probe = await client.probeAsset("https://cdn.dbmedia.fun/health.json");
     expect(probe.ok).toBe(true);
     expect(seen[5]?.url).toBe("https://api.dragonballfr.com/api/v1/assets/probe");
     expect(seen[5]?.method).toBe("POST");
-    expect(seen[5]?.body).toContain("https://cdn.dragonballfr.com/health.json");
+    expect(seen[5]?.body).toContain("https://cdn.dbmedia.fun/health.json");
   });
 });

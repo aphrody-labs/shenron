@@ -297,7 +297,7 @@ function entrySubtitleText(entry: CommunityTopEntry): string {
 }
 
 function safeBoardHref(board: CommunityTopBoard): string {
-  if (board.def.browseHref === "/wiki/sagas") return "https://tv.dragonballfr.com/timeline";
+  if (board.def.browseHref === "/wiki/sagas") return "https://dbmedia.fun/timeline";
   return board.def.browseHref;
 }
 

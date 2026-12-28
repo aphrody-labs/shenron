@@ -6,6 +6,8 @@ export function readerAssetUrl(
   path: string,
   origins: readonly string[] = [
     DEFAULT_PUBLIC_ORIGINS.cdn,
+    DEFAULT_PUBLIC_ORIGINS.legacyCdn,
+    DEFAULT_PUBLIC_ORIGINS.media,
     DEFAULT_PUBLIC_ORIGINS.api,
     DEFAULT_PUBLIC_ORIGINS.site,
   ],

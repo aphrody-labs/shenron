@@ -17,6 +17,8 @@ const imageUrl = citation.refine((value) => {
   const url = new URL(value);
   return (
     [
+      "dbmedia.fun",
+      "cdn.dbmedia.fun",
       "dragonballfr.com",
       "cdn.dragonballfr.com",
       "bot.dragonballfr.com",

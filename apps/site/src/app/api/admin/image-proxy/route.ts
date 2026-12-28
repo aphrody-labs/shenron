@@ -9,6 +9,10 @@ const ALLOWED_HOSTS = new Set([
   "dragonballfr.com",
   "www.dragonballfr.com",
   "cdn.dragonballfr.com",
+  "dbmedia.fun",
+  "www.dbmedia.fun",
+  "cdn.dbmedia.fun",
+  "media.dbmedia.fun",
   "bot.dragonballfr.com",
   "api.dragonballfr.com",
 ]);

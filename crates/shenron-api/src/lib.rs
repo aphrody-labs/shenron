@@ -568,7 +568,7 @@ mod tests {
             serde_json::from_slice(&to_bytes(res.into_body(), 1 << 20).await.unwrap()).unwrap();
         assert_eq!(series["total"], 9);
 
-        // 5. Subdomain redirect middleware routes wiki.dragonballfr.com/movies -> tv.dragonballfr.com/movies
+        // 5. Subdomain redirect middleware routes wiki.dragonballfr.com/movies -> dbmedia.fun/movies
         let res = app
             .clone()
             .oneshot(
@@ -583,7 +583,7 @@ mod tests {
         assert_eq!(res.status(), StatusCode::PERMANENT_REDIRECT);
         assert_eq!(
             res.headers().get("location").and_then(|v| v.to_str().ok()),
-            Some("https://tv.dragonballfr.com/movies")
+            Some("https://dbmedia.fun/movies")
         );
 
         // 6. Site readiness probe (/api/health/check) + auth/providers/canon endpoints

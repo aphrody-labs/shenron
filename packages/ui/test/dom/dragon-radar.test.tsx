@@ -141,6 +141,18 @@ test("all ten result families are visible and restored lore links use real desti
   render(<DragonRadarSearch {...base} initialQuery="Goku" transport={transport} />);
   await settle();
   expect(screen.getAllByRole("link")).toHaveLength(10);
+  expect(screen.getByRole("link", { name: /An episode/ }).getAttribute("href")).toBe(
+    "https://dbmedia.fun/watch/5",
+  );
+  expect(screen.getByRole("link", { name: /A movie/ }).getAttribute("href")).toBe(
+    "https://dbmedia.fun/movies/6",
+  );
+  expect(screen.getByRole("link", { name: /A chapter/ }).getAttribute("href")).toBe(
+    "https://dbmedia.fun/manga/7",
+  );
+  expect(screen.getByRole("link", { name: /A volume/ }).getAttribute("href")).toBe(
+    "https://dbmedia.fun/manga/volume/8",
+  );
   expect(screen.getByRole("link", { name: "Sagas Freeza saga" }).getAttribute("href")).toBe(
     "/wiki/sagas/freeza",
   );

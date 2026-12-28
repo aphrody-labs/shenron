@@ -17,13 +17,13 @@ export function GET(request: Request) {
       scope: "/",
       start_url: "/",
       lang,
-      name: isTv ? "DBFR — Dragon Ball France TV" : "DBFR — Dragon Ball France",
-      short_name: isTv ? "DBFR TV" : "DBFR",
+      name: isTv ? "DBMedia — Dragon Ball France Media" : "DBFR — Dragon Ball France",
+      short_name: isTv ? "DBMedia" : "DBFR",
       description: t("description"),
       display: "standalone",
       display_override: ["window-controls-overlay", "standalone", "minimal-ui"],
       orientation: "any",
-      categories: isTv ? ["entertainment", "video"] : ["entertainment", "books", "education"],
+      categories: isTv ? ["entertainment", "video", "books"] : ["entertainment", "books", "education"],
       dir: "ltr",
       prefer_related_applications: false,
       launch_handler: { client_mode: ["navigate-existing", "auto"] },
@@ -38,6 +38,8 @@ export function GET(request: Request) {
         ? [
             { name: "Épisodes", short_name: "Épisodes", url: "/", icons: shortcutIcons },
             { name: "Films & OAV", short_name: "Films", url: "/movies", icons: shortcutIcons },
+            { name: "Manga", short_name: "Manga", url: "/manga", icons: shortcutIcons },
+            { name: "Databooks", short_name: "Databooks", url: "/databooks", icons: shortcutIcons },
             {
               name: "Chronologie",
               short_name: "Chronologie",
@@ -46,9 +48,9 @@ export function GET(request: Request) {
             },
           ]
         : [
-            { name: t("manga"), short_name: t("manga"), url: "/wiki/manga", icons: shortcutIcons },
             { name: t("wiki"), short_name: t("wiki"), url: "/wiki", icons: shortcutIcons },
             { name: t("games"), short_name: t("games"), url: "/games", icons: shortcutIcons },
+            { name: t("home"), short_name: t("home"), url: "/", icons: shortcutIcons },
           ],
     },
     {

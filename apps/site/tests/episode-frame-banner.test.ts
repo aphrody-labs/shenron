@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expect, test } from "bun:test";
 import { canonicalFrameUrl, selectEpisodeFrameBanner } from "../src/lib/episode-frame-banner";
-const url = "https://cdn.dragonballfr.com/assets/ext/db_episodes_frames/1/scene.png";
+const url = "https://cdn.dbmedia.fun/assets/ext/db_episodes_frames/1/scene.png";
+const legacyUrl = "https://cdn.dragonballfr.com/assets/ext/db_episodes_frames/1/scene.png";
 const frame = {
   source: "ffmpeg" as const,
   sourceId: "ffmpeg:db:1:20",

@@ -20,9 +20,9 @@ export const MEDIA_CATALOG: readonly MediaItem[] = [
       en: "Episode 879 — Dragon Ball Z",
       ja: "第879話 — ドラゴンボールZ",
     },
-    url: "https://cdn.dragonballfr.com/media/episodes/879/ec72611b7375d0b60dc6dbb4e52ff9332ddc151636d60d89a08fb1cd4107d95a/source.mp4",
+    url: "https://cdn.dbmedia.fun/media/episodes/879/ec72611b7375d0b60dc6dbb4e52ff9332ddc151636d60d89a08fb1cd4107d95a/source.mp4",
     poster:
-      "https://cdn.dragonballfr.com/media/episodes/879/hero/ec72611b7375d0b60dc6dbb4e52ff9332ddc151636d60d89a08fb1cd4107d95a/frame-600.webp",
+      "https://cdn.dbmedia.fun/media/episodes/879/hero/ec72611b7375d0b60dc6dbb4e52ff9332ddc151636d60d89a08fb1cd4107d95a/frame-600.webp",
   },
   {
     id: "ep-876",
@@ -32,9 +32,9 @@ export const MEDIA_CATALOG: readonly MediaItem[] = [
       en: "Episode 876 — Dragon Ball Z",
       ja: "第876話 — ドラゴンボールZ",
     },
-    url: "https://cdn.dragonballfr.com/media/episodes/876/15415c1073ea1809729659d109842fc4a4d34e977e2b50a62735684e33957aa1/source.mp4",
+    url: "https://cdn.dbmedia.fun/media/episodes/876/15415c1073ea1809729659d109842fc4a4d34e977e2b50a62735684e33957aa1/source.mp4",
     poster:
-      "https://cdn.dragonballfr.com/media/episodes/876/hero/15415c1073ea1809729659d109842fc4a4d34e977e2b50a62735684e33957aa1/frame-1115.webp",
+      "https://cdn.dbmedia.fun/media/episodes/876/hero/15415c1073ea1809729659d109842fc4a4d34e977e2b50a62735684e33957aa1/frame-1115.webp",
   },
   {
     id: "movie-12",
@@ -44,8 +44,8 @@ export const MEDIA_CATALOG: readonly MediaItem[] = [
       en: "Movie 12 — Fusion Reborn",
       ja: "劇場版第12作 — 復活のフュージョン!!悟空とベジータ",
     },
-    url: "https://cdn.dragonballfr.com/media/movies/12/source.mp4",
-    poster: "https://cdn.dragonballfr.com/assets/ext/db_movies/12.webp",
+    url: "https://cdn.dbmedia.fun/media/movies/12/source.mp4",
+    poster: "https://cdn.dbmedia.fun/assets/ext/db_movies/12.webp",
   },
   {
     id: "manga-dbfc-ch1",
@@ -55,11 +55,11 @@ export const MEDIA_CATALOG: readonly MediaItem[] = [
       en: "Dragon Ball Full Color — Chapter 1: Bulma and Son Goku",
       ja: "ドラゴンボール フルカラー — 其之一 ブルマと孫悟空",
     },
-    poster: "https://cdn.dragonballfr.com/assets/manga/DBFC/ch1/001.jpg",
+    poster: "https://cdn.dbmedia.fun/assets/manga/DBFC/ch1/001.jpg",
     totalPages: 33,
     pages: Array.from({ length: 33 }, (_, i) => {
       const pad = String(i + 1).padStart(3, "0");
-      return `https://cdn.dragonballfr.com/assets/manga/DBFC/ch1/${pad}.jpg`;
+      return `https://cdn.dbmedia.fun/assets/manga/DBFC/ch1/${pad}.jpg`;
     }),
   },
   {
@@ -70,11 +70,11 @@ export const MEDIA_CATALOG: readonly MediaItem[] = [
       en: "Dragon Ball Full Color — Chapter 516: Earth's Spirit Bomb",
       ja: "ドラゴンボール フルカラー — 其之五百十六 超元気玉",
     },
-    poster: "https://cdn.dragonballfr.com/assets/manga/DBFC/ch516/001.jpg",
+    poster: "https://cdn.dbmedia.fun/assets/manga/DBFC/ch516/001.jpg",
     totalPages: 16,
     pages: Array.from({ length: 16 }, (_, i) => {
       const pad = String(i + 1).padStart(3, "0");
-      return `https://cdn.dragonballfr.com/assets/manga/DBFC/ch516/${pad}.jpg`;
+      return `https://cdn.dbmedia.fun/assets/manga/DBFC/ch516/${pad}.jpg`;
     }),
   },
   {
@@ -85,11 +85,11 @@ export const MEDIA_CATALOG: readonly MediaItem[] = [
       en: "Daizenshuu 7 — Dragon Ball Encyclopedia",
       ja: "大全新書7 — 大全集7 (大事典)",
     },
-    poster: "https://cdn.dragonballfr.com/assets/ext/db_manga_volumes/82.jpg",
+    poster: "https://cdn.dbmedia.fun/assets/ext/db_manga_volumes/82.jpg",
     totalPages: 10,
     pages: Array.from({ length: 10 }, (_, i) => {
       const pad = String(i + 1).padStart(3, "0");
-      return `https://cdn.dragonballfr.com/assets/manga/DBFC/ch1/${pad}.jpg`;
+      return `https://cdn.dbmedia.fun/assets/manga/DBFC/ch1/${pad}.jpg`;
     }),
   },
 ] as const;

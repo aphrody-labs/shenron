@@ -11,6 +11,7 @@ import { MangaVolumeGrid } from "@/components/manga/MangaVolumeGrid";
 import { MangaInfoSection } from "@/components/manga/MangaInfoSection";
 import { SERIE_COULEUR } from "@/lib/manga-editions";
 import { ogMeta } from "@/lib/og";
+import { mediaCanonicalUrl } from "@/lib/tv";
 import { LibraryNav } from "@/components/library/LibraryNav";
 import { ContributeRail } from "@/components/kit";
 import Link from "next/link";
@@ -31,7 +32,7 @@ export const metadata: Metadata = {
     title: "Manga Dragon Ball — tomes & chapitres",
     description,
     type: "website",
-    canonical: "/wiki/manga",
+    canonical: mediaCanonicalUrl("/manga"),
   }),
 };
 
@@ -196,7 +197,13 @@ async function MangaIndexContent({ searchParams }: { searchParams: Promise<Manga
       contributeKey="kit.contribute.what.volume"
     >
       <LibraryNav />
-      <ContinueRail kinds={["chapter"]} titleKey="history.resumeReading" collapsible flush className="mb-4" />
+      <ContinueRail
+        kinds={["chapter"]}
+        titleKey="history.resumeReading"
+        collapsible
+        flush
+        className="mb-4"
+      />
       <MangaVolumeGrid
         initialSearch={initialParams.toString()}
         dbVolumes={dbVolumes}

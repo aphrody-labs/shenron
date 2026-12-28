@@ -25,71 +25,71 @@ export interface CharacterSagaVisual {
 
 export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
   "goku-bardock": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol17/007.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol17/007.webp",
     sourceTitle: "Manga Dragon Ball — Tome 17, p. 7 (Origines / Kakarot)",
   },
   "goku-pilaf": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol1/008.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol1/008.webp",
     sourceTitle: "Manga Dragon Ball — Tome 1, p. 8 (Saga Pilaf)",
     appearances: [
       {
         label: "Ōzaru (Grand Singe)",
-        image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol2/006.webp",
+        image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol2/006.webp",
         altText: "Son Goku enfant en Ōzaru (Saga Pilaf)",
         sourceTitle: "Manga Dragon Ball — Tome 2, p. 6 (Ōzaru (Grand Singe))",
       },
     ],
   },
   "goku-21e": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol3/017.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol3/017.webp",
     sourceTitle: "Manga Dragon Ball — Tome 3, p. 17 (21e Tenkaichi Budokai)",
   },
   "goku-red-ribbon": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol5/049.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol5/049.webp",
     sourceTitle: "Manga Dragon Ball — Tome 5, p. 49 (Armée du Ruban Rouge)",
   },
   "goku-baba": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol8/012.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol8/012.webp",
     sourceTitle: "Manga Dragon Ball — Tome 8, p. 12 (Saga Baba la Voyante)",
   },
   "goku-22e": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol10/007.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol10/007.webp",
     sourceTitle: "Manga Dragon Ball — Tome 10, p. 7 (22e Tenkaichi Budokai)",
   },
   "goku-piccolo-daimao": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol12/007.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol12/007.webp",
     sourceTitle: "Manga Dragon Ball — Tome 12, p. 7 (Saga Piccolo Daimaō)",
   },
   "goku-23e": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol14/016.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol14/016.webp",
     sourceTitle: "Manga Dragon Ball — Tome 14, p. 16 (23e Tenkaichi Budokai)",
   },
   "goku-saiyan": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol19/011.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol19/011.webp",
     sourceTitle: "Manga Dragon Ball — Tome 19, p. 11 (Saga des Saiyans)",
     appearances: [
       {
         label: "Kaiōken",
-        image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol19/007.webp",
+        image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol19/007.webp",
         altText: "Son Goku — Kaiōken (Saga des Saiyans)",
         sourceTitle: "Manga Dragon Ball — Tome 19, p. 7 (Kaiōken)",
       },
     ],
   },
   "goku-namek": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol23/007.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol23/007.webp",
     sourceTitle: "Manga Dragon Ball — Tome 23, p. 7 (Saga Namek)",
     appearances: [
       {
         label: "Kaiōken x20",
-        image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol26/012.webp",
+        image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol26/012.webp",
         altText: "Son Goku — Kaiōken (Saga Namek)",
         sourceTitle: "Manga Dragon Ball — Tome 26, p. 12 (Kaiōken x20)",
       },
     ],
   },
   "goku-freezer": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol26/013.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol26/013.webp",
     sourceTitle: "Manga Dragon Ball — Tome 26, p. 13 (Saga Freezer)",
     appearances: [
       {
@@ -100,14 +100,14 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
       },
       {
         label: "Super Saiyan (Manga T.27)",
-        image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol27/008.webp",
+        image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol27/008.webp",
         altText: "Son Goku Super Saiyan (Manga Tome 27)",
         sourceTitle: "Manga Dragon Ball — Tome 27, p. 8 (Super Saiyan (Manga T.27))",
       },
     ],
   },
   "goku-cell": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol32/009.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol32/009.webp",
     sourceTitle: "Manga Dragon Ball — Tome 32, p. 9 (Saga Cell)",
     appearances: [
       {
@@ -119,7 +119,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "goku-buu": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol38/006.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol38/006.webp",
     sourceTitle: "Manga Dragon Ball — Tome 38, p. 6 (Saga Majin Boo)",
     appearances: [
       {
@@ -143,7 +143,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "goku-dbs-bog": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1315/009.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1315/009.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 1, ch. 1, p. 9 (DBS Battle of Gods)",
     appearances: [
       {
@@ -154,14 +154,14 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
       },
       {
         label: "Super Saiyan God (Manga)",
-        image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1315/008.webp",
+        image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1315/008.webp",
         altText: "Son Goku Super Saiyan God (DBS Tome 1)",
         sourceTitle: "Manga Dragon Ball Super — Tome 1, ch. 1, p. 8 (Super Saiyan God (Manga))",
       },
     ],
   },
   "goku-dbs-u6": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1324/014.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1324/014.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 2, ch. 10, p. 14 (DBS Univers 6)",
     appearances: [
       {
@@ -173,7 +173,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "goku-dbs-black": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1330/018.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1330/018.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 3, ch. 16, p. 18 (DBS Trunks du Futur)",
     appearances: [
       {
@@ -185,7 +185,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "goku-dbs-top": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1343/015.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1343/015.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 6, ch. 29, p. 15 (DBS Tournoi du Pouvoir)",
     appearances: [
       {
@@ -203,7 +203,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "goku-dbs-moro": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1359/002.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1359/002.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 10, ch. 45, p. 2 (DBS Moro)",
     appearances: [
       {
@@ -215,7 +215,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "goku-dbs-granolah": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1383/002.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1383/002.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 16, ch. 69, p. 2 (DBS Granola)",
     appearances: [
       {
@@ -227,7 +227,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "goku-dbs-super-hero": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1407/002.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1407/002.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 22, ch. 93, p. 2 (DBS Super Hero)",
     appearances: [
       {
@@ -239,11 +239,11 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "goku-end-of-z": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol42/210.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol42/210.webp",
     sourceTitle: "Manga Dragon Ball — Tome 42, p. 210 (Fin DBZ / 28e Tenkaichi Budokai)",
   },
   "goku-daima": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol42/009.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol42/009.webp",
     sourceTitle: "Manga Dragon Ball — Tome 42, p. 9 (Dragon Ball Daima)",
     appearances: [
       {
@@ -261,7 +261,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "goku-gt-black-star": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol1/018.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol1/018.webp",
     sourceTitle: "Manga Dragon Ball — Tome 1, p. 18 (DBGT Black Star (Enfant))",
     appearances: [
       {
@@ -279,7 +279,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "goku-gt-baby": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol42/006.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol42/006.webp",
     sourceTitle: "Manga Dragon Ball — Tome 42, p. 6 (DBGT Saga Baby)",
     appearances: [
       {
@@ -291,7 +291,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "goku-gt-super-17": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol31/006.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol31/006.webp",
     sourceTitle: "Manga Dragon Ball — Tome 31, p. 6 (DBGT Saga Super C-17)",
     appearances: [
       {
@@ -303,7 +303,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "goku-gt-shadow-dragons": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol42/029.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol42/029.webp",
     sourceTitle: "Manga Dragon Ball — Tome 42, p. 29 (DBGT Dragons Maléfiques)",
     appearances: [
       {
@@ -315,35 +315,35 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "vegeta-enfant": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol26/008.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol26/008.webp",
     sourceTitle: "Manga Dragon Ball — Tome 26, p. 8 (Vegeta Enfant — Origines / Planète Vegeta)",
     appearances: [
       {
         label: "Prince Vegeta (Enfant — Planète Vegeta)",
-        image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol26/006.webp",
+        image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol26/006.webp",
         altText: "Vegeta enfant sur la planète Vegeta (Manga Tome 26)",
         sourceTitle: "Manga Dragon Ball — Tome 26, p. 6 (Prince Vegeta (Enfant — Planète Vegeta))",
       },
     ],
   },
   "vegeta-saiyan": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol18/100.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol18/100.webp",
     sourceTitle: "Manga Dragon Ball — Tome 18, p. 100 (Saga des Saiyans)",
     appearances: [
       {
         label: "Ōzaru (Grand Singe)",
-        image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol20/017.webp",
+        image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol20/017.webp",
         altText: "Vegeta en Ōzaru face à Son Goku (Manga Tome 20)",
         sourceTitle: "Manga Dragon Ball — Tome 20, p. 17 (Ōzaru (Grand Singe))",
       },
     ],
   },
   "vegeta-freezer": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol21/032.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol21/032.webp",
     sourceTitle: "Manga Dragon Ball — Tome 21, p. 32 (Saga Namek / Freezer)",
   },
   "vegeta-cell": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol29/018.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol29/018.webp",
     sourceTitle: "Manga Dragon Ball — Tome 29, p. 18 (Saga Cyborgs / Cell)",
     appearances: [
       {
@@ -354,14 +354,14 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
       },
       {
         label: "Super Vegeta (SSJ Grade 2)",
-        image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol32/012.webp",
+        image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol32/012.webp",
         altText: "Super Vegeta face à Cell Semi-Parfait (Manga Tome 32)",
         sourceTitle: "Manga Dragon Ball — Tome 32, p. 12 (Super Vegeta (SSJ Grade 2))",
       },
     ],
   },
   "vegeta-buu": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol38/047.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol38/047.webp",
     sourceTitle: "Manga Dragon Ball — Tome 38, p. 47 (Saga Majin Boo)",
     appearances: [
       {
@@ -372,14 +372,14 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
       },
       {
         label: "Majin Vegeta (Manga T.39)",
-        image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol39/011.webp",
+        image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol39/011.webp",
         altText: "Majin Vegeta — Duel contre Son Goku (Manga Tome 39)",
         sourceTitle: "Manga Dragon Ball — Tome 39, p. 11 (Majin Vegeta (Manga T.39))",
       },
     ],
   },
   "vegeta-dbs-bog": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1316/016.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1316/016.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 1, ch. 2, p. 16 (DBS Battle of Gods)",
     appearances: [
       {
@@ -391,7 +391,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "vegeta-dbs-rof": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1316/002.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1316/002.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 1, ch. 2, p. 2 (DBS Résurrection de F)",
     appearances: [
       {
@@ -403,7 +403,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "vegeta-dbs-u6": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1325/002.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1325/002.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 2, ch. 11, p. 2 (DBS Tournoi Univers 6)",
     appearances: [
       {
@@ -421,7 +421,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "vegeta-dbs-black": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1330/002.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1330/002.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 3, ch. 16, p. 2 (DBS Trunks du Futur)",
     appearances: [
       {
@@ -433,7 +433,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "vegeta-dbs-top": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1343/018.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1343/018.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 6, ch. 29, p. 18 (DBS Tournoi du Pouvoir)",
     appearances: [
       {
@@ -445,7 +445,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "vegeta-dbs-moro": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1359/009.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1359/009.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 10, ch. 45, p. 9 (DBS Saga Moro)",
     appearances: [
       {
@@ -457,7 +457,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "vegeta-dbs-moro-granola": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1383/013.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1383/013.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 16, ch. 69, p. 13 (DBS Saga Granola (Ultra Ego))",
     appearances: [
       {
@@ -468,14 +468,14 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
       },
       {
         label: "Ultra Ego (Manga DBS)",
-        image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1387/024.webp",
+        image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1387/024.webp",
         altText: "Vegeta Ultra Ego (Manga DBS Tome 17–18)",
         sourceTitle: "Manga Dragon Ball Super — Tome 17, ch. 73, p. 24 (Ultra Ego (Manga DBS))",
       },
     ],
   },
   "vegeta-dbs-super-hero": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1407/003.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1407/003.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 22, ch. 93, p. 3 (DBS Super Hero)",
     appearances: [
       {
@@ -487,7 +487,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "vegeta-daima": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol42/008.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol42/008.webp",
     sourceTitle: "Manga Dragon Ball — Tome 42, p. 8 (Dragon Ball Daima (Mini & SSJ3))",
     appearances: [
       {
@@ -499,7 +499,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "vegeta-gt": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol42/010.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol42/010.webp",
     sourceTitle: "Manga Dragon Ball — Tome 42, p. 10 (DBGT Saga Baby & Dragons Maléfiques)",
     appearances: [
       {
@@ -511,7 +511,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "vegeta-gt-baby": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol37/013.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol37/013.webp",
     sourceTitle: "Manga Dragon Ball — Tome 37, p. 13 (DBGT Saga Baby (Baby Vegeta))",
     appearances: [
       {
@@ -523,7 +523,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "vegeta-gt-dragons": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol42/011.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol42/011.webp",
     sourceTitle: "Manga Dragon Ball — Tome 42, p. 11 (DBGT Saga Dragons Maléfiques (SSJ4))",
     appearances: [
       {
@@ -535,19 +535,19 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "piccolo-23e-tb": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol14/017.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol14/017.webp",
     sourceTitle: "Manga Dragon Ball — Tome 14, p. 17 (23e Tenkaichi Budokai (Piccolo Jr.))",
   },
   "piccolo-saiyan": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol17/024.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol17/024.webp",
     sourceTitle: "Manga Dragon Ball — Tome 17, p. 24 (Saga des Saiyans)",
   },
   "piccolo-freezer": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol25/006.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol25/006.webp",
     sourceTitle: "Manga Dragon Ball — Tome 25, p. 6 (Saga Namek (Fusion Nail))",
   },
   "piccolo-cell": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol30/018.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol30/018.webp",
     sourceTitle: "Manga Dragon Ball — Tome 30, p. 18 (Saga Cyborgs / Cell (Fusion Kami))",
     appearances: [
       {
@@ -559,27 +559,27 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "piccolo-buu": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol38/013.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol38/013.webp",
     sourceTitle: "Manga Dragon Ball — Tome 38, p. 13 (Saga Majin Boo)",
   },
   "piccolo-dbs-bog": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1315/004.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1315/004.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 1, ch. 1, p. 4 (DBS Battle of Gods)",
   },
   "piccolo-dbs-u6": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1324/018.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1324/018.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 2, ch. 10, p. 18 (DBS Univers 6)",
   },
   "piccolo-dbs-top": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1344/026.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1344/026.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 6, ch. 30, p. 26 (DBS Tournoi du Pouvoir)",
   },
   "piccolo-dbs-moro": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1367/004.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1367/004.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 12, ch. 53, p. 4 (DBS Moro)",
   },
   "piccolo-dbs": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1403/025.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1403/025.webp",
     sourceTitle:
       "Manga Dragon Ball Super — Tome 21, ch. 89, p. 25 (DBS Super Hero (Orange Piccolo))",
     appearances: [
@@ -598,31 +598,31 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "piccolo-daima": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol42/012.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol42/012.webp",
     sourceTitle: "Manga Dragon Ball — Tome 42, p. 12 (Dragon Ball Daima (Mini))",
   },
   "piccolo-gt": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol41/034.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol41/034.webp",
     sourceTitle: "Manga Dragon Ball — Tome 41, p. 34 (Dragon Ball GT (Enfer))",
   },
   "gohan-saiyan": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol17/025.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol17/025.webp",
     sourceTitle: "Manga Dragon Ball — Tome 17, p. 25 (Saga des Saiyans (Enfant))",
     appearances: [
       {
         label: "Ōzaru (Enfant)",
-        image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol18/031.webp",
+        image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol18/031.webp",
         altText: "Son Gohan enfant en Ōzaru (Manga Tome 18/20)",
         sourceTitle: "Manga Dragon Ball — Tome 18, p. 31 (Ōzaru (Enfant))",
       },
     ],
   },
   "gohan-freezer": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol21/021.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol21/021.webp",
     sourceTitle: "Manga Dragon Ball — Tome 21, p. 21 (Saga Namek / Freezer (Enfant))",
   },
   "gohan-cell": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol33/007.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol33/007.webp",
     sourceTitle: "Manga Dragon Ball — Tome 33, p. 7 (Saga Cell (Ado — SSJ / SSJ2))",
     appearances: [
       {
@@ -640,7 +640,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "gohan-buu": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol36/015.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol36/015.webp",
     sourceTitle: "Manga Dragon Ball — Tome 36, p. 15 (Saga Majin Boo (Great Saiyaman / Ultime))",
     appearances: [
       {
@@ -658,11 +658,11 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "gohan-dbs-bog": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1315/005.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1315/005.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 1, ch. 1, p. 5 (DBS Battle of Gods)",
   },
   "gohan-dbs-rof": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1316/009.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1316/009.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 1, ch. 2, p. 9 (DBS Résurrection de F)",
     appearances: [
       {
@@ -674,11 +674,11 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "gohan-dbs-u6-black": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1330/004.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1330/004.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 3, ch. 16, p. 4 (DBS Univers 6 / Trunks du Futur)",
   },
   "gohan-dbs-top": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1347/016.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1347/016.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 7, ch. 33, p. 16 (DBS Tournoi du Pouvoir)",
     appearances: [
       {
@@ -690,7 +690,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "gohan-dbs-moro": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1367/002.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1367/002.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 12, ch. 53, p. 2 (DBS Saga Moro)",
     appearances: [
       {
@@ -702,7 +702,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "gohan-dbs": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1407/017.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1407/017.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 22, ch. 93, p. 17 (DBS Super Hero (Gohan Beast))",
     appearances: [
       {
@@ -720,7 +720,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "gohan-gt": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol42/033.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol42/033.webp",
     sourceTitle: "Manga Dragon Ball — Tome 42, p. 33 (Dragon Ball GT)",
     appearances: [
       {
@@ -732,23 +732,23 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "buu-gros-reveil": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol38/008.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol38/008.webp",
     sourceTitle: "Manga Dragon Ball — Tome 38, p. 8 (Réveil de Majin Buu (Gros Buu))",
   },
   "buu-gros-ssj3-satan": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol40/008.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol40/008.webp",
     sourceTitle: "Manga Dragon Ball — Tome 40, p. 8 (Gros Buu — Goku SSJ3 & Mr. Satan)",
   },
   "buu-good-kidbuu": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol42/024.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol42/024.webp",
     sourceTitle: "Manga Dragon Ball — Tome 42, p. 24 (Good Buu vs Kid Buu)",
   },
   "buu-evil-scission": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol40/010.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol40/010.webp",
     sourceTitle: "Manga Dragon Ball — Tome 40, p. 10 (Majin Buu Purement Mauvais (Evil Buu))",
   },
   "super-buu-base": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol40/012.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol40/012.webp",
     sourceTitle: "Manga Dragon Ball — Tome 40, p. 12 (Super Buu (Base))",
     appearances: [
       {
@@ -760,7 +760,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "super-buu-buutenks": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol41/006.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol41/006.webp",
     sourceTitle: "Manga Dragon Ball — Tome 41, p. 6 (Super Buu — Buutenks)",
     appearances: [
       {
@@ -772,11 +772,11 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "super-buu-buucolo": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol42/037.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol42/037.webp",
     sourceTitle: "Manga Dragon Ball — Tome 42, p. 37 (Super Buu — Buucolo)",
   },
   "super-buu-buuhan": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol42/016.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol42/016.webp",
     sourceTitle: "Manga Dragon Ball — Tome 42, p. 16 (Super Buu — Buuhan)",
     appearances: [
       {
@@ -788,19 +788,19 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "mr-buu-dbs-bog-top": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1315/007.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1315/007.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 1, ch. 1, p. 7 (Mr. Buu (DBS BoG / U6))",
   },
   "mr-buu-dbs-moro": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1359/006.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1359/006.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 10, ch. 45, p. 6 (Mr. Buu (DBS Saga Moro))",
   },
   "mr-buu-eoz-gt": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol42/042.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol42/042.webp",
     sourceTitle: "Manga Dragon Ball — Tome 42, p. 42 (Mr. Buu (End of Z / DBGT))",
   },
   "super-buu-standalone-base": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol40/013.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol40/013.webp",
     sourceTitle: "Manga Dragon Ball — Tome 40, p. 13 (Super Buu (Base))",
     appearances: [
       {
@@ -812,7 +812,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "super-buu-standalone-buutenks": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol41/015.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol41/015.webp",
     sourceTitle: "Manga Dragon Ball — Tome 41, p. 15 (Buutenks)",
     appearances: [
       {
@@ -824,7 +824,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "super-buu-standalone-buuhan": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol42/017.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol42/017.webp",
     sourceTitle: "Manga Dragon Ball — Tome 42, p. 17 (Buuhan)",
     appearances: [
       {
@@ -836,7 +836,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "kid-buu-origine": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol42/043.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol42/043.webp",
     sourceTitle: "Manga Dragon Ball — Tome 42, p. 43 (Kid Buu — Forme Originelle)",
     appearances: [
       {
@@ -848,7 +848,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "kid-buu-final": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol42/013.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol42/013.webp",
     sourceTitle: "Manga Dragon Ball — Tome 42, p. 13 (Kid Buu — Combat Planète Kaïōshin)",
     appearances: [
       {
@@ -860,7 +860,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "freezer-namek": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol24/017.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol24/017.webp",
     sourceTitle: "Manga Dragon Ball — Tome 24, p. 17 (Saga Namek / Freezer)",
     appearances: [
       {
@@ -884,11 +884,11 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "freezer-mecha": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol28/006.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol28/006.webp",
     sourceTitle: "Manga Dragon Ball — Tome 28, p. 6 (Mecha Freezer (Retour sur Terre))",
   },
   "freezer-dbs-rof": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1316/002.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1316/002.webp",
     sourceTitle:
       "Manga Dragon Ball Super — Tome 1, ch. 2, p. 2 (DBS Résurrection de F (Golden Freezer))",
     appearances: [
@@ -901,7 +901,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "freezer-dbs": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1347/008.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1347/008.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 7, ch. 33, p. 8 (DBS Tournoi du Pouvoir)",
     appearances: [
       {
@@ -919,7 +919,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "freezer-dbs-black": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1399/013.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1399/013.webp",
     sourceTitle:
       "Manga Dragon Ball Super — Tome 20, ch. 85, p. 13 (DBS Saga Granola (Black Freezer))",
     appearances: [
@@ -931,7 +931,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
       },
       {
         label: "Black Freezer (Manga DBS T.20)",
-        image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1399/042.webp",
+        image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1399/042.webp",
         altText: "Black Freezer — Apparition finale (DBS Tome 20)",
         sourceTitle:
           "Manga Dragon Ball Super — Tome 20, ch. 85, p. 42 (Black Freezer (Manga DBS T.20))",
@@ -939,7 +939,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "cell-imparfait": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol30/019.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol30/019.webp",
     sourceTitle: "Manga Dragon Ball — Tome 30, p. 19 (Cell Imparfait (1re forme))",
     appearances: [
       {
@@ -951,7 +951,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "cell-semi-parfait": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol31/008.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol31/008.webp",
     sourceTitle: "Manga Dragon Ball — Tome 31, p. 8 (Cell Semi-Parfait (2e forme))",
     appearances: [
       {
@@ -963,7 +963,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "cell-imparfait-parfait": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol33/008.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol33/008.webp",
     sourceTitle: "Manga Dragon Ball — Tome 33, p. 8 (Cell Forme Parfaite (Cell Games))",
     appearances: [
       {
@@ -987,7 +987,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "cell-super-parfait": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol35/011.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol35/011.webp",
     sourceTitle: "Manga Dragon Ball — Tome 35, p. 11 (Cell Parfait (Super Parfait))",
     appearances: [
       {
@@ -999,67 +999,67 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "krilin-db-tournois": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol3/007.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol3/007.webp",
     sourceTitle: "Manga Dragon Ball — Tome 3, p. 7 (21e Tenkaichi Budokai (Enfant))",
   },
   "krilin-db-22e-23e": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol10/023.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol10/023.webp",
     sourceTitle: "Manga Dragon Ball — Tome 10, p. 23 (22e & 23e Tenkaichi Budokai)",
   },
   "krilin-saiyan-freezer": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol18/037.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol18/037.webp",
     sourceTitle: "Manga Dragon Ball — Tome 18, p. 37 (Sagas Saiyans & Namek)",
   },
   "krilin-cell-buu": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol30/051.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol30/051.webp",
     sourceTitle: "Manga Dragon Ball — Tome 30, p. 51 (Sagas Cell & Majin Boo)",
   },
   "krilin-dbs-gt": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1344/027.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1344/027.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 6, ch. 30, p. 27 (DBS Tournoi du Pouvoir & Moro)",
   },
   "tenshinhan-db": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol10/012.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol10/012.webp",
     sourceTitle: "Manga Dragon Ball — Tome 10, p. 12 (DB (22e & 23e Tournois))",
   },
   "tenshinhan-dbz-saiyan": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol18/039.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol18/039.webp",
     sourceTitle: "Manga Dragon Ball — Tome 18, p. 39 (DBZ Saga des Saiyans)",
   },
   "tenshinhan-dbz": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol31/009.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol31/009.webp",
     sourceTitle: "Manga Dragon Ball — Tome 31, p. 9 (DBZ Sagas Cell & Majin Boo)",
   },
   "tenshinhan-dbs": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1347/005.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1347/005.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 7, ch. 33, p. 5 (DBS Tournoi du Pouvoir & Moro)",
   },
   "yamcha-db": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol1/115.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol1/115.webp",
     sourceTitle: "Manga Dragon Ball — Tome 1, p. 115 (Dragon Ball (Bandit du Désert & Tournois))",
   },
   "yamcha-dbz": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol18/038.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol18/038.webp",
     sourceTitle: "Manga Dragon Ball — Tome 18, p. 38 (DBZ (Saiyans & Cyborgs))",
   },
   "yamcha-dbs": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1367/005.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1367/005.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 12, ch. 53, p. 5 (DBS (Saga Moro))",
   },
   "bulma-db": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol1/023.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol1/023.webp",
     sourceTitle: "Manga Dragon Ball — Tome 1, p. 23 (Dragon Ball (Quête des Dragon Balls))",
   },
   "bulma-dbz": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol21/018.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol21/018.webp",
     sourceTitle: "Manga Dragon Ball — Tome 21, p. 18 (DBZ (Namek, Cyborgs & Majin Boo))",
   },
   "bulma-dbs-daima-gt": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1331/014.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1331/014.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 3, ch. 17, p. 14 (DBS · Daima · GT)",
   },
   "trunks-dbz-buu": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol36/035.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol36/035.webp",
     sourceTitle: "Manga Dragon Ball — Tome 36, p. 35 (DBZ Saga Majin Boo (Enfant))",
     appearances: [
       {
@@ -1071,7 +1071,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "trunks-dbs-super-hero": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1403/002.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1403/002.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 21, ch. 89, p. 2 (DBS Super Hero (Adolescent))",
     appearances: [
       {
@@ -1083,7 +1083,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "trunks-gt": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol42/014.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol42/014.webp",
     sourceTitle: "Manga Dragon Ball — Tome 42, p. 14 (DBGT (Black Star / Baby / Dragons))",
     appearances: [
       {
@@ -1095,7 +1095,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "trunks-futur-mecha": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol28/007.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol28/007.webp",
     sourceTitle: "Manga Dragon Ball — Tome 28, p. 7 (DBZ Retour sur Terre (vs Mecha Freezer))",
     appearances: [
       {
@@ -1107,7 +1107,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "trunks-futur-dbz": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol30/025.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol30/025.webp",
     sourceTitle: "Manga Dragon Ball — Tome 30, p. 25 (DBZ Saga Cyborgs / Cell)",
     appearances: [
       {
@@ -1125,7 +1125,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "trunks-futur-dbs": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1330/006.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1330/006.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 3, ch. 16, p. 6 (DBS Saga Goku Black / Zamasu)",
     appearances: [
       {
@@ -1143,79 +1143,79 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "goten-dbz": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol36/047.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol36/047.webp",
     sourceTitle: "Manga Dragon Ball — Tome 36, p. 47 (DBZ Saga Majin Boo (Enfant))",
   },
   "goten-dbs-gt": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1403/004.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1403/004.webp",
     sourceTitle:
       "Manga Dragon Ball Super — Tome 21, ch. 89, p. 4 (DBS Super Hero (Adolescent) & GT)",
   },
   "roshi-db": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol3/009.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol3/009.webp",
     sourceTitle: "Manga Dragon Ball — Tome 3, p. 9 (Dragon Ball (Jackie Chun & Maître))",
   },
   "roshi-dbz": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol17/030.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol17/030.webp",
     sourceTitle: "Manga Dragon Ball — Tome 17, p. 30 (DBZ (Kame House))",
   },
   "roshi-dbs": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1343/045.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1343/045.webp",
     sourceTitle:
       "Manga Dragon Ball Super — Tome 6, ch. 29, p. 45 (DBS (Tournoi du Pouvoir & Moro))",
   },
   "c18-dbz": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol29/019.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol29/019.webp",
     sourceTitle: "Manga Dragon Ball — Tome 29, p. 19 (DBZ (Cyborgs/Cell & Majin Boo))",
   },
   "c18-dbs": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1344/012.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1344/012.webp",
     sourceTitle:
       "Manga Dragon Ball Super — Tome 6, ch. 30, p. 12 (DBS (Tournoi du Pouvoir & Moro))",
   },
   "c17-dbz": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol29/016.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol29/016.webp",
     sourceTitle: "Manga Dragon Ball — Tome 29, p. 16 (DBZ (Saga Cyborgs / Cell))",
   },
   "c17-dbs-top": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1343/017.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1343/017.webp",
     sourceTitle:
       "Manga Dragon Ball Super — Tome 6, ch. 29, p. 17 (DBS (Tournoi du Pouvoir — Vainqueur))",
   },
   "c17-dbs-moro": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1367/017.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1367/017.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 12, ch. 53, p. 17 (DBS (Saga Moro))",
   },
   "c17-gt": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol30/022.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol30/022.webp",
     sourceTitle: "Manga Dragon Ball — Tome 30, p. 22 (DBGT (Super C-17))",
   },
   "chaozu-db": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol10/050.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol10/050.webp",
     sourceTitle: "Manga Dragon Ball — Tome 10, p. 50 (Dragon Ball (22e Tournoi & Daimaō))",
   },
   "chaozu-dbz-dbs": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol18/101.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol18/101.webp",
     sourceTitle: "Manga Dragon Ball — Tome 18, p. 101 (DBZ (Saiyans) & DBS (Moro))",
   },
   "chichi-db": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol2/028.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol2/028.webp",
     sourceTitle: "Manga Dragon Ball — Tome 2, p. 28 (Dragon Ball (Enfant & 23e Tournoi))",
   },
   "chichi-dbz-dbs": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol17/026.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol17/026.webp",
     sourceTitle: "Manga Dragon Ball — Tome 17, p. 26 (DBZ & DBS)",
   },
   "videl-dbz-dbs": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol36/016.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol36/016.webp",
     sourceTitle: "Manga Dragon Ball — Tome 36, p. 16 (DBZ (Great Saiyaman / Boo) & DBS)",
   },
   "satan-cell-buu": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol33/012.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol33/012.webp",
     sourceTitle: "Manga Dragon Ball — Tome 33, p. 12 (DBZ (Cell Games & Majin Boo) & DBS)",
   },
   "gotenks-dbz-buu": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol40/023.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol40/023.webp",
     sourceTitle: "Manga Dragon Ball — Tome 40, p. 23 (DBZ Saga Majin Boo)",
     appearances: [
       {
@@ -1233,7 +1233,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "gotenks-dbs": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1316/004.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1316/004.webp",
     sourceTitle:
       "Manga Dragon Ball Super — Tome 1, ch. 2, p. 4 (DBS (Battle of Gods & Super Hero))",
     appearances: [
@@ -1246,19 +1246,19 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "vegetto-dbz-buu": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol42/047.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol42/047.webp",
     sourceTitle: "Manga Dragon Ball — Tome 42, p. 47 (DBZ Saga Majin Boo (vs Buuhan))",
     appearances: [
       {
         label: "Super Vegetto (Manga T.42)",
-        image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol42/031.webp",
+        image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol42/031.webp",
         altText: "Super Vegetto face à Buuhan (Manga Tome 42)",
         sourceTitle: "Manga Dragon Ball — Tome 42, p. 31 (Super Vegetto (Manga T.42))",
       },
     ],
   },
   "vegetto-dbs-black": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1339/026.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1339/026.webp",
     sourceTitle:
       "Manga Dragon Ball Super — Tome 5, ch. 25, p. 26 (DBS Saga Trunks du Futur (Vegetto Blue))",
     appearances: [
@@ -1271,7 +1271,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "gogeta-dbz-fusion": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol41/028.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol41/028.webp",
     sourceTitle: "Manga Dragon Ball — Tome 41, p. 28 (DBZ Film Fusions (Super Gogeta))",
     appearances: [
       {
@@ -1283,7 +1283,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "gogeta-dbs-broly": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1355/004.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1355/004.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 9, ch. 41, p. 4 (DBS : Broly (Base / SSJ / SSB))",
     appearances: [
       {
@@ -1301,7 +1301,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "gogeta-gt-dragons": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol42/034.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol42/034.webp",
     sourceTitle: "Manga Dragon Ball — Tome 42, p. 34 (DBGT Dragons Maléfiques (Gogeta SSJ4))",
     appearances: [
       {
@@ -1313,7 +1313,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "broly-dbz-films": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol34/006.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol34/006.webp",
     sourceTitle: "Manga Dragon Ball — Tome 34, p. 6 (DBZ Films (Broly le Super Guerrier))",
     appearances: [
       {
@@ -1325,7 +1325,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "broly-dbs-movie": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1355/006.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1355/006.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 9, ch. 41, p. 6 (DBS : Broly (Canon))",
     appearances: [
       {
@@ -1337,7 +1337,7 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "broly-dbs-super-hero": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1403/005.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1403/005.webp",
     sourceTitle:
       "Manga Dragon Ball Super — Tome 21, ch. 89, p. 5 (DBS Super Hero (Entraînement Beerus))",
     appearances: [
@@ -1350,206 +1350,206 @@ export const CHARACTER_SAGA_VISUALS: Record<string, CharacterSagaVisual> = {
     ],
   },
   "bardock-origines": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol26/022.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol26/022.webp",
     sourceTitle:
       "Manga Dragon Ball — Tome 26, p. 22 (Origines — Planète Vegeta (Manga T.26 / Minus))",
   },
   "bardock-granolah": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1391/023.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1391/023.webp",
     sourceTitle:
       "Manga Dragon Ball Super — Tome 18, ch. 77, p. 23 (DBS Saga Granola (Flashback vs Gas))",
   },
   "beerus-bog": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1315/014.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1315/014.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 1, ch. 1, p. 14 (DBS Battle of Gods)",
   },
   "beerus-u6-top": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1325/008.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1325/008.webp",
     sourceTitle:
       "Manga Dragon Ball Super — Tome 2, ch. 11, p. 8 (DBS Univers 6 & Tournoi du Pouvoir)",
   },
   "beerus-granolah-sh": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1383/025.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1383/025.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 16, ch. 69, p. 25 (DBS Granola & Super Hero)",
   },
   "whis-bog": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1316/005.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1316/005.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 1, ch. 2, p. 5 (DBS Battle of Gods & Univers 6)",
   },
   "whis-moro-sh": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1375/004.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1375/004.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 14, ch. 61, p. 4 (DBS Moro, Granola & Super Hero)",
   },
   "pan-eoz": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol42/035.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol42/035.webp",
     sourceTitle: "Manga Dragon Ball — Tome 42, p. 35 (Fin DBZ (28e Tenkaichi Budokai — 4 ans))",
   },
   "pan-dbs-sh": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1404/009.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1404/009.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 21, ch. 90, p. 9 (DBS Super Hero (3 ans))",
   },
   "pan-gt": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol42/050.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol42/050.webp",
     sourceTitle: "Manga Dragon Ball — Tome 42, p. 50 (Dragon Ball GT (Adolescente))",
   },
   "oob-eoz": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol42/086.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol42/086.webp",
     sourceTitle: "Manga Dragon Ball — Tome 42, p. 86 (Fin DBZ (28e Tenkaichi Budokai))",
   },
   "oob-dbs-moro": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1379/003.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1379/003.webp",
     sourceTitle:
       "Manga Dragon Ball Super — Tome 15, ch. 65, p. 3 (DBS Saga Moro (Don d'énergie divine))",
   },
   "oob-gt-majuub": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol42/048.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol42/048.webp",
     sourceTitle: "Manga Dragon Ball — Tome 42, p. 48 (DBGT (Majuub — Fusion avec Mr. Buu))",
   },
   "dende-namek": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol21/020.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol21/020.webp",
     sourceTitle: "Manga Dragon Ball — Tome 21, p. 20 (DBZ Saga Namek (Enfant))",
   },
   "dende-cell-buu": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol33/031.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol33/031.webp",
     sourceTitle: "Manga Dragon Ball — Tome 33, p. 31 (DBZ Sagas Cell & Majin Boo (Gardien))",
   },
   "dende-dbs-daima": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1367/003.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1367/003.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 12, ch. 53, p. 3 (DBS & Daima)",
   },
   "shin-dbz-buu": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol37/057.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol37/057.webp",
     sourceTitle: "Manga Dragon Ball — Tome 37, p. 57 (DBZ Saga Majin Boo)",
   },
   "shin-dbs-daima": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1330/005.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1330/005.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 3, ch. 16, p. 5 (DBS (Zamasu / ToP) & Daima)",
   },
   "goku-black-base-ssj": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1330/008.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1330/008.webp",
     sourceTitle:
       "Manga Dragon Ball Super — Tome 3, ch. 16, p. 8 (DBS Trunks du Futur (Base & SSJ Manga))",
     appearances: [
       {
         label: "Super Saiyan Rosé (Manga)",
-        image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1335/003.webp",
+        image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1335/003.webp",
         altText: "Goku Black Super Saiyan Rosé (DBS Tome 4–5)",
         sourceTitle: "Manga Dragon Ball Super — Tome 4, ch. 21, p. 3 (Super Saiyan Rosé (Manga))",
       },
     ],
   },
   "goku-black-rose": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1335/007.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1335/007.webp",
     sourceTitle:
       "Manga Dragon Ball Super — Tome 4, ch. 21, p. 7 (DBS Trunks du Futur (Super Saiyan Rosé))",
     appearances: [
       {
         label: "Super Saiyan Rosé",
-        image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1335/004.webp",
+        image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1335/004.webp",
         altText: "Goku Black Super Saiyan Rosé (DBS Tome 4–5)",
         sourceTitle: "Manga Dragon Ball Super — Tome 4, ch. 21, p. 4 (Super Saiyan Rosé)",
       },
     ],
   },
   "zamasu-apprenti": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1330/038.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1330/038.webp",
     sourceTitle:
       "Manga Dragon Ball Super — Tome 3, ch. 16, p. 38 (DBS Apprenti Kaïōshin (Univers 10))",
   },
   "zamasu-futur": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1335/027.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1335/027.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 4, ch. 21, p. 27 (DBS Zamasu du Futur & Fusionné)",
   },
   "hit-u6": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1324/015.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1324/015.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 2, ch. 10, p. 15 (DBS Tournoi Univers 6)",
   },
   "hit-top": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1347/010.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1347/010.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 7, ch. 33, p. 10 (DBS Tournoi du Pouvoir)",
   },
   "jiren-top-base": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1343/024.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1343/024.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 6, ch. 29, p. 24 (DBS Tournoi du Pouvoir (Base))",
   },
   "jiren-top-full": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1355/009.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1355/009.webp",
     sourceTitle:
       "Manga Dragon Ball Super — Tome 9, ch. 41, p. 9 (DBS Tournoi du Pouvoir (Full Power))",
   },
   "cabba-u6-top": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1325/003.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1325/003.webp",
     sourceTitle:
       "Manga Dragon Ball Super — Tome 2, ch. 11, p. 3 (DBS Univers 6 & Tournoi du Pouvoir)",
   },
   "caulifla-top": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1347/006.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1347/006.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 7, ch. 33, p. 6 (DBS Tournoi du Pouvoir)",
   },
   "kale-top": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1351/003.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1351/003.webp",
     sourceTitle:
       "Manga Dragon Ball Super — Tome 8, ch. 37, p. 3 (DBS Tournoi du Pouvoir (Berserk / SSJ))",
   },
   "pilaf-db": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol1/007.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol1/007.webp",
     sourceTitle: "Manga Dragon Ball — Tome 1, p. 7 (Dragon Ball (Empereur Pilaf))",
   },
   "pilaf-dbs-gt": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1315/003.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1315/003.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 1, ch. 1, p. 3 (DBS (Rajeuni) & DBGT)",
   },
   "oolong-db": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol1/083.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol1/083.webp",
     sourceTitle: "Manga Dragon Ball — Tome 1, p. 83 (Dragon Ball (Quête initiale))",
   },
   "oolong-dbz-dbs": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol17/012.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol17/012.webp",
     sourceTitle: "Manga Dragon Ball — Tome 17, p. 12 (DBZ & DBS)",
   },
   "puerh-db": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol1/128.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol1/128.webp",
     sourceTitle: "Manga Dragon Ball — Tome 1, p. 128 (Dragon Ball)",
   },
   "puerh-dbz-dbs": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol17/021.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol17/021.webp",
     sourceTitle: "Manga Dragon Ball — Tome 17, p. 21 (DBZ & DBS)",
   },
   "karin-db": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol8/013.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol8/013.webp",
     sourceTitle: "Manga Dragon Ball — Tome 8, p. 13 (Dragon Ball (Tour Karin))",
   },
   "karin-dbz-dbs": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol33/053.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol33/053.webp",
     sourceTitle: "Manga Dragon Ball — Tome 33, p. 53 (DBZ & DBS)",
   },
   "popo-db": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol14/018.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol14/018.webp",
     sourceTitle: "Manga Dragon Ball — Tome 14, p. 18 (Dragon Ball (Palais de Dieu))",
   },
   "popo-dbz-dbs": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol21/009.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol21/009.webp",
     sourceTitle: "Manga Dragon Ball — Tome 21, p. 9 (DBZ & DBS)",
   },
   "kaio-dbz": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol18/008.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol18/008.webp",
     sourceTitle: "Manga Dragon Ball — Tome 18, p. 8 (DBZ (Planète Kaïo))",
   },
   "kaio-dbs": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DBS/ch1315/015.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DBS/ch1315/015.webp",
     sourceTitle: "Manga Dragon Ball Super — Tome 1, ch. 1, p. 15 (DBS (Battle of Gods))",
   },
   "cooler-dbz": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol27/009.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol27/009.webp",
     sourceTitle:
       "Manga Dragon Ball — Tome 27, p. 9 (DBZ Films (Cooler Forme Finale & Métal Cooler))",
   },
   "baby-gt": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol38/061.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol38/061.webp",
     sourceTitle: "Manga Dragon Ball — Tome 38, p. 61 (DBGT (Baby / Baby Vegeta / Super Baby 2))",
   },
   "li-shenron-gt": {
-    image: "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol42/083.webp",
+    image: "https://cdn.dbmedia.fun/assets/manga/DB/regular/vol42/083.webp",
     sourceTitle: "Manga Dragon Ball — Tome 42, p. 83 (DBGT (Li Shenron / Omega Shenron))",
   },
 };

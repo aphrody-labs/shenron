@@ -5,7 +5,7 @@ export const CANON_EXAMPLES = [
     query: "Broly",
     label: "broly",
     work: "DBS",
-    image: "https://cdn.dragonballfr.com/assets/ext/db_movies/12.webp",
+    image: "https://cdn.dbmedia.fun/assets/ext/db_movies/12.webp",
   },
   {
     id: "ssj4-gt",
@@ -13,7 +13,7 @@ export const CANON_EXAMPLES = [
     label: "ssj4Gt",
     work: "GT",
     image:
-      "https://cdn.dragonballfr.com/assets/wiki/transformations/34ed368e-6192-436f-9fc9-8980723eaa69.jpg",
+      "https://cdn.dbmedia.fun/assets/wiki/transformations/34ed368e-6192-436f-9fc9-8980723eaa69.jpg",
   },
   {
     id: "ssj4-daima",
@@ -21,20 +21,20 @@ export const CANON_EXAMPLES = [
     label: "ssj4Daima",
     work: "DAIMA",
     image:
-      "https://cdn.dragonballfr.com/assets/wiki/episodes/18e650b3-1e71-4235-8431-bd9363b96d1d.webp",
+      "https://cdn.dbmedia.fun/assets/wiki/episodes/18e650b3-1e71-4235-8431-bd9363b96d1d.webp",
   },
   {
     id: "gogeta",
     query: "Gogeta",
     label: "gogeta",
     work: "DBS",
-    image: "https://cdn.dragonballfr.com/assets/dbz/characters/gogeta.webp",
+    image: "https://cdn.dbmedia.fun/assets/dbz/characters/gogeta.webp",
   },
   {
     id: "bardock",
     query: "Bardock",
     label: "bardock",
     work: "DBZ",
-    image: "https://cdn.dragonballfr.com/assets/wiki/characters/c204.png",
+    image: "https://cdn.dbmedia.fun/assets/wiki/characters/c204.png",
   },
 ] as const;

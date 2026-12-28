@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 /** Bounded public CDN verification for previously missing catalogue routes. */
 
-const CDN_ORIGIN = "https://cdn.dragonballfr.com";
+export const ALLOWED_CDN_ORIGINS = new Set([
+  "https://cdn.dbmedia.fun",
+  "https://cdn.dragonballfr.com",
+]);
+const DEFAULT_CDN_ORIGIN = "https://cdn.dbmedia.fun";
 const DEFAULT_RANGES = [
   "/assets/wiki/bardock.web.mp4",
   "/media/episodes/beerus-01/optimized-720p.mp4",
@@ -33,6 +37,7 @@ function assertPublicPath(path: string): void {
 }
 
 export interface AuditOptions {
+  cdnOrigin?: string;
   fetcher?: typeof fetch;
   concurrency?: number;
   attempts?: number;
@@ -43,6 +48,10 @@ export interface AuditOptions {
 }
 
 export async function auditCdnGaps(paths: string[], options: AuditOptions = {}) {
+  const cdnOrigin = (options.cdnOrigin ?? DEFAULT_CDN_ORIGIN).replace(/\/+$/, "");
+  if (!ALLOWED_CDN_ORIGINS.has(cdnOrigin)) {
+    throw Error(`Unsupported CDN origin: ${cdnOrigin}`);
+  }
   const fetcher = options.fetcher ?? fetch;
   const concurrency = Math.min(3, Math.max(1, options.concurrency ?? 2));
   const attempts = Math.min(3, Math.max(1, options.attempts ?? 3));
@@ -57,7 +66,7 @@ export async function auditCdnGaps(paths: string[], options: AuditOptions = {}) 
     for (let n = 1; n <= attempts && Date.now() < deadline; n++) {
       const remaining = deadline - Date.now();
       try {
-        const response = await fetcher(`${CDN_ORIGIN}${path}`, {
+        const response = await fetcher(`${cdnOrigin}${path}`, {
           method: range ? "GET" : "HEAD",
           headers: range ? { Range: "bytes=0-1023", "Accept-Encoding": "identity" } : {},
           signal: AbortSignal.timeout(Math.min(timeoutMs, remaining)),
@@ -143,10 +152,15 @@ if (import.meta.main) {
   const mediaPath = value("--media-report");
   const extraPath = value("--extra-report");
   const outPath = value("--out");
+  const originIndex = args.indexOf("--origin");
+  const cdnOrigin =
+    originIndex >= 0 && args[originIndex + 1] && !args[originIndex + 1]!.startsWith("--")
+      ? args[originIndex + 1]
+      : undefined;
   const media = (await Bun.file(mediaPath).json()) as GapReport;
   const extra = (await Bun.file(extraPath).json()) as GapReport;
   const paths = gapPaths(media, extra);
-  const report = await auditCdnGaps(paths);
+  const report = await auditCdnGaps(paths, { cdnOrigin });
   await Bun.write(outPath, JSON.stringify(report, null, 2) + "\n");
   console.log(
     JSON.stringify({

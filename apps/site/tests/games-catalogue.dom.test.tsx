@@ -225,7 +225,7 @@ test("retries canonical CDN catalogue covers on their legacy mirror before showi
       async (container) => {
         const article = container.querySelector("article")!;
         const image = article.querySelector("img")!;
-        expect(new URL(image.src).hostname).toBe("cdn.dragonballfr.com");
+        expect(new URL(image.src).hostname).toBe("cdn.dbmedia.fun");
         await act(async () => image.dispatchEvent(new Event("error")));
         expect(new URL(article.querySelector("img")!.src).hostname).toBe(new URL(API_URL).hostname);
         await act(async () => article.querySelector("img")!.dispatchEvent(new Event("error")));

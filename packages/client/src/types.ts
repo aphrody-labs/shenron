@@ -70,7 +70,7 @@ export interface ShenronClientOptions {
    * Defaults to `https://api.dragonballfr.com` when `baseUrl` is unset, or inherits `baseUrl` when a custom `baseUrl` is passed.
    */
   apiBaseUrl?: string | URL;
-  /** Base URL for the immutable Cloudflare R2 CDN (default `https://cdn.dragonballfr.com`). */
+  /** Base URL for the immutable Cloudflare R2 CDN (default `https://cdn.dbmedia.fun`). */
   cdnBaseUrl?: string | URL;
   /** Optional custom `fetch` implementation (defaults to `globalThis.fetch`). */
   fetch?: typeof fetch;

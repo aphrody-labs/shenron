@@ -38,11 +38,16 @@ describe("canonical public DBZ artwork", () => {
   test("verified legacy worker ADN media resolves through the same public asset owner", () => {
     const path = "/adn/dc091e3b7b0940c8a6f3567b600be69736198f63d776224fb2fce12481e28d19.png";
     expect(assetUrl(`https://shenron-cdn.aphrody-labs.workers.dev${path}?v=2#frame`)).toBe(
-      `https://cdn.dragonballfr.com${path}?v=2#frame`,
+      `https://cdn.dbmedia.fun${path}?v=2#frame`,
     );
     expect(assetUrl(`https://foreign.workers.dev${path}`)).toBe(
       `https://foreign.workers.dev${path}`,
     );
+    expect(ownImageRemotePatterns({})).toContainEqual({
+      protocol: "https",
+      hostname: "cdn.dbmedia.fun",
+      pathname: "/adn/*.png",
+    });
     expect(ownImageRemotePatterns({})).toContainEqual({
       protocol: "https",
       hostname: "cdn.dragonballfr.com",
@@ -54,12 +59,13 @@ describe("canonical public DBZ artwork", () => {
       "./assets/dbz/characters/bulma.webp",
       "assets/dbz/characters/bulma.webp",
       "/assets/dbz/characters/bulma.webp",
+      "https://cdn.dbmedia.fun/assets/dbz/characters/bulma.webp",
       "https://cdn.dragonballfr.com/assets/dbz/characters/bulma.webp",
       "https://bot.dragonballfr.com/assets/dbz/characters/bulma.webp",
       "https://dragonballfr.com/assets/dbz/characters/bulma.webp",
     ])
       expect(assetUrl(`${source}?v=2#frame`)).toBe(
-        "https://cdn.dragonballfr.com/assets/dbz/characters/bulma.webp?v=2#frame",
+        "https://cdn.dbmedia.fun/assets/dbz/characters/bulma.webp?v=2#frame",
       );
   });
   test("preserves wiki uploads, manga scans and foreign providers", () => {
@@ -71,6 +77,11 @@ describe("canonical public DBZ artwork", () => {
     expect(assetUrl("./assets/wiki/characters/a.png")).toContain("/assets/wiki/characters/a.png");
   });
   test("allows the canonical CDN namespace through the shared Next image contract", () => {
+    expect(ownImageRemotePatterns({})).toContainEqual({
+      protocol: "https",
+      hostname: "cdn.dbmedia.fun",
+      pathname: "/dbz/**",
+    });
     expect(ownImageRemotePatterns({})).toContainEqual({
       protocol: "https",
       hostname: "cdn.dragonballfr.com",

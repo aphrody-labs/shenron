@@ -54,10 +54,12 @@ const text = (value: unknown) =>
     !Array.from(value).some(
       (character) => character.charCodeAt(0) < 32 && ![9, 10, 13].includes(character.charCodeAt(0)),
     ));
+const MANGA_CDN_ORIGINS = new Set(["https://cdn.dbmedia.fun", "https://cdn.dragonballfr.com"]);
+
 export function mangaPublicationRoot(indexUrl: string): string {
   const url = new URL(indexUrl);
   if (
-    url.origin !== "https://cdn.dragonballfr.com" ||
+    !MANGA_CDN_ORIGINS.has(url.origin) ||
     url.search ||
     url.hash ||
     !/^\/publications\/[a-z0-9]+(?:-[a-z0-9]+)*\/index\.json$/.test(url.pathname)
@@ -66,12 +68,19 @@ export function mangaPublicationRoot(indexUrl: string): string {
   return url.href.slice(0, -"index.json".length);
 }
 function objectUrl(value: unknown, root: string, extension: string) {
+  if (typeof value !== "string" || !URL.canParse(value)) return false;
+  const rootPath = new URL(root).pathname;
+  const url = new URL(value);
   return (
-    typeof value === "string" &&
-    value.startsWith(root + "objects/") &&
+    MANGA_CDN_ORIGINS.has(url.origin) &&
+    url.href === value &&
+    !url.search &&
+    !url.hash &&
+    !url.username &&
+    !url.password &&
     new RegExp(
-      `^${root.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}objects/[a-f0-9]{64}\\.(?:${extension})$`,
-    ).test(value)
+      `^${rootPath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}objects/[a-f0-9]{64}\\.(?:${extension})$`,
+    ).test(url.pathname)
   );
 }
 function exactKeys(row: Record<string, unknown>, keys: string[]) {
@@ -84,7 +93,7 @@ export function retainedMangaCdnImageUrl(value: unknown): string | null {
   if (typeof value !== "string" || !URL.canParse(value)) return null;
   const url = new URL(value);
   if (
-    url.origin !== "https://cdn.dragonballfr.com" ||
+    !MANGA_CDN_ORIGINS.has(url.origin) ||
     url.search ||
     url.hash ||
     url.username ||

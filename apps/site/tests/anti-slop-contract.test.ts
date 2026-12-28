@@ -2320,4 +2320,44 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(budokai).toContain("cw_duel");
     expect(cwClientSrc).toContain('tabParam === "pvp"');
   });
+
+  it("enforces dbmedia.fun media hub & cdn.dbmedia.fun dual-origin zero-regression contract", () => {
+    const cfManifest = JSON.parse(
+      readFileSync(join(REPO_ROOT, "infra", "cloudflare.json"), "utf8"),
+    );
+    expect(cfManifest.cloudflare.mediaZone?.name).toBe("dbmedia.fun");
+    const cdnRoutes: string[] = cfManifest.cloudflare.workers?.cdn?.routes ?? [];
+    expect(cdnRoutes).toContain("cdn.dbmedia.fun/*");
+    expect(cdnRoutes).toContain("media.dbmedia.fun/*");
+    expect(cdnRoutes).toContain("cdn.dragonballfr.com/*");
+    const siteRoutes: string[] = cfManifest.cloudflare.workers?.site?.routes ?? [];
+    expect(siteRoutes).toContain("dbmedia.fun/*");
+    expect(siteRoutes).toContain("manga.dragonballfr.com/*");
+    const bypassRoutes: string[] = cfManifest.cloudflare.workers?.site?.bypassToOriginTunnel ?? [];
+    expect(bypassRoutes).toContain("dbmedia.fun/api/v1/*");
+
+    const cdnWorker = readFileSync(join(REPO_ROOT, ".cloudflare", "cdn-worker.ts"), "utf8");
+    expect(cdnWorker).toContain("https://cdn.dbmedia.fun");
+    expect(cdnWorker).toContain("X-Canonical-CDN");
+    expect(cdnWorker).toContain('rel="canonical"');
+
+    const proxySrc = readFileSync(join(SITE_SRC, "proxy.ts"), "utf8");
+    expect(proxySrc).toContain("https://dbmedia.fun");
+    expect(proxySrc).toContain("isRscPrefetch");
+    expect(proxySrc).toContain("`manga.${CANONICAL_HOSTNAME}`");
+
+    const tvSources = readFileSync(join(SITE_SRC, "lib", "tv-sources.ts"), "utf8");
+    expect(tvSources).toContain("cdn.dbmedia.fun");
+    expect(tvSources).toContain("cdn.dragonballfr.com");
+
+    const readerAssets = readFileSync(join(SITE_SRC, "lib", "reader-assets.ts"), "utf8");
+    expect(readerAssets).toContain("DEFAULT_PUBLIC_ORIGINS.cdn");
+    expect(readerAssets).toContain("DEFAULT_PUBLIC_ORIGINS.legacyCdn");
+
+    const legacyRoutes = readFileSync(
+      join(REPO_ROOT, "packages", "config", "src", "legacy-routes.ts"),
+      "utf8",
+    );
+    expect(legacyRoutes).not.toContain('from: "/manga", to: "/wiki/manga"');
+  });
 });

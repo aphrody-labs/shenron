@@ -4,6 +4,7 @@ import { hasEditorialDatabase } from "@/lib/prerender";
 import { assetUrl } from "@/lib/db-universe";
 import { MangaReader } from "@/components/manga/MangaReader";
 import { ogMeta } from "@/lib/og";
+import { mediaCanonicalUrl } from "@/lib/tv";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { TrackHistory } from "@/components/history/TrackHistory";
@@ -82,7 +83,7 @@ export async function generateMetadata({
       title: label,
       description,
       image: chapter.cover ? assetUrl(chapter.cover) : undefined,
-      canonical: `/wiki/manga/${chapter.id}`,
+      canonical: mediaCanonicalUrl(`/manga/${chapter.id}`),
     }),
   };
 }

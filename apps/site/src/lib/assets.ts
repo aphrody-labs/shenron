@@ -26,6 +26,10 @@ function wikiArtworkUrl(value: string): string | null {
       ASSET_BASE,
       API_URL,
       CDN_ORIGIN,
+      "https://cdn.dbmedia.fun",
+      "https://cdn.dragonballfr.com",
+      "https://dbmedia.fun",
+      "https://dragonballfr.com",
       DEFAULT_PUBLIC_ORIGINS.site,
       DEFAULT_PUBLIC_ORIGINS.api,
     ].map((base) => new URL(base).origin);
