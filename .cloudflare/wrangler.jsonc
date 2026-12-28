@@ -1,7 +1,7 @@
 {
   "name": "shenron-cdn",
   "main": "cdn-worker.ts",
-  "compatibility_date": "2026-11-25",
+  "compatibility_date": "2026-12-28",
   "upload_source_maps": true,
   "keep_vars": true,
   "workers_dev": false,
@@ -21,7 +21,7 @@
   "vars": {
     "IMPORT_ENABLED": "false",
     "VERIFY_UPLOADS": "false",
-    "DYNAMIC_ORIGIN": "https://dragonballfr.com",
+    "DYNAMIC_ORIGIN": "https://dbmedia.fun",
     "MANIFEST_PREFIX": "_migration/manifests/publication-060903ac2850564646dfa3e9/",
     // MANIFEST_SHARD_HASHES_0..3 are written by the migration and kept on deploy (wrangler deploy --keep-vars).
   },

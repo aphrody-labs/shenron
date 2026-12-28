@@ -2,7 +2,6 @@ import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 import {
   allTrustedMediaRemotePatterns,
-  resolveApiUrl,
   resolveSiteUrl,
 } from "@aphrody/shenron-config/public-urls";
 import { sitePublicRedirects } from "@aphrody/shenron-media/images/resolve";
@@ -254,13 +253,9 @@ const nextConfig: NextConfig = {
   },
 
   async rewrites() {
-    const botHost = resolveApiUrl(process.env);
-    // `fallback` (et NON un tableau = `afterFiles`) : ce rewrite ne sert que les
-    // MÉDIAS wiki (`/wiki/<asset>.mp4|webp…`) proxifiés vers le bot. En
-    // `afterFiles`, il préemptait les routes dynamiques (`/wiki/movies/[slug]`,
-    // `/wiki/sagas/[slug]`…) sous `next start` → fiches 403 (le bot renvoyait
-    // « Extension non autorisée »). En `fallback`, il ne se déclenche que si
-    // AUCUNE page (statique ou dynamique) ne matche → les fiches restent à Next.
+    // `fallback` (and NOT `afterFiles`): serves legacy `/wiki/<asset>` media through the
+    // same-origin `/api/wiki-assets/*` route handler (direct R2 `env.CDN` binding + CDN redirect)
+    // without forwarding session cookies or Authorization headers to an external origin.
     return {
       // Discovery card of the public MCP server (served by /api/mcp/card when deployed).
       // Anciens chemins d'API en français, servis par le handler anglais (pas de 308 :
@@ -272,7 +267,7 @@ const nextConfig: NextConfig = {
       fallback: [
         {
           source: "/wiki/:path*",
-          destination: `${botHost}/assets/wiki/:path*`,
+          destination: "/api/wiki-assets/:path*",
         },
       ],
     };

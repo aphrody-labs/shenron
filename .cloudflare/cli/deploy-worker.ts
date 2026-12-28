@@ -47,6 +47,7 @@ export function uploadMetadata(
     limits?: unknown;
   },
   declaredVars: Record<string, unknown> = {},
+  declaredCompatDate?: string,
 ): Record<string, unknown> {
   const bindings = (settings.bindings ?? []).filter((b) => b.type !== "secret_text");
   const byName = new Map(bindings.map((b) => [b.name, b]));
@@ -69,9 +70,13 @@ export function uploadMetadata(
     }
   }
   const hasSecret = (settings.bindings ?? []).some((b) => b.type === "secret_text");
+  const compatibility_date =
+    declaredCompatDate && declaredCompatDate > settings.compatibility_date
+      ? declaredCompatDate
+      : settings.compatibility_date;
   return {
     main_module: "cdn-worker.js",
-    compatibility_date: settings.compatibility_date,
+    compatibility_date,
     ...(settings.compatibility_flags?.length
       ? { compatibility_flags: settings.compatibility_flags }
       : {}),
@@ -114,7 +119,7 @@ async function main(): Promise<number> {
     throw new Error(`bundle failed: ${built.logs.map((l) => l.message).join("; ")}`);
   const code = await built.outputs[0]!.text();
   const wrangler = parseJsonc(await Bun.file(WRANGLER_CONFIG).text()) as WranglerConfig;
-  const metadata = uploadMetadata(settings, wrangler.vars ?? {});
+  const metadata = uploadMetadata(settings, wrangler.vars ?? {}, wrangler.compatibility_date);
   console.log(
     JSON.stringify({
       previous,

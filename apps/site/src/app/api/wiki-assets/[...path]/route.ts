@@ -11,6 +11,11 @@ const MIME_BY_EXT: Record<string, string> = {
   avif: "image/avif",
   gif: "image/gif",
   svg: "image/svg+xml",
+  mp4: "video/mp4",
+  webm: "video/webm",
+  mp3: "audio/mpeg",
+  ogg: "audio/ogg",
+  m4a: "audio/mp4",
 };
 
 const TRANSFORMABLE_EXTS = new Set(["png", "jpg", "jpeg", "webp", "avif"]);
@@ -172,7 +177,11 @@ function negotiateImageFormat(req: Request): "image/avif" | "image/webp" {
   return /\bimage\/avif\b/i.test(accept) ? "image/avif" : "image/webp";
 }
 
-function parseRequestedQuality(url: URL, width: number, format: "image/avif" | "image/webp"): number {
+function parseRequestedQuality(
+  url: URL,
+  width: number,
+  format: "image/avif" | "image/webp",
+): number {
   const raw = url.searchParams.get("q");
   const n = raw ? Number(raw) : NaN;
   if (Number.isFinite(n) && n >= 50 && n <= 92) return Math.round(n);

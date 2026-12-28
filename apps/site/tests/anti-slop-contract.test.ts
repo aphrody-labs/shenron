@@ -2359,5 +2359,17 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
       "utf8",
     );
     expect(legacyRoutes).not.toContain('from: "/manga", to: "/wiki/manga"');
+
+    // Cloudflare Workers hardening guards (placement, traces, zero external cookie-forwarding rewrite).
+    const siteCfConfig = readFileSync(
+      join(REPO_ROOT, "apps", "site", "cloudflare.config.ts"),
+      "utf8",
+    );
+    expect(siteCfConfig).toContain('placement: { mode: "smart" }');
+    const nextConfigSrc = readFileSync(join(REPO_ROOT, "apps", "site", "next.config.ts"), "utf8");
+    expect(nextConfigSrc).not.toContain("/assets/wiki/:path*");
+    expect(nextConfigSrc).toContain('destination: "/api/wiki-assets/:path*"');
+    const docsWrangler = readFileSync(join(REPO_ROOT, "apps", "docs", "wrangler.jsonc"), "utf8");
+    expect(docsWrangler).toContain('"traces": { "enabled": true');
   });
 });

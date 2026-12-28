@@ -32,7 +32,8 @@ export default defineConfig({
   worker: defineWorker({
     name: "shenron-site",
     entrypoint: "vinext/server/fetch-handler",
-    compatibilityDate: "2026-11-30",
+    compatibilityDate: "2026-12-28",
+    placement: { mode: "smart" },
     workersDev: false,
     previewUrls: false,
     observability: {
