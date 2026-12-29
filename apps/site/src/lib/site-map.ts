@@ -211,7 +211,7 @@ const EXTRA_DESTINATIONS: readonly SiteDestination[] = [
     href: "/dragon-pixel",
     label: "Dragon Pixel",
     blurb:
-      "Jeu de combat 2D pixel sur plateformes : vol de ki, combos FighterZ, Namek Violet, transformations, boutique Ryoki et Battle Royale 24/7.",
+      "Jeu de combat 2D pixel sur plateformes : vol de ki, combos FighterZ, Namek Violet, transformations, boutique Zeni, Boss Raid et 2J local.",
     journey: "jeux",
     audience: "public",
     priority: 0.85,
