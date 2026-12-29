@@ -161,21 +161,65 @@ export const WEAPON_FRAME_INDEX: Record<WeaponId, number> = {
   gants: 9,
 };
 
-export const AURA_ASSET_URL: Record<string, { url: string; frames: number; w: number; h: number }> =
-  {
-    aura_ki: { url: "/dragon-pixel/sprites/vfx/aura_1.png", frames: 9, w: 128, h: 140 },
-    aura_flame: { url: "/dragon-pixel/sprites/vfx/aura_2.png", frames: 9, w: 128, h: 140 },
-    aura_lightning: { url: "/dragon-pixel/sprites/vfx/aura_3.png", frames: 9, w: 128, h: 140 },
-    aura_galaxy: { url: "/dragon-pixel/sprites/vfx/aura_4.png", frames: 9, w: 128, h: 140 },
-    aura_torikyo: { url: "/dragon-pixel/sprites/vfx/aura_5.png", frames: 9, w: 128, h: 140 },
-  };
+export interface AuraAssetDef {
+  url: string;
+  frames: number;
+  loopFrames: readonly number[];
+  w: number;
+  h: number;
+  additive?: boolean;
+  lightningOverlay?: boolean;
+}
+
+export const AURA_ASSET_URL: Record<string, AuraAssetDef> = {
+  aura_ki: {
+    url: "/dragon-pixel/sprites/vfx/aura_1.png",
+    frames: 9,
+    loopFrames: [2, 3, 4, 5],
+    w: 128,
+    h: 140,
+  },
+  aura_flame: {
+    url: "/dragon-pixel/sprites/vfx/aura_2.png",
+    frames: 9,
+    loopFrames: [2, 3, 4, 5],
+    w: 92,
+    h: 103,
+    additive: true,
+  },
+  aura_lightning: {
+    url: "/dragon-pixel/sprites/vfx/aura_white_4.png",
+    frames: 4,
+    loopFrames: [0, 1, 2, 3],
+    w: 256,
+    h: 256,
+    additive: true,
+    lightningOverlay: true,
+  },
+  aura_galaxy: {
+    url: "/dragon-pixel/sprites/vfx/aura_4.png",
+    frames: 9,
+    loopFrames: [1, 2, 3, 4, 5],
+    w: 120,
+    h: 136,
+    additive: true,
+  },
+  aura_torikyo: {
+    url: "/dragon-pixel/sprites/vfx/aura_divine.png",
+    frames: 9,
+    loopFrames: [2, 3, 4],
+    w: 180,
+    h: 180,
+  },
+};
 
 export const VFX_ASSETS = {
   hitSpark: { url: "/dragon-pixel/sprites/vfx/hit_spark.png", frames: 6, w: 128, h: 128 },
   explosion: { url: "/dragon-pixel/sprites/vfx/explosion.png", frames: 18, w: 128, h: 124 },
   dash: { url: "/dragon-pixel/sprites/vfx/dash.png", frames: 1, w: 256, h: 96 },
   chargeDust: { url: "/dragon-pixel/sprites/vfx/charge_dust.png", frames: 11, w: 256, h: 200 },
-  guardShield: { url: "/dragon-pixel/sprites/vfx/guard_shield.png", frames: 4, w: 96, h: 96 },
+  guardShield: { url: "/dragon-pixel/sprites/vfx/guard_shield.png", frames: 4, w: 64, h: 64 },
+  kiRays: { url: "/dragon-pixel/sprites/vfx/ki_rays.png", frames: 6, w: 32, h: 32 },
   kiBlastSheet: {
     url: "/dragon-pixel/sprites/vfx/kiblast_sheet.png",
     cols: 4,
@@ -183,9 +227,33 @@ export const VFX_ASSETS = {
     cellW: 42,
     cellH: 23,
   },
-  dashAuraBlue: { url: "/dragon-pixel/sprites/vfx/dash_aura_blue.png", w: 183, h: 138 },
-  dashAuraDark: { url: "/dragon-pixel/sprites/vfx/dash_aura_dark.png", w: 183, h: 138 },
-  spiritBall: { url: "/dragon-pixel/sprites/vfx/spirit_ball.png", w: 256, h: 256 },
+  dashAuraBlue: {
+    url: "/dragon-pixel/sprites/vfx/dash_aura_blue.png",
+    w: 91,
+    h: 69,
+    cells: [
+      { c: 0, r: 0 },
+      { c: 1, r: 0 },
+      { c: 1, r: 1 },
+    ] as const,
+  },
+  dashAuraDark: {
+    url: "/dragon-pixel/sprites/vfx/dash_aura_dark.png",
+    w: 91,
+    h: 69,
+    cells: [
+      { c: 0, r: 0 },
+      { c: 1, r: 0 },
+      { c: 1, r: 1 },
+    ] as const,
+  },
+  spiritBall: {
+    url: "/dragon-pixel/sprites/vfx/spirit_ball.png",
+    cols: 5,
+    rows: 5,
+    cellW: 51,
+    cellH: 50,
+  },
 } as const;
 
 export const MAP_ASSET_URLS: Record<MapId, { bg: string; tile?: string }> = {

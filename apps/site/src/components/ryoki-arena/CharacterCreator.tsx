@@ -13,7 +13,6 @@ import {
 import { dragonPixelAudio } from "@/lib/ryoki-arena/audio-engine";
 import {
   ASSIST_ALLIES,
-  BASE_SKIN_PRESETS,
   COLOR_PALETTE,
   COSMETIC_CATALOG,
   DEFAULT_APPEARANCE,
@@ -31,7 +30,6 @@ import {
 import type {
   AppearanceConfig,
   AssistId,
-  BaseSkinPreset,
   CosmeticSlot,
   FighterAnimState,
   MovesetLoadout,
@@ -198,26 +196,6 @@ export function CharacterCreator({
     };
   }, [appearance, transformation, previewTransformed, previewPose, profile.equippedWeapon]);
 
-  function applyBasePreset(preset: BaseSkinPreset) {
-    dragonPixelAudio.playSfx("ui_select", { volume: 0.45 });
-    setAppearance((prev) => ({
-      ...prev,
-      bodyStyle: preset.bodyStyle,
-      faceStyle: preset.faceStyle,
-      skinColor: preset.skinColor,
-      irisColor: preset.irisColor,
-      hairStyle: preset.hairStyle,
-      hairColor: preset.hairColor,
-      topStyle: preset.topStyle,
-      topColor: preset.topColor,
-      bottomColor: preset.bottomColor,
-      bootsColor: preset.bootsColor,
-      glovesColor: preset.glovesColor,
-      auraColor: preset.auraColor,
-      kiBlastColor: preset.kiBlastColor,
-    }));
-  }
-
   function randomizeBaseSkin() {
     dragonPixelAudio.playSfx("ui_select", { volume: 0.5 });
     const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)]!;
@@ -256,6 +234,21 @@ export function CharacterCreator({
       ...DEFAULT_APPEARANCE,
       fighterName: prev.fighterName,
     }));
+  }
+
+  function currentSlotColor(): string {
+    if (tab === "transformation") {
+      return slot === "aura" ? transformation.auraColor : transformation.hairColor;
+    }
+    if (slot === "hair") return appearance.hairColor;
+    if (slot === "mask") return appearance.maskColor;
+    if (slot === "top") return appearance.topColor;
+    if (slot === "bottom") return appearance.bottomColor;
+    if (slot === "boots") return appearance.bootsColor;
+    if (slot === "gloves") return appearance.glovesColor;
+    if (slot === "back") return appearance.backColor;
+    if (slot === "aura") return appearance.auraColor;
+    return appearance.kiBlastColor;
   }
 
   function applyColor(hex: string) {
@@ -372,47 +365,27 @@ export function CharacterCreator({
         </div>
       </div>
 
-      {/* Editable Base Skin Presets Bar */}
+      {/* Free Fully Customizable Base Character Bar (no fixed races) */}
       {tab === "base" && (
-        <div className="mb-4 rounded-xl border-2 border-amber-400/60 bg-slate-950/85 p-3">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] font-black uppercase text-amber-300">
-              {t("creatorBaseSkinTitle")}
-            </span>
-            <div className="flex gap-1.5">
-              <button
-                type="button"
-                onClick={randomizeBaseSkin}
-                className="inline-flex items-center gap-1 rounded border border-sky-400/60 bg-sky-950/60 px-2.5 py-1 text-[10px] font-black uppercase text-sky-200 hover:bg-sky-900"
-              >
-                <Dices className="h-3.5 w-3.5" /> {t("creatorRandomize")}
-              </button>
-              <button
-                type="button"
-                onClick={resetBaseSkin}
-                className="inline-flex items-center gap-1 rounded border border-slate-600 bg-slate-900 px-2.5 py-1 text-[10px] font-black uppercase text-slate-200 hover:border-amber-400"
-              >
-                <RotateCcw className="h-3.5 w-3.5" /> {t("creatorResetBase")}
-              </button>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {BASE_SKIN_PRESETS.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => applyBasePreset(preset)}
-                className="flex items-center gap-1.5 rounded-lg border border-slate-600 bg-slate-900 px-2.5 py-1 text-[11px] font-black text-white transition hover:border-amber-300"
-              >
-                <span
-                  className="h-3.5 w-3.5 rounded-full border border-white/60"
-                  style={{
-                    background: `linear-gradient(135deg, ${preset.skinColor} 50%, ${preset.topColor} 50%)`,
-                  }}
-                />
-                {preset.name}
-              </button>
-            ))}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-amber-400/60 bg-slate-950/85 px-3.5 py-2.5">
+          <span className="text-[11px] font-black uppercase text-amber-300">
+            {t("creatorBaseSkinTitle")}
+          </span>
+          <div className="flex gap-1.5">
+            <button
+              type="button"
+              onClick={randomizeBaseSkin}
+              className="inline-flex items-center gap-1 rounded border border-sky-400/60 bg-sky-950/60 px-2.5 py-1 text-[10px] font-black uppercase text-sky-200 hover:bg-sky-900"
+            >
+              <Dices className="h-3.5 w-3.5" /> {t("creatorRandomize")}
+            </button>
+            <button
+              type="button"
+              onClick={resetBaseSkin}
+              className="inline-flex items-center gap-1 rounded border border-slate-600 bg-slate-900 px-2.5 py-1 text-[10px] font-black uppercase text-slate-200 hover:border-amber-400"
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> {t("creatorResetBase")}
+            </button>
           </div>
         </div>
       )}
@@ -557,8 +530,17 @@ export function CharacterCreator({
               </div>
 
               <div>
-                <div className="mb-1 text-[10px] font-bold uppercase text-sky-300">
-                  {t("creatorSkinLabel")}
+                <div className="mb-1 flex items-center justify-between text-[10px] font-bold uppercase text-sky-300">
+                  <span>{t("creatorSkinLabel")}</span>
+                  <label className="inline-flex cursor-pointer items-center gap-1 text-[9px] text-amber-300">
+                    <span>{t("creatorCustomColor")}</span>
+                    <input
+                      type="color"
+                      value={appearance.skinColor}
+                      onChange={(e) => setAppearance((a) => ({ ...a, skinColor: e.target.value }))}
+                      className="h-4 w-5 cursor-pointer rounded border border-white/50 bg-transparent p-0"
+                    />
+                  </label>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {SKIN_PALETTE.map((hex) => (
@@ -579,8 +561,17 @@ export function CharacterCreator({
               </div>
 
               <div>
-                <div className="mb-1 text-[10px] font-bold uppercase text-sky-300">
-                  {t("creatorEyesLabel")}
+                <div className="mb-1 flex items-center justify-between text-[10px] font-bold uppercase text-sky-300">
+                  <span>{t("creatorEyesLabel")}</span>
+                  <label className="inline-flex cursor-pointer items-center gap-1 text-[9px] text-amber-300">
+                    <span>{t("creatorCustomColor")}</span>
+                    <input
+                      type="color"
+                      value={appearance.irisColor}
+                      onChange={(e) => setAppearance((a) => ({ ...a, irisColor: e.target.value }))}
+                      className="h-4 w-5 cursor-pointer rounded border border-white/50 bg-transparent p-0"
+                    />
+                  </label>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {COLOR_PALETTE.slice(0, 10).map((hex) => (
@@ -717,8 +708,17 @@ export function CharacterCreator({
 
             {slot !== "ki_color" && (
               <div className="mt-4">
-                <div className="mb-1.5 text-[11px] font-black uppercase text-sky-300">
-                  {t("creatorTintLabel")}
+                <div className="mb-1.5 flex items-center justify-between text-[11px] font-black uppercase text-sky-300">
+                  <span>{t("creatorTintLabel")}</span>
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 text-[10px] text-amber-300">
+                    <span>{t("creatorCustomColor")}</span>
+                    <input
+                      type="color"
+                      value={currentSlotColor()}
+                      onChange={(e) => applyColor(e.target.value)}
+                      className="h-5 w-7 cursor-pointer rounded border border-white/60 bg-transparent p-0"
+                    />
+                  </label>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {COLOR_PALETTE.map((hex) => (

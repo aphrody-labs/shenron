@@ -160,24 +160,6 @@ export interface AppearanceConfig {
   kiBlastColor: string;
 }
 
-export interface BaseSkinPreset {
-  id: string;
-  name: string;
-  bodyStyle: 0 | 1 | 2;
-  faceStyle: number;
-  skinColor: string;
-  irisColor: string;
-  hairStyle: string;
-  hairColor: string;
-  topStyle: string;
-  topColor: string;
-  bottomColor: string;
-  bootsColor: string;
-  glovesColor: string;
-  auraColor: string;
-  kiBlastColor: string;
-}
-
 export interface TransformationConfig {
   name: string;
   hairStyle: string;

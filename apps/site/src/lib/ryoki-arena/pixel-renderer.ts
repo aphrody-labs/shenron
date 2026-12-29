@@ -127,6 +127,7 @@ export function preloadDragonPixelAssets(map?: ArenaMapDef): void {
   getImage(VFX_ASSETS.dash.url);
   getImage(VFX_ASSETS.chargeDust.url);
   getImage(VFX_ASSETS.guardShield.url);
+  getImage(VFX_ASSETS.kiRays.url);
   getImage(VFX_ASSETS.kiBlastSheet.url);
   getImage(VFX_ASSETS.dashAuraBlue.url);
   getImage(VFX_ASSETS.dashAuraDark.url);
@@ -532,17 +533,30 @@ export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighte
     ctx.fill();
   }
 
-  // Real animated Aura sprite
+  // Real animated Aura sprite (exact cell dimensions, non-empty loop frames & normalized size)
   if (activeAura > 0.05) {
     const auraDef = AURA_ASSET_URL[auraStyle] ?? AURA_ASSET_URL.aura_ki!;
-    const frame = Math.floor(time * 14) % auraDef.frames;
+    const loop = auraDef.loopFrames;
+    const frame = loop[Math.floor(time * 12) % loop.length] ?? 0;
     const auraCell = getTintedCell(auraDef.url, frame, auraDef.w, auraDef.h, auraColor);
     if (auraCell) {
       ctx.save();
-      ctx.globalAlpha = Math.min(0.95, 0.38 + activeAura * 0.58);
-      const aw = auraDef.w * scale * 0.64;
-      const ah = auraDef.h * scale * 0.64;
-      ctx.drawImage(auraCell, -aw / 2, -ah + 14 * scale, aw, ah);
+      if (auraDef.additive) ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = Math.min(0.95, 0.42 + activeAura * 0.52);
+      const ah = 78 * scale;
+      const aw = ah * (auraDef.w / auraDef.h);
+      ctx.drawImage(auraCell, -aw / 2, -ah + 12 * scale, aw, ah);
+      if (auraDef.lightningOverlay) {
+        const rays = VFX_ASSETS.kiRays;
+        const rf1 = Math.floor(time * 16) % rays.frames;
+        const rf2 = (rf1 + 3) % rays.frames;
+        const rc1 = getTintedCell(rays.url, rf1, rays.w, rays.h, "#e0f2fe");
+        const rc2 = getTintedCell(rays.url, rf2, rays.w, rays.h, auraColor);
+        const rw = 26 * scale;
+        const rh = 26 * scale;
+        if (rc1) ctx.drawImage(rc1, -aw * 0.34, -ah * 0.72, rw, rh);
+        if (rc2) ctx.drawImage(rc2, aw * 0.08, -ah * 0.46, rw, rh);
+      }
       ctx.restore();
     }
   }
@@ -627,14 +641,15 @@ export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighte
 
   if (state === "guard") {
     const sh = VFX_ASSETS.guardShield;
-    const sf = Math.floor(time * 12) % sh.frames;
+    const sf = Math.floor(time * 10) % sh.frames;
     const shCell = getTintedCell(sh.url, sf, sh.w, sh.h, auraColor);
     if (shCell) {
       ctx.save();
-      ctx.globalAlpha = 0.78;
-      const sw = sh.w * scale * 0.72;
-      const shH = sh.h * scale * 0.72;
-      ctx.drawImage(shCell, -sw / 2 + 8 * scale, -shH + 14 * scale, sw, shH);
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = 0.82;
+      const sw = 54 * scale;
+      const shH = 54 * scale;
+      ctx.drawImage(shCell, -sw / 2 + 4 * scale, -shH * 0.85, sw, shH);
       ctx.restore();
     }
   }
@@ -666,13 +681,27 @@ export function drawCosmeticPreview(
 
   if (slot === "aura") {
     const auraDef = AURA_ASSET_URL[styleKey] ?? AURA_ASSET_URL.aura_ki!;
-    const frame = Math.floor(time * 10) % auraDef.frames;
+    const loop = auraDef.loopFrames;
+    const frame = loop[Math.floor(time * 10) % loop.length] ?? 0;
     const cell = getTintedCell(auraDef.url, frame, auraDef.w, auraDef.h, primaryColor);
     if (cell) {
-      const s = (size * 0.92) / Math.max(auraDef.w, auraDef.h);
+      ctx.save();
+      if (auraDef.additive) ctx.globalCompositeOperation = "lighter";
+      const s = (size * 0.88) / Math.max(auraDef.w, auraDef.h);
       const dw = auraDef.w * s;
       const dh = auraDef.h * s;
       ctx.drawImage(cell, (size - dw) / 2, (size - dh) / 2, dw, dh);
+      if (auraDef.lightningOverlay) {
+        const rays = VFX_ASSETS.kiRays;
+        const rf = Math.floor(time * 14) % rays.frames;
+        const rc = getTintedCell(rays.url, rf, rays.w, rays.h, "#e0f2fe");
+        if (rc) {
+          const rs = size * 0.44;
+          ctx.drawImage(rc, size * 0.16, size * 0.22, rs, rs);
+          ctx.drawImage(rc, size * 0.44, size * 0.42, rs * 0.85, rs * 0.85);
+        }
+      }
+      ctx.restore();
     }
     return;
   }
@@ -762,11 +791,26 @@ export function drawKiBlastSprite(
   ctx.translate(Math.round(x), Math.round(y));
 
   if (kind === "orb") {
-    const ball = getImage(VFX_ASSETS.spiritBall.url);
+    const sb = VFX_ASSETS.spiritBall;
+    const ball = getImage(sb.url);
     if (ball) {
+      const total = sb.cols * sb.rows;
+      const f = Math.floor(time * 20) % total;
+      const col = f % sb.cols;
+      const row = Math.floor(f / sb.cols);
       const pulse = 1 + Math.sin(time * 16) * 0.08;
       const r = radius * 1.45 * pulse;
-      ctx.drawImage(ball, -r, -r, r * 2, r * 2);
+      ctx.drawImage(
+        ball,
+        col * sb.cellW,
+        row * sb.cellH,
+        sb.cellW,
+        sb.cellH,
+        -r,
+        -r,
+        r * 2,
+        r * 2,
+      );
     }
     ctx.restore();
     return;
@@ -776,7 +820,8 @@ export function drawKiBlastSprite(
   ctx.rotate(angle);
 
   if (kind === "beam") {
-    const ball = getImage(VFX_ASSETS.spiritBall.url);
+    const sb = VFX_ASSETS.spiritBall;
+    const ball = getImage(sb.url);
     const sheet = getImage(VFX_ASSETS.kiBlastSheet.url);
     const { row, baseCol } = kiBlastRowCol(colorHex);
     const frameCol = baseCol + (Math.floor(time * 16) % 2);
@@ -795,8 +840,22 @@ export function drawKiBlastSprite(
       );
     }
     if (ball) {
-      ctx.globalAlpha = 0.85;
-      ctx.drawImage(ball, -radius * 1.2, -radius * 1.2, radius * 2.4, radius * 2.4);
+      const total = sb.cols * sb.rows;
+      const f = Math.floor(time * 22) % total;
+      const bCol = f % sb.cols;
+      const bRow = Math.floor(f / sb.cols);
+      ctx.globalAlpha = 0.88;
+      ctx.drawImage(
+        ball,
+        bCol * sb.cellW,
+        bRow * sb.cellH,
+        sb.cellW,
+        sb.cellH,
+        -radius * 1.15,
+        -radius * 1.15,
+        radius * 2.3,
+        radius * 2.3,
+      );
     }
   } else {
     const sheet = getImage(VFX_ASSETS.kiBlastSheet.url);
@@ -850,19 +909,43 @@ export function drawVfxSprite(
     const fx = VFX_ASSETS.dashAuraBlue;
     const img = getImage(fx.url);
     if (img) {
+      const idx = Math.min(fx.cells.length - 1, Math.floor(progress * fx.cells.length));
+      const cell = fx.cells[idx]!;
       ctx.globalAlpha = Math.max(0, 1 - progress);
-      const dw = fx.w * 0.72 * scale;
-      const dh = fx.h * 0.72 * scale;
-      ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+      const dw = fx.w * 1.15 * scale;
+      const dh = fx.h * 1.15 * scale;
+      ctx.drawImage(
+        img,
+        cell.c * fx.w,
+        cell.r * fx.h,
+        fx.w,
+        fx.h,
+        -dw / 2,
+        -dh / 2,
+        dw,
+        dh,
+      );
     }
   } else if (kind === "vanish") {
     const fx = VFX_ASSETS.dashAuraDark;
     const img = getImage(fx.url);
     if (img) {
+      const idx = Math.min(fx.cells.length - 1, Math.floor(progress * fx.cells.length));
+      const cell = fx.cells[idx]!;
       ctx.globalAlpha = Math.max(0, 1 - progress);
-      const dw = fx.w * 0.8 * scale;
-      const dh = fx.h * 0.8 * scale;
-      ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+      const dw = fx.w * 1.2 * scale;
+      const dh = fx.h * 1.2 * scale;
+      ctx.drawImage(
+        img,
+        cell.c * fx.w,
+        cell.r * fx.h,
+        fx.w,
+        fx.h,
+        -dw / 2,
+        -dh / 2,
+        dw,
+        dh,
+      );
     }
   }
 

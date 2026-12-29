@@ -20,7 +20,6 @@ import {
   ACHIEVEMENTS_CATALOG,
   ARENA_MAPS,
   ASSIST_ALLIES,
-  BASE_SKIN_PRESETS,
   BASE_STATS,
   BATTLE_PASS_MAX_TIER,
   BATTLE_PASS_TIERS,
@@ -263,8 +262,32 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
         checkUrl(fighterLayerUrl(pose, layer));
       }
     }
-    for (const aura of Object.values(AURA_ASSET_URL)) checkUrl(aura.url);
-    for (const vfx of Object.values(VFX_ASSETS)) checkUrl(vfx.url);
+    for (const aura of Object.values(AURA_ASSET_URL)) {
+      checkUrl(aura.url);
+      const buf = readFileSync(join(publicDir, aura.url.replace(/^\//, "")));
+      const pngW = buf.readUInt32BE(16);
+      const pngH = buf.readUInt32BE(20);
+      expect(pngW, `${aura.url} width must match frames*w`).toBe(aura.frames * aura.w);
+      expect(pngH, `${aura.url} height must match h`).toBe(aura.h);
+      expect(aura.loopFrames.length).toBeGreaterThan(0);
+      for (const f of aura.loopFrames) {
+        expect(f).toBeGreaterThanOrEqual(0);
+        expect(f).toBeLessThan(aura.frames);
+      }
+    }
+    for (const vfx of Object.values(VFX_ASSETS)) {
+      checkUrl(vfx.url);
+      const buf = readFileSync(join(publicDir, vfx.url.replace(/^\//, "")));
+      const pngW = buf.readUInt32BE(16);
+      const pngH = buf.readUInt32BE(20);
+      if ("frames" in vfx) {
+        expect(pngW, `${vfx.url} width`).toBe(vfx.frames * vfx.w);
+        expect(pngH, `${vfx.url} height`).toBe(vfx.h);
+      } else if ("cols" in vfx) {
+        expect(pngW, `${vfx.url} grid width`).toBeGreaterThanOrEqual(vfx.cols * vfx.cellW);
+        expect(pngH, `${vfx.url} grid height`).toBeGreaterThanOrEqual(vfx.rows * vfx.cellH);
+      }
+    }
     for (const m of Object.values(MAP_ASSET_URLS)) {
       checkUrl(m.bg);
       if (m.tile) checkUrl(m.tile);
@@ -317,10 +340,9 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
     expect(dbCore).toContain("notifyBotProfileSync");
   });
 
-  it("supports V3 Zeni economy, editable base skin presets, boss raids, daily quests, loadouts & control remapping", () => {
+  it("supports V3 Zeni economy, free base skin, boss raids, daily quests, loadouts & control remapping", () => {
     expect(STARTING_ZENI).toBe(100);
     expect(STARTING_RYOKI).toBe(STARTING_ZENI);
-    expect(BASE_SKIN_PRESETS.length).toBeGreaterThanOrEqual(7);
     expect(BOSS_RAIDS.length).toBe(5);
     expect(SPECIAL_TECHNIQUES.length).toBe(4);
     expect(ULTIMATE_TECHNIQUES.length).toBe(3);
