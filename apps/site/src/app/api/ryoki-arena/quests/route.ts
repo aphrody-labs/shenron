@@ -21,7 +21,13 @@ export async function POST(req: NextRequest): Promise<Response> {
       );
     }
     return NextResponse.json(
-      { ok: true, rewardSummary: result.rewardSummary, profile: result.profile },
+      {
+        ok: true,
+        rewardZeni: result.rewardZeni,
+        rewardPassXp: result.rewardPassXp,
+        rewardSummary: result.rewardSummary,
+        profile: result.profile,
+      },
       { headers: { "cache-control": "no-store" } },
     );
   } catch (err) {

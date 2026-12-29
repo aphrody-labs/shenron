@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import type { CurrentUser } from "@/lib/current-user-cache";
 import { ensureBotUserRow, notifyBotProfileSync } from "@/lib/profile-card-studio-db";
 import {
+  ACHIEVEMENTS_CATALOG,
   BATTLE_PASS_PREMIUM_PRICE,
   BATTLE_PASS_TIERS,
   BOSS_BY_ID,
@@ -20,10 +21,12 @@ import {
   PVP_WIN_NET_DELTA,
   STARTING_ZENI,
   TORI_KYO_MIN_LEVEL,
+  TOURNAMENT_ROUNDS,
   WEAPON_ORDER,
   battleRoyaleKillReward,
   buildDailyQuests,
   buildDailyShopOffers,
+  computeAchievements,
   computeBattlePassState,
   computeStats,
   emptyWeaponMastery,
@@ -159,9 +162,14 @@ export async function ensureRyokiArenaSchema(): Promise<void> {
           ADD COLUMN IF NOT EXISTS pass_claimed_free JSONB NOT NULL DEFAULT '[]'::jsonb,
           ADD COLUMN IF NOT EXISTS pass_claimed_premium JSONB NOT NULL DEFAULT '[]'::jsonb,
           ADD COLUMN IF NOT EXISTS clan_tag TEXT NOT NULL DEFAULT '',
-          ADD COLUMN IF NOT EXISTS loadout JSONB NOT NULL DEFAULT '{"special1":"ki_volley","special2":"rift_wave","ultimate":"hyper_beam"}'::jsonb,
+          ADD COLUMN IF NOT EXISTS loadout JSONB NOT NULL DEFAULT '{"special1":"ki_volley","special2":"rift_wave","ultimate":"hyper_beam","assistId":"neff"}'::jsonb,
           ADD COLUMN IF NOT EXISTS daily_quests_state JSONB NOT NULL DEFAULT '{}'::jsonb,
-          ADD COLUMN IF NOT EXISTS boss_wins INTEGER NOT NULL DEFAULT 0
+          ADD COLUMN IF NOT EXISTS boss_wins INTEGER NOT NULL DEFAULT 0,
+          ADD COLUMN IF NOT EXISTS tournament_wins INTEGER NOT NULL DEFAULT 0,
+          ADD COLUMN IF NOT EXISTS best_combo INTEGER NOT NULL DEFAULT 0,
+          ADD COLUMN IF NOT EXISTS total_parries INTEGER NOT NULL DEFAULT 0,
+          ADD COLUMN IF NOT EXISTS claimed_achievements JSONB NOT NULL DEFAULT '[]'::jsonb,
+          ADD COLUMN IF NOT EXISTS equipped_title TEXT NOT NULL DEFAULT ''
       `);
       await db.execute(sql`
         CREATE TABLE IF NOT EXISTS public.ryoki_arena_matches (
@@ -317,6 +325,11 @@ interface RawProfileRow {
   loadout?: unknown;
   daily_quests_state?: unknown;
   boss_wins?: number;
+  tournament_wins?: number;
+  best_combo?: number;
+  total_parries?: number;
+  claimed_achievements?: unknown;
+  equipped_title?: string;
   weapon_mastery: unknown;
   equipped_weapon: string;
   owned_cosmetics: unknown;
@@ -386,6 +399,35 @@ function mapRowToProfile(
   const passiveKiRegenLevel = Math.max(0, Number(row.passive_ki_regen_level) || 0);
   const passiveParryLevel = Math.max(0, Number(row.passive_parry_level) || 0);
   const totalSkillPointsBought = Math.max(0, Number(row.total_skill_points_bought) || 0);
+  const pvpWins = Math.max(0, Number(row.pvp_wins) || 0);
+  const pvpLosses = Math.max(0, Number(row.pvp_losses) || 0);
+  const brKills = Math.max(0, Number(row.br_kills) || 0);
+  const brBestStreak = Math.max(0, Number(row.br_best_streak) || 0);
+  const bossWins = Math.max(0, Number(row.boss_wins) || 0);
+  const tournamentWins = Math.max(0, Number(row.tournament_wins) || 0);
+  const bestCombo = Math.max(0, Number(row.best_combo) || 0);
+  const totalParries = Math.max(0, Number(row.total_parries) || 0);
+  const claimedAchievements = parseJson<string[]>(row.claimed_achievements, []).filter(
+    (x) => typeof x === "string",
+  );
+  const achState = computeAchievements({
+    pvpWins,
+    brKills,
+    brBestStreak,
+    bossWins,
+    tournamentWins,
+    bestCombo,
+    totalParries,
+    ownedCosmeticsCount: ownedCosmetics.length,
+    evolutionRank,
+    level,
+    claimedIds: claimedAchievements,
+  });
+  const unlockedTitles = new Set(
+    achState.list.filter((a) => a.claimed).map((a) => a.rewardTitle),
+  );
+  const rawTitle = typeof row.equipped_title === "string" ? row.equipped_title.trim() : "";
+  const equippedTitle = rawTitle && unlockedTitles.has(rawTitle) ? rawTitle : "";
 
   return {
     userId: row.user_id,
@@ -419,11 +461,17 @@ function mapRowToProfile(
     ownedCosmetics,
     appearance,
     transformation,
-    pvpWins: Math.max(0, Number(row.pvp_wins) || 0),
-    pvpLosses: Math.max(0, Number(row.pvp_losses) || 0),
-    brKills: Math.max(0, Number(row.br_kills) || 0),
-    brBestStreak: Math.max(0, Number(row.br_best_streak) || 0),
-    bossWins: Math.max(0, Number(row.boss_wins) || 0),
+    pvpWins,
+    pvpLosses,
+    brKills,
+    brBestStreak,
+    bossWins,
+    tournamentWins,
+    bestCombo,
+    totalParries,
+    equippedTitle,
+    achievements: achState.list,
+    claimableAchievements: achState.claimableCount,
     lastDailyRewardDate: row.last_daily_reward_date,
     totalSkillPointsBought,
     dailyRewardJustClaimed,
@@ -935,14 +983,14 @@ export async function claimDailyQuest(
   actor: RyokiActor,
   questId: string,
 ): Promise<
-  | { ok: true; rewardSummary: string; profile: RyokiProfile }
+  | { ok: true; rewardZeni: number; rewardPassXp: number; rewardSummary: string; profile: RyokiProfile }
   | { ok: false; error: string; status: number }
 > {
   const profile = await getOrCreateProfile(actor);
   const quest = profile.dailyQuests.find((q) => q.questId === questId);
   if (!quest) return { ok: false, error: "invalid_quest", status: 400 };
   if (quest.claimed) return { ok: false, error: "already_claimed", status: 409 };
-  if (quest.progress < quest.target) return { ok: false, error: "quest_incomplete", status: 400 };
+  if (quest.progress < quest.target) return { ok: false, error: "quest_not_completed", status: 400 };
 
   await adjustZeni(actor, quest.rewardZeni, `quest:${quest.kind}`);
 
@@ -968,7 +1016,67 @@ export async function claimDailyQuest(
 
   return {
     ok: true,
+    rewardZeni: quest.rewardZeni,
+    rewardPassXp: quest.rewardPassXp,
     rewardSummary: `+${quest.rewardZeni} Zeni · +${quest.rewardPassXp} XP Pass`,
+    profile: await getOrCreateProfile(actor),
+  };
+}
+
+export async function applyAchievementAction(
+  actor: RyokiActor,
+  body:
+    | { action: "claim"; achievementId: string }
+    | { action: "equip_title"; title: string },
+): Promise<
+  | { ok: true; rewardSummary: string; profile: RyokiProfile }
+  | { ok: false; error: string; status: number }
+> {
+  const profile = await getOrCreateProfile(actor);
+
+  if (body.action === "equip_title") {
+    const clean = body.title.trim();
+    if (clean === "") {
+      await db.execute(sql`
+        UPDATE public.ryoki_arena_profiles
+        SET equipped_title = '', updated_at = CURRENT_TIMESTAMP
+        WHERE user_id = ${actor.userId}
+      `);
+      return { ok: true, rewardSummary: "", profile: await getOrCreateProfile(actor) };
+    }
+    const hasTitle = profile.achievements.some((a) => a.claimed && a.rewardTitle === clean);
+    if (!hasTitle) return { ok: false, error: "title_not_unlocked", status: 403 };
+    await db.execute(sql`
+      UPDATE public.ryoki_arena_profiles
+      SET equipped_title = ${clean}, updated_at = CURRENT_TIMESTAMP
+      WHERE user_id = ${actor.userId}
+    `);
+    return { ok: true, rewardSummary: clean, profile: await getOrCreateProfile(actor) };
+  }
+
+  const def = ACHIEVEMENTS_CATALOG.find((a) => a.id === body.achievementId);
+  if (!def) return { ok: false, error: "invalid_achievement", status: 400 };
+  const state = profile.achievements.find((a) => a.id === def.id);
+  if (!state || !state.unlocked) return { ok: false, error: "achievement_locked", status: 400 };
+  if (state.claimed) return { ok: false, error: "already_claimed", status: 409 };
+
+  await adjustZeni(actor, def.rewardZeni, `achievement:${def.id}`);
+  const claimedIds = profile.achievements.filter((a) => a.claimed).map((a) => a.id);
+  claimedIds.push(def.id);
+  const nextTitle = profile.equippedTitle || def.rewardTitle;
+
+  await db.execute(sql`
+    UPDATE public.ryoki_arena_profiles
+    SET
+      claimed_achievements = ${JSON.stringify(claimedIds)}::jsonb,
+      equipped_title = ${nextTitle},
+      updated_at = CURRENT_TIMESTAMP
+    WHERE user_id = ${actor.userId}
+  `);
+
+  return {
+    ok: true,
+    rewardSummary: `+${def.rewardZeni} Zeni · Titre « ${def.rewardTitle} »`,
     profile: await getOrCreateProfile(actor),
   };
 }
@@ -982,6 +1090,7 @@ export async function settleMatch(
     opponentName?: string;
     mapId: MapId;
     bossId?: string;
+    tournamentRound?: number;
     maxCombo?: number;
     perfectParries?: number;
   },
@@ -1006,6 +1115,7 @@ export async function settleMatch(
   let pvpLossesDelta = 0;
   let brKillsDelta = 0;
   let bossWinsDelta = 0;
+  let tournamentWinsDelta = 0;
   let nextBestStreak = profile.brBestStreak;
   let resultLabel = body.result;
   const streak = Math.max(1, Math.min(99, Math.floor(body.streak ?? 1)));
@@ -1046,6 +1156,20 @@ export async function settleMatch(
       zeniDelta = 0;
       xpGained = 25;
       passXpGained = 40;
+      resultLabel = "loss";
+    }
+  } else if (body.mode === "tournament") {
+    const roundDef =
+      TOURNAMENT_ROUNDS.find((r) => r.round === body.tournamentRound) ?? TOURNAMENT_ROUNDS[0]!;
+    if (body.result === "win") {
+      zeniDelta = roundDef.rewardZeni;
+      xpGained = 55 + roundDef.round * 20;
+      passXpGained = roundDef.rewardPassXp;
+      if (roundDef.round === 4) tournamentWinsDelta = 1;
+    } else {
+      zeniDelta = 0;
+      xpGained = 25;
+      passXpGained = 35;
       resultLabel = "loss";
     }
   } else {
@@ -1096,6 +1220,9 @@ export async function settleMatch(
       br_kills = br_kills + ${brKillsDelta},
       br_best_streak = ${nextBestStreak},
       boss_wins = boss_wins + ${bossWinsDelta},
+      tournament_wins = tournament_wins + ${tournamentWinsDelta},
+      best_combo = GREATEST(best_combo, ${maxCombo}),
+      total_parries = total_parries + ${parries},
       daily_quests_state = ${JSON.stringify(nextQuests)}::jsonb,
       updated_at = CURRENT_TIMESTAMP
     WHERE user_id = ${actor.userId}
@@ -1126,18 +1253,19 @@ export async function settleMatch(
 export async function getLeaderboard(): Promise<LeaderboardRow[]> {
   await ensureRyokiArenaSchema();
   const res = await db.execute(sql`
-    SELECT p.username, p.clan_tag, p.avatar, p.level, p.evolution_rank,
+    SELECT p.username, p.clan_tag, p.equipped_title, p.avatar, p.level, p.evolution_rank,
            COALESCE(u.zeni, p.ryoki) AS live_zeni,
-           p.pvp_wins, p.br_kills, p.br_best_streak, p.boss_wins,
+           p.pvp_wins, p.br_kills, p.br_best_streak, p.boss_wins, p.tournament_wins,
            clock_timestamp() AS _fresh
     FROM public.ryoki_arena_profiles p
     LEFT JOIN bot.users u ON p.discord_id IS NOT NULL AND u.id = p.discord_id
-    ORDER BY p.pvp_wins DESC, p.boss_wins DESC, p.br_best_streak DESC, COALESCE(u.zeni, p.ryoki) DESC, p.level DESC
+    ORDER BY p.tournament_wins DESC, p.pvp_wins DESC, p.boss_wins DESC, p.br_best_streak DESC, COALESCE(u.zeni, p.ryoki) DESC, p.level DESC
     LIMIT 25
   `);
   return rowsOf<{
     username: string;
     clan_tag?: string;
+    equipped_title?: string;
     avatar: string | null;
     level: number;
     evolution_rank?: number;
@@ -1146,12 +1274,14 @@ export async function getLeaderboard(): Promise<LeaderboardRow[]> {
     br_kills: number;
     br_best_streak: number;
     boss_wins?: number;
+    tournament_wins?: number;
   }>(res).map((r, i) => {
     const z = Math.max(0, Math.floor(Number(r.live_zeni) || 0));
     return {
       rank: i + 1,
       username: r.username,
       clanTag: sanitizeClanTag(r.clan_tag),
+      equippedTitle: typeof r.equipped_title === "string" ? r.equipped_title : "",
       avatar: r.avatar,
       level: Number(r.level) || 1,
       evolutionRank: Number(r.evolution_rank) || 0,
@@ -1161,6 +1291,7 @@ export async function getLeaderboard(): Promise<LeaderboardRow[]> {
       brKills: Number(r.br_kills) || 0,
       brBestStreak: Number(r.br_best_streak) || 0,
       bossWins: Number(r.boss_wins) || 0,
+      tournamentWins: Number(r.tournament_wins) || 0,
     };
   });
 }

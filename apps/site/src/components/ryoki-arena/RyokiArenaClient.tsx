@@ -11,6 +11,7 @@ import {
   Flame,
   Gamepad2,
   Map as MapIcon,
+  Medal,
   Music,
   Pause,
   Play,
@@ -38,6 +39,7 @@ import {
   BOSS_RAIDS,
   MAP_BY_ID,
   PVP_STAKE,
+  TOURNAMENT_ROUNDS,
   battleRoyaleKillReward,
 } from "@/lib/ryoki-arena/catalog";
 import { RyokiCombatEngine } from "@/lib/ryoki-arena/combat-engine";
@@ -57,6 +59,7 @@ import {
 } from "@/lib/ryoki-arena/pixel-renderer";
 import type {
   AppearanceConfig,
+  AssistId,
   BossRaidDef,
   CombatHudSnapshot,
   ControlBindings,
@@ -69,28 +72,36 @@ import type {
   PassiveSkillId,
   RyokiProfile,
   SkillSlotId,
+  TournamentRoundDef,
+  TrainingAiMode,
   TransformationConfig,
   UnlockableWeaponId,
   WeaponId,
 } from "@/lib/ryoki-arena/types";
+import { AchievementsModal } from "./AchievementsModal";
 import { BattlePassPanel } from "./BattlePassPanel";
 import { BossSelectModal } from "./BossSelectModal";
 import { CharacterCreator } from "./CharacterCreator";
 import { ControlsModal } from "./ControlsModal";
+import { Local2PSelectModal } from "./Local2PSelectModal";
 import { MapSelectModal } from "./MapSelectModal";
 import { ShopPanel } from "./ShopPanel";
 import { SkillTreePanel } from "./SkillTreePanel";
+import { TournamentModal } from "./TournamentModal";
 import "./ryoki-arena.css";
 
 type Screen =
   | "hub"
   | "map_select"
   | "boss_select"
+  | "tournament"
+  | "local_2p_select"
   | "fight"
   | "creator"
   | "shop"
   | "pass"
   | "skills"
+  | "achievements"
   | "controls"
   | "leaderboard";
 
@@ -98,7 +109,14 @@ interface RyokiArenaClientProps {
   username: string;
 }
 
-const HUB_MODES: readonly GameMode[] = ["pvp", "battle_royale", "boss_raid", "local_2p", "training"];
+const HUB_MODES: readonly GameMode[] = [
+  "pvp",
+  "battle_royale",
+  "boss_raid",
+  "tournament",
+  "local_2p",
+  "training",
+];
 
 async function safeJson<T = Record<string, unknown>>(res: Response): Promise<T> {
   const text = await res.text();
@@ -119,6 +137,9 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
   const [selectedMode, setSelectedMode] = useState<GameMode>("pvp");
   const [selectedMapId, setSelectedMapId] = useState<MapId>("namek_violet");
   const [selectedBoss, setSelectedBoss] = useState<BossRaidDef>(BOSS_RAIDS[0]!);
+  const [tourneyRound, setTourneyRound] = useState<1 | 2 | 3 | 4>(1);
+  const [tourneyCompleted, setTourneyCompleted] = useState<number[]>([]);
+  const [selectedP2Fighter, setSelectedP2Fighter] = useState<AssistId | "mirror">("dark_neff");
   const [rematchNonce, setRematchNonce] = useState(0);
   const [lastMatchZeniDelta, setLastMatchZeniDelta] = useState<number | null>(null);
   const [hubPadIdx, setHubPadIdx] = useState<number>(0);
@@ -234,6 +255,10 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
       setSelectedMode(mode);
       if (mode === "boss_raid") {
         setScreen("boss_select");
+      } else if (mode === "tournament") {
+        setScreen("tournament");
+      } else if (mode === "local_2p") {
+        setScreen("local_2p_select");
       } else {
         setScreen("map_select");
       }
@@ -318,10 +343,17 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
     const masteryLvl =
       profile.equippedWeapon !== "none" ? (profile.weaponMastery[profile.equippedWeapon] ?? 0) : 0;
 
+    const activeTourneyDef: TournamentRoundDef | null =
+      selectedMode === "tournament"
+        ? (TOURNAMENT_ROUNDS.find((r) => r.round === tourneyRound) ?? TOURNAMENT_ROUNDS[0]!)
+        : null;
+
     const engine = new RyokiCombatEngine({
       map,
       mode: selectedMode,
       boss: selectedMode === "boss_raid" ? selectedBoss : null,
+      tournamentRound: activeTourneyDef,
+      p2FighterId: selectedP2Fighter,
       bindings,
       playerName: profile.appearance.fighterName || username,
       clanTag: profile.clanTag,
@@ -339,6 +371,11 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
         },
         onMatchEnd: async (result, opponentName, telemetry) => {
           if (selectedMode === "local_2p" || selectedMode === "training") return;
+          if (selectedMode === "tournament" && result === "win") {
+            setTourneyCompleted((prev) =>
+              prev.includes(tourneyRound) ? prev : [...prev, tourneyRound],
+            );
+          }
           const res = await fetch("/api/ryoki-arena/match/settle", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -348,6 +385,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
               opponentName,
               mapId: selectedMapId,
               bossId: telemetry.bossId,
+              tournamentRound: selectedMode === "tournament" ? tourneyRound : undefined,
               maxCombo: telemetry.maxCombo,
               perfectParries: telemetry.perfectParries,
             }),
@@ -415,6 +453,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
       if (code === kb.guard || (kb.guard === "ShiftLeft" && code === "ShiftRight")) return "guard";
       if (code === kb.charge) return "charge";
       if (code === kb.superDash) return "superDash";
+      if (code === kb.assist) return "assist";
       if (code === kb.transform) return "transform";
       if (code === kb.flyToggle) return "flyToggle";
       return null;
@@ -497,7 +536,18 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
       engine.destroy();
       engineRef.current = null;
     };
-  }, [screen, selectedMapId, selectedMode, selectedBoss, rematchNonce, bindings, username, t]);
+  }, [
+    screen,
+    selectedMapId,
+    selectedMode,
+    selectedBoss,
+    tourneyRound,
+    selectedP2Fighter,
+    rematchNonce,
+    bindings,
+    username,
+    t,
+  ]);
 
   async function handleSaveCustomization(
     appearance: AppearanceConfig,
@@ -659,6 +709,38 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
       zeni: data.rewardZeni ?? 0,
       xp: data.rewardPassXp ?? 0,
     });
+  }
+
+  async function handleClaimAchievement(achievementId: string): Promise<string> {
+    const res = await fetch("/api/ryoki-arena/achievements", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "claim", achievementId }),
+    });
+    const data = await safeJson<{
+      ok?: boolean;
+      error?: string;
+      rewardSummary?: string;
+      profile?: RyokiProfile;
+    }>(res);
+    if (!res.ok || !data.ok || !data.profile) {
+      throw new Error(translateApiError(data.error));
+    }
+    setProfile(data.profile);
+    return data.rewardSummary ?? t("owned");
+  }
+
+  async function handleEquipTitle(title: string): Promise<void> {
+    const res = await fetch("/api/ryoki-arena/achievements", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "equip_title", title }),
+    });
+    const data = await safeJson<{ ok?: boolean; error?: string; profile?: RyokiProfile }>(res);
+    if (!res.ok || !data.ok || !data.profile) {
+      throw new Error(translateApiError(data.error));
+    }
+    setProfile(data.profile);
   }
 
   const claimableQuests = useMemo(
@@ -858,6 +940,16 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
               kb={formatKeyCodeLabel(bindings.keyboard.superDash)}
             />
             <MoveRow
+              label={t("mvAssist")}
+              pad={gpLabels.assist}
+              kb={formatKeyCodeLabel(bindings.keyboard.assist)}
+            />
+            <MoveRow
+              label={t("mvDragonRush")}
+              pad={t("mvDragonRushDesc")}
+              kb={t("mvDragonRushDesc")}
+            />
+            <MoveRow
               label={t("mvCharge")}
               pad={gpLabels.charge}
               kb={formatKeyCodeLabel(bindings.keyboard.charge)}
@@ -911,6 +1003,11 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                   ? `[${profile.clanTag}] ${profile.appearance.fighterName}`
                   : profile.appearance.fighterName}
               </div>
+              {profile.equippedTitle && (
+                <div className="text-[10px] font-black uppercase tracking-wider text-purple-300">
+                  {`« ${profile.equippedTitle} »`}
+                </div>
+              )}
               <div className="text-[11px] font-bold text-sky-300">
                 {t("rankBadge", {
                   rank: profile.evolutionRank,
@@ -971,7 +1068,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                 </h1>
                 <p className="mt-1.5 max-w-2xl text-xs text-slate-200 sm:text-sm">{t("hubSub")}</p>
 
-                {/* Primary Play Modes (5 modes) */}
+                {/* Primary Play Modes (6 modes) */}
                 <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   <button
                     type="button"
@@ -1016,9 +1113,23 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
 
                   <button
                     type="button"
+                    onClick={() => startMode("tournament")}
+                    className={`ra-btn-pill flex flex-col items-center gap-1 rounded-2xl border-2 border-yellow-300 bg-gradient-to-b from-amber-500 to-orange-800 px-4 py-3 text-center text-white shadow-lg ${
+                      gamepadSnap.connected && hubPadIdx === 3 ? "ring-4 ring-white" : ""
+                    }`}
+                  >
+                    <Trophy className="h-5 w-5" />
+                    <span className="text-sm font-black">{t("modeTournament")}</span>
+                    <span className="text-[10px] font-bold opacity-95">
+                      {t("hubTournamentSub")}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={() => startMode("local_2p")}
                     className={`ra-btn-pill flex flex-col items-center gap-1 rounded-2xl border-2 border-sky-300 bg-gradient-to-b from-sky-600 to-blue-900 px-4 py-3 text-center text-white shadow-lg ${
-                      gamepadSnap.connected && hubPadIdx === 3 ? "ring-4 ring-white" : ""
+                      gamepadSnap.connected && hubPadIdx === 4 ? "ring-4 ring-white" : ""
                     }`}
                   >
                     <Users className="h-5 w-5" />
@@ -1029,8 +1140,8 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                   <button
                     type="button"
                     onClick={() => startMode("training")}
-                    className={`ra-btn-pill ra-btn-violet flex flex-col items-center gap-1 rounded-2xl px-4 py-3 text-center sm:col-span-2 lg:col-span-1 ${
-                      gamepadSnap.connected && hubPadIdx === 4 ? "ring-4 ring-white" : ""
+                    className={`ra-btn-pill ra-btn-violet flex flex-col items-center gap-1 rounded-2xl px-4 py-3 text-center ${
+                      gamepadSnap.connected && hubPadIdx === 5 ? "ring-4 ring-white" : ""
                     }`}
                   >
                     <Shield className="h-5 w-5" />
@@ -1040,8 +1151,8 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                 </div>
               </div>
 
-              {/* Progression & Shop Navigation Buttons */}
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+              {/* Progression & Shop Navigation Buttons (6 tabs) */}
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
                 <HubNavBtn
                   icon={<UserCog className="h-5 w-5 text-sky-300" />}
                   label={t("hubCreatorLabel")}
@@ -1085,6 +1196,23 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                   onClick={() => {
                     dragonPixelAudio.playSfx("ui_select", { volume: 0.45 });
                     setScreen("skills");
+                  }}
+                />
+                <HubNavBtn
+                  icon={<Medal className="h-5 w-5 text-rose-300" />}
+                  label={t("hubAchievementsLabel")}
+                  sub={t("hubAchievementsSub", {
+                    done: profile.achievements.filter((a) => a.claimed).length,
+                    total: profile.achievements.length,
+                  })}
+                  badge={
+                    profile.claimableAchievements > 0
+                      ? `${profile.claimableAchievements}`
+                      : undefined
+                  }
+                  onClick={() => {
+                    dragonPixelAudio.playSfx("ui_select", { volume: 0.45 });
+                    setScreen("achievements");
                   }}
                 />
                 <HubNavBtn
@@ -1179,6 +1307,46 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
             const def = resetControlBindings();
             setBindings(def);
           }}
+          onClose={() => setScreen("hub")}
+        />
+      )}
+
+      {/* TENKAICHI TOURNAMENT */}
+      {screen === "tournament" && (
+        <TournamentModal
+          currentRound={tourneyRound}
+          completedRounds={tourneyCompleted}
+          tournamentWins={profile.tournamentWins}
+          onLaunchRound={(rDef) => {
+            setTourneyRound(rDef.round);
+            setSelectedMapId(rDef.mapId);
+            setSelectedMode("tournament");
+            setScreen("fight");
+          }}
+          onRestart={() => {
+            setTourneyRound(1);
+            setTourneyCompleted([]);
+          }}
+          onBack={() => setScreen("hub")}
+        />
+      )}
+
+      {/* LOCAL 2P FIGHTER SELECT */}
+      {screen === "local_2p_select" && (
+        <Local2PSelectModal
+          selectedP2={selectedP2Fighter}
+          onSelect={setSelectedP2Fighter}
+          onContinue={() => setScreen("map_select")}
+          onBack={() => setScreen("hub")}
+        />
+      )}
+
+      {/* ACHIEVEMENTS & TITLES */}
+      {screen === "achievements" && (
+        <AchievementsModal
+          profile={profile}
+          onClaimAchievement={handleClaimAchievement}
+          onEquipTitle={handleEquipTitle}
           onClose={() => setScreen("hub")}
         />
       )}
@@ -1291,6 +1459,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                   <th className="py-2 pr-3">{t("lbPvpW")}</th>
                   <th className="py-2 pr-3">{t("lbBrKo")}</th>
                   <th className="py-2 pr-3">{t("lbBossW")}</th>
+                  <th className="py-2 pr-3">{t("lbTourneyW")}</th>
                   <th className="py-2">{t("zeni")}</th>
                 </tr>
               </thead>
@@ -1298,8 +1467,15 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                 {leaderboard.map((row) => (
                   <tr key={`${row.rank}-${row.username}`} className="border-b border-slate-800/80">
                     <td className="py-2 pr-3 font-black text-amber-300">{`#${row.rank}`}</td>
-                    <td className="py-2 pr-3 font-bold text-white">
-                      {row.clanTag ? `[${row.clanTag}] ${row.username}` : row.username}
+                    <td className="py-2 pr-3">
+                      <div className="font-bold text-white">
+                        {row.clanTag ? `[${row.clanTag}] ${row.username}` : row.username}
+                      </div>
+                      {row.equippedTitle && (
+                        <div className="text-[10px] font-bold text-purple-300">
+                          {`« ${row.equippedTitle} »`}
+                        </div>
+                      )}
                     </td>
                     <td className="py-2 pr-3 text-sky-300">
                       {t("lbLevelRankVal", { level: row.level, rank: row.evolutionRank })}
@@ -1309,12 +1485,15 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                       {t("lbBrKillsVal", { kills: row.brKills, streak: row.brBestStreak })}
                     </td>
                     <td className="py-2 pr-3 font-bold text-rose-300">{row.bossWins ?? 0}</td>
+                    <td className="py-2 pr-3 font-bold text-yellow-300">
+                      {row.tournamentWins ?? 0}
+                    </td>
                     <td className="py-2 font-black text-amber-300">{row.zeni}</td>
                   </tr>
                 ))}
                 {leaderboard.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="py-6 text-center text-slate-400">
+                    <td colSpan={8} className="py-6 text-center text-slate-400">
                       {t("lbEmpty")}
                     </td>
                   </tr>
@@ -1371,6 +1550,30 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                       {t("hudKiVal", { ki: hud.player.ki, max: hud.player.maxKi })}
                     </span>
                   </div>
+                  {/* Z-Assist Ally Gauge & Active Fury Buff */}
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                    <div className="flex items-center gap-1.5 rounded border border-emerald-400/50 bg-slate-900 px-1.5 py-0.5 text-[9px] font-black">
+                      <img
+                        src={hud.assistPortraitUrl}
+                        alt={hud.assistName}
+                        className="ra-pixel-canvas h-4 w-4 rounded object-cover"
+                      />
+                      <span className={hud.assistReady ? "text-emerald-300" : "text-slate-400"}>
+                        {hud.assistReady
+                          ? t("hudAssistReady", {
+                              btn: gamepadSnap.connected
+                                ? gpLabels.assist
+                                : formatKeyCodeLabel(bindings.keyboard.assist),
+                            })
+                          : t("hudAssistLoading", { pct: hud.assistCooldownPct })}
+                      </span>
+                    </div>
+                    {hud.activeBuffLabel && (
+                      <span className="rounded bg-rose-600 px-1.5 py-0.5 text-[9px] font-black uppercase text-white">
+                        {hud.activeBuffLabel}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -1386,9 +1589,11 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                       ? t("hudLocal2pInfo")
                       : hud.mode === "boss_raid"
                         ? t("hudModeBoss")
-                        : hud.mode === "training"
-                          ? t("hudModeTraining")
-                          : t("hudModePvp")}
+                        : hud.mode === "tournament"
+                          ? t("hudModeTournament", { round: hud.tournamentRound ?? tourneyRound })
+                          : hud.mode === "training"
+                            ? t("hudModeTraining")
+                            : t("hudModePvp")}
                 </div>
                 {hud.player.comboCount >= 2 && (
                   <div className="mt-0.5 rounded bg-orange-500 px-2 py-0.5 text-[10px] font-black text-slate-950">
@@ -1473,9 +1678,11 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                         ? hud.phase === "victory"
                           ? t("hudVictoryP1")
                           : t("hudVictoryP2")
-                        : hud.phase === "victory"
-                          ? t("hudVictoryTitle")
-                          : t("hudDefeatTitle")}
+                        : hud.mode === "tournament" && hud.phase === "victory" && tourneyRound === 4
+                          ? t("tourneyChampionTitle")
+                          : hud.phase === "victory"
+                            ? t("hudVictoryTitle")
+                            : t("hudDefeatTitle")}
                   </div>
 
                   {hud.phase !== "paused" && (
@@ -1508,17 +1715,44 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                     )}
                     {hud.phase !== "paused" && (
                       <>
-                        <button
-                          type="button"
-                          onClick={() => setRematchNonce((n) => n + 1)}
-                          className="ra-btn-pill ra-btn-green flex items-center gap-1.5 px-4 py-2 text-xs"
-                        >
-                          <RotateCcw className="h-4 w-4" /> {t("hudRematchBtn")}
-                        </button>
+                        {selectedMode === "tournament" &&
+                        hud.phase === "victory" &&
+                        tourneyRound < 4 ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const nextR = (tourneyRound + 1) as 1 | 2 | 3 | 4;
+                              const nextDef =
+                                TOURNAMENT_ROUNDS.find((r) => r.round === nextR) ??
+                                TOURNAMENT_ROUNDS[0]!;
+                              setTourneyRound(nextR);
+                              setSelectedMapId(nextDef.mapId);
+                              setRematchNonce((n) => n + 1);
+                            }}
+                            className="ra-btn-pill ra-btn-gold flex items-center gap-1.5 px-5 py-2 text-xs"
+                          >
+                            <Trophy className="h-4 w-4" />
+                            {t("tourneyNextRoundBtn", { next: tourneyRound + 1 })}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setRematchNonce((n) => n + 1)}
+                            className="ra-btn-pill ra-btn-green flex items-center gap-1.5 px-4 py-2 text-xs"
+                          >
+                            <RotateCcw className="h-4 w-4" /> {t("hudRematchBtn")}
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => {
-                            setScreen(selectedMode === "boss_raid" ? "boss_select" : "map_select");
+                            setScreen(
+                              selectedMode === "boss_raid"
+                                ? "boss_select"
+                                : selectedMode === "tournament"
+                                  ? "tournament"
+                                  : "map_select",
+                            );
                           }}
                           className="ra-btn-pill ra-btn-gold flex items-center gap-1.5 px-4 py-2 text-xs"
                         >
@@ -1593,15 +1827,28 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                 </>
               )}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {selectedMode === "training" && (
-                <button
-                  type="button"
-                  onClick={() => engineRef.current?.trainingReset()}
-                  className="inline-flex items-center gap-1 rounded border border-sky-400/60 bg-sky-950/60 px-2.5 py-1 text-[10px] font-black uppercase text-sky-200 hover:bg-sky-900"
-                >
-                  <RotateCcw className="h-3 w-3" /> {t("hudDojoResetBtn")}
-                </button>
+                <>
+                  <select
+                    value={hud?.trainingAiMode ?? "dummy"}
+                    onChange={(e) =>
+                      engineRef.current?.setTrainingAiMode(e.target.value as TrainingAiMode)
+                    }
+                    className="rounded border border-purple-400/60 bg-slate-900 px-2 py-1 text-[10px] font-black uppercase text-purple-200"
+                  >
+                    <option value="dummy">{t("hudDojoAiDummy")}</option>
+                    <option value="guard">{t("hudDojoAiGuard")}</option>
+                    <option value="fight">{t("hudDojoAiFight")}</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => engineRef.current?.trainingReset()}
+                    className="inline-flex items-center gap-1 rounded border border-sky-400/60 bg-sky-950/60 px-2.5 py-1 text-[10px] font-black uppercase text-sky-200 hover:bg-sky-900"
+                  >
+                    <RotateCcw className="h-3 w-3" /> {t("hudDojoResetBtn")}
+                  </button>
+                </>
               )}
               <button
                 type="button"
@@ -1673,6 +1920,10 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                 <TouchHoldBtn
                   label={t("touchCharge")}
                   onHold={(v) => engineRef.current?.setKey("charge", v, true)}
+                />
+                <TouchHoldBtn
+                  label={t("touchAssist")}
+                  onHold={(v) => engineRef.current?.setKey("assist", v, true)}
                 />
                 <TouchHoldBtn
                   label={t("touchTransform")}

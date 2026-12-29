@@ -10,6 +10,7 @@ const VALID_MODES = new Set<GameMode>([
   "pvp",
   "battle_royale",
   "boss_raid",
+  "tournament",
   "local_2p",
   "training",
 ]);
@@ -36,6 +37,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       opponentName?: string;
       mapId?: MapId;
       bossId?: string;
+      tournamentRound?: number;
       maxCombo?: number;
       perfectParries?: number;
     };
@@ -53,6 +55,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       opponentName: body.opponentName,
       mapId,
       bossId: body.bossId,
+      tournamentRound: body.tournamentRound,
       maxCombo: body.maxCombo,
       perfectParries: body.perfectParries,
     });

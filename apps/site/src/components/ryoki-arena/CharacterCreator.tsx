@@ -2,15 +2,17 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Dices, Flame, Play, RotateCcw, Sparkles } from "lucide-react";
+import { Bookmark, Check, Dices, Flame, Play, RotateCcw, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   BODY_STYLE_OPTIONS,
   FACE_STYLE_FRAMES,
   HUB_BG_URL,
+  RIVAL_PORTRAITS,
 } from "@/lib/ryoki-arena/asset-manifest";
 import { dragonPixelAudio } from "@/lib/ryoki-arena/audio-engine";
 import {
+  ASSIST_ALLIES,
   BASE_SKIN_PRESETS,
   COLOR_PALETTE,
   COSMETIC_CATALOG,
@@ -28,6 +30,7 @@ import {
 } from "@/lib/ryoki-arena/pixel-renderer";
 import type {
   AppearanceConfig,
+  AssistId,
   BaseSkinPreset,
   CosmeticSlot,
   FighterAnimState,
@@ -95,6 +98,9 @@ export function CharacterCreator({
   );
   const [clanTag, setClanTag] = useState<string>(profile.clanTag ?? "");
   const [loadout, setLoadout] = useState<MovesetLoadout>(profile.loadout);
+  const [savedSlots, setSavedSlots] = useState<
+    Array<{ appearance: AppearanceConfig; transformation: TransformationConfig; loadout: MovesetLoadout } | null>
+  >([null, null, null]);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -104,7 +110,41 @@ export function CharacterCreator({
 
   useEffect(() => {
     preloadDragonPixelAssets();
+    try {
+      const raw = window.localStorage.getItem("dragon_pixel_outfit_slots_v1");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length === 3) {
+          setSavedSlots(parsed);
+        }
+      }
+    } catch {
+      // ignore localStorage read error
+    }
   }, []);
+
+  function saveOutfitSlot(idx: number) {
+    dragonPixelAudio.playSfx("ui_select", { volume: 0.45 });
+    const next = [...savedSlots];
+    next[idx] = { appearance, transformation, loadout };
+    setSavedSlots(next);
+    try {
+      window.localStorage.setItem("dragon_pixel_outfit_slots_v1", JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+    setFeedback(`${t("creatorPresetSlot", { n: idx + 1 })} — ${t("save")}`);
+  }
+
+  function loadOutfitSlot(idx: number) {
+    const data = savedSlots[idx];
+    if (!data) return;
+    dragonPixelAudio.playSfx("ui_select", { volume: 0.5 });
+    setAppearance(data.appearance);
+    setTransformation(data.transformation);
+    if (data.loadout) setLoadout(data.loadout);
+    setFeedback(t("creatorPresetSlot", { n: idx + 1 }));
+  }
 
   useEffect(() => {
     let raf = 0;
@@ -695,77 +735,152 @@ export function CharacterCreator({
               </div>
             )}
 
-            {/* Moveset Loadout: 2 Specials + 1 Ultimate */}
+            {/* Moveset Loadout: 2 Specials + 1 Ultimate + Z-Assist Ally */}
             {tab === "base" && (
-              <div className="mt-4 rounded-xl border border-purple-400/50 bg-purple-950/25 p-3">
-                <div className="mb-2 flex items-center gap-1.5 text-[11px] font-black uppercase text-amber-300">
-                  <Flame className="h-3.5 w-3.5 text-orange-400" />
-                  {t("creatorLoadoutTitle")}
+              <div className="mt-4 space-y-3">
+                <div className="rounded-xl border border-purple-400/50 bg-purple-950/25 p-3">
+                  <div className="mb-2 flex items-center gap-1.5 text-[11px] font-black uppercase text-amber-300">
+                    <Flame className="h-3.5 w-3.5 text-orange-400" />
+                    {t("creatorLoadoutTitle")}
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                    <label className="block">
+                      <span className="text-[10px] font-bold text-sky-300">
+                        {t("creatorSpecial1")}
+                      </span>
+                      <select
+                        value={loadout.special1}
+                        onChange={(e) =>
+                          setLoadout((l) => ({ ...l, special1: e.target.value as SpecialTechId }))
+                        }
+                        className="mt-1 w-full rounded border border-slate-600 bg-slate-900 px-2 py-1 text-xs font-bold text-white"
+                      >
+                        {SPECIAL_TECHNIQUES.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {`${s.name} (${s.kiCost} ${t("ki")})`}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="mt-1 text-[10px] text-slate-300">
+                        {SPECIAL_TECHNIQUES.find((s) => s.id === loadout.special1)?.desc}
+                      </p>
+                    </label>
+                    <label className="block">
+                      <span className="text-[10px] font-bold text-sky-300">
+                        {t("creatorSpecial2")}
+                      </span>
+                      <select
+                        value={loadout.special2}
+                        onChange={(e) =>
+                          setLoadout((l) => ({ ...l, special2: e.target.value as SpecialTechId }))
+                        }
+                        className="mt-1 w-full rounded border border-slate-600 bg-slate-900 px-2 py-1 text-xs font-bold text-white"
+                      >
+                        {SPECIAL_TECHNIQUES.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {`${s.name} (${s.kiCost} ${t("ki")})`}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="mt-1 text-[10px] text-slate-300">
+                        {SPECIAL_TECHNIQUES.find((s) => s.id === loadout.special2)?.desc}
+                      </p>
+                    </label>
+                    <label className="block">
+                      <span className="text-[10px] font-bold text-amber-300">
+                        {t("creatorUltimate")}
+                      </span>
+                      <select
+                        value={loadout.ultimate}
+                        onChange={(e) =>
+                          setLoadout((l) => ({ ...l, ultimate: e.target.value as UltimateTechId }))
+                        }
+                        className="mt-1 w-full rounded border border-amber-400/60 bg-slate-900 px-2 py-1 text-xs font-bold text-amber-200"
+                      >
+                        {ULTIMATE_TECHNIQUES.map((u) => (
+                          <option key={u.id} value={u.id}>
+                            {u.name}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="mt-1 text-[10px] text-amber-200/80">
+                        {ULTIMATE_TECHNIQUES.find((u) => u.id === loadout.ultimate)?.desc}
+                      </p>
+                    </label>
+                    <label className="block">
+                      <span className="text-[10px] font-bold text-emerald-300">
+                        {t("creatorAssistLabel")}
+                      </span>
+                      <div className="mt-1 flex items-center gap-1.5">
+                        <img
+                          src={RIVAL_PORTRAITS[loadout.assistId ?? "neff"].icon}
+                          alt={loadout.assistId ?? "neff"}
+                          className="ra-pixel-canvas h-7 w-7 shrink-0 rounded border border-emerald-400 object-cover"
+                        />
+                        <select
+                          value={loadout.assistId ?? "neff"}
+                          onChange={(e) =>
+                            setLoadout((l) => ({ ...l, assistId: e.target.value as AssistId }))
+                          }
+                          className="w-full rounded border border-emerald-400/60 bg-slate-900 px-2 py-1 text-xs font-bold text-emerald-200"
+                        >
+                          {ASSIST_ALLIES.map((a) => (
+                            <option key={a.id} value={a.id}>
+                              {`${a.name} — ${a.attackName}`}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <p className="mt-1 text-[10px] text-emerald-200/80">
+                        {ASSIST_ALLIES.find((a) => a.id === (loadout.assistId ?? "neff"))?.desc}
+                      </p>
+                    </label>
+                  </div>
                 </div>
-                <div className="grid gap-2 sm:grid-cols-3">
-                  <label className="block">
-                    <span className="text-[10px] font-bold text-sky-300">
-                      {t("creatorSpecial1")}
-                    </span>
-                    <select
-                      value={loadout.special1}
-                      onChange={(e) =>
-                        setLoadout((l) => ({ ...l, special1: e.target.value as SpecialTechId }))
-                      }
-                      className="mt-1 w-full rounded border border-slate-600 bg-slate-900 px-2 py-1 text-xs font-bold text-white"
-                    >
-                      {SPECIAL_TECHNIQUES.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {`${s.name} (${s.kiCost} ${t("ki")})`}
-                        </option>
-                      ))}
-                    </select>
-                    <p className="mt-1 text-[10px] text-slate-300">
-                      {SPECIAL_TECHNIQUES.find((s) => s.id === loadout.special1)?.desc}
-                    </p>
-                  </label>
-                  <label className="block">
-                    <span className="text-[10px] font-bold text-sky-300">
-                      {t("creatorSpecial2")}
-                    </span>
-                    <select
-                      value={loadout.special2}
-                      onChange={(e) =>
-                        setLoadout((l) => ({ ...l, special2: e.target.value as SpecialTechId }))
-                      }
-                      className="mt-1 w-full rounded border border-slate-600 bg-slate-900 px-2 py-1 text-xs font-bold text-white"
-                    >
-                      {SPECIAL_TECHNIQUES.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {`${s.name} (${s.kiCost} ${t("ki")})`}
-                        </option>
-                      ))}
-                    </select>
-                    <p className="mt-1 text-[10px] text-slate-300">
-                      {SPECIAL_TECHNIQUES.find((s) => s.id === loadout.special2)?.desc}
-                    </p>
-                  </label>
-                  <label className="block">
-                    <span className="text-[10px] font-bold text-amber-300">
-                      {t("creatorUltimate")}
-                    </span>
-                    <select
-                      value={loadout.ultimate}
-                      onChange={(e) =>
-                        setLoadout((l) => ({ ...l, ultimate: e.target.value as UltimateTechId }))
-                      }
-                      className="mt-1 w-full rounded border border-amber-400/60 bg-slate-900 px-2 py-1 text-xs font-bold text-amber-200"
-                    >
-                      {ULTIMATE_TECHNIQUES.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.name}
-                        </option>
-                      ))}
-                    </select>
-                    <p className="mt-1 text-[10px] text-amber-200/80">
-                      {ULTIMATE_TECHNIQUES.find((u) => u.id === loadout.ultimate)?.desc}
-                    </p>
-                  </label>
+
+                {/* 3 Local Saved Outfit Preset Slots */}
+                <div className="rounded-xl border border-sky-400/40 bg-slate-900/80 p-3">
+                  <div className="mb-2 flex items-center gap-1.5 text-[11px] font-black uppercase text-sky-300">
+                    <Bookmark className="h-3.5 w-3.5 text-amber-300" />
+                    {t("creatorPresetsTitle")}
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    {[0, 1, 2].map((idx) => {
+                      const slotData = savedSlots[idx];
+                      return (
+                        <div
+                          key={idx}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-slate-700 bg-slate-950/90 px-2.5 py-1.5"
+                        >
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-black text-white">
+                              {t("creatorPresetSlot", { n: idx + 1 })}
+                            </div>
+                            <div className="truncate text-[10px] text-slate-400">
+                              {slotData ? slotData.appearance.fighterName : t("creatorPresetEmpty")}
+                            </div>
+                          </div>
+                          <div className="flex gap-1">
+                            <button
+                              type="button"
+                              onClick={() => saveOutfitSlot(idx)}
+                              className="rounded border border-amber-400/60 bg-amber-950/50 px-2 py-0.5 text-[10px] font-bold text-amber-200 hover:bg-amber-900"
+                            >
+                              {t("creatorPresetSave")}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!slotData}
+                              onClick={() => loadOutfitSlot(idx)}
+                              className="rounded border border-sky-400/60 bg-sky-950/50 px-2 py-0.5 text-[10px] font-bold text-sky-200 hover:bg-sky-900 disabled:opacity-35"
+                            >
+                              {t("creatorPresetLoad")}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             )}

@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import { FACE_STYLE_FRAMES, MAP_ASSET_URLS } from "./asset-manifest";
 import type {
+  AchievementDef,
+  AchievementState,
   AppearanceConfig,
   ArenaMapDef,
+  AssistDefinition,
+  AssistId,
   BaseSkinPreset,
   BattlePassState,
   BattlePassTierDef,
@@ -17,6 +21,7 @@ import type {
   RarityTier,
   SkillSlotId,
   SpecialTechId,
+  TournamentRoundDef,
   TransformationConfig,
   UltimateTechId,
   UnlockableWeaponId,
@@ -198,16 +203,343 @@ export const ULTIMATE_TECHNIQUES: readonly {
   },
 ] as const;
 
+export const ASSIST_ALLIES: readonly AssistDefinition[] = [
+  {
+    id: "neff",
+    name: "Neff",
+    attackName: "Salve Éclair",
+    desc: "Apparaît en soutien et décoche une rafale de 3 tirs d'énergie rapides.",
+    portraitKey: "neff",
+    tech: "ki_volley",
+    hairStyle: "spiky_base",
+    hairColor: "#0f172a",
+    topStyle: "gi_turtle",
+    topColor: "#f97316",
+    backStyle: "scarf_wind",
+    backColor: "#ef4444",
+    auraColor: "#38bdf8",
+    weapon: "gants",
+  },
+  {
+    id: "bushido",
+    name: "Bushido",
+    attackName: "Sceau Tranchant",
+    desc: "Projette un shuriken de sceau ultra-rapide qui interrompt les charges adverses.",
+    portraitKey: "bushido",
+    tech: "shuriken_seal",
+    hairStyle: "ponytail",
+    hairColor: "#0f172a",
+    topStyle: "vest_fusion",
+    topColor: "#0f172a",
+    backStyle: "sword_sheath",
+    backColor: "#cbd5e1",
+    auraColor: "#22d3ee",
+    weapon: "katana",
+  },
+  {
+    id: "inazuma",
+    name: "Inazuma",
+    attackName: "Orbe Foudroyant",
+    desc: "Lance une sphère d'énergie à tête chercheuse qui presse l'ennemi en continu.",
+    portraitKey: "inazuma",
+    tech: "spirit_orb",
+    hairStyle: "long_wild",
+    hairColor: "#38bdf8",
+    topStyle: "crystal_plate",
+    topColor: "#0284c7",
+    backStyle: "wings_energy",
+    backColor: "#38bdf8",
+    auraColor: "#60a5fa",
+    weapon: "lance",
+  },
+  {
+    id: "dark_neff",
+    name: "Dark Neff",
+    attackName: "Faille Écarlate",
+    desc: "Envoie une onde de faille brise-garde qui ouvre la défense de l'adversaire.",
+    portraitKey: "dark_neff",
+    tech: "rift_wave",
+    hairStyle: "spiky_ascended",
+    hairColor: "#f43f5e",
+    topStyle: "royal_cape",
+    topColor: "#1e293b",
+    backStyle: "cape_hero",
+    backColor: "#991b1b",
+    auraColor: "#a855f7",
+    weapon: "epee",
+  },
+  {
+    id: "black_crystal",
+    name: "BlackCrystal",
+    attackName: "Jugement Dimensionnel",
+    desc: "Projette une onde cosmique brise-garde à forte puissance de recul.",
+    portraitKey: "black_crystal",
+    tech: "rift_wave",
+    hairStyle: "divine_spike",
+    hairColor: "#facc15",
+    topStyle: "god_robe",
+    topColor: "#312e81",
+    backStyle: "wings_dragon",
+    backColor: "#f59e0b",
+    auraColor: "#ec4899",
+    weapon: "faux",
+  },
+  {
+    id: "ray",
+    name: "Ray",
+    attackName: "Tir de Couverture",
+    desc: "Couvre tes déplacements avec une salve de tirs Ki de précision.",
+    portraitKey: "ray",
+    tech: "ki_volley",
+    hairStyle: "widow",
+    hairColor: "#e2e8f0",
+    topStyle: "royal_cape",
+    topColor: "#475569",
+    backStyle: "none",
+    backColor: "#475569",
+    auraColor: "#facc15",
+    weapon: "pistolet",
+  },
+] as const;
+
+export const ASSIST_BY_ID = new Map(ASSIST_ALLIES.map((a) => [a.id, a]));
+
+export const TOURNAMENT_ROUNDS: readonly TournamentRoundDef[] = [
+  {
+    round: 1,
+    stageLabel: "Quart de finale",
+    opponentId: "ray",
+    name: "Ray",
+    title: "Tireur d'Élite",
+    mapId: "emerald_forest",
+    hpMultiplier: 1.05,
+    forceMultiplier: 0.92,
+    rewardZeni: 40,
+    rewardPassXp: 70,
+  },
+  {
+    round: 2,
+    stageLabel: "Demi-finale",
+    opponentId: "bushido",
+    name: "Bushido",
+    title: "Sabreur de Bambou",
+    mapId: "bamboo_forest",
+    hpMultiplier: 1.25,
+    forceMultiplier: 1.04,
+    rewardZeni: 65,
+    rewardPassXp: 95,
+  },
+  {
+    round: 3,
+    stageLabel: "Finale",
+    opponentId: "inazuma",
+    name: "Inazuma",
+    title: "Foudre du Pic Glacé",
+    mapId: "snow_peak",
+    hpMultiplier: 1.45,
+    forceMultiplier: 1.15,
+    rewardZeni: 100,
+    rewardPassXp: 130,
+  },
+  {
+    round: 4,
+    stageLabel: "Super Finale",
+    opponentId: "black_crystal",
+    name: "BlackCrystal",
+    title: "Tenant du Titre Tenkaichi",
+    mapId: "namek_violet",
+    hpMultiplier: 1.75,
+    forceMultiplier: 1.28,
+    rewardZeni: 200,
+    rewardPassXp: 220,
+  },
+] as const;
+
+export const ACHIEVEMENTS_CATALOG: readonly AchievementDef[] = [
+  {
+    id: "ach_first_pvp",
+    title: "Premier Sang",
+    desc: "Remporter 1 victoire en duel PvP 1v1.",
+    rewardTitle: "Duelliste",
+    rewardZeni: 60,
+    target: 1,
+    metric: "pvp_wins",
+  },
+  {
+    id: "ach_pvp_veteran",
+    title: "Champion de l'Arène",
+    desc: "Cumuler 10 victoires en duel PvP 1v1.",
+    rewardTitle: "Gladiateur Z",
+    rewardZeni: 180,
+    target: 10,
+    metric: "pvp_wins",
+  },
+  {
+    id: "ach_br_hunter",
+    title: "Chasseur Royale",
+    desc: "Réussir 15 K.O. cumulés en Battle Royale.",
+    rewardTitle: "Survivant",
+    rewardZeni: 120,
+    target: 15,
+    metric: "br_kills",
+  },
+  {
+    id: "ach_br_streak",
+    title: "Inarrêtable",
+    desc: "Atteindre une série de 5 K.O. d'affilée en Battle Royale.",
+    rewardTitle: "Fureur Royale",
+    rewardZeni: 150,
+    target: 5,
+    metric: "br_streak",
+  },
+  {
+    id: "ach_boss_slayer",
+    title: "Chasseur de Boss",
+    desc: "Vaincre 1 Boss Raid en mode 2 phases.",
+    rewardTitle: "Briseur de Boss",
+    rewardZeni: 120,
+    target: 1,
+    metric: "boss_wins",
+  },
+  {
+    id: "ach_boss_legend",
+    title: "Fléau des Gardiens",
+    desc: "Vaincre 5 Boss Raids au total.",
+    rewardTitle: "Légende Raid",
+    rewardZeni: 280,
+    target: 5,
+    metric: "boss_wins",
+  },
+  {
+    id: "ach_tenkaichi",
+    title: "Vainqueur Tenkaichi",
+    desc: "Remporter les 4 manches d'un Tournoi Tenkaichi.",
+    rewardTitle: "Champion Tenkaichi",
+    rewardZeni: 300,
+    target: 1,
+    metric: "tournament_wins",
+  },
+  {
+    id: "ach_combo_king",
+    title: "Roi du Combo",
+    desc: "Réaliser un enchaînement de 10+ hits en combat.",
+    rewardTitle: "Maître Combo",
+    rewardZeni: 140,
+    target: 10,
+    metric: "best_combo",
+  },
+  {
+    id: "ach_parry_master",
+    title: "Bouclier Parfait",
+    desc: "Réussir 10 Parades Parfaites en carrière.",
+    rewardTitle: "Instinct Parfait",
+    rewardZeni: 160,
+    target: 10,
+    metric: "total_parries",
+  },
+  {
+    id: "ach_collector",
+    title: "Garde-Robe Z",
+    desc: "Posséder 8 objets cosmétiques débloqués.",
+    rewardTitle: "Icône Style",
+    rewardZeni: 150,
+    target: 8,
+    metric: "owned_cosmetics",
+  },
+  {
+    id: "ach_awakened",
+    title: "Éveil Supérieur",
+    desc: "Atteindre le Rang d'Évolution 3.",
+    rewardTitle: "Super Éveillé",
+    rewardZeni: 220,
+    target: 3,
+    metric: "evolution_rank",
+  },
+  {
+    id: "ach_level_10",
+    title: "Guerrier Confirmé",
+    desc: "Atteindre le Niveau 10 dans Dragon Pixel.",
+    rewardTitle: "Vétéran Pixel",
+    rewardZeni: 200,
+    target: 10,
+    metric: "level",
+  },
+] as const;
+
+export function computeAchievements(input: {
+  pvpWins: number;
+  brKills: number;
+  brBestStreak: number;
+  bossWins: number;
+  tournamentWins: number;
+  bestCombo: number;
+  totalParries: number;
+  ownedCosmeticsCount: number;
+  evolutionRank: number;
+  level: number;
+  claimedIds: readonly string[];
+}): { list: AchievementState[]; claimableCount: number } {
+  const claimedSet = new Set(input.claimedIds);
+  let claimableCount = 0;
+  const list = ACHIEVEMENTS_CATALOG.map((ach) => {
+    let progress = 0;
+    switch (ach.metric) {
+      case "pvp_wins":
+        progress = input.pvpWins;
+        break;
+      case "br_kills":
+        progress = input.brKills;
+        break;
+      case "br_streak":
+        progress = input.brBestStreak;
+        break;
+      case "boss_wins":
+        progress = input.bossWins;
+        break;
+      case "tournament_wins":
+        progress = input.tournamentWins;
+        break;
+      case "best_combo":
+        progress = input.bestCombo;
+        break;
+      case "total_parries":
+        progress = input.totalParries;
+        break;
+      case "owned_cosmetics":
+        progress = input.ownedCosmeticsCount;
+        break;
+      case "evolution_rank":
+        progress = input.evolutionRank;
+        break;
+      case "level":
+        progress = input.level;
+        break;
+    }
+    const unlocked = progress >= ach.target;
+    const claimed = claimedSet.has(ach.id);
+    if (unlocked && !claimed) claimableCount++;
+    return {
+      ...ach,
+      progress: Math.min(ach.target, progress),
+      unlocked,
+      claimed,
+    };
+  });
+  return { list, claimableCount };
+}
+
 export const DEFAULT_LOADOUT: MovesetLoadout = {
   special1: "ki_volley",
   special2: "rift_wave",
   ultimate: "hyper_beam",
+  assistId: "neff",
 };
 
 export function sanitizeLoadout(raw: unknown): MovesetLoadout {
   const obj = (raw && typeof raw === "object" ? raw : {}) as Partial<MovesetLoadout>;
   const validSpec = new Set<SpecialTechId>(SPECIAL_TECHNIQUES.map((s) => s.id));
   const validUlt = new Set<UltimateTechId>(ULTIMATE_TECHNIQUES.map((u) => u.id));
+  const validAssist = new Set<AssistId>(ASSIST_ALLIES.map((a) => a.id));
   return {
     special1:
       obj.special1 && validSpec.has(obj.special1) ? obj.special1 : DEFAULT_LOADOUT.special1,
@@ -215,6 +547,8 @@ export function sanitizeLoadout(raw: unknown): MovesetLoadout {
       obj.special2 && validSpec.has(obj.special2) ? obj.special2 : DEFAULT_LOADOUT.special2,
     ultimate:
       obj.ultimate && validUlt.has(obj.ultimate) ? obj.ultimate : DEFAULT_LOADOUT.ultimate,
+    assistId:
+      obj.assistId && validAssist.has(obj.assistId) ? obj.assistId : DEFAULT_LOADOUT.assistId,
   };
 }
 

@@ -13,6 +13,7 @@ export const DEFAULT_CONTROL_BINDINGS: ControlBindings = {
     guard: "ShiftLeft",
     charge: "KeyU",
     superDash: "KeyE",
+    assist: "KeyR",
     transform: "KeyT",
     flyToggle: "KeyF",
   },
@@ -25,6 +26,7 @@ export const DEFAULT_CONTROL_BINDINGS: ControlBindings = {
     guard: 4, // LB / L1
     charge: 7, // RT / R2
     superDash: 6, // LT / L2
+    assist: 13, // D-Pad Down
     transform: 8, // Select / Share (D-Pad Up also works)
     flyToggle: 10, // L3
   },
@@ -170,6 +172,7 @@ export interface GamepadCombatFrame {
   guardJustPressed: boolean;
   chargeHeld: boolean;
   superDashPressed: boolean;
+  assistPressed: boolean;
   transformPressed: boolean;
   flyTogglePressed: boolean;
   sprintHeld: boolean;
@@ -228,6 +231,7 @@ export function gamepadButtonLabels(
   special: string;
   dash: string;
   charge: string;
+  assist: string;
   ultimate: string;
   transform: string;
   fly: string;
@@ -242,6 +246,7 @@ export function gamepadButtonLabels(
     special: formatGamepadButtonIndex(bindings.special, family),
     dash: formatGamepadButtonIndex(bindings.superDash, family),
     charge: formatGamepadButtonIndex(bindings.charge, family),
+    assist: formatGamepadButtonIndex(bindings.assist, family),
     ultimate: `${formatGamepadButtonIndex(bindings.guard, family)}+${formatGamepadButtonIndex(bindings.special, family)} / ${formatGamepadButtonIndex(bindings.ultimate, family)}`,
     transform: formatGamepadButtonIndex(bindings.transform, family),
     fly: formatGamepadButtonIndex(bindings.flyToggle, family),
@@ -405,6 +410,7 @@ export class GamepadManager {
         guardJustPressed: false,
         chargeHeld: false,
         superDashPressed: false,
+        assistPressed: false,
         transformPressed: false,
         flyTogglePressed: false,
         sprintHeld: false,
@@ -445,6 +451,7 @@ export class GamepadManager {
     const guardJustPressed = !chordUlt && lbJust;
     const superDashPressed = justPressed(bindings.superDash);
     const chargeHeld = isHeld(bindings.charge);
+    const assistPressed = justPressed(bindings.assist);
     const transformPressed = justPressed(bindings.transform) || justPressed(12);
     const flyTogglePressed = justPressed(bindings.flyToggle);
     const sprintHeld = Math.abs(moveX) > 0.88;
@@ -475,6 +482,7 @@ export class GamepadManager {
       guardJustPressed,
       chargeHeld,
       superDashPressed,
+      assistPressed,
       transformPressed,
       flyTogglePressed,
       sprintHeld,
@@ -530,6 +538,7 @@ export const BINDABLE_ACTION_LIST: readonly { id: BindableAction; label: string 
   { id: "guard", label: "Garde / Parade" },
   { id: "charge", label: "Charger le Ki" },
   { id: "superDash", label: "Super Dash / TP" },
-  { id: "transform", label: "Transformation" },
+  { id: "assist", label: "Appel Allié Z-Assist" },
+  { id: "transform", label: "Transformation / Éveil" },
   { id: "flyToggle", label: "Vol de Ki" },
 ] as const;

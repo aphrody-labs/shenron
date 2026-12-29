@@ -17,7 +17,9 @@ import {
   type SpriteLayerKey,
 } from "../src/lib/ryoki-arena/asset-manifest";
 import {
+  ACHIEVEMENTS_CATALOG,
   ARENA_MAPS,
+  ASSIST_ALLIES,
   BASE_SKIN_PRESETS,
   BASE_STATS,
   BATTLE_PASS_MAX_TIER,
@@ -38,11 +40,13 @@ import {
   STARTING_RYOKI,
   STARTING_ZENI,
   TORI_KYO_MIN_LEVEL,
+  TOURNAMENT_ROUNDS,
   ULTIMATE_TECHNIQUES,
   WEAPON_ORDER,
   battleRoyaleKillReward,
   buildDailyQuests,
   buildDailyShopOffers,
+  computeAchievements,
   computeBattlePassState,
   computeStats,
   evolutionMinLevel,
@@ -327,15 +331,45 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
       special1: "spirit_orb",
       special2: "rift_wave",
       ultimate: "super_nova",
+      assistId: "neff",
     });
 
     const skinApp = sanitizeAppearance({ bodyStyle: 2, faceStyle: 4 }, [], "Tester");
     expect(skinApp.bodyStyle).toBe(2);
     expect(skinApp.faceStyle).toBe(4);
 
-    expect(BINDABLE_ACTION_LIST.length).toBe(10);
+    expect(BINDABLE_ACTION_LIST.length).toBe(11);
     expect(DEFAULT_CONTROL_BINDINGS.keyboard.light).toBe("KeyJ");
+    expect(DEFAULT_CONTROL_BINDINGS.keyboard.assist).toBe("KeyR");
     expect(DEFAULT_CONTROL_BINDINGS.gamepad.light).toBe(2);
+  });
+
+  it("supports Tenkaichi Tournament, Z-Assist allies, 12 Achievements & Career Titles", () => {
+    expect(TOURNAMENT_ROUNDS.length).toBe(4);
+    expect(TOURNAMENT_ROUNDS.reduce((sum, r) => sum + r.rewardZeni, 0)).toBe(405);
+    expect(ASSIST_ALLIES.length).toBe(6);
+    expect(ACHIEVEMENTS_CATALOG.length).toBe(12);
+
+    const ach = computeAchievements({
+      pvpWins: 1,
+      brKills: 15,
+      brBestStreak: 5,
+      bossWins: 1,
+      tournamentWins: 1,
+      bestCombo: 10,
+      totalParries: 3,
+      ownedCosmeticsCount: 2,
+      evolutionRank: 1,
+      level: 4,
+      claimedIds: ["ach_first_pvp"],
+    });
+    expect(ach.list.length).toBe(12);
+    expect(ach.claimableCount).toBe(5);
+    const achRoute = readFileSync(
+      join(import.meta.dir, "..", "src", "app", "api", "ryoki-arena", "achievements", "route.ts"),
+      "utf8",
+    );
+    expect(achRoute).toContain("applyAchievementAction");
   });
 
   it("validates every Dragon Pixel i18n key, placeholder and clean localized slot labels", () => {

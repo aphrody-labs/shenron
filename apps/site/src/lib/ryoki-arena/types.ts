@@ -25,7 +25,17 @@ export type MapId =
   | "snow_peak"
   | "emerald_forest";
 
-export type GameMode = "pvp" | "battle_royale" | "boss_raid" | "local_2p" | "training";
+export type GameMode =
+  | "pvp"
+  | "battle_royale"
+  | "boss_raid"
+  | "tournament"
+  | "local_2p"
+  | "training";
+
+export type TrainingAiMode = "dummy" | "guard" | "fight";
+
+export type AssistId = "neff" | "bushido" | "inazuma" | "dark_neff" | "black_crystal" | "ray";
 
 export type SkillSlotId = "vitesse" | "force" | "ki" | "hp" | "armes" | "tori_kyo";
 
@@ -39,6 +49,63 @@ export interface MovesetLoadout {
   special1: SpecialTechId;
   special2: SpecialTechId;
   ultimate: UltimateTechId;
+  assistId: AssistId;
+}
+
+export interface AssistDefinition {
+  id: AssistId;
+  name: string;
+  attackName: string;
+  desc: string;
+  portraitKey: AssistId;
+  tech: SpecialTechId;
+  hairStyle: string;
+  hairColor: string;
+  topStyle: string;
+  topColor: string;
+  backStyle: string;
+  backColor: string;
+  auraColor: string;
+  weapon: WeaponId;
+}
+
+export interface TournamentRoundDef {
+  round: 1 | 2 | 3 | 4;
+  stageLabel: string;
+  opponentId: AssistId;
+  name: string;
+  title: string;
+  mapId: MapId;
+  hpMultiplier: number;
+  forceMultiplier: number;
+  rewardZeni: number;
+  rewardPassXp: number;
+}
+
+export interface AchievementDef {
+  id: string;
+  title: string;
+  desc: string;
+  rewardTitle: string;
+  rewardZeni: number;
+  target: number;
+  metric:
+    | "pvp_wins"
+    | "br_kills"
+    | "br_streak"
+    | "boss_wins"
+    | "tournament_wins"
+    | "best_combo"
+    | "total_parries"
+    | "owned_cosmetics"
+    | "evolution_rank"
+    | "level";
+}
+
+export interface AchievementState extends AchievementDef {
+  progress: number;
+  unlocked: boolean;
+  claimed: boolean;
 }
 
 export interface CosmeticItem {
@@ -266,6 +333,12 @@ export interface RyokiProfile {
   brKills: number;
   brBestStreak: number;
   bossWins: number;
+  tournamentWins: number;
+  bestCombo: number;
+  totalParries: number;
+  equippedTitle: string;
+  achievements: AchievementState[];
+  claimableAchievements: number;
   lastDailyRewardDate: string | null;
   totalSkillPointsBought: number;
   dailyRewardJustClaimed?: boolean;
@@ -321,6 +394,8 @@ export interface LeaderboardRow {
   brKills: number;
   brBestStreak: number;
   bossWins: number;
+  tournamentWins: number;
+  equippedTitle: string;
 }
 
 export type FighterAnimState =
@@ -362,6 +437,7 @@ export type BindableAction =
   | "guard"
   | "charge"
   | "superDash"
+  | "assist"
   | "transform"
   | "flyToggle";
 
@@ -417,4 +493,11 @@ export interface CombatHudSnapshot {
   evolutionTitle: string;
   perfectParries: number;
   maxCombo: number;
+  assistReady: boolean;
+  assistCooldownPct: number;
+  assistName: string;
+  assistPortraitUrl: string;
+  trainingAiMode: TrainingAiMode;
+  activeBuffLabel: string | null;
+  tournamentRound?: number;
 }

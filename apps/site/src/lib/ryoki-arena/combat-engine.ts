@@ -2,10 +2,12 @@
 import { RIVAL_PORTRAITS } from "./asset-manifest";
 import { dragonPixelAudio } from "./audio-engine";
 import {
+  ASSIST_BY_ID,
   BOSS_RAIDS,
   DEFAULT_APPEARANCE,
   DEFAULT_LOADOUT,
   DEFAULT_TRANSFORMATION,
+  TOURNAMENT_ROUNDS,
   WEAPONS,
   battleRoyaleKillReward,
 } from "./catalog";
@@ -20,6 +22,8 @@ import {
 import type {
   AppearanceConfig,
   ArenaMapDef,
+  AssistDefinition,
+  AssistId,
   BossRaidDef,
   CombatHudSnapshot,
   CombatTelemetry,
@@ -29,6 +33,8 @@ import type {
   GameMode,
   MovesetLoadout,
   SpecialTechId,
+  TournamentRoundDef,
+  TrainingAiMode,
   TransformationConfig,
   WeaponId,
 } from "./types";
@@ -49,6 +55,7 @@ export interface InputState {
   flyToggle: boolean;
   sprintToggle: boolean;
   superDash: boolean;
+  assist: boolean;
 }
 
 export function createEmptyInput(): InputState {
@@ -68,6 +75,7 @@ export function createEmptyInput(): InputState {
     flyToggle: false,
     sprintToggle: false,
     superDash: false,
+    assist: false,
   };
 }
 
@@ -153,6 +161,36 @@ interface FloatingText {
   vy: number;
   text: string;
   color: string;
+  life: number;
+}
+
+interface AfterimageGhost {
+  x: number;
+  y: number;
+  facing: 1 | -1;
+  state: FighterAnimState;
+  appearance: AppearanceConfig;
+  transformation: TransformationConfig;
+  transformed: boolean;
+  weapon: WeaponId;
+  alpha: number;
+}
+
+interface ActiveAssistEntity {
+  def: AssistDefinition;
+  x: number;
+  y: number;
+  facing: 1 | -1;
+  life: number;
+  fired: boolean;
+  appearance: AppearanceConfig;
+}
+
+interface ArenaPickup {
+  id: number;
+  kind: "heal" | "ki" | "fury";
+  x: number;
+  y: number;
   life: number;
 }
 
@@ -252,6 +290,7 @@ export class RyokiCombatEngine {
   private map: ArenaMapDef;
   private mode: GameMode;
   private bossDef: BossRaidDef | null;
+  private tournamentRoundDef: TournamentRoundDef | null;
   private bindings: ControlBindings;
   private callbacks: CombatCallbacks;
   private player: FighterEntity;
@@ -260,6 +299,17 @@ export class RyokiCombatEngine {
   private projectiles: Projectile[] = [];
   private vfxBursts: VfxBurst[] = [];
   private floats: FloatingText[] = [];
+  private afterimages: AfterimageGhost[] = [];
+  private afterimageAccum = 0;
+  private assistDef: AssistDefinition;
+  private assistCooldown = 0;
+  private readonly assistMaxCooldown = 11;
+  private activeAssist: ActiveAssistEntity | null = null;
+  private pickups: ArenaPickup[] = [];
+  private pickupSpawnTimer = 8;
+  private nextPickupId = 1;
+  private playerFuryTimer = 0;
+  private trainingAiMode: TrainingAiMode = "dummy";
   private input: InputState = createEmptyInput();
   private prevInput: InputState = createEmptyInput();
   private inputP2: InputState = createEmptyInput();
@@ -292,6 +342,8 @@ export class RyokiCombatEngine {
     map: ArenaMapDef;
     mode: GameMode;
     boss?: BossRaidDef | null;
+    tournamentRound?: TournamentRoundDef | null;
+    p2FighterId?: AssistId | "mirror";
     bindings?: ControlBindings;
     playerName: string;
     clanTag?: string;
@@ -307,10 +359,14 @@ export class RyokiCombatEngine {
     this.map = opts.map;
     this.mode = opts.mode;
     this.bossDef = opts.boss ?? (opts.mode === "boss_raid" ? BOSS_RAIDS[0]! : null);
+    this.tournamentRoundDef =
+      opts.tournamentRound ?? (opts.mode === "tournament" ? TOURNAMENT_ROUNDS[0]! : null);
     this.bindings = opts.bindings ?? DEFAULT_CONTROL_BINDINGS;
     this.callbacks = opts.callbacks;
     this.playerStats = opts.stats;
     this.zeniBalance = opts.zeniBalance;
+    const resolvedLoadout = opts.loadout ?? DEFAULT_LOADOUT;
+    this.assistDef = ASSIST_BY_ID.get(resolvedLoadout.assistId) ?? ASSIST_BY_ID.get("neff")!;
 
     preloadDragonPixelAssets(opts.map);
     dragonPixelAudio.preloadCombatSfx();
@@ -330,10 +386,62 @@ export class RyokiCombatEngine {
       transformation: opts.transformation,
       weapon: opts.weapon,
       weaponMasteryLevel: opts.weaponMasteryLevel,
-      loadout: opts.loadout ?? DEFAULT_LOADOUT,
+      loadout: resolvedLoadout,
     });
 
-    if (opts.mode === "boss_raid" && this.bossDef) {
+    if (opts.mode === "tournament" && this.tournamentRoundDef) {
+      const tr = this.tournamentRoundDef;
+      const oppDef = ASSIST_BY_ID.get(tr.opponentId) ?? ASSIST_BY_ID.get("ray")!;
+      const oppStats: ComputedStats = {
+        ...opts.stats,
+        hp: Math.round(opts.stats.hp * tr.hpMultiplier),
+        force: Number((opts.stats.force * tr.forceMultiplier).toFixed(2)),
+      };
+      this.bots.push(
+        this.makeFighter({
+          id: "tourney_opp",
+          isPlayer: false,
+          isBoss: tr.round === 4,
+          bossPhase: tr.round === 4 ? 1 : undefined,
+          name: `${tr.name}`,
+          portraitUrl: RIVAL_PORTRAITS[oppDef.portraitKey].face,
+          x: opts.map.width - 240,
+          y: 380,
+          facing: -1,
+          stats: oppStats,
+          appearance: {
+            ...DEFAULT_APPEARANCE,
+            fighterName: tr.name,
+            hairStyle: oppDef.hairStyle,
+            hairColor: oppDef.hairColor,
+            topStyle: oppDef.topStyle,
+            topColor: oppDef.topColor,
+            bottomColor: oppDef.topColor,
+            backStyle: oppDef.backStyle,
+            backColor: oppDef.backColor,
+            auraColor: oppDef.auraColor,
+            kiBlastColor: oppDef.auraColor,
+          },
+          transformation: {
+            ...DEFAULT_TRANSFORMATION,
+            name: tr.round === 4 ? "CHAMPION ÉVEILLÉ" : "Éveil Tournoi",
+            auraColor: oppDef.auraColor,
+            hairColor: "#fde047",
+            powerMultiplier: 1.3 + tr.round * 0.04,
+            speedMultiplier: 1.15 + tr.round * 0.03,
+          },
+          weapon: oppDef.weapon,
+          weaponMasteryLevel: Math.max(1, opts.weaponMasteryLevel + (tr.round >= 3 ? 1 : 0)),
+          loadout: {
+            special1: oppDef.tech,
+            special2: "rift_wave",
+            ultimate: tr.round === 4 ? "super_nova" : "hyper_beam",
+            assistId: oppDef.id,
+          },
+        }),
+      );
+      this.pushFeed(`TOURNOI TENKAICHI — ${tr.stageLabel} vs ${tr.name} (${tr.title})`);
+    } else if (opts.mode === "boss_raid" && this.bossDef) {
       const b = this.bossDef;
       const bossStats: ComputedStats = {
         ...opts.stats,
@@ -375,46 +483,61 @@ export class RyokiCombatEngine {
           },
           weapon: b.weapon,
           weaponMasteryLevel: Math.max(2, opts.weaponMasteryLevel + 1),
-          loadout: { special1: "rift_wave", special2: "spirit_orb", ultimate: "super_nova" },
+          loadout: {
+            special1: "rift_wave",
+            special2: "spirit_orb",
+            ultimate: "super_nova",
+            assistId: "dark_neff",
+          },
         }),
       );
       this.pushFeed(`BOSS RAID : ${b.name} — ${b.title} (${b.difficulty})`);
     } else if (opts.mode === "local_2p") {
-      // Player 2 local fighter with distinct rival appearance
-      const r = AI_ROSTER[1]!;
+      const p2Choice = opts.p2FighterId ?? "dark_neff";
+      const p2Def = p2Choice !== "mirror" ? ASSIST_BY_ID.get(p2Choice) : null;
+      const p2Appearance: AppearanceConfig =
+        p2Choice === "mirror" || !p2Def
+          ? {
+              ...opts.appearance,
+              fighterName: "Joueur 2",
+              topColor: "#1d4ed8",
+              auraColor: "#a855f7",
+              kiBlastColor: "#38bdf8",
+            }
+          : {
+              ...DEFAULT_APPEARANCE,
+              fighterName: `${p2Def.name} (J2)`,
+              hairStyle: p2Def.hairStyle,
+              hairColor: p2Def.hairColor,
+              topStyle: p2Def.topStyle,
+              topColor: p2Def.topColor,
+              bottomColor: p2Def.topColor,
+              backStyle: p2Def.backStyle,
+              backColor: p2Def.backColor,
+              auraColor: p2Def.auraColor,
+              kiBlastColor: p2Def.auraColor,
+            };
       this.bots.push(
         this.makeFighter({
           id: "player2",
           isPlayer: false,
           isPlayer2: true,
-          name: "Joueur 2",
-          portraitUrl: r.portraitUrl,
+          name: p2Def ? `${p2Def.name} (J2)` : "Joueur 2",
+          portraitUrl: p2Def ? RIVAL_PORTRAITS[p2Def.portraitKey].face : RIVAL_PORTRAITS.dark_neff.face,
           x: opts.map.width - 240,
           y: 420,
           facing: -1,
           stats: opts.stats,
-          appearance: {
-            ...DEFAULT_APPEARANCE,
-            fighterName: "Joueur 2",
-            hairStyle: r.hairStyle,
-            hairColor: "#38bdf8",
-            topStyle: r.topStyle,
-            topColor: "#1d4ed8",
-            bottomColor: "#0f172a",
-            backStyle: r.backStyle,
-            backColor: "#ef4444",
-            auraColor: "#a855f7",
-            kiBlastColor: "#38bdf8",
-          },
+          appearance: p2Appearance,
           transformation: {
             ...DEFAULT_TRANSFORMATION,
             name: "Éveil J2",
-            auraColor: "#a855f7",
+            auraColor: p2Def?.auraColor ?? "#a855f7",
             hairColor: "#facc15",
           },
-          weapon: opts.weapon,
+          weapon: p2Def ? p2Def.weapon : opts.weapon,
           weaponMasteryLevel: opts.weaponMasteryLevel,
-          loadout: opts.loadout ?? DEFAULT_LOADOUT,
+          loadout: resolvedLoadout,
         }),
       );
       this.pushFeed("2 Joueurs Local : Manette 1 vs Manette 2 (ou Clavier vs Manette) !");
@@ -655,6 +778,59 @@ export class RyokiCombatEngine {
     this.emitHud();
   }
 
+  public setTrainingAiMode(mode: TrainingAiMode): void {
+    this.trainingAiMode = mode;
+    this.emitHud();
+  }
+
+  private spawnAfterimage(f: FighterEntity): void {
+    this.afterimages.push({
+      x: f.x,
+      y: f.y,
+      facing: f.facing,
+      state: f.state,
+      appearance: f.appearance,
+      transformation: f.transformation,
+      transformed: f.transformed,
+      weapon: f.weapon,
+      alpha: 0.45,
+    });
+    if (this.afterimages.length > 14) this.afterimages.shift();
+  }
+
+  private triggerAssist(p: FighterEntity, padSlot: number): void {
+    if (!p.isPlayer || this.assistCooldown > 0 || this.activeAssist) return;
+    const def = this.assistDef;
+    const sx = Math.max(70, Math.min(this.map.width - 70, p.x - p.facing * 68));
+    const sy = p.y;
+    this.assistCooldown = this.assistMaxCooldown;
+    this.activeAssist = {
+      def,
+      x: sx,
+      y: sy,
+      facing: p.facing,
+      life: 0.95,
+      fired: false,
+      appearance: {
+        ...DEFAULT_APPEARANCE,
+        fighterName: def.name,
+        hairStyle: def.hairStyle,
+        hairColor: def.hairColor,
+        topStyle: def.topStyle,
+        topColor: def.topColor,
+        bottomColor: def.topColor,
+        backStyle: def.backStyle,
+        backColor: def.backColor,
+        auraColor: def.auraColor,
+        kiBlastColor: def.auraColor,
+      },
+    };
+    this.addVfx("vanish", sx, sy - 46, 0.28, 1.0, p.facing);
+    this.addFloat(sx, sy - 115, `Z-ASSIST : ${def.attackName.toUpperCase()} !`, def.auraColor);
+    dragonPixelAudio.playSfx("teleport", { volume: 0.72 });
+    if (padSlot >= 0) sharedGamepadManager.rumble(110, 0.35, 0.55, padSlot);
+  }
+
   private getTelemetry(): CombatTelemetry {
     return {
       maxCombo: this.maxComboAchieved,
@@ -721,6 +897,8 @@ export class RyokiCombatEngine {
     this.elapsed += dt;
     if (this.parryFlashTimer > 0) this.parryFlashTimer = Math.max(0, this.parryFlashTimer - dt);
     if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - dt);
+    if (this.assistCooldown > 0) this.assistCooldown = Math.max(0, this.assistCooldown - dt);
+    if (this.playerFuryTimer > 0) this.playerFuryTimer = Math.max(0, this.playerFuryTimer - dt);
 
     if (this.hitstopTimer > 0) {
       this.hitstopTimer = Math.max(0, this.hitstopTimer - dt);
@@ -781,7 +959,23 @@ export class RyokiCombatEngine {
       this.updatePhysics(bot, dt);
     }
     this.updateProjectiles(dt);
+    this.updateAssist(dt);
+    this.updatePickups(dt);
     this.updateVfxAndFloats(dt);
+
+    // Afterimage trail during Sprint Max or fast dash
+    this.afterimageAccum += dt;
+    if (this.afterimageAccum >= 0.055) {
+      this.afterimageAccum = 0;
+      if (this.player.alive && (this.player.state === "sprint" || Math.abs(this.player.vx) >= 420)) {
+        this.spawnAfterimage(this.player);
+      }
+      for (const b of this.bots) {
+        if (b.alive && (b.state === "sprint" || Math.abs(b.vx) >= 420)) {
+          this.spawnAfterimage(b);
+        }
+      }
+    }
 
     if (this.mode === "training" && this.bots[0] && this.bots[0].hp < this.bots[0].maxHp * 0.25) {
       this.bots[0].hp = this.bots[0].maxHp;
@@ -837,6 +1031,10 @@ export class RyokiCombatEngine {
       else p.speedTier = 2;
     }
 
+    if (jp("assist") || gp.assistPressed) {
+      this.triggerAssist(p, padSlot);
+    }
+
     if (jp("transform") || gp.transformPressed) {
       if (p.transformed) {
         p.transformed = false;
@@ -866,6 +1064,7 @@ export class RyokiCombatEngine {
           p.vx = p.facing * 120;
           p.vy = 0;
           p.invulnTimer = 0.22;
+          this.spawnAfterimage(p);
           this.addVfx("vanish", p.x, p.y - 45, 0.28, 1.0, p.facing);
           this.addFloat(p.x, p.y - 100, "TÉLÉPORTATION !", "#c084fc");
           dragonPixelAudio.playSfx("teleport", { volume: 0.8 });
@@ -906,7 +1105,8 @@ export class RyokiCombatEngine {
       return;
     }
     if (heavy && canCancel) {
-      this.performMelee(p, "heavy", up, down);
+      const forwardHeld = (p.facing === 1 && right) || (p.facing === -1 && left);
+      this.performMelee(p, "heavy", up, down, forwardHeld);
       return;
     }
     if (med && canCancel) {
@@ -979,9 +1179,12 @@ export class RyokiCombatEngine {
     tier: "light" | "medium" | "heavy",
     upHeld = false,
     downHeld = false,
+    forwardHeld = false,
   ): void {
+    const isDragonRush = tier === "heavy" && forwardHeld;
     const wp = attacker.weapon !== "none" ? WEAPONS[attacker.weapon] : null;
-    const range = (wp ? wp.range : 58) + (tier === "heavy" ? 18 : tier === "medium" ? 10 : 0);
+    const range =
+      (wp ? wp.range : 58) + (isDragonRush ? 34 : tier === "heavy" ? 18 : tier === "medium" ? 10 : 0);
     const duration = tier === "light" ? 0.17 : tier === "medium" ? 0.24 : 0.34;
     attacker.state = tier;
     attacker.stateTimer = duration;
@@ -991,14 +1194,21 @@ export class RyokiCombatEngine {
       attacker.comboWindow = 0.55;
     }
 
-    attacker.vx = attacker.facing * (tier === "heavy" ? 260 : tier === "medium" ? 190 : 125);
+    attacker.vx =
+      attacker.facing * (isDragonRush ? 420 : tier === "heavy" ? 260 : tier === "medium" ? 190 : 125);
+    if (isDragonRush) {
+      this.spawnAfterimage(attacker);
+      this.addVfx("dash", attacker.x, attacker.y - 46, 0.24, 1.15, attacker.facing);
+    }
     dragonPixelAudio.playSfx(wp ? "swoosh" : "dash", { volume: 0.45, pitchJitter: 0.1 });
 
     const targets = this.opponentsOf(attacker);
-    const mult = attacker.transformed ? attacker.transformation.powerMultiplier : 1;
+    const mult =
+      (attacker.transformed ? attacker.transformation.powerMultiplier : 1) *
+      (attacker.isPlayer && this.playerFuryTimer > 0 ? 1.25 : 1);
     const masteryBonus = 1 + attacker.weaponMasteryLevel * 0.08;
     const wpDmg = wp ? wp.damageBonus : 0;
-    const tierMul = tier === "light" ? 1 : tier === "medium" ? 1.55 : 2.35;
+    const tierMul = isDragonRush ? 2.55 : tier === "light" ? 1 : tier === "medium" ? 1.55 : 2.35;
 
     for (const target of targets) {
       if (!target.alive || target.invulnTimer > 0) continue;
@@ -1013,9 +1223,11 @@ export class RyokiCombatEngine {
         const isCrit = attacker.isPlayer && Math.random() < this.playerStats.critChance;
         if (isCrit) rawDmg *= 1.45;
 
-        const knockX = attacker.facing * (tier === "heavy" ? 410 : tier === "medium" ? 240 : 120);
-        const knockY =
-          tier === "medium" && upHeld
+        const knockX =
+          attacker.facing * (isDragonRush ? 320 : tier === "heavy" ? 410 : tier === "medium" ? 240 : 120);
+        const knockY = isDragonRush
+          ? -490
+          : tier === "medium" && upHeld
             ? -440
             : tier === "medium" && downHeld
               ? 60
@@ -1023,6 +1235,9 @@ export class RyokiCombatEngine {
                 ? -240
                 : -95;
 
+        if (isDragonRush) {
+          this.addFloat(target.x, target.y - 122, "DRAGON RUSH !", "#facc15");
+        }
         this.applyDamage(attacker, target, rawDmg, knockX, knockY, tier === "heavy", isCrit, tier);
       }
     }
@@ -1322,7 +1537,12 @@ export class RyokiCombatEngine {
     sharedGamepadManager.rumble(420, 0.8, 1.0, 0);
 
     if (victim.isPlayer) {
-      if (this.mode === "pvp" || this.mode === "boss_raid" || this.mode === "local_2p") {
+      if (
+        this.mode === "pvp" ||
+        this.mode === "boss_raid" ||
+        this.mode === "tournament" ||
+        this.mode === "local_2p"
+      ) {
         this.finishMatch("loss");
       } else if (this.mode === "battle_royale") {
         this.phase = "defeat";
@@ -1338,7 +1558,12 @@ export class RyokiCombatEngine {
       return;
     }
 
-    if (this.mode === "pvp" || this.mode === "boss_raid" || this.mode === "local_2p") {
+    if (
+      this.mode === "pvp" ||
+      this.mode === "boss_raid" ||
+      this.mode === "tournament" ||
+      this.mode === "local_2p"
+    ) {
       this.finishMatch("win");
     } else if (this.mode === "battle_royale") {
       if (attacker.isPlayer) {
@@ -1416,7 +1641,21 @@ export class RyokiCombatEngine {
       }
       return;
     }
-    if (this.mode === "training" || bot.stunTimer > 0 || bot.stateTimer > 0) return;
+    if (this.mode === "training") {
+      if (this.trainingAiMode === "dummy") {
+        bot.vx *= 0.8;
+        if (bot.stateTimer <= 0) bot.state = "idle";
+        return;
+      }
+      if (this.trainingAiMode === "guard") {
+        bot.facing = this.player.x >= bot.x ? 1 : -1;
+        bot.vx *= 0.75;
+        bot.state = "guard";
+        return;
+      }
+      // trainingAiMode === "fight": falls through to active AI
+    }
+    if (bot.stunTimer > 0 || bot.stateTimer > 0) return;
 
     const target = this.closestOpponent(bot);
     if (!target) return;
@@ -1592,10 +1831,18 @@ export class RyokiCombatEngine {
         if (dist <= a.radius + b.radius) {
           const cx = (a.x + b.x) * 0.5;
           const cy = (a.y + b.y) * 0.5;
-          this.addVfx("explosion", cx, cy, 0.35, 1.1);
-          this.addFloat(cx, cy - 30, "CLASH !", "#38bdf8");
-          this.shake(5, 0.14);
-          dragonPixelAudio.playSfx("block_strong", { volume: 0.72 });
+          const isDualUlt = a.radius >= 30 && b.radius >= 30;
+          this.addVfx("explosion", cx, cy, isDualUlt ? 0.55 : 0.35, isDualUlt ? 1.85 : 1.1);
+          this.addFloat(cx, cy - 30, isDualUlt ? "DUEL D'ULTIMES !" : "CLASH !", isDualUlt ? "#fde047" : "#38bdf8");
+          this.shake(isDualUlt ? 14 : 5, isDualUlt ? 0.32 : 0.14);
+          if (isDualUlt) {
+            this.hitstopTimer = 0.08;
+            this.player.ki = Math.min(this.player.maxKi, this.player.ki + 20);
+            if (this.bots[0]) this.bots[0].ki = Math.min(this.bots[0].maxKi, this.bots[0].ki + 20);
+            dragonPixelAudio.playSfx("explosion_mega", { volume: 0.85 });
+          } else {
+            dragonPixelAudio.playSfx("block_strong", { volume: 0.72 });
+          }
           if (a.damage > b.damage * 1.55) {
             a.damage *= 0.7;
             deadIndices.add(j);
@@ -1662,6 +1909,127 @@ export class RyokiCombatEngine {
     this.projectiles = alive;
   }
 
+  private updateAssist(dt: number): void {
+    const a = this.activeAssist;
+    if (!a) return;
+    a.life -= dt;
+    if (!a.fired && a.life <= 0.68) {
+      a.fired = true;
+      const dmg = this.player.force * 3.8;
+      const col = a.def.auraColor;
+      if (a.def.tech === "ki_volley") {
+        for (let i = 0; i < 3; i++) {
+          this.projectiles.push({
+            x: a.x + a.facing * (34 + i * 16),
+            y: a.y - 44 + (i - 1) * 14,
+            vx: a.facing * 640,
+            vy: (i - 1) * 30,
+            ownerId: "player",
+            color: col,
+            radius: 13,
+            damage: dmg * 0.48,
+            life: 1.3,
+            kind: "blast",
+          });
+        }
+      } else if (a.def.tech === "shuriken_seal") {
+        this.projectiles.push({
+          x: a.x + a.facing * 36,
+          y: a.y - 46,
+          vx: a.facing * 860,
+          vy: 0,
+          ownerId: "player",
+          color: col,
+          radius: 15,
+          damage: dmg * 0.95,
+          life: 1.4,
+          kind: "shuriken",
+        });
+      } else if (a.def.tech === "rift_wave") {
+        this.projectiles.push({
+          x: a.x + a.facing * 40,
+          y: a.y - 46,
+          vx: a.facing * 560,
+          vy: 0,
+          ownerId: "player",
+          color: col,
+          radius: 24,
+          damage: dmg * 1.1,
+          life: 1.5,
+          guardBreak: true,
+          kind: "wave",
+        });
+      } else {
+        this.projectiles.push({
+          x: a.x + a.facing * 42,
+          y: a.y - 52,
+          vx: a.facing * 390,
+          vy: -15,
+          ownerId: "player",
+          color: col,
+          radius: 24,
+          damage: dmg * 1.15,
+          life: 2.2,
+          homing: true,
+          kind: "orb",
+        });
+      }
+      dragonPixelAudio.playSfx("kiblast", { volume: 0.7 });
+    }
+    if (a.life <= 0) {
+      this.addVfx("vanish", a.x, a.y - 46, 0.25, 0.9, a.facing);
+      this.activeAssist = null;
+    }
+  }
+
+  private updatePickups(dt: number): void {
+    if (this.mode !== "battle_royale" && this.mode !== "tournament") return;
+    if (this.phase === "fighting") {
+      this.pickupSpawnTimer -= dt;
+      if (this.pickupSpawnTimer <= 0 && this.pickups.length < 2) {
+        this.pickupSpawnTimer = 13 + Math.random() * 5;
+        const oneWay = this.map.platforms.filter((p) => p.isOneWay);
+        const plat =
+          oneWay[Math.floor(Math.random() * oneWay.length)] ?? this.map.platforms[0]!;
+        const kinds: Array<"heal" | "ki" | "fury"> = ["heal", "ki", "fury"];
+        const kind = kinds[Math.floor(Math.random() * kinds.length)]!;
+        const px = plat.x + plat.w * (0.25 + Math.random() * 0.5);
+        const py = plat.y - 34;
+        this.pickups.push({ id: this.nextPickupId++, kind, x: px, y: py, life: 14 });
+        this.addVfx("vanish", px, py, 0.3, 0.85);
+      }
+    }
+
+    const fighters = [this.player, ...this.bots].filter((f) => f.alive);
+    const keep: ArenaPickup[] = [];
+    for (const pk of this.pickups) {
+      pk.life -= dt;
+      if (pk.life <= 0) continue;
+      let taken = false;
+      for (const f of fighters) {
+        if (Math.hypot(f.x - pk.x, f.y - 42 - pk.y) <= 44) {
+          taken = true;
+          if (pk.kind === "heal") {
+            f.hp = Math.min(f.maxHp, f.hp + 30);
+            this.addFloat(f.x, f.y - 102, "+30 HP", "#22c55e");
+          } else if (pk.kind === "ki") {
+            f.ki = Math.min(f.maxKi, f.ki + 25);
+            this.addFloat(f.x, f.y - 102, "+25 KI", "#38bdf8");
+          } else {
+            if (f.isPlayer) this.playerFuryTimer = 8;
+            f.ki = Math.min(f.maxKi, f.ki + 10);
+            this.addFloat(f.x, f.y - 102, "FURIE +25% !", "#f43f5e");
+          }
+          this.addVfx("hit", pk.x, pk.y, 0.25, 1.1);
+          dragonPixelAudio.playSfx("buy", { volume: 0.55 });
+          break;
+        }
+      }
+      if (!taken) keep.push(pk);
+    }
+    this.pickups = keep;
+  }
+
   private updateVfxAndFloats(dt: number): void {
     this.vfxBursts = this.vfxBursts.filter((v) => {
       v.age += dt;
@@ -1672,6 +2040,9 @@ export class RyokiCombatEngine {
       fl.life -= dt;
       return fl.life > 0;
     });
+    this.afterimages = this.afterimages
+      .map((g) => ({ ...g, alpha: g.alpha - dt * 2.1 }))
+      .filter((g) => g.alpha > 0.04);
   }
 
   private render(): void {
@@ -1687,6 +2058,60 @@ export class RyokiCombatEngine {
     }
 
     drawArenaBackground(ctx, this.map, this.elapsed);
+
+    // Arena energy capsules / pickups
+    for (const pk of this.pickups) {
+      const bob = Math.sin(this.elapsed * 6 + pk.id) * 5;
+      const col = pk.kind === "heal" ? "#22c55e" : pk.kind === "ki" ? "#38bdf8" : "#f43f5e";
+      drawKiBlastSprite(ctx, pk.x, pk.y + bob, 1, 0, col, 16, "orb", this.elapsed);
+      ctx.save();
+      ctx.font = "900 11px ui-monospace, Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#020617";
+      const tag = pk.kind === "heal" ? "+HP" : pk.kind === "ki" ? "+KI" : "FURIE";
+      ctx.strokeText(tag, pk.x, pk.y + bob - 22);
+      ctx.fillStyle = col;
+      ctx.fillText(tag, pk.x, pk.y + bob - 22);
+      ctx.restore();
+    }
+
+    // DBZ afterimage ghosts
+    for (const ghost of this.afterimages) {
+      ctx.save();
+      ctx.globalAlpha = ghost.alpha;
+      drawPixelFighter(ctx, {
+        x: ghost.x,
+        y: ghost.y,
+        facing: ghost.facing,
+        state: ghost.state,
+        time: this.elapsed,
+        scale: 2.08,
+        appearance: ghost.appearance,
+        transformation: ghost.transformation,
+        transformed: ghost.transformed,
+        weapon: ghost.weapon,
+      });
+      ctx.restore();
+    }
+
+    // Active Z-Assist Ally sprite
+    if (this.activeAssist) {
+      const a = this.activeAssist;
+      drawPixelFighter(ctx, {
+        x: a.x,
+        y: a.y,
+        facing: a.facing,
+        state: a.fired ? "special" : "charge",
+        time: this.elapsed,
+        scale: 1.95,
+        appearance: a.appearance,
+        transformation: DEFAULT_TRANSFORMATION,
+        transformed: false,
+        weapon: a.def.weapon,
+        auraIntensity: 0.75,
+      });
+    }
 
     for (const bot of this.bots) {
       if (!bot.alive && bot.state !== "ko") continue;
@@ -1858,6 +2283,15 @@ export class RyokiCombatEngine {
       evolutionTitle: this.playerStats.evolutionTitle,
       perfectParries: this.perfectParriesAchieved,
       maxCombo: this.maxComboAchieved,
+      assistReady: this.assistCooldown <= 0,
+      assistCooldownPct: Math.round(
+        (1 - this.assistCooldown / this.assistMaxCooldown) * 100,
+      ),
+      assistName: this.assistDef.name,
+      assistPortraitUrl: RIVAL_PORTRAITS[this.assistDef.portraitKey].icon,
+      trainingAiMode: this.trainingAiMode,
+      activeBuffLabel: this.playerFuryTimer > 0 ? `FURIE ${Math.ceil(this.playerFuryTimer)}s` : null,
+      tournamentRound: this.tournamentRoundDef?.round,
     });
   }
 }
