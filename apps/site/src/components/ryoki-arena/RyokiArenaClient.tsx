@@ -1492,7 +1492,11 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
               </div>
 
               {/* Clean Bottom Progression & Shop Dock */}
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+              <div>
+                <div className="mb-2 text-[10px] font-black uppercase tracking-widest text-slate-400">
+                  {t("hubSectionProgression")}
+                </div>
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
                 <HubNavBtn
                   icon={<ShoppingBag className="h-5 w-5 text-amber-300" />}
                   label={t("hubShopLabel")}
@@ -1556,6 +1560,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                     setScreen("leaderboard");
                   }}
                 />
+                </div>
               </div>
 
               {/* Quick Daily Missions strip on the Hub */}

@@ -288,6 +288,7 @@ function drawSpriteLayer(
   dy: number,
   scale: number,
   whiteFlash = false,
+  luminanceBoost = 1,
 ): void {
   const isBaseLayer =
     layer === "body" || layer === "body2" || layer === "body3" || layer === "face" || layer === "pup";
@@ -301,6 +302,7 @@ function drawSpriteLayer(
     cellH,
     tintHex,
     whiteFlash,
+    luminanceBoost,
   );
   if (!cell) return;
   const ox = layer === "wp" ? WEAPON_CELL_OFFSET * scale : 0;
@@ -1056,6 +1058,8 @@ export function renderFighterCardDataUrl(params: {
 
 /**
  * Draws the ACTUAL pixel-art sprite of any cosmetic item for Shop & Creator cards!
+ * By default renders wearable items & auras in crisp bright white (#ffffff) for maximum
+ * silhouette visibility on dark studio panels (ki_color always keeps its true energy hue).
  */
 export function drawCosmeticPreview(
   ctx: CanvasRenderingContext2D,
@@ -1063,31 +1067,39 @@ export function drawCosmeticPreview(
   slot: CosmeticSlot,
   styleKey: string,
   primaryColor: string,
-  secondaryColor?: string,
+  _secondaryColor?: string,
   time = 0.4,
+  whitePreview = true,
 ): void {
   ctx.clearRect(0, 0, size, size);
   ctx.imageSmoothingEnabled = false;
 
-  // Pedestal radial glow
-  const grad = ctx.createRadialGradient(size / 2, size * 0.55, 4, size / 2, size * 0.55, size * 0.6);
-  grad.addColorStop(0, "rgba(56, 189, 248, 0.25)");
+  // High-contrast deep navy spotlight so crisp white sprites & black outlines both pop clearly
+  const grad = ctx.createRadialGradient(size / 2, size * 0.52, 3, size / 2, size * 0.52, size * 0.68);
+  grad.addColorStop(0, "rgba(30, 58, 138, 0.36)");
   grad.addColorStop(1, "#020617");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
+
+  const spriteTint = whitePreview ? "#ffffff" : primaryColor;
+  const spriteBoost = whitePreview ? 1.32 : 1;
 
   if (slot === "aura") {
     const auraDef = AURA_ASSET_URL[styleKey] ?? AURA_ASSET_URL.aura_ki!;
     const loop = auraDef.loopFrames;
     const frame = loop[Math.floor(time * 10) % loop.length] ?? 0;
+    const auraTint = whitePreview ? "#ffffff" : primaryColor;
+    const auraBoost = whitePreview
+      ? Math.max(1.75, auraDef.luminanceBoost ?? 1.45)
+      : (auraDef.luminanceBoost ?? 1);
     const cell = getTintedCell(
       auraDef.url,
       frame,
       auraDef.w,
       auraDef.h,
-      primaryColor,
+      auraTint,
       false,
-      auraDef.luminanceBoost ?? 1,
+      auraBoost,
     );
     if (cell) {
       ctx.save();
@@ -1099,7 +1111,7 @@ export function drawCosmeticPreview(
       if (auraDef.lightningOverlay) {
         const rays = VFX_ASSETS.kiRays;
         const rf = Math.floor(time * 14) % rays.frames;
-        const rc = getTintedCell(rays.url, rf, rays.w, rays.h, "#e0f2fe");
+        const rc = getTintedCell(rays.url, rf, rays.w, rays.h, "#ffffff", false, 1.35);
         if (rc) {
           const rs = size * 0.44;
           ctx.drawImage(rc, size * 0.16, size * 0.22, rs, rs);
@@ -1133,8 +1145,8 @@ export function drawCosmeticPreview(
     ctx.save();
     ctx.globalAlpha = 0.22;
     drawSpriteLayer(ctx, "stand", "body", 0, "#94a3b8", (size - bw) / 2, (size - bh) / 2, baseScale);
-    ctx.globalAlpha = 0.65;
-    ctx.strokeStyle = "#64748b";
+    ctx.globalAlpha = 0.72;
+    ctx.strokeStyle = "#cbd5e1";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(size * 0.24, size * 0.76);
@@ -1144,7 +1156,7 @@ export function drawCosmeticPreview(
     return;
   }
 
-  // Wearable character slot: draw subtle mannequin silhouette + crisp zoomed real sprite layer
+  // Wearable character slot: dim body placement silhouette + crisp bright WHITE sprite layer
   // Frame scale tuned per slot so wide wings/tails & tall hair/hats NEVER clip!
   const zoom =
     slot === "back"
@@ -1165,53 +1177,52 @@ export function drawCosmeticPreview(
     dy = size - dh + size * 0.04;
   }
 
-  // Subtle translucent base body so the user sees exact placement
+  // Dim slate base body silhouette so the bright white item stands out immediately
   ctx.save();
-  ctx.globalAlpha = 0.28;
-  drawSpriteLayer(ctx, "stand", "body", 0, "#94a3b8", dx, dy, scale);
+  ctx.globalAlpha = 0.2;
+  drawSpriteLayer(ctx, "stand", "body", 0, "#475569", dx, dy, scale);
   ctx.restore();
 
   if (slot === "hair") {
     const idx = resolveLayerFrame(styleKey, HAIR_FRAME_INDEX, 0);
-    if (idx > 0) drawSpriteLayer(ctx, "stand", "hair", idx, primaryColor, dx, dy, scale);
+    if (idx > 0) drawSpriteLayer(ctx, "stand", "hair", idx, spriteTint, dx, dy, scale, false, spriteBoost);
   } else if (slot === "hat") {
     const idx = resolveLayerFrame(styleKey, {}, 0);
-    if (idx > 0) drawSpriteLayer(ctx, "stand", "hat", idx, primaryColor, dx, dy, scale);
+    if (idx > 0) drawSpriteLayer(ctx, "stand", "hat", idx, spriteTint, dx, dy, scale, false, spriteBoost);
   } else if (slot === "head") {
     const idx = resolveLayerFrame(styleKey, {}, 0);
-    if (idx > 0) drawSpriteLayer(ctx, "stand", "head", idx, primaryColor, dx, dy, scale);
+    if (idx > 0) drawSpriteLayer(ctx, "stand", "head", idx, spriteTint, dx, dy, scale, false, spriteBoost);
   } else if (slot === "mask") {
     const idx = resolveLayerFrame(styleKey, MASK_FRAME_INDEX, 0);
-    if (idx > 0) drawSpriteLayer(ctx, "stand", "mask", idx, primaryColor, dx, dy, scale);
+    if (idx > 0) drawSpriteLayer(ctx, "stand", "mask", idx, spriteTint, dx, dy, scale, false, spriteBoost);
   } else if (slot === "top") {
-    // Strictly render the standalone top layer (100% WYSIWYG with drawPixelFighter!)
     const spec = TOP_FRAME_MAP[styleKey];
     const idx = spec ? spec.topFrame : resolveLayerFrame(styleKey, {}, 0);
-    if (idx > 0) drawSpriteLayer(ctx, "stand", "top", idx, primaryColor, dx, dy, scale);
+    if (idx > 0) drawSpriteLayer(ctx, "stand", "top", idx, spriteTint, dx, dy, scale, false, spriteBoost);
   } else if (slot === "overall") {
     const idx = resolveLayerFrame(styleKey, {}, 0);
-    if (idx > 0) drawSpriteLayer(ctx, "stand", "overall", idx, primaryColor, dx, dy, scale);
+    if (idx > 0) drawSpriteLayer(ctx, "stand", "overall", idx, spriteTint, dx, dy, scale, false, spriteBoost);
   } else if (slot === "overtop") {
     const idx = resolveLayerFrame(styleKey, {}, 0);
-    if (idx > 0) drawSpriteLayer(ctx, "stand", "overtop", idx, primaryColor, dx, dy, scale);
+    if (idx > 0) drawSpriteLayer(ctx, "stand", "overtop", idx, spriteTint, dx, dy, scale, false, spriteBoost);
   } else if (slot === "design") {
     const idx = resolveLayerFrame(styleKey, {}, 0);
-    if (idx > 0) drawSpriteLayer(ctx, "stand", "design", idx, primaryColor, dx, dy, scale);
+    if (idx > 0) drawSpriteLayer(ctx, "stand", "design", idx, spriteTint, dx, dy, scale, false, spriteBoost);
   } else if (slot === "belt") {
     const idx = resolveLayerFrame(styleKey, {}, 0);
-    if (idx > 0) drawSpriteLayer(ctx, "stand", "belt", idx, primaryColor, dx, dy, scale);
+    if (idx > 0) drawSpriteLayer(ctx, "stand", "belt", idx, spriteTint, dx, dy, scale, false, spriteBoost);
   } else if (slot === "bottom") {
     const idx = resolveLayerFrame(styleKey, BOTTOM_FRAME_INDEX, 0);
-    if (idx > 0) drawSpriteLayer(ctx, "stand", "bottom", idx, primaryColor, dx, dy, scale);
+    if (idx > 0) drawSpriteLayer(ctx, "stand", "bottom", idx, spriteTint, dx, dy, scale, false, spriteBoost);
   } else if (slot === "boots") {
     const idx = resolveLayerFrame(styleKey, BOOTS_FRAME_INDEX, 0);
-    if (idx > 0) drawSpriteLayer(ctx, "stand", "feet", idx, primaryColor, dx, dy, scale);
+    if (idx > 0) drawSpriteLayer(ctx, "stand", "feet", idx, spriteTint, dx, dy, scale, false, spriteBoost);
   } else if (slot === "gloves") {
     const idx = resolveLayerFrame(styleKey, GLOVES_FRAME_INDEX, 0);
-    if (idx > 0) drawSpriteLayer(ctx, "stand", "arms", idx, primaryColor, dx, dy, scale);
+    if (idx > 0) drawSpriteLayer(ctx, "stand", "arms", idx, spriteTint, dx, dy, scale, false, spriteBoost);
   } else if (slot === "back") {
     const idx = resolveLayerFrame(styleKey, BACK_FRAME_INDEX, 0);
-    if (idx > 0) drawSpriteLayer(ctx, "stand", "back", idx, primaryColor, dx, dy, scale);
+    if (idx > 0) drawSpriteLayer(ctx, "stand", "back", idx, spriteTint, dx, dy, scale, false, spriteBoost);
   }
 }
 

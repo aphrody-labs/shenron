@@ -41,9 +41,12 @@ import {
   SKIN_PALETTE,
   SPECIAL_TECHNIQUES,
   ULTIMATE_TECHNIQUES,
+  auraElementalEffectInfo,
 } from "@/lib/ryoki-arena/catalog";
 import {
+  drawKiBlastSprite,
   drawPixelFighter,
+  drawVfxSprite,
   preloadDragonPixelAssets,
   renderFighterCardDataUrl,
   subscribeAssetLoad,
@@ -71,6 +74,7 @@ import type {
   UltimateTechId,
   VoiceTone,
 } from "@/lib/ryoki-arena/types";
+import { AttackPreviewCanvas, type AttackDemoSelection } from "./AttackPreviewCanvas";
 import { CosmeticSpritePreview } from "./CosmeticSpritePreview";
 import { FaceSpritePreview } from "./FaceSpritePreview";
 
@@ -139,15 +143,15 @@ export function CharacterCreator({
     [t],
   );
 
-  const previewPoses: Array<{ state: FighterAnimState; label: string }> = useMemo(
+  const previewPoses: Array<{ state: FighterAnimState; label: string; desc: string }> = useMemo(
     () => [
-      { state: "idle", label: t("poseIdle") },
-      { state: "run", label: t("poseRun") },
-      { state: "light", label: t("poseLight") },
-      { state: "medium", label: t("poseMedium") },
-      { state: "heavy", label: t("poseHeavy") },
-      { state: "special", label: t("poseSpecial") },
-      { state: "charge", label: t("poseCharge") },
+      { state: "idle", label: t("poseIdle"), desc: t("poseDescIdle") },
+      { state: "run", label: t("poseRun"), desc: t("poseDescRun") },
+      { state: "light", label: t("poseLight"), desc: t("poseDescLight") },
+      { state: "medium", label: t("poseMedium"), desc: t("poseDescMedium") },
+      { state: "heavy", label: t("poseHeavy"), desc: t("poseDescHeavy") },
+      { state: "special", label: t("poseSpecial"), desc: t("poseDescSpecial") },
+      { state: "charge", label: t("poseCharge"), desc: t("poseDescCharge") },
     ],
     [t],
   );
@@ -156,6 +160,10 @@ export function CharacterCreator({
   const [slot, setSlot] = useState<CosmeticSlot>("hair");
   const [txSlot, setTxSlot] = useState<"hair" | "aura">("hair");
   const [txStageIdx, setTxStageIdx] = useState<0 | 1 | 2>(0);
+  const [demoAttack, setDemoAttack] = useState<AttackDemoSelection>(() => ({
+    kind: "special",
+    id: profile.loadout.special1,
+  }));
   const [previewTransformed, setPreviewTransformed] = useState(false);
   const [previewPose, setPreviewPose] = useState<FighterAnimState>("idle");
   const [previewFacing, setPreviewFacing] = useState<1 | -1>(1);
@@ -194,9 +202,64 @@ export function CharacterCreator({
   const [savingStages, setSavingStages] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [slotSearch, setSlotSearch] = useState("");
+  const [showAllColors, setShowAllColors] = useState(false);
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [favorites, setFavorites] = useState<string[]>(profile.v10?.favoriteCosmetics ?? []);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  const visiblePalette = useMemo(
+    () => (showAllColors ? COLOR_PALETTE : COLOR_PALETTE.slice(0, 16)),
+    [showAllColors],
+  );
+
+  const hasUnsavedChanges = useMemo(
+    () =>
+      JSON.stringify(appearance) !== JSON.stringify(profile.appearance) ||
+      JSON.stringify(transformation) !== JSON.stringify(profile.transformation) ||
+      clanTag !== (profile.clanTag ?? "") ||
+      JSON.stringify(loadout) !== JSON.stringify(profile.loadout),
+    [appearance, transformation, clanTag, loadout, profile],
+  );
+
+  const equippedWearableCount = useMemo(() => {
+    const wearable: CosmeticSlot[] = [
+      "hair",
+      "hat",
+      "head",
+      "mask",
+      "top",
+      "overtop",
+      "overall",
+      "design",
+      "belt",
+      "bottom",
+      "boots",
+      "gloves",
+      "back",
+    ];
+    let n = 0;
+    for (const s of wearable) {
+      if (s === "hair") {
+        if (appearance.hairStyle !== "bald" && appearance.hairStyle !== "none") n += 1;
+      } else if (
+        (s === "hat" && appearance.hatStyle !== "none") ||
+        (s === "head" && appearance.headStyle !== "none") ||
+        (s === "mask" && appearance.maskStyle !== "none") ||
+        (s === "top" && appearance.topStyle !== "none") ||
+        (s === "overtop" && appearance.overtopStyle !== "none") ||
+        (s === "overall" && appearance.overallStyle !== "none") ||
+        (s === "design" && appearance.designStyle !== "none") ||
+        (s === "belt" && appearance.beltStyle !== "none") ||
+        (s === "bottom" && appearance.bottomStyle !== "none") ||
+        (s === "boots" && appearance.bootsStyle !== "none") ||
+        (s === "gloves" && appearance.glovesStyle !== "none") ||
+        (s === "back" && appearance.backStyle !== "none")
+      ) {
+        n += 1;
+      }
+    }
+    return n;
+  }, [appearance]);
 
   const activeTransformation: TransformationConfig =
     txStageIdx === 0 ? transformation : extraStages[txStageIdx - 1]!;
@@ -364,6 +427,7 @@ export function CharacterCreator({
           ctx.fillStyle = ped;
           ctx.fillRect(0, canvas.height - 96, canvas.width, 96);
 
+          const atkProg = (elapsed * 2.2) % 1;
           drawPixelFighter(ctx, {
             x: canvas.width / 2,
             y: canvas.height - 34,
@@ -379,8 +443,36 @@ export function CharacterCreator({
             auraIntensity: previewTransformed || previewingAura ? 0.95 : 0.38,
             showKiOrb: previewingKi,
             comboStep: Math.floor(elapsed * 2.5) % 3,
-            attackProgress: (elapsed * 2.2) % 1,
+            attackProgress: atkProg,
           });
+
+          // Live attack VFX overlay when testing Special or Heavy attack poses
+          if (previewPose === "special" && atkProg > 0.25) {
+            const travel = (atkProg - 0.25) / 0.75;
+            const bx = canvas.width / 2 + previewFacing * (42 + travel * 78);
+            const by = canvas.height - 104;
+            drawKiBlastSprite(
+              ctx,
+              bx,
+              by,
+              previewFacing * 680,
+              0,
+              previewTransformed ? activeTransformation.auraColor : appearance.kiBlastColor,
+              15,
+              "blast",
+              elapsed,
+            );
+          } else if ((previewPose === "heavy" || previewPose === "medium") && atkProg > 0.42 && atkProg < 0.88) {
+            drawVfxSprite(
+              ctx,
+              previewPose === "heavy" ? "explosion" : "hit",
+              canvas.width / 2 + previewFacing * 56,
+              canvas.height - 108,
+              (atkProg - 0.42) / 0.46,
+              previewPose === "heavy" ? 0.65 : 0.85,
+              previewFacing,
+            );
+          }
         }
       }
       raf = requestAnimationFrame(render);
@@ -820,61 +912,70 @@ export function CharacterCreator({
   }
 
   return (
-    <div className="rounded-2xl border-2 border-amber-400/75 bg-slate-950/95 p-4 shadow-2xl sm:p-6">
+    <div className="ra-studio-shell rounded-3xl p-4 sm:p-6">
       {/* Studio Top Bar */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
         <div>
-          <h2 className="ra-gold-text text-xl font-black uppercase tracking-wide sm:text-2xl">
-            {t("creatorTitle")}
-          </h2>
-          <p className="text-xs text-slate-300">{t("creatorSubtitle")}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="ra-gold-text text-xl font-black uppercase tracking-wide sm:text-2xl">
+              {t("creatorTitle")}
+            </h2>
+            {hasUnsavedChanges && (
+              <span className="animate-pulse rounded-full border border-amber-400/70 bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-black uppercase text-amber-200">
+                {t("creatorUnsavedBadge")}
+              </span>
+            )}
+          </div>
+          <p className="mt-0.5 text-xs text-slate-300">{t("creatorSubtitle")}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={exportFighterPng}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-purple-400/60 bg-purple-950/60 px-3 py-1.5 text-xs font-black uppercase text-purple-200 hover:bg-purple-900"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-purple-400/50 bg-purple-950/50 px-3 py-1.5 text-xs font-bold uppercase text-purple-200 transition hover:border-purple-300 hover:bg-purple-900/70"
           >
-            <Download className="h-4 w-4" /> {t("v10ExportCardPng")}
+            <Download className="h-3.5 w-3.5" /> {t("v10ExportCardPng")}
           </button>
           <button
             type="button"
             onClick={randomizeBaseSkin}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/60 bg-sky-950/60 px-3 py-1.5 text-xs font-black uppercase text-sky-200 hover:bg-sky-900"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/50 bg-sky-950/50 px-3 py-1.5 text-xs font-bold uppercase text-sky-200 transition hover:border-sky-300 hover:bg-sky-900/70"
           >
-            <Dices className="h-4 w-4" /> {t("creatorRandomize")}
+            <Dices className="h-3.5 w-3.5" /> {t("creatorRandomize")}
           </button>
           <button
             type="button"
             onClick={resetBaseSkin}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-black uppercase text-slate-200 hover:border-amber-400"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-xs font-bold uppercase text-slate-200 transition hover:border-amber-400"
           >
-            <RotateCcw className="h-4 w-4" /> {t("creatorResetBase")}
+            <RotateCcw className="h-3.5 w-3.5" /> {t("creatorResetBase")}
           </button>
           <button
             type="button"
             disabled={saving}
             onClick={() => void handleSave(false)}
-            className="ra-btn-pill ra-btn-green inline-flex items-center gap-1.5 px-5 py-1.5 text-xs disabled:opacity-50"
+            className={`ra-btn-pill ra-btn-green inline-flex items-center gap-1.5 px-5 py-1.5 text-xs disabled:opacity-50 ${
+              hasUnsavedChanges ? "ring-2 ring-lime-300/80 ring-offset-2 ring-offset-slate-950" : ""
+            }`}
           >
             <Save className="h-4 w-4" /> {saving ? "..." : t("save")}
           </button>
         </div>
       </div>
 
-      {/* Main 2-Column Ergonomic Layout: Sticky Live Preview Stage + Clean 4-Tab Editor */}
-      <div className="grid gap-5 lg:grid-cols-[310px_1fr]">
+      {/* Main 2-Column Ergonomic Layout: Sticky Live Preview Stage + Clean 4-Step Editor */}
+      <div className="grid gap-5 lg:grid-cols-[316px_1fr]">
         {/* Left: Giant Interactive Fighter Showcase */}
-        <div className="flex flex-col rounded-2xl border-2 border-slate-800 bg-gradient-to-b from-slate-900/95 to-slate-950 p-4 lg:sticky lg:top-4 lg:self-start">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="text-xs font-black uppercase text-amber-300">
+        <div className="flex flex-col rounded-2xl border border-slate-700/80 bg-slate-950/85 p-4 shadow-xl backdrop-blur lg:sticky lg:top-4 lg:self-start">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="truncate text-sm font-black uppercase tracking-wide text-amber-300">
               {clanTag ? `[${clanTag}] ${appearance.fighterName}` : appearance.fighterName}
             </span>
             <button
               type="button"
               onClick={() => setPreviewFacing((f) => (f === 1 ? -1 : 1))}
-              className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-slate-200 hover:border-sky-400"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[10px] font-bold text-slate-200 transition hover:border-sky-400"
             >
               <FlipHorizontal2 className="h-3 w-3" /> {t("shopFlipPreview")}
             </button>
@@ -884,8 +985,27 @@ export function CharacterCreator({
             ref={canvasRef}
             width={264}
             height={286}
-            className="ra-pixel-canvas w-full rounded-xl border-2 border-amber-400/70 shadow-lg"
+            className="ra-pixel-canvas w-full rounded-xl border border-amber-400/60 shadow-inner shadow-black/70"
           />
+
+          {/* Compact Fighter Summary Strip */}
+          <div className="mt-2.5 grid grid-cols-3 gap-1.5 text-center text-[10px]">
+            <div className="rounded-lg border border-slate-800 bg-slate-900/85 px-1.5 py-1">
+              <div className="font-bold text-slate-300">
+                {(BODY_STYLE_OPTIONS[appearance.bodyStyle] ?? BODY_STYLE_OPTIONS[0]!).label}
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-800 bg-slate-900/85 px-1.5 py-1">
+              <div className="font-bold text-sky-300">
+                {(STANCE_STYLE_OPTIONS[appearance.stanceStyle ?? 0] ?? STANCE_STYLE_OPTIONS[0]!).label}
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-800 bg-slate-900/85 px-1.5 py-1">
+              <div className="font-black text-lime-300">
+                {t("creatorEquippedCount", { count: equippedWearableCount })}
+              </div>
+            </div>
+          </div>
 
           {/* Animation & Attack Frame Tester */}
           <div className="mt-3">
@@ -910,6 +1030,9 @@ export function CharacterCreator({
                 </button>
               ))}
             </div>
+            <p className="mt-1.5 rounded-lg border border-slate-800 bg-slate-950/85 px-2.5 py-1.5 text-[10px] leading-snug text-sky-200">
+              {previewPoses.find((p) => p.state === previewPose)?.desc}
+            </p>
           </div>
 
           <button
@@ -956,35 +1079,76 @@ export function CharacterCreator({
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {(
               [
-                { id: "body", label: t("creatorTabBody"), icon: <User className="h-4 w-4" /> },
-                { id: "clothes", label: t("creatorTabClothes"), icon: <Shirt className="h-4 w-4" /> },
+                {
+                  id: "body",
+                  step: "1",
+                  label: t("creatorTabBody"),
+                  sub: t("creatorTabBodySub"),
+                  icon: <User className="h-4 w-4" />,
+                },
+                {
+                  id: "clothes",
+                  step: "2",
+                  label: t("creatorTabClothes"),
+                  sub: t("creatorTabClothesSub"),
+                  icon: <Shirt className="h-4 w-4" />,
+                },
                 {
                   id: "transform",
+                  step: "3",
                   label: t("creatorTabTransform"),
+                  sub: t("creatorTabTransformSub"),
                   icon: <Sparkles className="h-4 w-4" />,
                 },
-                { id: "loadout", label: t("creatorTabLoadout"), icon: <Flame className="h-4 w-4" /> },
+                {
+                  id: "loadout",
+                  step: "4",
+                  label: t("creatorTabLoadout"),
+                  sub: t("creatorTabLoadoutSub"),
+                  icon: <Flame className="h-4 w-4" />,
+                },
               ] as const
-            ).map((tb) => (
-              <button
-                key={tb.id}
-                type="button"
-                onClick={() => {
-                  dragonPixelAudio.playSfx("ui_select", { volume: 0.4 });
-                  setStudioTab(tb.id);
-                  setSlotSearch("");
-                  setPreviewTransformed(tb.id === "transform");
-                }}
-                className={`flex items-center justify-center gap-1.5 rounded-xl border-2 px-3 py-2.5 text-xs font-black uppercase transition ${
-                  studioTab === tb.id
-                    ? "border-amber-300 bg-gradient-to-b from-amber-400 to-amber-500 text-slate-950 shadow-lg"
-                    : "border-slate-800 bg-slate-900/90 text-slate-200 hover:border-sky-400"
-                }`}
-              >
-                {tb.icon}
-                <span>{tb.label}</span>
-              </button>
-            ))}
+            ).map((tb) => {
+              const active = studioTab === tb.id;
+              return (
+                <button
+                  key={tb.id}
+                  type="button"
+                  onClick={() => {
+                    dragonPixelAudio.playSfx("ui_select", { volume: 0.4 });
+                    setStudioTab(tb.id);
+                    setSlotSearch("");
+                    setPreviewTransformed(tb.id === "transform");
+                  }}
+                  className={`ra-card-interactive flex flex-col items-start gap-0.5 rounded-2xl border px-3 py-2.5 text-left transition ${
+                    active
+                      ? "border-amber-300 bg-gradient-to-br from-amber-400 via-amber-400 to-orange-400 text-slate-950 shadow-lg shadow-amber-500/20"
+                      : "border-slate-800 bg-slate-900/80 text-slate-200 hover:border-sky-400/70 hover:bg-slate-900"
+                  }`}
+                >
+                  <div className="flex w-full items-center justify-between gap-1.5">
+                    <div className="flex items-center gap-1.5 text-xs font-black uppercase">
+                      {tb.icon}
+                      <span>{tb.label}</span>
+                    </div>
+                    <span
+                      className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-black ${
+                        active ? "bg-slate-950/20 text-slate-950" : "bg-slate-800 text-slate-400"
+                      }`}
+                    >
+                      {tb.step}
+                    </span>
+                  </div>
+                  <span
+                    className={`truncate text-[10px] font-semibold ${
+                      active ? "text-slate-900/85" : "text-slate-400"
+                    }`}
+                  >
+                    {tb.sub}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
           {/* TAB 1: BODY PHYSIQUE, STANCE, FACE, SKIN & EYES */}
@@ -1092,7 +1256,7 @@ export function CharacterCreator({
                 <div className="mb-2 text-[11px] font-black uppercase text-sky-300">
                   {t("creatorFaceLabel")}
                 </div>
-                <div className="grid max-h-56 grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-4">
+                <div className="ra-scroll grid max-h-60 grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-4">
                   {FACE_STYLE_FRAMES.map((f) => (
                     <button
                       key={f.id}
@@ -1167,21 +1331,28 @@ export function CharacterCreator({
                     />
                   </label>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {COLOR_PALETTE.map((hex) => (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {visiblePalette.map((hex) => (
                     <button
                       key={hex}
                       type="button"
                       aria-label={t("creatorIrisAria", { hex })}
                       onClick={() => setAppearance((a) => ({ ...a, irisColor: hex }))}
-                      className={`h-6 w-6 rounded border-2 transition hover:scale-110 ${
+                      className={`h-6 w-6 rounded-md border-2 transition hover:scale-110 ${
                         appearance.irisColor.toLowerCase() === hex.toLowerCase()
-                          ? "scale-110 border-amber-300"
-                          : "border-white/40"
+                          ? "scale-110 border-amber-300 ring-2 ring-amber-300/60"
+                          : "border-white/35"
                       }`}
                       style={{ backgroundColor: hex }}
                     />
                   ))}
+                  <button
+                    type="button"
+                    onClick={() => setShowAllColors((v) => !v)}
+                    className="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-[10px] font-bold text-sky-300 hover:border-sky-400"
+                  >
+                    {showAllColors ? t("creatorLessColors") : t("creatorShowAllColors")}
+                  </button>
                 </div>
               </div>
               {/* V10 Emotes, Voice Tone, Dash Trail, Battle Damage & Profile Banner (#13-#18) */}
@@ -1335,42 +1506,82 @@ export function CharacterCreator({
                 ))}
               </div>
 
-              {/* Inline Color Palette for Active Slot */}
-              {slot !== "ki_color" && (
-                <div className="rounded-xl border border-slate-800 bg-slate-950/85 p-3">
-                  <div className="mb-2 flex items-center justify-between text-[11px] font-black uppercase text-sky-300">
-                    <span className="flex items-center gap-1.5">
-                      <Palette className="h-3.5 w-3.5 text-amber-300" />
-                      {t("creatorTintLabel")}
-                    </span>
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 text-[10px] text-amber-300">
-                      <span>{t("creatorCustomColor")}</span>
-                      <input
-                        type="color"
-                        value={currentSlotColor()}
-                        onChange={(e) => applyColor(e.target.value)}
-                        className="h-5 w-7 cursor-pointer rounded border border-white/60 bg-transparent p-0"
-                      />
-                    </label>
+              {/* Active Slot Status Banner + Compact Color Palette */}
+              {(() => {
+                const curStyle = activeStyleForSlot();
+                const curItem = ownedSlotItems.find(
+                  (c) => c.styleKey.toLowerCase() === curStyle.toLowerCase(),
+                );
+                return (
+                  <div className="rounded-2xl border border-slate-800 bg-slate-950/90 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <CosmeticSpritePreview
+                          slot={slot}
+                          styleKey={curStyle}
+                          primaryColor={curItem?.previewColor ?? "#ffffff"}
+                          size={40}
+                        />
+                        <div>
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            {t("creatorActiveSlotItem")}
+                          </div>
+                          <div className="flex items-center gap-2 text-xs font-black text-white">
+                            <span>{curItem?.name ?? curStyle}</span>
+                            {slot !== "ki_color" && (
+                              <span
+                                className="inline-block h-3.5 w-3.5 rounded-full border border-white/60"
+                                style={{ backgroundColor: currentSlotColor() }}
+                              />
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {slot !== "ki_color" && (
+                        <div className="flex items-center gap-2">
+                          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[10px] font-bold text-amber-300 hover:border-amber-400">
+                            <Palette className="h-3.5 w-3.5" />
+                            <span>{t("creatorCustomColor")}</span>
+                            <input
+                              type="color"
+                              value={currentSlotColor()}
+                              onChange={(e) => applyColor(e.target.value)}
+                              className="h-4 w-6 cursor-pointer rounded border border-white/60 bg-transparent p-0"
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => setShowAllColors((v) => !v)}
+                            className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[10px] font-bold text-sky-300 hover:border-sky-400"
+                          >
+                            {showAllColors ? t("creatorLessColors") : t("creatorShowAllColors")}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {slot !== "ki_color" && (
+                      <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-slate-800/80 pt-2.5">
+                        {visiblePalette.map((hex) => (
+                          <button
+                            key={hex}
+                            type="button"
+                            aria-label={t("creatorColorAria", { hex })}
+                            onClick={() => applyColor(hex)}
+                            className={`h-6 w-6 rounded-md border-2 transition hover:scale-110 ${
+                              currentSlotColor().toLowerCase() === hex.toLowerCase()
+                                ? "scale-110 border-amber-300 ring-2 ring-amber-300/60"
+                                : "border-white/35"
+                            }`}
+                            style={{ backgroundColor: hex }}
+                          />
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {COLOR_PALETTE.map((hex) => (
-                      <button
-                        key={hex}
-                        type="button"
-                        aria-label={t("creatorColorAria", { hex })}
-                        onClick={() => applyColor(hex)}
-                        className={`h-6 w-6 rounded border-2 transition hover:scale-110 ${
-                          currentSlotColor().toLowerCase() === hex.toLowerCase()
-                            ? "scale-110 border-amber-300 ring-2 ring-amber-300/60"
-                            : "border-white/50"
-                        }`}
-                        style={{ backgroundColor: hex }}
-                      />
-                    ))}
-                  </div>
-                </div>
-              )}
+                );
+              })()}
 
               {/* Owned Counter + Favorites Toggle + Search + Shop Link */}
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/80 px-3 py-2 text-xs">
@@ -1423,7 +1634,7 @@ export function CharacterCreator({
               </div>
 
               {/* Owned Items Grid */}
-              <div className="grid max-h-[360px] gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="ra-scroll grid max-h-[390px] gap-2.5 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
                 {slotItems.map((item) => {
                   const isBase = baseSet.has(item.id);
                   const active =
@@ -1433,10 +1644,10 @@ export function CharacterCreator({
                       key={item.id}
                       type="button"
                       onClick={() => selectItem(item.id, item.styleKey)}
-                      className={`flex items-center justify-between rounded-xl border-2 p-2 text-left transition ${
+                      className={`ra-card-interactive flex items-center justify-between rounded-2xl border p-2.5 text-left transition ${
                         active
-                          ? "border-lime-400 bg-lime-950/45 shadow"
-                          : "border-slate-800 bg-slate-950/90 hover:border-sky-400"
+                          ? "border-lime-400 bg-lime-950/35 shadow-md shadow-lime-500/10"
+                          : "border-slate-800 bg-slate-950/90 hover:border-sky-400/70"
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
@@ -1447,17 +1658,30 @@ export function CharacterCreator({
                             active && slot !== "ki_color" ? currentSlotColor() : item.previewColor
                           }
                           secondaryColor={item.secondaryColor}
-                          size={48}
+                          size={54}
                         />
                         <div className="min-w-0">
                           <div className="truncate text-xs font-black text-white">{item.name}</div>
-                          <div
-                            className="text-[10px] font-bold uppercase"
-                            style={{
-                              color: isBase ? RARITY_COLORS.base : RARITY_COLORS[item.rarity],
-                            }}
-                          >
-                            {isBase ? RARITY_LABELS.base : RARITY_LABELS[item.rarity]}
+                          <div className="flex flex-wrap items-center gap-1">
+                            <span
+                              className="text-[10px] font-bold uppercase"
+                              style={{
+                                color: isBase ? RARITY_COLORS.base : RARITY_COLORS[item.rarity],
+                              }}
+                            >
+                              {isBase ? RARITY_LABELS.base : RARITY_LABELS[item.rarity]}
+                            </span>
+                            {item.slot === "aura" && (() => {
+                              const st = auraElementalEffectInfo(item.styleKey);
+                              return (
+                                <span
+                                  className="rounded px-1 py-0.5 text-[8px] font-black uppercase text-slate-950"
+                                  style={{ backgroundColor: st.color }}
+                                >
+                                  {st.label}
+                                </span>
+                              );
+                            })()}
                           </div>
                         </div>
                       </div>
@@ -1606,8 +1830,8 @@ export function CharacterCreator({
                     />
                   </label>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {COLOR_PALETTE.map((hex) => (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {visiblePalette.map((hex) => (
                     <button
                       key={hex}
                       type="button"
@@ -1615,14 +1839,21 @@ export function CharacterCreator({
                       onClick={() =>
                         updateActiveTransformation((tr) => ({ ...tr, irisColor: hex }))
                       }
-                      className={`h-6 w-6 rounded border-2 ${
+                      className={`h-6 w-6 rounded-md border-2 ${
                         activeTransformation.irisColor.toLowerCase() === hex.toLowerCase()
-                          ? "scale-110 border-amber-300"
-                          : "border-white/50"
+                          ? "scale-110 border-amber-300 ring-2 ring-amber-300/60"
+                          : "border-white/35"
                       }`}
                       style={{ backgroundColor: hex }}
                     />
                   ))}
+                  <button
+                    type="button"
+                    onClick={() => setShowAllColors((v) => !v)}
+                    className="rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] font-bold text-sky-300 hover:border-sky-400"
+                  >
+                    {showAllColors ? t("creatorLessColors") : t("creatorShowAllColors")}
+                  </button>
                 </div>
               </div>
 
@@ -1685,17 +1916,17 @@ export function CharacterCreator({
                     />
                   </label>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {COLOR_PALETTE.map((hex) => (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {visiblePalette.map((hex) => (
                     <button
                       key={hex}
                       type="button"
                       aria-label={t("creatorColorAria", { hex })}
                       onClick={() => applyColor(hex)}
-                      className={`h-6 w-6 rounded border-2 ${
+                      className={`h-6 w-6 rounded-md border-2 ${
                         currentSlotColor().toLowerCase() === hex.toLowerCase()
-                          ? "scale-110 border-amber-300"
-                          : "border-white/50"
+                          ? "scale-110 border-amber-300 ring-2 ring-amber-300/60"
+                          : "border-white/35"
                       }`}
                       style={{ backgroundColor: hex }}
                     />
@@ -1703,7 +1934,7 @@ export function CharacterCreator({
                 </div>
               </div>
 
-              <div className="grid max-h-[280px] gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="ra-scroll grid max-h-[300px] gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
                 {slotItems.map((item) => {
                   const active =
                     activeStyleForSlot().toLowerCase() === item.styleKey.toLowerCase();
@@ -1736,115 +1967,312 @@ export function CharacterCreator({
             </div>
           )}
 
-          {/* TAB 4: MOVESET LOADOUT & OUTFIT PRESETS */}
-          {studioTab === "loadout" && (
-            <div className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/75 p-4">
-              <div className="rounded-xl border border-purple-400/50 bg-purple-950/20 p-4">
-                <div className="mb-3 flex items-center gap-1.5 text-xs font-black uppercase text-amber-300">
-                  <Flame className="h-4 w-4 text-orange-400" />
-                  {t("creatorLoadoutTitle")}
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="block">
-                    <span className="text-[11px] font-bold text-sky-300">
-                      {t("creatorSpecial1")}
-                    </span>
-                    <select
-                      value={loadout.special1}
-                      onChange={(e) =>
-                        setLoadout((l) => ({ ...l, special1: e.target.value as SpecialTechId }))
-                      }
-                      className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-bold text-white"
-                    >
-                      {SPECIAL_TECHNIQUES.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {`${s.name} (${s.kiCost} ${t("ki")})`}
-                        </option>
-                      ))}
-                    </select>
-                    <p className="mt-1 text-[11px] text-slate-400">
-                      {SPECIAL_TECHNIQUES.find((s) => s.id === loadout.special1)?.desc}
-                    </p>
-                  </label>
+          {/* TAB 4: MOVESET LOADOUT (LIVE VISUAL ATTACK EXAMPLES & EFFECT EXPLANATIONS) & OUTFIT PRESETS */}
+          {studioTab === "loadout" && (() => {
+            const elemInfo = auraElementalEffectInfo(appearance.auraStyle);
+            const demoSpec =
+              demoAttack.kind === "special"
+                ? SPECIAL_TECHNIQUES.find((s) => s.id === demoAttack.id) ?? SPECIAL_TECHNIQUES[0]!
+                : null;
+            const demoUlt =
+              demoAttack.kind === "ultimate"
+                ? ULTIMATE_TECHNIQUES.find((u) => u.id === demoAttack.id) ?? ULTIMATE_TECHNIQUES[0]!
+                : null;
+            const demoAlly =
+              demoAttack.kind === "assist"
+                ? ASSIST_ALLIES.find((a) => a.id === demoAttack.id) ?? ASSIST_ALLIES[0]!
+                : null;
+            const demoAllyTech = demoAlly
+              ? SPECIAL_TECHNIQUES.find((s) => s.id === demoAlly.tech) ?? SPECIAL_TECHNIQUES[0]!
+              : null;
 
-                  <label className="block">
-                    <span className="text-[11px] font-bold text-sky-300">
-                      {t("creatorSpecial2")}
+            return (
+              <div className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/75 p-4">
+                {/* Live Animated Attack Example & Detailed Effect Breakdown */}
+                <div className="rounded-xl border-2 border-amber-400/55 bg-slate-950/90 p-3.5">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-black uppercase text-amber-300">
+                      <Flame className="h-4 w-4 text-orange-400" />
+                      <span>
+                        {demoSpec
+                          ? demoSpec.name
+                          : demoUlt
+                            ? demoUlt.name
+                            : demoAlly
+                              ? `${demoAlly.name} — ${demoAlly.attackName}`
+                              : t("creatorLoadoutTitle")}
+                      </span>
+                    </div>
+                    <span className="rounded-full border border-sky-400/60 bg-sky-950/70 px-2.5 py-0.5 text-[10px] font-black uppercase text-sky-200">
+                      {t("attackDemoLiveBadge")}
                     </span>
-                    <select
-                      value={loadout.special2}
-                      onChange={(e) =>
-                        setLoadout((l) => ({ ...l, special2: e.target.value as SpecialTechId }))
-                      }
-                      className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-bold text-white"
-                    >
-                      {SPECIAL_TECHNIQUES.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {`${s.name} (${s.kiCost} ${t("ki")})`}
-                        </option>
-                      ))}
-                    </select>
-                    <p className="mt-1 text-[11px] text-slate-400">
-                      {SPECIAL_TECHNIQUES.find((s) => s.id === loadout.special2)?.desc}
-                    </p>
-                  </label>
+                  </div>
 
-                  <label className="block">
-                    <span className="text-[11px] font-bold text-amber-300">
-                      {t("creatorUltimate")}
-                    </span>
-                    <select
-                      value={loadout.ultimate}
-                      onChange={(e) =>
-                        setLoadout((l) => ({ ...l, ultimate: e.target.value as UltimateTechId }))
-                      }
-                      className="mt-1 w-full rounded-lg border border-amber-400/50 bg-slate-950 px-3 py-2 text-xs font-bold text-amber-200"
-                    >
-                      {ULTIMATE_TECHNIQUES.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.name}
-                        </option>
-                      ))}
-                    </select>
-                    <p className="mt-1 text-[11px] text-slate-400">
-                      {ULTIMATE_TECHNIQUES.find((u) => u.id === loadout.ultimate)?.desc}
-                    </p>
-                  </label>
+                  <AttackPreviewCanvas
+                    selection={demoAttack}
+                    appearance={appearance}
+                    transformation={transformation}
+                    weapon={profile.equippedWeapon}
+                  />
 
-                  <div>
-                    <span className="text-[11px] font-bold text-emerald-300">
-                      {t("creatorAssistAlly")}
-                    </span>
-                    <div className="mt-1 flex items-center gap-2">
-                      <img
-                        src={
-                          RIVAL_PORTRAITS[
-                            ASSIST_ALLIES.find((a) => a.id === loadout.assistId)?.portraitKey ??
-                              "neff"
-                          ].icon
-                        }
-                        alt={loadout.assistId}
-                        className="ra-pixel-canvas h-10 w-10 rounded-lg border border-emerald-400/60"
-                      />
-                      <select
-                        value={loadout.assistId}
-                        onChange={(e) =>
-                          setLoadout((l) => ({ ...l, assistId: e.target.value as AssistId }))
-                        }
-                        className="flex-1 rounded-lg border border-emerald-400/50 bg-slate-950 px-3 py-2 text-xs font-bold text-emerald-200"
-                      >
-                        {ASSIST_ALLIES.map((a) => (
-                          <option key={a.id} value={a.id}>
-                            {`${a.name} — ${a.attackName}`}
-                          </option>
-                        ))}
-                      </select>
+                  {/* Structured Stats & Effect Explanation */}
+                  <div className="mt-3 grid gap-2 sm:grid-cols-4">
+                    <div className="rounded-lg border border-slate-800 bg-slate-900/90 p-2">
+                      <div className="text-[9px] font-black uppercase text-slate-400">
+                        {t("attackStatKi")}
+                      </div>
+                      <div className="mt-0.5 text-xs font-black text-amber-300">
+                        {demoSpec
+                          ? `${demoSpec.kiCost} ${t("ki")}`
+                          : demoUlt
+                            ? demoUlt.kiCostLabel
+                            : `${demoAllyTech?.kiCost ?? 8} ${t("ki")}`}
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-slate-800 bg-slate-900/90 p-2">
+                      <div className="text-[9px] font-black uppercase text-slate-400">
+                        {t("attackStatDamage")}
+                      </div>
+                      <div className="mt-0.5 text-xs font-black text-orange-300">
+                        {demoSpec
+                          ? demoSpec.damageLabel
+                          : demoUlt
+                            ? demoUlt.damageLabel
+                            : demoAllyTech?.damageLabel}
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-slate-800 bg-slate-900/90 p-2">
+                      <div className="text-[9px] font-black uppercase text-slate-400">
+                        {t("attackStatSpeed")}
+                      </div>
+                      <div className="mt-0.5 text-xs font-black text-sky-300">
+                        {demoSpec
+                          ? `${demoSpec.speedLabel} · ${demoSpec.rangeLabel}`
+                          : demoUlt
+                            ? demoUlt.speedLabel
+                            : demoAllyTech?.speedLabel}
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-slate-800 bg-slate-900/90 p-2">
+                      <div className="text-[9px] font-black uppercase text-slate-400">
+                        {t("attackStatEffect")}
+                      </div>
+                      <div className="mt-0.5 text-xs font-black text-rose-300">
+                        {demoSpec
+                          ? demoSpec.effectTag
+                          : demoUlt
+                            ? demoUlt.effectTag
+                            : demoAllyTech?.effectTag}
+                      </div>
                     </div>
                   </div>
-                </div>
-              </div>
 
-              {/* 6 Server-Synced Outfit Preset Slots */}
+                  <div className="mt-2.5 space-y-1.5 rounded-lg border border-slate-800 bg-slate-900/70 p-2.5 text-[11px] leading-relaxed">
+                    <p className="font-semibold text-slate-100">
+                      {demoSpec
+                        ? demoSpec.effectDetail
+                        : demoUlt
+                          ? demoUlt.effectDetail
+                          : demoAlly?.desc}
+                    </p>
+                    <p className="text-sky-300">
+                      <span className="font-black uppercase text-amber-300">
+                        {`${t("attackTipLabel")} : `}
+                      </span>
+                      {demoSpec
+                        ? demoSpec.tacticalTip
+                        : demoUlt
+                          ? demoUlt.tacticalTip
+                          : demoAllyTech?.tacticalTip}
+                    </p>
+                  </div>
+
+                  {/* Active Aura Elemental Status Callout */}
+                  <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/80 px-2.5 py-1.5 text-[11px]">
+                    <span className="font-black uppercase text-slate-400">
+                      {t("attackAuraStatusTitle")}
+                    </span>
+                    <span
+                      className="rounded px-2 py-0.5 text-[10px] font-black uppercase text-slate-950"
+                      style={{ backgroundColor: elemInfo.color }}
+                    >
+                      {elemInfo.label}
+                    </span>
+                    <span className="text-slate-300">{elemInfo.effectText}</span>
+                  </div>
+                </div>
+
+                {/* Interactive Special 1 & Special 2 Visual Cards */}
+                <div className="grid gap-4 lg:grid-cols-2">
+                  {(
+                    [
+                      { key: "special1", label: t("creatorSpecial1"), val: loadout.special1 },
+                      { key: "special2", label: t("creatorSpecial2"), val: loadout.special2 },
+                    ] as const
+                  ).map((slotDef) => (
+                    <div
+                      key={slotDef.key}
+                      className="rounded-xl border border-sky-400/35 bg-slate-950/70 p-3"
+                    >
+                      <div className="mb-2 text-xs font-black uppercase text-sky-300">
+                        {slotDef.label}
+                      </div>
+                      <div className="grid gap-2">
+                        {SPECIAL_TECHNIQUES.map((s) => {
+                          const selected = slotDef.val === s.id;
+                          return (
+                            <button
+                              key={s.id}
+                              type="button"
+                              onClick={() => {
+                                dragonPixelAudio.playSfx("ui_select", { volume: 0.4 });
+                                setLoadout((l) => ({ ...l, [slotDef.key]: s.id }));
+                                setDemoAttack({ kind: "special", id: s.id });
+                              }}
+                              onMouseEnter={() => setDemoAttack({ kind: "special", id: s.id })}
+                              className={`rounded-xl border-2 p-2.5 text-left transition ${
+                                selected
+                                  ? "border-lime-400 bg-lime-950/35 shadow"
+                                  : "border-slate-800 bg-slate-900/90 hover:border-sky-400"
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-black text-white">{s.name}</span>
+                                <div className="flex items-center gap-1.5">
+                                  <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-black text-amber-300">
+                                    {`${s.kiCost} ${t("ki")}`}
+                                  </span>
+                                  {selected && <Check className="h-3.5 w-3.5 text-lime-400" />}
+                                </div>
+                              </div>
+                              <div className="mt-1 flex flex-wrap gap-1">
+                                <span
+                                  className="rounded px-1.5 py-0.5 text-[9px] font-black uppercase text-slate-950"
+                                  style={{ backgroundColor: s.accent }}
+                                >
+                                  {s.effectTag}
+                                </span>
+                                <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[9px] font-bold text-slate-200">
+                                  {s.damageLabel}
+                                </span>
+                              </div>
+                              <p className="mt-1 text-[11px] leading-snug text-slate-300">
+                                {s.desc}
+                              </p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Interactive Ultimate Visual Cards */}
+                <div className="rounded-xl border border-amber-400/40 bg-slate-950/70 p-3">
+                  <div className="mb-2 text-xs font-black uppercase text-amber-300">
+                    {t("creatorUltimate")}
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    {ULTIMATE_TECHNIQUES.map((u) => {
+                      const selected = loadout.ultimate === u.id;
+                      return (
+                        <button
+                          key={u.id}
+                          type="button"
+                          onClick={() => {
+                            dragonPixelAudio.playSfx("ui_select", { volume: 0.45 });
+                            setLoadout((l) => ({ ...l, ultimate: u.id }));
+                            setDemoAttack({ kind: "ultimate", id: u.id });
+                          }}
+                          onMouseEnter={() => setDemoAttack({ kind: "ultimate", id: u.id })}
+                          className={`flex flex-col justify-between rounded-xl border-2 p-2.5 text-left transition ${
+                            selected
+                              ? "border-amber-300 bg-amber-950/45 shadow"
+                              : "border-slate-800 bg-slate-900/90 hover:border-amber-400"
+                          }`}
+                        >
+                          <div>
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-xs font-black text-amber-200">{u.name}</span>
+                              {selected && <Check className="h-3.5 w-3.5 shrink-0 text-amber-300" />}
+                            </div>
+                            <span
+                              className="mt-1 inline-block rounded px-1.5 py-0.5 text-[9px] font-black uppercase text-slate-950"
+                              style={{ backgroundColor: u.accent }}
+                            >
+                              {u.effectTag}
+                            </span>
+                            <p className="mt-1 text-[11px] leading-snug text-slate-300">{u.desc}</p>
+                          </div>
+                          <div className="mt-2 flex items-center justify-between text-[10px] font-bold text-orange-300">
+                            <span>{u.damageLabel}</span>
+                            <span className="text-sky-300">{u.speedLabel}</span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Interactive Z-Assist Ally Cards */}
+                <div className="rounded-xl border border-emerald-400/40 bg-slate-950/70 p-3">
+                  <div className="mb-2 text-xs font-black uppercase text-emerald-300">
+                    {t("creatorAssistAlly")}
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {ASSIST_ALLIES.map((a) => {
+                      const selected = loadout.assistId === a.id;
+                      const linkedTech = SPECIAL_TECHNIQUES.find((s) => s.id === a.tech);
+                      return (
+                        <button
+                          key={a.id}
+                          type="button"
+                          onClick={() => {
+                            dragonPixelAudio.playSfx("ui_select", { volume: 0.45 });
+                            setLoadout((l) => ({ ...l, assistId: a.id }));
+                            setDemoAttack({ kind: "assist", id: a.id });
+                          }}
+                          onMouseEnter={() => setDemoAttack({ kind: "assist", id: a.id })}
+                          className={`flex items-start gap-2.5 rounded-xl border-2 p-2.5 text-left transition ${
+                            selected
+                              ? "border-emerald-400 bg-emerald-950/40 shadow"
+                              : "border-slate-800 bg-slate-900/90 hover:border-emerald-400"
+                          }`}
+                        >
+                          <img
+                            src={RIVAL_PORTRAITS[a.portraitKey].icon}
+                            alt={a.name}
+                            className="ra-pixel-canvas h-11 w-11 shrink-0 rounded-lg border border-emerald-400/60"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="truncate text-xs font-black text-white">
+                                {a.name}
+                              </span>
+                              {selected && (
+                                <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                              )}
+                            </div>
+                            <div className="text-[10px] font-bold text-emerald-300">
+                              {a.attackName}
+                            </div>
+                            {linkedTech && (
+                              <span
+                                className="mt-1 inline-block rounded px-1.5 py-0.5 text-[9px] font-black uppercase text-slate-950"
+                                style={{ backgroundColor: linkedTech.accent }}
+                              >
+                                {linkedTech.effectTag}
+                              </span>
+                            )}
+                            <p className="mt-1 text-[10px] leading-snug text-slate-400">{a.desc}</p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 6 Server-Synced Outfit Preset Slots */}
               <div className="rounded-xl border border-slate-800 bg-slate-950/85 p-4">
                 <div className="mb-1 flex items-center gap-1.5 text-xs font-black uppercase text-sky-300">
                   <Bookmark className="h-4 w-4 text-amber-300" />
@@ -1896,8 +2324,9 @@ export function CharacterCreator({
                   })}
                 </div>
               </div>
-            </div>
-          )}
+              </div>
+            );
+          })()}
         </div>
       </div>
     </div>

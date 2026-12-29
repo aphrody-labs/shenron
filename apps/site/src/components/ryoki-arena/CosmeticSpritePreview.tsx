@@ -12,6 +12,8 @@ interface CosmeticSpritePreviewProps {
   secondaryColor?: string;
   size?: number;
   className?: string;
+  /** Render wearable items & auras in crisp white for high contrast visibility (default true). */
+  whitePreview?: boolean;
 }
 
 export function CosmeticSpritePreview({
@@ -21,6 +23,7 @@ export function CosmeticSpritePreview({
   secondaryColor,
   size = 64,
   className = "",
+  whitePreview = true,
 }: CosmeticSpritePreviewProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -34,7 +37,16 @@ export function CosmeticSpritePreview({
       if (!c) return;
       const ctx = c.getContext("2d");
       if (!ctx) return;
-      drawCosmeticPreview(ctx, c.width, slot, styleKey, primaryColor, secondaryColor, timeSec);
+      drawCosmeticPreview(
+        ctx,
+        c.width,
+        slot,
+        styleKey,
+        primaryColor,
+        secondaryColor,
+        timeSec,
+        whitePreview,
+      );
     };
 
     paint(0.4);
@@ -52,7 +64,7 @@ export function CosmeticSpritePreview({
       unsub();
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [slot, styleKey, primaryColor, secondaryColor]);
+  }, [slot, styleKey, primaryColor, secondaryColor, whitePreview]);
 
   return (
     <canvas

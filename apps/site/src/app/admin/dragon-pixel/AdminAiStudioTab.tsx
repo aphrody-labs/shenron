@@ -25,6 +25,10 @@ import {
   X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import {
+  AttackPreviewCanvas,
+  type AttackDemoSelection,
+} from "@/components/ryoki-arena/AttackPreviewCanvas";
 import { CosmeticSpritePreview } from "@/components/ryoki-arena/CosmeticSpritePreview";
 import { FaceSpritePreview } from "@/components/ryoki-arena/FaceSpritePreview";
 import {
@@ -116,6 +120,10 @@ export function AdminAiStudioTab({ ais, onAisChange, onToast }: AdminAiStudioTab
   const [previewTx, setPreviewTx] = useState(false);
   const [previewPose, setPreviewPose] = useState<FighterAnimState>("idle");
   const [previewFacing, setPreviewFacing] = useState<1 | -1>(1);
+  const [demoAttack, setDemoAttack] = useState<AttackDemoSelection>(() => ({
+    kind: "special",
+    id: (ais[0] ?? DEFAULT_CUSTOM_AIS[0]!).loadout.special1,
+  }));
   const [clonePlayerInput, setClonePlayerInput] = useState("");
   const [busy, setBusy] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -1101,12 +1109,68 @@ export function AdminAiStudioTab({ ais, onAisChange, onToast }: AdminAiStudioTab
                 </label>
               </div>
 
-              {/* Weapon & Full Moveset Loadout */}
-              <div className="rounded-xl border border-purple-400/40 bg-purple-950/20 p-4">
-                <div className="mb-3 flex items-center gap-1.5 text-xs font-black uppercase text-amber-300">
-                  <Flame className="h-4 w-4 text-orange-400" />
-                  {t("creatorLoadoutTitle")}
+              {/* Weapon & Full Moveset Loadout + Live Attack Demo */}
+              <div className="space-y-3 rounded-xl border border-purple-400/40 bg-purple-950/20 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-black uppercase text-amber-300">
+                    <Flame className="h-4 w-4 text-orange-400" />
+                    {t("creatorLoadoutTitle")}
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setDemoAttack({ kind: "special", id: draft.loadout.special1 })}
+                      className={`rounded border px-2 py-0.5 text-[10px] font-black uppercase ${
+                        demoAttack.kind === "special" && demoAttack.id === draft.loadout.special1
+                          ? "border-amber-300 bg-amber-400 text-slate-950"
+                          : "border-slate-700 bg-slate-950 text-sky-200"
+                      }`}
+                    >
+                      {t("creatorSpecial1")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDemoAttack({ kind: "special", id: draft.loadout.special2 })}
+                      className={`rounded border px-2 py-0.5 text-[10px] font-black uppercase ${
+                        demoAttack.kind === "special" && demoAttack.id === draft.loadout.special2
+                          ? "border-amber-300 bg-amber-400 text-slate-950"
+                          : "border-slate-700 bg-slate-950 text-sky-200"
+                      }`}
+                    >
+                      {t("creatorSpecial2")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDemoAttack({ kind: "ultimate", id: draft.loadout.ultimate })}
+                      className={`rounded border px-2 py-0.5 text-[10px] font-black uppercase ${
+                        demoAttack.kind === "ultimate"
+                          ? "border-amber-300 bg-amber-400 text-slate-950"
+                          : "border-slate-700 bg-slate-950 text-amber-200"
+                      }`}
+                    >
+                      {t("creatorUltimate")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDemoAttack({ kind: "assist", id: draft.loadout.assistId })}
+                      className={`rounded border px-2 py-0.5 text-[10px] font-black uppercase ${
+                        demoAttack.kind === "assist"
+                          ? "border-amber-300 bg-amber-400 text-slate-950"
+                          : "border-slate-700 bg-slate-950 text-emerald-200"
+                      }`}
+                    >
+                      {t("creatorAssistAlly")}
+                    </button>
+                  </div>
                 </div>
+
+                <AttackPreviewCanvas
+                  selection={demoAttack}
+                  appearance={draft.appearance}
+                  transformation={draft.transformation}
+                  weapon={draft.weapon}
+                />
+
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="block">
                     <span className="text-[11px] font-bold text-slate-300">
@@ -1122,7 +1186,7 @@ export function AdminAiStudioTab({ ais, onAisChange, onToast }: AdminAiStudioTab
                       <option value="none">{t("skillsNoWeapon")}</option>
                       {WEAPON_ORDER.map((w) => (
                         <option key={w} value={w}>
-                          {WEAPONS[w].shortName}
+                          {`${WEAPONS[w].shortName} (+${WEAPONS[w].damageBonus} · ${t("weaponRangeLabel", { px: WEAPONS[w].range })})`}
                         </option>
                       ))}
                     </select>
@@ -1145,21 +1209,26 @@ export function AdminAiStudioTab({ ais, onAisChange, onToast }: AdminAiStudioTab
                       />
                       <select
                         value={draft.loadout.assistId}
-                        onChange={(e) =>
+                        onChange={(e) => {
+                          const nextId = e.target.value as AssistId;
                           setDraft((d) => ({
                             ...d,
-                            loadout: { ...d.loadout, assistId: e.target.value as AssistId },
-                          }))
-                        }
+                            loadout: { ...d.loadout, assistId: nextId },
+                          }));
+                          setDemoAttack({ kind: "assist", id: nextId });
+                        }}
                         className="flex-1 rounded-lg border border-emerald-400/50 bg-slate-950 px-3 py-2 text-xs font-bold text-emerald-200"
                       >
                         {ASSIST_ALLIES.map((a) => (
                           <option key={a.id} value={a.id}>
-                            {a.name}
+                            {`${a.name} — ${a.attackName}`}
                           </option>
                         ))}
                       </select>
                     </div>
+                    <p className="mt-1 text-[10px] text-slate-400">
+                      {ASSIST_ALLIES.find((a) => a.id === draft.loadout.assistId)?.desc}
+                    </p>
                   </div>
 
                   <label className="block">
@@ -1168,20 +1237,25 @@ export function AdminAiStudioTab({ ais, onAisChange, onToast }: AdminAiStudioTab
                     </span>
                     <select
                       value={draft.loadout.special1}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const nextId = e.target.value as SpecialTechId;
                         setDraft((d) => ({
                           ...d,
-                          loadout: { ...d.loadout, special1: e.target.value as SpecialTechId },
-                        }))
-                      }
+                          loadout: { ...d.loadout, special1: nextId },
+                        }));
+                        setDemoAttack({ kind: "special", id: nextId });
+                      }}
                       className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-bold text-white"
                     >
                       {SPECIAL_TECHNIQUES.map((s) => (
                         <option key={s.id} value={s.id}>
-                          {s.name}
+                          {`${s.name} (${s.kiCost} ${t("ki")} · ${s.effectTag})`}
                         </option>
                       ))}
                     </select>
+                    <p className="mt-1 text-[10px] text-slate-400">
+                      {SPECIAL_TECHNIQUES.find((s) => s.id === draft.loadout.special1)?.effectDetail}
+                    </p>
                   </label>
 
                   <label className="block">
@@ -1190,20 +1264,25 @@ export function AdminAiStudioTab({ ais, onAisChange, onToast }: AdminAiStudioTab
                     </span>
                     <select
                       value={draft.loadout.special2}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const nextId = e.target.value as SpecialTechId;
                         setDraft((d) => ({
                           ...d,
-                          loadout: { ...d.loadout, special2: e.target.value as SpecialTechId },
-                        }))
-                      }
+                          loadout: { ...d.loadout, special2: nextId },
+                        }));
+                        setDemoAttack({ kind: "special", id: nextId });
+                      }}
                       className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-bold text-white"
                     >
                       {SPECIAL_TECHNIQUES.map((s) => (
                         <option key={s.id} value={s.id}>
-                          {s.name}
+                          {`${s.name} (${s.kiCost} ${t("ki")} · ${s.effectTag})`}
                         </option>
                       ))}
                     </select>
+                    <p className="mt-1 text-[10px] text-slate-400">
+                      {SPECIAL_TECHNIQUES.find((s) => s.id === draft.loadout.special2)?.effectDetail}
+                    </p>
                   </label>
 
                   <label className="block sm:col-span-2">
@@ -1212,20 +1291,25 @@ export function AdminAiStudioTab({ ais, onAisChange, onToast }: AdminAiStudioTab
                     </span>
                     <select
                       value={draft.loadout.ultimate}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const nextId = e.target.value as UltimateTechId;
                         setDraft((d) => ({
                           ...d,
-                          loadout: { ...d.loadout, ultimate: e.target.value as UltimateTechId },
-                        }))
-                      }
+                          loadout: { ...d.loadout, ultimate: nextId },
+                        }));
+                        setDemoAttack({ kind: "ultimate", id: nextId });
+                      }}
                       className="mt-1 w-full rounded-lg border border-amber-400/50 bg-slate-950 px-3 py-2 text-xs font-bold text-amber-200"
                     >
                       {ULTIMATE_TECHNIQUES.map((u) => (
                         <option key={u.id} value={u.id}>
-                          {u.name}
+                          {`${u.name} (${u.damageLabel} · ${u.effectTag})`}
                         </option>
                       ))}
                     </select>
+                    <p className="mt-1 text-[10px] text-slate-400">
+                      {ULTIMATE_TECHNIQUES.find((u) => u.id === draft.loadout.ultimate)?.effectDetail}
+                    </p>
                   </label>
                 </div>
               </div>

@@ -403,7 +403,7 @@ export function ShopPanel({
   const canEquipTryOn = Boolean(tryOnCatalogItem && ownedSet.has(tryOnCatalogItem.id));
 
   return (
-    <div className="ra-gold-frame rounded-xl p-4 sm:p-6">
+    <div className="ra-studio-shell rounded-3xl p-4 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <ShoppingBag className="h-6 w-6 text-amber-400" />

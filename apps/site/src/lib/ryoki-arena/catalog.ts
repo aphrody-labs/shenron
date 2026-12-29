@@ -184,50 +184,189 @@ export const PASSIVE_SKILLS: readonly {
   },
 ] as const;
 
-export const SPECIAL_TECHNIQUES: readonly {
+export interface SpecialTechniqueDef {
   id: SpecialTechId;
   name: string;
   desc: string;
   kiCost: number;
-}[] = [
-  { id: "ki_volley", name: "Salve Ki (x3)", desc: "Rafale de 3 tirs d'énergie rapides", kiCost: 8 },
+  damageLabel: string;
+  speedLabel: string;
+  rangeLabel: string;
+  effectTag: string;
+  effectDetail: string;
+  tacticalTip: string;
+  guardBreak?: boolean;
+  homing?: boolean;
+  hits: number;
+  accent: string;
+}
+
+export const SPECIAL_TECHNIQUES: readonly SpecialTechniqueDef[] = [
+  {
+    id: "ki_volley",
+    name: "Salve Ki (x3)",
+    desc: "Rafale de 3 tirs d'énergie rapides",
+    kiCost: 8,
+    damageLabel: "3 × 48 % (144 %)",
+    speedLabel: "Rapide (680 px/s)",
+    rangeLabel: "Moyenne-Longue",
+    effectTag: "Multi-coups (3 projectiles)",
+    effectDetail:
+      "Tire 3 boules de Ki en léger éventail qui couvrent les sauts et appliquent le statut élémentaire de votre aura.",
+    tacticalTip:
+      "Idéal pour mettre la pression à mi-distance, empêcher une approche ou gratter la garde.",
+    hits: 3,
+    accent: "#38bdf8",
+  },
   {
     id: "shuriken_seal",
     name: "Shuriken Sceau",
     desc: "Projectiles ultra-rapides à longue portée",
     kiCost: 7,
+    damageLabel: "95 % (impact net)",
+    speedLabel: "Ultra-rapide (900 px/s)",
+    rangeLabel: "Très longue",
+    effectTag: "Interruption éclair",
+    effectDetail:
+      "Projectile le plus rapide et le moins coûteux en Ki : traverse l'arène en ligne droite et applique le statut élémentaire de votre aura.",
+    tacticalTip:
+      "Parfait pour interrompre instantanément un ennemi qui charge son Ki ou prépare une technique.",
+    hits: 1,
+    accent: "#22d3ee",
   },
   {
     id: "rift_wave",
     name: "Onde de Faille",
     desc: "Large croissant d'énergie qui brise la garde",
     kiCost: 10,
+    damageLabel: "115 % (perce-garde)",
+    speedLabel: "Moyenne (600 px/s)",
+    rangeLabel: "Large (rayon 24 px)",
+    effectTag: "Brise-Garde garanti",
+    effectDetail:
+      "Envoie une large vague d'énergie qui ignore complètement la garde adverse, ouvre la défense et applique le statut élémentaire de votre aura.",
+    tacticalTip:
+      "Arme absolue contre les adversaires qui restent en garde ; enchaînez aussitôt au corps-à-corps.",
+    guardBreak: true,
+    hits: 1,
+    accent: "#f43f5e",
   },
   {
     id: "spirit_orb",
     name: "Orbe Spirituel",
     desc: "Sphère d'énergie lourde à tête chercheuse lente",
     kiCost: 11,
+    damageLabel: "125 % (impact lourd)",
+    speedLabel: "Guidée (420 px/s)",
+    rangeLabel: "Traque 3,1 s",
+    effectTag: "Tête chercheuse",
+    effectDetail:
+      "Sphère puissante qui courbe sa trajectoire pour poursuivre automatiquement l'adversaire et applique le statut élémentaire de votre aura.",
+    tacticalTip:
+      "Lancez l'orbe puis foncez sur l'adversaire pour le piéger entre l'orbe et vos coups de mêlée.",
+    homing: true,
+    hits: 1,
+    accent: "#a855f7",
   },
 ] as const;
 
-export const ULTIMATE_TECHNIQUES: readonly {
+export interface UltimateTechniqueDef {
   id: UltimateTechId;
   name: string;
   desc: string;
-}[] = [
-  { id: "hyper_beam", name: "Rayon Hyper Ki", desc: "Faisceau massif brise-garde à haute vitesse" },
+  kiCostLabel: string;
+  damageLabel: string;
+  speedLabel: string;
+  effectTag: string;
+  effectDetail: string;
+  tacticalTip: string;
+  guardBreak: boolean;
+  homing?: boolean;
+  hits: number;
+  accent: string;
+}
+
+export const ULTIMATE_TECHNIQUES: readonly UltimateTechniqueDef[] = [
+  {
+    id: "hyper_beam",
+    name: "Rayon Hyper Ki",
+    desc: "Faisceau massif brise-garde à haute vitesse",
+    kiCostLabel: "45 % Ki max (min. 15)",
+    damageLabel: "10,5× Force",
+    speedLabel: "Très rapide (840 px/s)",
+    effectTag: "Faisceau géant + Brise-Garde",
+    effectDetail:
+      "Projette un rayon massif (rayon 34 px) à haute vitesse qui brise toute garde et déclenche une explosion à l'impact.",
+    tacticalTip:
+      "Le meilleur finisseur en ligne droite juste après un coup lourd ou une parade parfaite.",
+    guardBreak: true,
+    hits: 1,
+    accent: "#facc15",
+  },
   {
     id: "super_nova",
     name: "Super Nova",
     desc: "Orbe géante explosive à dégâts de zone massifs",
+    kiCostLabel: "45 % Ki max (min. 15)",
+    damageLabel: "12,1× Force (+15 %)",
+    speedLabel: "Guidée (440 px/s)",
+    effectTag: "Tête chercheuse + Zone + Brise-Garde",
+    effectDetail:
+      "Déploie une sphère titanesque (rayon 46 px) à tête chercheuse qui inflige les plus gros dégâts bruts des ultimes et pulvérise la garde.",
+    tacticalTip:
+      "Redoutable contre les cibles aériennes mobiles ou pour renverser un Battle Royale.",
+    guardBreak: true,
+    homing: true,
+    hits: 1,
+    accent: "#fb923c",
   },
   {
     id: "thunder_storm",
     name: "Tempête Météore",
     desc: "Salve de 5 rayons concentrés en éventail",
+    kiCostLabel: "45 % Ki max (min. 15)",
+    damageLabel: "5 × 3,8× Force (180 %)",
+    speedLabel: "Rapide en éventail (760 px/s)",
+    effectTag: "5 rayons éventail + Brise-Garde",
+    effectDetail:
+      "Tire 5 faisceaux en éventail qui balaient toute la hauteur de l'arène, chaque rayon brisant la garde. Dégâts cumulatifs dévastateurs à bout portant.",
+    tacticalTip:
+      "Déclenchez à courte portée pour que les 5 rayons touchent ensemble, ou contre plusieurs ennemis.",
+    guardBreak: true,
+    hits: 5,
+    accent: "#38bdf8",
   },
 ] as const;
+
+export function auraElementalEffectInfo(auraStyle: string): {
+  status: "burn" | "shock" | "slow";
+  label: string;
+  color: string;
+  effectText: string;
+} {
+  if (auraStyle.includes("flame") || auraStyle.includes("super")) {
+    return {
+      status: "burn",
+      label: "Brûlure",
+      color: "#f97316",
+      effectText: "Inflige 4,5 dégâts/s pendant 4 s après vos attaques Spéciales et Ultimes.",
+    };
+  }
+  if (auraStyle.includes("lightning") || auraStyle.includes("pulse")) {
+    return {
+      status: "shock",
+      label: "Choc Électrique",
+      color: "#facc15",
+      effectText: "Paralyse et ralentit l'ennemi de 60 % pendant 1,4 s après vos Spéciales et Ultimes.",
+    };
+  }
+  return {
+    status: "slow",
+    label: "Gel / Pression Ki",
+    color: "#38bdf8",
+    effectText: "Ralentit les déplacements adverses de 32 % pendant 3,5 s après vos Spéciales et Ultimes.",
+  };
+}
 
 export const ASSIST_ALLIES: readonly AssistDefinition[] = [
   {

@@ -60,6 +60,7 @@ import {
   TOURNAMENT_ROUNDS,
   ULTIMATE_TECHNIQUES,
   WEAPON_ORDER,
+  auraElementalEffectInfo,
   battleRoyaleKillReward,
   buildDailyQuests,
   buildDailyShopOffers,
@@ -417,6 +418,24 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
     expect(BOSS_RAIDS.length).toBe(5);
     expect(SPECIAL_TECHNIQUES.length).toBe(4);
     expect(ULTIMATE_TECHNIQUES.length).toBe(3);
+    for (const sp of SPECIAL_TECHNIQUES) {
+      expect(sp.damageLabel.length).toBeGreaterThan(2);
+      expect(sp.effectDetail.length).toBeGreaterThan(10);
+      expect(sp.tacticalTip.length).toBeGreaterThan(10);
+    }
+    for (const ult of ULTIMATE_TECHNIQUES) {
+      expect(ult.damageLabel.length).toBeGreaterThan(2);
+      expect(ult.effectDetail.length).toBeGreaterThan(10);
+      expect(ult.tacticalTip.length).toBeGreaterThan(10);
+    }
+    expect(auraElementalEffectInfo("aura_flame").status).toBe("burn");
+    expect(auraElementalEffectInfo("aura_lightning").status).toBe("shock");
+    expect(auraElementalEffectInfo("aura_ki").status).toBe("slow");
+    expect(
+      existsSync(
+        join(import.meta.dir, "..", "src", "components", "ryoki-arena", "AttackPreviewCanvas.tsx"),
+      ),
+    ).toBe(true);
 
     const quests = buildDailyQuests("2026-12-29");
     expect(quests.length).toBe(3);

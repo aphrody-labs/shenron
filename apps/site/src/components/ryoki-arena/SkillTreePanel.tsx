@@ -311,11 +311,21 @@ export function SkillTreePanel({
                     {`${t("levelLabel")} ${lvl}`}
                   </span>
                 </div>
-                <p className="mt-1 text-[11px] text-slate-400">{w.comboName}</p>
-                <div className="mt-2 flex items-center justify-between">
-                  <span className="text-[10px] text-sky-300">
+                <p className="mt-1 text-[11px] text-slate-300">{w.comboName}</p>
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  <span className="rounded bg-orange-500/20 px-1.5 py-0.5 text-[10px] font-bold text-orange-300">
                     {`+${w.damageBonus} ${t("skillsDamage")}`}
                   </span>
+                  <span className="rounded bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-bold text-sky-300">
+                    {t("weaponRangeLabel", { px: w.range })}
+                  </span>
+                  {w.speedBonus > 0 && (
+                    <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                      {t("weaponSpeedLabel", { spd: w.speedBonus })}
+                    </span>
+                  )}
+                </div>
+                <div className="mt-2 flex items-center justify-end">
                   {lvl > 0 ? (
                     <button
                       type="button"
