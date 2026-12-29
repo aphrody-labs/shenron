@@ -967,7 +967,7 @@ export function CharacterCreator({
       {/* Main 2-Column Ergonomic Layout: Sticky Live Preview Stage + Clean 4-Step Editor */}
       <div className="grid gap-5 lg:grid-cols-[316px_1fr]">
         {/* Left: Giant Interactive Fighter Showcase */}
-        <div className="flex flex-col rounded-2xl border border-slate-700/80 bg-slate-950/85 p-4 shadow-xl backdrop-blur lg:sticky lg:top-4 lg:self-start">
+        <div className="ra-tex-panel-blue flex flex-col p-3.5 shadow-xl lg:sticky lg:top-4 lg:self-start">
           <div className="mb-2 flex items-center justify-between gap-2">
             <span className="truncate text-sm font-black uppercase tracking-wide text-amber-300">
               {clanTag ? `[${clanTag}] ${appearance.fighterName}` : appearance.fighterName}
@@ -1120,10 +1120,10 @@ export function CharacterCreator({
                     setSlotSearch("");
                     setPreviewTransformed(tb.id === "transform");
                   }}
-                  className={`ra-card-interactive flex flex-col items-start gap-0.5 rounded-2xl border px-3 py-2.5 text-left transition ${
+                  className={`ra-card-interactive flex flex-col items-start gap-0.5 px-3 py-2 text-left transition ${
                     active
-                      ? "border-amber-300 bg-gradient-to-br from-amber-400 via-amber-400 to-orange-400 text-slate-950 shadow-lg shadow-amber-500/20"
-                      : "border-slate-800 bg-slate-900/80 text-slate-200 hover:border-sky-400/70 hover:bg-slate-900"
+                      ? "ra-tex-slot-active text-amber-200 shadow-lg"
+                      : "ra-tex-panel text-slate-200"
                   }`}
                 >
                   <div className="flex w-full items-center justify-between gap-1.5">
@@ -1133,7 +1133,7 @@ export function CharacterCreator({
                     </div>
                     <span
                       className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-black ${
-                        active ? "bg-slate-950/20 text-slate-950" : "bg-slate-800 text-slate-400"
+                        active ? "bg-amber-400 text-slate-950" : "bg-slate-800 text-slate-400"
                       }`}
                     >
                       {tb.step}
@@ -1141,7 +1141,7 @@ export function CharacterCreator({
                   </div>
                   <span
                     className={`truncate text-[10px] font-semibold ${
-                      active ? "text-slate-900/85" : "text-slate-400"
+                      active ? "text-amber-100/90" : "text-slate-400"
                     }`}
                   >
                     {tb.sub}
@@ -1644,10 +1644,10 @@ export function CharacterCreator({
                       key={item.id}
                       type="button"
                       onClick={() => selectItem(item.id, item.styleKey)}
-                      className={`ra-card-interactive flex items-center justify-between rounded-2xl border p-2.5 text-left transition ${
+                      className={`ra-card-interactive flex items-center justify-between p-2 text-left transition ${
                         active
-                          ? "border-lime-400 bg-lime-950/35 shadow-md shadow-lime-500/10"
-                          : "border-slate-800 bg-slate-950/90 hover:border-sky-400/70"
+                          ? "ra-tex-slot-active shadow-md"
+                          : "ra-tex-slot"
                       }`}
                     >
                       <div className="flex items-center gap-2.5">

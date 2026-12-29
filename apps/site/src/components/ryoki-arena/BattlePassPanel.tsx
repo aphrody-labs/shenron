@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { Award, CheckCircle2, Coins, Crown, Gift, Lock, Sparkles, Target } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { RIVAL_PORTRAITS } from "@/lib/ryoki-arena/asset-manifest";
+import { RIVAL_PORTRAITS, UI_ASSETS } from "@/lib/ryoki-arena/asset-manifest";
 import { dragonPixelAudio } from "@/lib/ryoki-arena/audio-engine";
 import { BATTLE_PASS_TIERS } from "@/lib/ryoki-arena/catalog";
 import type { RyokiProfile } from "@/lib/ryoki-arena/types";
@@ -79,19 +79,34 @@ export function BattlePassPanel({
   }
 
   return (
-    <div className="ra-gold-frame rounded-xl p-4 sm:p-6">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <Award className="h-6 w-6 text-amber-400" />
-            <h2 className="ra-gold-text text-xl font-black uppercase sm:text-2xl">
-              {bp.seasonName}
-            </h2>
+    <div className="ra-studio-shell rounded-3xl p-4 sm:p-6">
+      <div className="ra-tex-slot-gold mb-4 flex flex-wrap items-center justify-between gap-3 p-3">
+        <div className="flex items-center gap-3">
+          <img
+            src={UI_ASSETS.bannerPassWarriors}
+            alt={bp.seasonName}
+            className="ra-pixel-canvas hidden h-14 w-auto rounded-lg object-contain sm:block"
+          />
+          <div>
+            <div className="flex items-center gap-2">
+              <img
+                src={UI_ASSETS.iconCrown}
+                alt=""
+                className="ra-pixel-canvas h-5 w-6 object-contain"
+              />
+              <h2 className="ra-gold-text text-xl font-black uppercase sm:text-2xl">
+                {bp.seasonName}
+              </h2>
+            </div>
+            <p className="mt-0.5 text-xs text-slate-200">{t("passDesc")}</p>
           </div>
-          <p className="mt-0.5 text-xs text-slate-300">{t("passDesc")}</p>
         </div>
-        <div className="flex items-center gap-2 rounded-full border-2 border-amber-400 bg-slate-950 px-4 py-1 text-sm font-black text-amber-300">
-          <Coins className="h-4 w-4" />
+        <div className="ra-tex-slot-active flex items-center gap-2 px-3 py-1 text-sm font-black text-amber-300">
+          <img
+            src={UI_ASSETS.iconZeni}
+            alt={t("zeni")}
+            className="ra-pixel-canvas h-5 w-5 object-contain"
+          />
           {`${profile.zeni} ${t("zeni")}`}
         </div>
       </div>
@@ -131,9 +146,9 @@ export function BattlePassPanel({
                         {`${q.progress}/${q.target}`}
                       </span>
                     </div>
-                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-800">
+                    <div className="ra-bar-track mt-1.5 h-3">
                       <div
-                        className="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all"
+                        className="ra-bar-guard h-full transition-all"
                         style={{ width: `${qPct}%` }}
                       />
                     </div>

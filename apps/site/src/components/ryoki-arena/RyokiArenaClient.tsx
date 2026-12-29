@@ -33,7 +33,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { HUB_BG_URL } from "@/lib/ryoki-arena/asset-manifest";
+import { HUB_BG_URL, UI_ASSETS } from "@/lib/ryoki-arena/asset-manifest";
 import { dragonPixelAudio } from "@/lib/ryoki-arena/audio-engine";
 import {
   ARENA_MAPS,
@@ -1113,10 +1113,14 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
           </button>
 
           <div
-            className="flex items-center gap-1.5 rounded-full border-2 border-amber-400 bg-amber-950/50 px-3 py-0.5 text-xs font-black text-amber-300"
+            className="ra-tex-slot-gold flex items-center gap-1.5 px-3 py-0.5 text-xs font-black text-amber-300"
             title={profile.zeniLinkedToBot ? t("zeniSyncedBadge") : t("zeniLocalBadge")}
           >
-            <Coins className="h-3.5 w-3.5" />
+            <img
+              src={UI_ASSETS.iconZeni}
+              alt={t("zeni")}
+              className="ra-pixel-canvas h-4 w-4 object-contain"
+            />
             {`${profile.zeni} ${t("zeni")}`}
           </div>
         </div>
@@ -1249,9 +1253,9 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
             backgroundImage: `linear-gradient(135deg, rgba(2,6,23,0.92) 0%, rgba(15,23,42,0.82) 55%, rgba(2,6,23,0.94) 100%), url("${HUB_BG_URL}")`,
           }}
         >
-          <div className="grid gap-6 lg:grid-cols-[290px_1fr]">
+          <div className="grid gap-6 lg:grid-cols-[296px_1fr]">
             {/* Left: Full-Body Animated Fighter Showcase */}
-            <div className="flex flex-col justify-between rounded-2xl border border-amber-400/50 bg-slate-950/88 p-4 shadow-xl backdrop-blur">
+            <div className="ra-tex-panel-blue flex flex-col justify-between p-3.5 shadow-xl">
               <div className="flex flex-col items-center text-center">
                 <div className="relative w-full overflow-hidden rounded-xl border border-slate-700/80 bg-slate-950">
                   <canvas
@@ -1303,9 +1307,9 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                       })}
                     </span>
                   </div>
-                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-800">
+                  <div className="ra-bar-track mt-1.5 h-3">
                     <div
-                      className="h-full bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-400"
+                      className="ra-bar-ki h-full transition-all"
                       style={{
                         width: `${Math.min(100, Math.round((profile.battlePass.tier / profile.battlePass.maxTier) * 100))}%`,
                       }}
@@ -1350,43 +1354,47 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                   <button
                     type="button"
                     onClick={() => startMode("pvp")}
-                    className={`group relative overflow-hidden rounded-2xl border-2 border-amber-400/80 bg-gradient-to-br from-amber-500/25 via-slate-900/95 to-orange-950/90 p-4 text-left shadow-xl transition hover:-translate-y-0.5 hover:border-amber-300 ${
+                    className={`ra-tex-prize-gold ra-card-interactive group relative overflow-hidden p-3 text-left shadow-xl ${
                       gamepadSnap.connected && hubPadIdx === 0 ? "ring-4 ring-white" : ""
                     }`}
                   >
                     <div className="flex items-start justify-between">
-                      <div className="rounded-xl bg-amber-400/20 p-2.5 text-amber-300">
-                        <Swords className="h-6 w-6" />
-                      </div>
-                      <span className="rounded-full border border-amber-400/50 bg-amber-950/70 px-2.5 py-0.5 text-[10px] font-black uppercase text-amber-200">
+                      <img
+                        src={UI_ASSETS.badgeOffensive}
+                        alt=""
+                        className="ra-pixel-canvas h-10 w-auto object-contain"
+                      />
+                      <span className="rounded-full border border-amber-300/70 bg-slate-950/75 px-2.5 py-0.5 text-[10px] font-black uppercase text-amber-200">
                         {t("hubFeaturedTag")}
                       </span>
                     </div>
-                    <div className="mt-3 text-lg font-black uppercase text-white">
+                    <div className="mt-2.5 text-lg font-black uppercase text-white">
                       {t("modePvp")}
                     </div>
-                    <div className="mt-0.5 text-xs text-amber-200/90">{t("hubPvpSub")}</div>
+                    <div className="mt-0.5 text-xs text-amber-100/95">{t("hubPvpSub")}</div>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => startMode("battle_royale")}
-                    className={`group relative overflow-hidden rounded-2xl border-2 border-emerald-400/80 bg-gradient-to-br from-emerald-500/25 via-slate-900/95 to-teal-950/90 p-4 text-left shadow-xl transition hover:-translate-y-0.5 hover:border-emerald-300 ${
+                    className={`ra-tex-panel-blue ra-card-interactive group relative overflow-hidden p-3 text-left shadow-xl ${
                       gamepadSnap.connected && hubPadIdx === 1 ? "ring-4 ring-white" : ""
                     }`}
                   >
                     <div className="flex items-start justify-between">
-                      <div className="rounded-xl bg-emerald-400/20 p-2.5 text-emerald-300">
-                        <Flame className="h-6 w-6" />
-                      </div>
-                      <span className="rounded-full border border-emerald-400/50 bg-emerald-950/70 px-2.5 py-0.5 text-[10px] font-black uppercase text-emerald-200">
+                      <img
+                        src={UI_ASSETS.badgeUnique}
+                        alt=""
+                        className="ra-pixel-canvas h-10 w-auto object-contain"
+                      />
+                      <span className="rounded-full border border-emerald-300/70 bg-emerald-950/80 px-2.5 py-0.5 text-[10px] font-black uppercase text-emerald-200">
                         {t("hubLive247Tag")}
                       </span>
                     </div>
-                    <div className="mt-3 text-lg font-black uppercase text-white">
+                    <div className="mt-2.5 text-lg font-black uppercase text-white">
                       {t("modeBr")}
                     </div>
-                    <div className="mt-0.5 text-xs text-emerald-200/90">
+                    <div className="mt-0.5 text-xs text-sky-100/95">
                       {t("hubBrSub", {
                         first: battleRoyaleKillReward(1),
                         fifth: battleRoyaleKillReward(5),
@@ -1395,12 +1403,12 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                   </button>
                 </div>
 
-                {/* Secondary Play Modes (4 crisp cards) */}
+                {/* Secondary Play Modes (4 crisp textured game slot cards) */}
                 <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                   <button
                     type="button"
                     onClick={() => startMode("boss_raid")}
-                    className={`flex flex-col items-start gap-1 rounded-xl border border-rose-500/60 bg-slate-900/90 p-3 text-left transition hover:-translate-y-0.5 hover:border-rose-400 hover:bg-rose-950/40 ${
+                    className={`ra-tex-slot ra-card-interactive flex flex-col items-start gap-1 p-2.5 text-left ${
                       gamepadSnap.connected && hubPadIdx === 2 ? "ring-4 ring-white" : ""
                     }`}
                   >
@@ -1408,49 +1416,57 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                     <span className="text-xs font-black uppercase text-white">
                       {t("modeBossRaid")}
                     </span>
-                    <span className="text-[10px] text-slate-400">{t("hubBossSub")}</span>
+                    <span className="text-[10px] text-slate-300">{t("hubBossSub")}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => startMode("tournament")}
-                    className={`flex flex-col items-start gap-1 rounded-xl border border-amber-500/60 bg-slate-900/90 p-3 text-left transition hover:-translate-y-0.5 hover:border-amber-400 hover:bg-amber-950/40 ${
+                    className={`ra-tex-slot ra-card-interactive flex flex-col items-start gap-1 p-2.5 text-left ${
                       gamepadSnap.connected && hubPadIdx === 3 ? "ring-4 ring-white" : ""
                     }`}
                   >
-                    <Trophy className="h-5 w-5 text-amber-400" />
+                    <img
+                      src={UI_ASSETS.iconTrophy}
+                      alt=""
+                      className="ra-pixel-canvas h-5 w-5 object-contain"
+                    />
                     <span className="text-xs font-black uppercase text-white">
                       {t("modeTournament")}
                     </span>
-                    <span className="text-[10px] text-slate-400">{t("hubTournamentSub")}</span>
+                    <span className="text-[10px] text-slate-300">{t("hubTournamentSub")}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => startMode("local_2p")}
-                    className={`flex flex-col items-start gap-1 rounded-xl border border-sky-500/60 bg-slate-900/90 p-3 text-left transition hover:-translate-y-0.5 hover:border-sky-400 hover:bg-sky-950/40 ${
+                    className={`ra-tex-slot ra-card-interactive flex flex-col items-start gap-1 p-2.5 text-left ${
                       gamepadSnap.connected && hubPadIdx === 4 ? "ring-4 ring-white" : ""
                     }`}
                   >
-                    <Users className="h-5 w-5 text-sky-400" />
+                    <Users className="h-5 w-5 text-sky-300" />
                     <span className="text-xs font-black uppercase text-white">
                       {t("modeLocal2p")}
                     </span>
-                    <span className="text-[10px] text-slate-400">{t("hubLocal2pSub")}</span>
+                    <span className="text-[10px] text-slate-300">{t("hubLocal2pSub")}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => startMode("training")}
-                    className={`flex flex-col items-start gap-1 rounded-xl border border-purple-500/60 bg-slate-900/90 p-3 text-left transition hover:-translate-y-0.5 hover:border-purple-400 hover:bg-purple-950/40 ${
+                    className={`ra-tex-slot ra-card-interactive flex flex-col items-start gap-1 p-2.5 text-left ${
                       gamepadSnap.connected && hubPadIdx === 5 ? "ring-4 ring-white" : ""
                     }`}
                   >
-                    <Shield className="h-5 w-5 text-purple-400" />
+                    <img
+                      src={UI_ASSETS.badgeShield}
+                      alt=""
+                      className="ra-pixel-canvas h-5 w-auto object-contain"
+                    />
                     <span className="text-xs font-black uppercase text-white">
                       {t("modeTraining")}
                     </span>
-                    <span className="text-[10px] text-slate-400">{t("hubTrainingSub")}</span>
+                    <span className="text-[10px] text-slate-300">{t("hubTrainingSub")}</span>
                   </button>
                 </div>
               </div>
@@ -1463,15 +1479,19 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                     dragonPixelAudio.playSfx("ui_select", { volume: 0.45 });
                     setScreen("arcade");
                   }}
-                  className="flex items-center justify-between rounded-xl border-2 border-purple-400/70 bg-gradient-to-r from-purple-950/80 to-indigo-950/80 px-4 py-3 text-left transition hover:border-amber-300"
+                  className="ra-tex-slot-gold ra-card-interactive flex items-center justify-between px-3 py-2 text-left"
                 >
                   <div>
                     <div className="text-xs font-black uppercase text-amber-300">
                       {t("v10HubArcadeBtn")}
                     </div>
-                    <div className="text-[10px] text-purple-200">{t("v10HubArcadeSub")}</div>
+                    <div className="text-[10px] text-slate-200">{t("v10HubArcadeSub")}</div>
                   </div>
-                  <Flame className="h-5 w-5 text-amber-300" />
+                  <img
+                    src={UI_ASSETS.bannerPassWarriors}
+                    alt=""
+                    className="ra-pixel-canvas h-10 w-auto object-contain"
+                  />
                 </button>
                 <button
                   type="button"
@@ -1479,15 +1499,19 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                     dragonPixelAudio.playSfx("ui_select", { volume: 0.45 });
                     setScreen("social");
                   }}
-                  className="flex items-center justify-between rounded-xl border-2 border-sky-400/70 bg-gradient-to-r from-sky-950/80 to-emerald-950/80 px-4 py-3 text-left transition hover:border-amber-300"
+                  className="ra-tex-slot-gold ra-card-interactive flex items-center justify-between px-3 py-2 text-left"
                 >
                   <div>
                     <div className="text-xs font-black uppercase text-emerald-300">
                       {t("v10HubSocialBtn")}
                     </div>
-                    <div className="text-[10px] text-sky-200">{t("v10HubSocialSub")}</div>
+                    <div className="text-[10px] text-slate-200">{t("v10HubSocialSub")}</div>
                   </div>
-                  <Crown className="h-5 w-5 text-emerald-300" />
+                  <img
+                    src={UI_ASSETS.iconCrown}
+                    alt=""
+                    className="ra-pixel-canvas h-8 w-auto object-contain"
+                  />
                 </button>
               </div>
 
@@ -1929,18 +1953,18 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                         {`${hud.player.hp}/${hud.player.maxHp}`}
                       </span>
                     </div>
-                    <div className="ra-bar-glass mt-1 h-3.5 rounded bg-slate-800">
+                    <div className="ra-bar-track mt-1 h-4">
                       <div
-                        className="h-full bg-gradient-to-r from-emerald-500 via-lime-400 to-lime-300 transition-all duration-150"
+                        className="ra-bar-hp h-full transition-all duration-150"
                         style={{
                           width: `${Math.max(0, Math.min(100, (hud.player.hp / hud.player.maxHp) * 100))}%`,
                         }}
                       />
                     </div>
                     <div className="mt-1 flex items-center gap-2">
-                      <div className="ra-bar-glass h-2.5 flex-1 rounded bg-slate-800">
+                      <div className="ra-bar-track h-3 flex-1">
                         <div
-                          className="h-full bg-gradient-to-r from-sky-500 via-cyan-300 to-yellow-300 transition-all duration-150"
+                          className="ra-bar-ki h-full transition-all duration-150"
                           style={{
                             width: `${Math.max(0, Math.min(100, (hud.player.ki / hud.player.maxKi) * 100))}%`,
                           }}
@@ -2015,7 +2039,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                     </div>
                   )}
                   {hud.player.comboCount >= 2 && (
-                    <div className="mt-1 rounded bg-gradient-to-r from-orange-500 to-amber-400 px-2.5 py-0.5 text-[11px] font-black text-slate-950 shadow">
+                    <div className="ra-combo-splat mt-1 px-4 py-1 text-[11px] font-black text-amber-300 drop-shadow">
                       {t("hudHitsCombo", {
                         count: hud.player.comboCount,
                         dmg: hud.player.comboDamage,

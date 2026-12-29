@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { ArrowUpCircle, Flame, Lock, ShieldCheck, Sparkles, Swords, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { UI_ASSETS } from "@/lib/ryoki-arena/asset-manifest";
 import { dragonPixelAudio } from "@/lib/ryoki-arena/audio-engine";
 import {
   MAX_EVOLUTION_RANK,
@@ -89,16 +90,27 @@ export function SkillTreePanel({
     profile.zeni >= profile.nextEvolutionCost;
 
   return (
-    <div className="ra-gold-frame rounded-xl p-4 sm:p-6">
+    <div className="ra-studio-shell rounded-3xl p-4 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="ra-gold-text text-xl font-black uppercase sm:text-2xl">
-            {t("skillsTitle")}
-          </h2>
-          <p className="text-xs text-slate-300">{t("skillsSubtitle")}</p>
+        <div className="flex items-center gap-3">
+          <img
+            src={UI_ASSETS.badgeOffensive}
+            alt=""
+            className="ra-pixel-canvas hidden h-10 w-auto object-contain sm:block"
+          />
+          <div>
+            <h2 className="ra-gold-text text-xl font-black uppercase sm:text-2xl">
+              {t("skillsTitle")}
+            </h2>
+            <p className="text-xs text-slate-300">{t("skillsSubtitle")}</p>
+          </div>
         </div>
-        <div className="flex items-center gap-2 rounded-full border-2 border-amber-400 bg-slate-950 px-4 py-1 text-sm font-black text-amber-300">
-          <Zap className="h-4 w-4" />
+        <div className="ra-tex-slot-gold flex items-center gap-2 px-3 py-1 text-sm font-black text-amber-300">
+          <img
+            src={UI_ASSETS.iconCrystal}
+            alt=""
+            className="ra-pixel-canvas h-5 w-5 object-contain"
+          />
           {`${profile.skillPoints} ${t("pointsAvailable")}`}
         </div>
       </div>

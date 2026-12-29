@@ -23,48 +23,129 @@
   image-rendering: pixelated;
 }
 
+/* Real Dragon Crystal diagonal-stripe indigo studio wallpaper */
 .ra-studio-shell {
-  border: 1.5px solid rgba(251, 191, 36, 0.45);
+  border: 2px solid rgba(251, 191, 36, 0.6);
   background:
-    radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.12), transparent 42%),
-    radial-gradient(circle at 88% 0%, rgba(245, 158, 11, 0.1), transparent 40%),
-    linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(2, 6, 23, 0.98) 100%);
+    linear-gradient(180deg, rgba(10, 16, 36, 0.72) 0%, rgba(4, 8, 22, 0.9) 100%),
+    url("/dragon-pixel/ui/screen_bg.png") center / cover no-repeat;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 18px 40px rgba(0, 0, 0, 0.55);
+    inset 0 1px 0 rgba(254, 240, 138, 0.22),
+    0 18px 40px rgba(0, 0, 0, 0.58);
 }
 
 .ra-gold-frame {
-  border: 1.5px solid rgba(245, 158, 11, 0.65);
+  border: 2px solid rgba(245, 158, 11, 0.72);
   box-shadow:
-    inset 0 1px 0 rgba(254, 240, 138, 0.2),
-    0 14px 34px rgba(0, 0, 0, 0.5);
+    inset 0 1px 0 rgba(254, 240, 138, 0.25),
+    0 14px 34px rgba(0, 0, 0, 0.52);
   background:
-    radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.14), transparent 52%),
-    linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(2, 6, 23, 0.98) 100%);
+    linear-gradient(180deg, rgba(12, 20, 46, 0.74) 0%, rgba(4, 9, 24, 0.92) 100%),
+    url("/dragon-pixel/ui/screen_bg.png") center / cover no-repeat;
 }
 
+/* Real WOTU seamless royal-blue diamond pattern for Admin Studio */
+.ra-wotu-studio {
+  background:
+    linear-gradient(180deg, rgba(8, 15, 38, 0.58) 0%, rgba(2, 6, 23, 0.85) 100%),
+    url("/dragon-pixel/ui/menu_diamond_tile.png") repeat;
+  background-size: auto, 96px 96px;
+  border: 2px solid rgba(96, 165, 250, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(191, 219, 254, 0.22),
+    0 16px 36px rgba(0, 0, 0, 0.58);
+}
+
+/* Real 9-slice game panels & inventory slots */
+.ra-tex-panel {
+  border-style: solid;
+  border-width: 10px;
+  border-color: transparent;
+  border-image-source: url("/dragon-pixel/ui/panel_dark.png");
+  border-image-slice: 24 fill;
+  border-image-repeat: stretch;
+  background: transparent;
+}
+
+.ra-tex-panel-blue {
+  border-style: solid;
+  border-width: 12px;
+  border-color: transparent;
+  border-image-source: url("/dragon-pixel/ui/panel_blue.png");
+  border-image-slice: 28 fill;
+  border-image-repeat: stretch;
+  background: transparent;
+}
+
+.ra-tex-slot {
+  border-style: solid;
+  border-width: 8px;
+  border-color: transparent;
+  border-image-source: url("/dragon-pixel/ui/slot_blue.png");
+  border-image-slice: 24 fill;
+  border-image-repeat: stretch;
+  background: transparent;
+}
+
+.ra-tex-slot-active {
+  border-style: solid;
+  border-width: 8px;
+  border-color: transparent;
+  border-image-source: url("/dragon-pixel/ui/slot_premium.png");
+  border-image-slice: 24 fill;
+  border-image-repeat: stretch;
+  background: transparent;
+}
+
+.ra-tex-slot-gold {
+  border-style: solid;
+  border-width: 8px;
+  border-color: transparent;
+  border-image-source: url("/dragon-pixel/ui/slot_gold.png");
+  border-image-slice: 26 fill;
+  border-image-repeat: stretch;
+  background: transparent;
+}
+
+.ra-tex-prize-gold {
+  border-style: solid;
+  border-width: 9px;
+  border-color: transparent;
+  border-image-source: url("/dragon-pixel/ui/prize_card_gold.png");
+  border-image-slice: 26 fill;
+  border-image-repeat: stretch;
+  background: transparent;
+}
+
+.ra-tex-tab-active {
+  border-style: solid;
+  border-width: 8px;
+  border-color: transparent;
+  border-image-source: url("/dragon-pixel/ui/tab_active.png");
+  border-image-slice: 22 fill;
+  border-image-repeat: stretch;
+  background: transparent;
+}
+
+/* Real 9-slice game buttons (Dragon Crystal textures) */
 .ra-btn-pill {
-  border: 1.5px solid rgba(255, 255, 255, 0.28);
-  border-radius: 999px;
-  font-weight: 800;
+  border-style: solid;
+  border-width: 6px;
+  border-color: transparent;
+  border-radius: 14px;
+  font-weight: 900;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    0 4px 12px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.42));
   transition:
     transform 0.12s ease,
-    filter 0.12s ease,
-    box-shadow 0.15s ease;
+    filter 0.12s ease;
 }
 
 .ra-btn-pill:hover:not(:disabled) {
   transform: translateY(-1.5px);
-  filter: brightness(1.08);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    0 8px 18px rgba(0, 0, 0, 0.42);
+  filter: brightness(1.1) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.5));
 }
 
 .ra-btn-pill:active:not(:disabled) {
@@ -72,55 +153,101 @@
 }
 
 .ra-btn-green {
-  border-color: rgba(163, 230, 53, 0.7);
-  background: linear-gradient(180deg, #84cc16 0%, #4d7c0f 100%);
-  color: #052e16;
+  border-image-source: url("/dragon-pixel/ui/btn_green.png");
+  border-image-slice: 26 32 26 32 fill;
+  border-image-repeat: stretch;
+  color: #ffffff;
 }
 
 .ra-btn-gold {
-  border-color: rgba(253, 224, 71, 0.75);
-  background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
+  border-image-source: url("/dragon-pixel/ui/btn_gold.png");
+  border-image-slice: 32 24 32 24 fill;
+  border-image-repeat: stretch;
   color: #1c1917;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
 .ra-btn-silver {
-  border-color: rgba(148, 163, 184, 0.45);
-  background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+  border-image-source: url("/dragon-pixel/ui/btn_navy_gold.png");
+  border-image-slice: 26 32 26 32 fill;
+  border-image-repeat: stretch;
   color: #f8fafc;
 }
 
 .ra-btn-violet {
-  border-color: rgba(192, 132, 252, 0.65);
-  background: linear-gradient(180deg, #a855f7 0%, #6b21a8 100%);
+  border-image-source: url("/dragon-pixel/ui/btn_blue.png");
+  border-image-slice: 24 26 28 26 fill;
+  border-image-repeat: stretch;
   color: #ffffff;
 }
 
-.ra-wotu-studio {
-  background:
-    radial-gradient(circle at 18% 0%, rgba(56, 189, 248, 0.18), transparent 45%),
-    linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(2, 6, 23, 0.98) 100%);
-  border: 1.5px solid rgba(96, 165, 250, 0.55);
-  box-shadow:
-    inset 0 1px 0 rgba(191, 219, 254, 0.16),
-    0 16px 36px rgba(0, 0, 0, 0.55);
+.ra-btn-red {
+  border-image-source: url("/dragon-pixel/ui/btn_red.png");
+  border-image-slice: 24 26 28 26 fill;
+  border-image-repeat: stretch;
+  color: #ffffff;
+}
+
+/* Real 9-slice HUD HP / Ki / Guard progress bars */
+.ra-bar-track {
+  position: relative;
+  overflow: hidden;
+  border-style: solid;
+  border-width: 3px;
+  border-color: transparent;
+  border-image-source: url("/dragon-pixel/ui/bar_back.png");
+  border-image-slice: 10 14 10 14 fill;
+  border-image-repeat: stretch;
+}
+
+.ra-bar-hp {
+  border-style: solid;
+  border-width: 2px;
+  border-color: transparent;
+  border-image-source: url("/dragon-pixel/ui/bar_green.png");
+  border-image-slice: 8 12 8 12 fill;
+  border-image-repeat: stretch;
+}
+
+.ra-bar-ki {
+  border-style: solid;
+  border-width: 2px;
+  border-color: transparent;
+  border-image-source: url("/dragon-pixel/ui/bar_gold.png");
+  border-image-slice: 8 12 8 12 fill;
+  border-image-repeat: stretch;
+}
+
+.ra-bar-guard {
+  border-style: solid;
+  border-width: 2px;
+  border-color: transparent;
+  border-image-source: url("/dragon-pixel/ui/bar_cyan.png");
+  border-image-slice: 8 12 8 12 fill;
+  border-image-repeat: stretch;
+}
+
+.ra-combo-splat {
+  background: url("/dragon-pixel/ui/hud_combo_splat.png") center / contain no-repeat;
+  image-rendering: pixelated;
 }
 
 .ra-card-interactive {
   transition:
     transform 0.14s ease,
+    filter 0.14s ease,
     border-color 0.14s ease,
-    box-shadow 0.16s ease,
-    background-color 0.14s ease;
+    box-shadow 0.16s ease;
 }
 
 .ra-card-interactive:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+  filter: brightness(1.07);
 }
 
 .ra-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgba(251, 191, 36, 0.45) rgba(15, 23, 42, 0.5);
+  scrollbar-color: rgba(251, 191, 36, 0.5) rgba(15, 23, 42, 0.55);
 }
 
 .ra-scroll::-webkit-scrollbar {
@@ -129,17 +256,17 @@
 }
 
 .ra-scroll::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.5);
+  background: rgba(15, 23, 42, 0.55);
   border-radius: 999px;
 }
 
 .ra-scroll::-webkit-scrollbar-thumb {
-  background: rgba(251, 191, 36, 0.45);
+  background: rgba(251, 191, 36, 0.5);
   border-radius: 999px;
 }
 
 .ra-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(251, 191, 36, 0.75);
+  background: rgba(251, 191, 36, 0.8);
 }
 
 .ra-touch-btn {
@@ -171,11 +298,13 @@
 }
 
 .ra-hud-arcade {
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.94) 0%, rgba(2, 6, 23, 0.98) 100%);
-  border: 1.5px solid rgba(251, 191, 36, 0.7);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 10px 26px rgba(0, 0, 0, 0.55);
+  border-style: solid;
+  border-width: 10px;
+  border-color: transparent;
+  border-image-source: url("/dragon-pixel/ui/panel_dark.png");
+  border-image-slice: 24 fill;
+  border-image-repeat: stretch;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
 }
 
 .ra-bar-glass {

@@ -17,6 +17,7 @@ import {
   SFX_URLS,
   SPRITE_POSES,
   STANCE_STYLE_OPTIONS,
+  UI_ASSETS,
   VFX_ASSETS,
   fighterLayerUrl,
   resolveLayerFrame,
@@ -365,6 +366,7 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
       if (m.tile) checkUrl(m.tile);
     }
     checkUrl(HUB_BG_URL);
+    for (const uiUrl of Object.values(UI_ASSETS)) checkUrl(uiUrl);
     for (const p of Object.values(RIVAL_PORTRAITS)) {
       checkUrl(p.face);
       checkUrl(p.icon);

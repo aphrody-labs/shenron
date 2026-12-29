@@ -21,7 +21,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { HUB_BG_URL } from "@/lib/ryoki-arena/asset-manifest";
+import { HUB_BG_URL, UI_ASSETS } from "@/lib/ryoki-arena/asset-manifest";
 import { dragonPixelAudio } from "@/lib/ryoki-arena/audio-engine";
 import {
   COSMETIC_CATALOG,
@@ -415,8 +415,12 @@ export function ShopPanel({
           <span className="rounded-full border border-emerald-400/50 bg-emerald-950/60 px-2.5 py-0.5 text-[10px] font-black uppercase text-emerald-300">
             {profile.zeniLinkedToBot ? t("zeniSyncedBadge") : t("zeniLocalBadge")}
           </span>
-          <div className="flex items-center gap-2 rounded-full border-2 border-amber-400 bg-slate-950 px-4 py-1 text-sm font-black text-amber-300">
-            <Coins className="h-4 w-4" />
+          <div className="ra-tex-slot-gold flex items-center gap-2 px-3 py-1 text-sm font-black text-amber-300">
+            <img
+              src={UI_ASSETS.iconZeni}
+              alt={t("zeni")}
+              className="ra-pixel-canvas h-5 w-5 object-contain"
+            />
             {`${profile.zeni} ${t("zeni")}`}
           </div>
         </div>
@@ -841,8 +845,12 @@ export function ShopPanel({
                               rarity: item.rarity,
                             })
                           }
-                          className={`relative flex flex-col justify-between rounded-xl border-2 bg-slate-900/90 p-3 transition ${
-                            isTrying ? "border-sky-400" : "border-amber-400/50"
+                          className={`ra-card-interactive relative flex flex-col justify-between p-2.5 transition ${
+                            isTrying
+                              ? "ra-tex-tab-active"
+                              : item.rarity === "legendaire" || item.rarity === "tori_kyo"
+                                ? "ra-tex-prize-gold"
+                                : "ra-tex-slot"
                           }`}
                         >
                           {isFlashSale && (

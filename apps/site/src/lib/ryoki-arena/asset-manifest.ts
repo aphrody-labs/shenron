@@ -514,7 +514,43 @@ export const MAP_TILE_GALLERY: readonly { label: string; url: string }[] = [
   { label: "Dalles Dojo", url: "/dragon-pixel/maps/tile_training.png" },
 ] as const;
 
-export const HUB_BG_URL = "/dragon-pixel/maps/hub_bg.png";
+export const HUB_BG_URL = "/dragon-pixel/ui/tenkaichi_hub_bg.png";
+
+/** Real UI & HUD textures imported directly from the Dragon Pixel asset packs */
+export const UI_ASSETS = {
+  screenBg: "/dragon-pixel/ui/screen_bg.png",
+  tenkaichiHubBg: "/dragon-pixel/ui/tenkaichi_hub_bg.png",
+  menuDiamondTile: "/dragon-pixel/ui/menu_diamond_tile.png",
+  panelBlue: "/dragon-pixel/ui/panel_blue.png",
+  panelDark: "/dragon-pixel/ui/panel_dark.png",
+  windowOrnate: "/dragon-pixel/ui/window_ornate.png",
+  btnGreen: "/dragon-pixel/ui/btn_green.png",
+  btnBlue: "/dragon-pixel/ui/btn_blue.png",
+  btnNavyGold: "/dragon-pixel/ui/btn_navy_gold.png",
+  btnRed: "/dragon-pixel/ui/btn_red.png",
+  btnGold: "/dragon-pixel/ui/btn_gold.png",
+  slotBlue: "/dragon-pixel/ui/slot_blue.png",
+  slotGold: "/dragon-pixel/ui/slot_gold.png",
+  slotPremium: "/dragon-pixel/ui/slot_premium.png",
+  prizeCardGold: "/dragon-pixel/ui/prize_card_gold.png",
+  tabActive: "/dragon-pixel/ui/tab_active.png",
+  pillGold: "/dragon-pixel/ui/pill_gold.png",
+  barBack: "/dragon-pixel/ui/bar_back.png",
+  barGreen: "/dragon-pixel/ui/bar_green.png",
+  barGold: "/dragon-pixel/ui/bar_gold.png",
+  barCyan: "/dragon-pixel/ui/bar_cyan.png",
+  iconZeni: "/dragon-pixel/ui/icon_zeni.png",
+  iconCrystal: "/dragon-pixel/ui/icon_crystal.png",
+  iconSilverCoin: "/dragon-pixel/ui/icon_silver_coin.png",
+  iconCrown: "/dragon-pixel/ui/icon_crown.png",
+  iconTrophy: "/dragon-pixel/ui/icon_trophy.png",
+  badgeOffensive: "/dragon-pixel/ui/badge_offensive.png",
+  badgeShield: "/dragon-pixel/ui/badge_shield.png",
+  badgeUnique: "/dragon-pixel/ui/badge_unique.png",
+  bannerPassWarriors: "/dragon-pixel/ui/banner_pass_warriors.png",
+  iconCrateStrip2: "/dragon-pixel/ui/icon_crate_strip2.png",
+  hudComboSplat: "/dragon-pixel/ui/hud_combo_splat.png",
+} as const;
 
 export const RIVAL_PORTRAITS = {
   neff: {
