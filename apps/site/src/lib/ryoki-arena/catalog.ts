@@ -1,5 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
-import { FACE_STYLE_FRAMES, MAP_ASSET_URLS } from "./asset-manifest";
+import {
+  BACK_FRAME_INDEX,
+  BOOTS_FRAME_INDEX,
+  BOTTOM_FRAME_INDEX,
+  FACE_STYLE_FRAMES,
+  FIGHTER_LAYER_FRAME_COUNTS,
+  GLOVES_FRAME_INDEX,
+  HAIR_FRAME_INDEX,
+  MAP_ASSET_URLS,
+  MASK_FRAME_INDEX,
+  TOP_FRAME_MAP,
+} from "./asset-manifest";
 import type {
   AchievementDef,
   AchievementState,
@@ -69,6 +80,8 @@ export const COSMETIC_SLOT_LABELS: Record<CosmeticItem["slot"], string> = {
   hair: "Cheveux",
   mask: "Masque",
   top: "Haut / Armure",
+  overtop: "Veste / Sur-armure",
+  belt: "Ceinture",
   bottom: "Pantalon",
   boots: "Bottes",
   gloves: "Gants",
@@ -636,37 +649,81 @@ export function computeStats(input: {
 }
 
 export const SKIN_PALETTE = [
+  "#fff1e6",
+  "#fde4cf",
   "#fbd3b6",
   "#f1c27d",
   "#e0ac69",
   "#c68642",
+  "#a66a38",
   "#8d5524",
+  "#6b3e1b",
+  "#4a2810",
   "#b4e1fa",
+  "#60a5fa",
+  "#38bdf8",
+  "#22d3ee",
   "#a3e635",
+  "#4ade80",
+  "#15803d",
   "#c084fc",
+  "#a855f7",
   "#f472b6",
+  "#f87171",
+  "#dc2626",
   "#e2e8f0",
   "#94a3b8",
-  "#f87171",
 ] as const;
 
 export const COLOR_PALETTE = [
+  "#020617",
   "#0f172a",
+  "#1e293b",
   "#334155",
+  "#64748b",
   "#94a3b8",
+  "#cbd5e1",
   "#f8fafc",
+  "#7f1d1d",
+  "#b91c1c",
+  "#dc2626",
   "#ef4444",
+  "#f87171",
+  "#fb7185",
+  "#f43f5e",
+  "#be123c",
+  "#7c2d12",
+  "#c2410c",
+  "#ea580c",
   "#f97316",
+  "#fb923c",
+  "#fdba74",
+  "#b45309",
+  "#f59e0b",
   "#facc15",
+  "#fde047",
+  "#fef08a",
+  "#a3e635",
+  "#84cc16",
+  "#4d7c0f",
+  "#14532d",
+  "#16a34a",
   "#22c55e",
+  "#4ade80",
+  "#10b981",
+  "#14b8a6",
+  "#0d9488",
   "#06b6d4",
+  "#22d3ee",
+  "#38bdf8",
+  "#0284c7",
+  "#1d4ed8",
   "#3b82f6",
   "#6366f1",
+  "#4338ca",
+  "#7e22ce",
   "#a855f7",
   "#ec4899",
-  "#f43f5e",
-  "#14b8a6",
-  "#84cc16",
 ] as const;
 
 export const DEFAULT_APPEARANCE: AppearanceConfig = {
@@ -681,6 +738,10 @@ export const DEFAULT_APPEARANCE: AppearanceConfig = {
   maskColor: "#334155",
   topStyle: "gi_turtle",
   topColor: "#f97316",
+  overtopStyle: "auto",
+  overtopColor: "#f97316",
+  beltStyle: "auto",
+  beltColor: "#1d4ed8",
   bottomStyle: "pants_gi",
   bottomColor: "#f97316",
   bootsStyle: "boots_classic",
@@ -796,8 +857,8 @@ export const WEAPONS: Record<UnlockableWeaponId, WeaponDefinition> = {
   },
 };
 
-export const COSMETIC_CATALOG: readonly CosmeticItem[] = [
-  // BASE (free at character creation)
+const NAMED_COSMETIC_CATALOG: readonly CosmeticItem[] = [
+  // BASE (free at character creation by default — configurable via Admin Studio)
   { id: "hair_spiky_base", slot: "hair", name: "Pointes Classiques", rarity: "base", price: 0, previewColor: "#0f172a", styleKey: "spiky_base" },
   { id: "hair_spiky_ascended", slot: "hair", name: "Pointes Éveillées", rarity: "base", price: 0, previewColor: "#facc15", styleKey: "spiky_ascended" },
   { id: "hair_widow", slot: "hair", name: "Coupe Prince", rarity: "base", price: 0, previewColor: "#1e293b", styleKey: "widow" },
@@ -806,6 +867,10 @@ export const COSMETIC_CATALOG: readonly CosmeticItem[] = [
   { id: "mask_bandana", slot: "mask", name: "Bandeau de Combat", rarity: "base", price: 0, previewColor: "#ef4444", styleKey: "bandana" },
   { id: "top_gi_turtle", slot: "top", name: "Kimono Classique", rarity: "base", price: 0, previewColor: "#f97316", styleKey: "gi_turtle" },
   { id: "top_tunic_basic", slot: "top", name: "Tunique d'Entraînement", rarity: "base", price: 0, previewColor: "#3b82f6", styleKey: "tunic" },
+  { id: "overtop_auto", slot: "overtop", name: "Sur-armure Auto (Tenue)", rarity: "base", price: 0, previewColor: "#94a3b8", styleKey: "auto" },
+  { id: "overtop_none", slot: "overtop", name: "Sans Veste", rarity: "base", price: 0, previewColor: "#64748b", styleKey: "none" },
+  { id: "belt_auto", slot: "belt", name: "Ceinture Auto (Tenue)", rarity: "base", price: 0, previewColor: "#94a3b8", styleKey: "auto" },
+  { id: "belt_none", slot: "belt", name: "Sans Ceinture", rarity: "base", price: 0, previewColor: "#64748b", styleKey: "none" },
   { id: "bottom_pants_gi", slot: "bottom", name: "Pantalon Arts Martiaux", rarity: "base", price: 0, previewColor: "#f97316", styleKey: "pants_gi" },
   { id: "boots_classic", slot: "boots", name: "Bottes Simples", rarity: "base", price: 0, previewColor: "#1d4ed8", styleKey: "boots_classic" },
   { id: "gloves_wrist", slot: "gloves", name: "Poignets Tissus", rarity: "base", price: 0, previewColor: "#1d4ed8", styleKey: "wrist_bands" },
@@ -821,6 +886,9 @@ export const COSMETIC_CATALOG: readonly CosmeticItem[] = [
   { id: "gloves_tape", slot: "gloves", name: "Bandages Martiaux", rarity: "commun", price: 50, previewColor: "#f8fafc", styleKey: "bandages" },
   { id: "back_scarf_wind", slot: "back", name: "Écharpe du Vent", rarity: "commun", price: 50, previewColor: "#ef4444", styleKey: "scarf_wind" },
   { id: "ki_azure", slot: "ki_color", name: "Énergie Azur", rarity: "commun", price: 50, previewColor: "#38bdf8", styleKey: "#38bdf8" },
+  { id: "ki_emerald", slot: "ki_color", name: "Énergie Émeraude", rarity: "commun", price: 50, previewColor: "#22c55e", styleKey: "#22c55e" },
+  { id: "ki_orange", slot: "ki_color", name: "Énergie Solaire", rarity: "commun", price: 50, previewColor: "#f97316", styleKey: "#f97316" },
+  { id: "ki_lime", slot: "ki_color", name: "Énergie Lime", rarity: "commun", price: 50, previewColor: "#84cc16", styleKey: "#84cc16" },
 
   // RARE (100 Zeni)
   { id: "hair_long_wild", slot: "hair", name: "Crinière Sauvage", rarity: "rare", price: 100, previewColor: "#0f172a", styleKey: "long_wild" },
@@ -835,6 +903,9 @@ export const COSMETIC_CATALOG: readonly CosmeticItem[] = [
   { id: "back_sword_sheath", slot: "back", name: "Fourreau Dorsal", rarity: "rare", price: 100, previewColor: "#cbd5e1", styleKey: "sword_sheath" },
   { id: "aura_flame", slot: "aura", name: "Aura Flamme Ardente", rarity: "rare", price: 100, previewColor: "#facc15", styleKey: "aura_flame" },
   { id: "ki_violet", slot: "ki_color", name: "Énergie Namek Violet", rarity: "rare", price: 100, previewColor: "#a855f7", styleKey: "#a855f7" },
+  { id: "ki_cyan", slot: "ki_color", name: "Énergie Cyan Glacé", rarity: "rare", price: 100, previewColor: "#22d3ee", styleKey: "#22d3ee" },
+  { id: "ki_teal", slot: "ki_color", name: "Énergie Turquoise", rarity: "rare", price: 100, previewColor: "#14b8a6", styleKey: "#14b8a6" },
+  { id: "ki_cobalt", slot: "ki_color", name: "Énergie Cobalt", rarity: "rare", price: 100, previewColor: "#3b82f6", styleKey: "#3b82f6" },
 
   // ULTRA RARE (500 Zeni)
   { id: "hair_ssj3", slot: "hair", name: "Chevelure Cascade", rarity: "ultra_rare", price: 500, previewColor: "#facc15", styleKey: "cascade" },
@@ -847,6 +918,8 @@ export const COSMETIC_CATALOG: readonly CosmeticItem[] = [
   { id: "back_wings_energy", slot: "back", name: "Ailes d'Énergie", rarity: "ultra_rare", price: 500, previewColor: "#38bdf8", secondaryColor: "#c084fc", styleKey: "wings_energy" },
   { id: "aura_lightning", slot: "aura", name: "Aura Éclairs", rarity: "ultra_rare", price: 500, previewColor: "#60a5fa", styleKey: "aura_lightning" },
   { id: "ki_rose", slot: "ki_color", name: "Énergie Rosée", rarity: "ultra_rare", price: 500, previewColor: "#ec4899", styleKey: "#ec4899" },
+  { id: "ki_indigo", slot: "ki_color", name: "Énergie Indigo", rarity: "ultra_rare", price: 500, previewColor: "#6366f1", styleKey: "#6366f1" },
+  { id: "ki_shadow", slot: "ki_color", name: "Énergie Ténèbres", rarity: "ultra_rare", price: 500, previewColor: "#0f172a", styleKey: "#0f172a" },
 
   // LEGENDAIRE (1 000 Zeni)
   { id: "hair_divine_spike", slot: "hair", name: "Couronne Divine", rarity: "legendaire", price: 1000, previewColor: "#f43f5e", styleKey: "divine_spike" },
@@ -859,6 +932,8 @@ export const COSMETIC_CATALOG: readonly CosmeticItem[] = [
   { id: "back_halo_divine", slot: "back", name: "Halo Divin", rarity: "legendaire", price: 1000, previewColor: "#fde047", styleKey: "halo_divine" },
   { id: "aura_galaxy", slot: "aura", name: "Aura Cosmique", rarity: "legendaire", price: 1000, previewColor: "#c084fc", styleKey: "aura_galaxy" },
   { id: "ki_crimson", slot: "ki_color", name: "Énergie Écarlate", rarity: "legendaire", price: 1000, previewColor: "#ef4444", styleKey: "#ef4444" },
+  { id: "ki_amethyst", slot: "ki_color", name: "Énergie Améthyste", rarity: "legendaire", price: 1000, previewColor: "#c084fc", styleKey: "#c084fc" },
+  { id: "ki_ruby", slot: "ki_color", name: "Énergie Rubis", rarity: "legendaire", price: 1000, previewColor: "#f43f5e", styleKey: "#f43f5e" },
 
   // TORI-KYO (10 000 Zeni)
   { id: "hair_torikyo", slot: "hair", name: "Chevelure Tori-Kyo", rarity: "tori_kyo", price: 10000, previewColor: "#f8fafc", secondaryColor: "#f43f5e", styleKey: "torikyo" },
@@ -866,9 +941,128 @@ export const COSMETIC_CATALOG: readonly CosmeticItem[] = [
   { id: "back_mantle_supreme", slot: "back", name: "Manteau Dragon Suprême", rarity: "tori_kyo", price: 10000, previewColor: "#f43f5e", secondaryColor: "#fde047", styleKey: "mantle_supreme" },
   { id: "aura_torikyo", slot: "aura", name: "Aura Tori-Kyo Suprême", rarity: "tori_kyo", price: 10000, previewColor: "#f43f5e", styleKey: "aura_torikyo" },
   { id: "ki_torikyo", slot: "ki_color", name: "Énergie Tori-Kyo", rarity: "tori_kyo", price: 10000, previewColor: "#f8fafc", styleKey: "#f8fafc" },
-] as const;
+];
+
+function buildFullSpriteCatalog(): readonly CosmeticItem[] {
+  const items: CosmeticItem[] = [...NAMED_COSMETIC_CATALOG];
+
+  const slotConfigs: readonly {
+    slot: CosmeticItem["slot"];
+    prefix: string;
+    labelPrefix: string;
+    count: number;
+    usedFrames: Set<number>;
+    palette: readonly string[];
+  }[] = [
+    {
+      slot: "hair",
+      prefix: "hair_f",
+      labelPrefix: "Coiffure",
+      count: FIGHTER_LAYER_FRAME_COUNTS.hair,
+      usedFrames: new Set(Object.values(HAIR_FRAME_INDEX)),
+      palette: ["#0f172a", "#facc15", "#ef4444", "#38bdf8", "#a855f7", "#f8fafc", "#f97316", "#22c55e"],
+    },
+    {
+      slot: "mask",
+      prefix: "mask_f",
+      labelPrefix: "Masque / Visière",
+      count: FIGHTER_LAYER_FRAME_COUNTS.mask,
+      usedFrames: new Set(Object.values(MASK_FRAME_INDEX)),
+      palette: ["#334155", "#ef4444", "#22c55e", "#38bdf8", "#f59e0b", "#a855f7", "#f8fafc", "#ec4899"],
+    },
+    {
+      slot: "top",
+      prefix: "top_f",
+      labelPrefix: "Tenue Haut",
+      count: FIGHTER_LAYER_FRAME_COUNTS.top,
+      usedFrames: new Set(Object.values(TOP_FRAME_MAP).map((t) => t.topFrame)),
+      palette: ["#f97316", "#1d4ed8", "#1e293b", "#dc2626", "#16a34a", "#7e22ce", "#e2e8f0", "#f59e0b"],
+    },
+    {
+      slot: "overtop",
+      prefix: "overtop_f",
+      labelPrefix: "Veste / Armure",
+      count: FIGHTER_LAYER_FRAME_COUNTS.overtop,
+      usedFrames: new Set<number>(),
+      palette: ["#1e293b", "#f8fafc", "#dc2626", "#0284c7", "#f59e0b", "#7e22ce", "#16a34a", "#f97316"],
+    },
+    {
+      slot: "belt",
+      prefix: "belt_f",
+      labelPrefix: "Ceinture",
+      count: FIGHTER_LAYER_FRAME_COUNTS.belt,
+      usedFrames: new Set<number>(),
+      palette: ["#1d4ed8", "#facc15", "#dc2626", "#0f172a", "#f8fafc", "#a855f7", "#22c55e", "#f97316"],
+    },
+    {
+      slot: "bottom",
+      prefix: "bottom_f",
+      labelPrefix: "Pantalon",
+      count: FIGHTER_LAYER_FRAME_COUNTS.bottom,
+      usedFrames: new Set(Object.values(BOTTOM_FRAME_INDEX)),
+      palette: ["#1e293b", "#f97316", "#1d4ed8", "#312e81", "#dc2626", "#334155", "#14532d", "#f8fafc"],
+    },
+    {
+      slot: "boots",
+      prefix: "boots_f",
+      labelPrefix: "Bottes",
+      count: FIGHTER_LAYER_FRAME_COUNTS.boots,
+      usedFrames: new Set(Object.values(BOOTS_FRAME_INDEX)),
+      palette: ["#1d4ed8", "#f8fafc", "#0f172a", "#facc15", "#dc2626", "#06b6d4", "#a855f7", "#16a34a"],
+    },
+    {
+      slot: "gloves",
+      prefix: "gloves_f",
+      labelPrefix: "Gants / Poignets",
+      count: FIGHTER_LAYER_FRAME_COUNTS.gloves,
+      usedFrames: new Set(Object.values(GLOVES_FRAME_INDEX)),
+      palette: ["#1d4ed8", "#f8fafc", "#dc2626", "#facc15", "#334155", "#22c55e", "#a855f7", "#f97316"],
+    },
+    {
+      slot: "back",
+      prefix: "back_f",
+      labelPrefix: "Accessoire Dos",
+      count: FIGHTER_LAYER_FRAME_COUNTS.back,
+      usedFrames: new Set(Object.values(BACK_FRAME_INDEX)),
+      palette: ["#dc2626", "#38bdf8", "#facc15", "#a855f7", "#f8fafc", "#1e293b", "#f97316", "#22c55e"],
+    },
+  ];
+
+  for (const cfg of slotConfigs) {
+    for (let frame = 1; frame <= cfg.count; frame++) {
+      if (cfg.usedFrames.has(frame)) continue;
+      const ratio = frame / cfg.count;
+      let rarity: RarityTier = "commun";
+      if (ratio > 0.88) rarity = "legendaire";
+      else if (ratio > 0.65) rarity = "ultra_rare";
+      else if (ratio > 0.35) rarity = "rare";
+      items.push({
+        id: `${cfg.prefix}${frame}`,
+        slot: cfg.slot,
+        name: `${cfg.labelPrefix} #${frame}`,
+        rarity,
+        price: RARITY_PRICES[rarity],
+        previewColor: cfg.palette[frame % cfg.palette.length]!,
+        styleKey: `frame_${frame}`,
+      });
+    }
+  }
+
+  return items;
+}
+
+export const COSMETIC_CATALOG: readonly CosmeticItem[] = buildFullSpriteCatalog();
 
 export const COSMETIC_BY_ID = new Map(COSMETIC_CATALOG.map((c) => [c.id, c]));
+
+export const DEFAULT_BASE_COSMETIC_IDS: readonly string[] = COSMETIC_CATALOG.filter(
+  (c) => c.rarity === "base",
+).map((c) => c.id);
+
+export function effectiveCosmeticPrice(item: CosmeticItem, baseIdSet: ReadonlySet<string>): number {
+  if (baseIdSet.has(item.id)) return 0;
+  return item.price > 0 ? item.price : RARITY_PRICES.commun;
+}
 
 export const SKILL_SLOTS: readonly {
   id: SkillSlotId;
@@ -1323,10 +1517,12 @@ export function buildDailyShopOffers(
   dateKey: string,
   ownedCosmetics: readonly string[],
   dailyClaimedOfferIds: readonly string[],
+  baseCosmeticIds: readonly string[] = DEFAULT_BASE_COSMETIC_IDS,
 ): DailyShopOffer[] {
   const owned = new Set(ownedCosmetics);
   const claimed = new Set(dailyClaimedOfferIds);
-  const pool = COSMETIC_CATALOG.filter((c) => c.rarity !== "base" && c.rarity !== "tori_kyo");
+  const baseSet = new Set(baseCosmeticIds);
+  const pool = COSMETIC_CATALOG.filter((c) => !baseSet.has(c.id) && c.rarity !== "tori_kyo");
 
   const copy = [...pool];
   let seed = hashSeed(`dragon-pixel-daily:${dateKey}`);
@@ -1344,7 +1540,8 @@ export function buildDailyShopOffers(
   const discounts = [25, 30, 20, 35];
   const offers: DailyShopOffer[] = copy.slice(0, 4).map((item, idx) => {
     const discountPct = discounts[idx] ?? 25;
-    const discountedPrice = Math.max(15, Math.round((item.price * (100 - discountPct)) / 100));
+    const basePrice = effectiveCosmeticPrice(item, baseSet);
+    const discountedPrice = Math.max(15, Math.round((basePrice * (100 - discountPct)) / 100));
     const offerId = `daily:${dateKey}:cosmetic:${item.id}`;
     return {
       offerId,
@@ -1353,7 +1550,7 @@ export function buildDailyShopOffers(
       title: item.name,
       subtitle: `${RARITY_LABELS[item.rarity]} · ${COSMETIC_SLOT_LABELS[item.slot]}`,
       rarity: item.rarity,
-      originalPrice: item.price,
+      originalPrice: basePrice,
       price: discountedPrice,
       discountPct,
       purchased: owned.has(item.id) || claimed.has(offerId),
@@ -1401,8 +1598,10 @@ export function sanitizeAppearance(
   input: unknown,
   ownedCosmetics: readonly string[],
   fallbackName: string,
+  baseCosmeticIds: readonly string[] = DEFAULT_BASE_COSMETIC_IDS,
 ): AppearanceConfig {
   const owned = new Set(ownedCosmetics);
+  const baseSet = new Set(baseCosmeticIds);
   const raw = (input && typeof input === "object" ? input : {}) as Partial<AppearanceConfig>;
   const isHex = (v: unknown, fb: string) =>
     typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : fb;
@@ -1411,7 +1610,7 @@ export function sanitizeAppearance(
     if (!styleKey) return fb;
     const item = COSMETIC_CATALOG.find((c) => c.slot === slot && c.styleKey === styleKey);
     if (!item) return fb;
-    if (item.rarity === "base" || owned.has(item.id)) return item.styleKey;
+    if (baseSet.has(item.id) || owned.has(item.id)) return item.styleKey;
     return fb;
   };
 
@@ -1438,6 +1637,10 @@ export function sanitizeAppearance(
     maskColor: isHex(raw.maskColor, DEFAULT_APPEARANCE.maskColor),
     topStyle: allowedBySlot("top", raw.topStyle, DEFAULT_APPEARANCE.topStyle),
     topColor: isHex(raw.topColor, DEFAULT_APPEARANCE.topColor),
+    overtopStyle: allowedBySlot("overtop", raw.overtopStyle, DEFAULT_APPEARANCE.overtopStyle),
+    overtopColor: isHex(raw.overtopColor, DEFAULT_APPEARANCE.overtopColor),
+    beltStyle: allowedBySlot("belt", raw.beltStyle, DEFAULT_APPEARANCE.beltStyle),
+    beltColor: isHex(raw.beltColor, DEFAULT_APPEARANCE.beltColor),
     bottomStyle: allowedBySlot("bottom", raw.bottomStyle, DEFAULT_APPEARANCE.bottomStyle),
     bottomColor: isHex(raw.bottomColor, DEFAULT_APPEARANCE.bottomColor),
     bootsStyle: allowedBySlot("boots", raw.bootsStyle, DEFAULT_APPEARANCE.bootsStyle),
@@ -1455,8 +1658,10 @@ export function sanitizeAppearance(
 export function sanitizeTransformation(
   input: unknown,
   ownedCosmetics: readonly string[],
+  baseCosmeticIds: readonly string[] = DEFAULT_BASE_COSMETIC_IDS,
 ): TransformationConfig {
   const owned = new Set(ownedCosmetics);
+  const baseSet = new Set(baseCosmeticIds);
   const raw = (input && typeof input === "object" ? input : {}) as Partial<TransformationConfig>;
   const isHex = (v: unknown, fb: string) =>
     typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : fb;
@@ -1469,7 +1674,7 @@ export function sanitizeTransformation(
     if (!styleKey) return fb;
     const item = COSMETIC_CATALOG.find((c) => c.slot === slot && c.styleKey === styleKey);
     if (!item) return fb;
-    if (item.rarity === "base" || owned.has(item.id)) return item.styleKey;
+    if (baseSet.has(item.id) || owned.has(item.id)) return item.styleKey;
     return fb;
   };
   const name =

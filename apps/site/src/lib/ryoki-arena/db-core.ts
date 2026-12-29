@@ -16,8 +16,10 @@ import {
   BR_WORLD_BOSS_REWARD_XP,
   BR_WORLD_BOSS_REWARD_ZENI,
   COSMETIC_BY_ID,
+  COSMETIC_CATALOG,
   DAILY_LOGIN_REWARD,
   DEFAULT_APPEARANCE,
+  DEFAULT_BASE_COSMETIC_IDS,
   DEFAULT_LOADOUT,
   DEFAULT_TRANSFORMATION,
   MAX_EVOLUTION_RANK,
@@ -35,6 +37,7 @@ import {
   computeAchievements,
   computeBattlePassState,
   computeStats,
+  effectiveCosmeticPrice,
   emptyWeaponMastery,
   evolutionMinLevel,
   evolutionUpgradeCost,
@@ -49,6 +52,7 @@ import {
 } from "./catalog";
 import type {
   BrServerRoomSnapshot,
+  DragonPixelPromoCode,
   GameMode,
   LeaderboardRow,
   MapId,
@@ -64,6 +68,7 @@ export interface RyokiActor {
   discordId: string | null;
   username: string;
   avatar: string | null;
+  isAdmin: boolean;
 }
 
 export function actorFromSession(session: CurrentUser | null): RyokiActor | null {
@@ -77,6 +82,7 @@ export function actorFromSession(session: CurrentUser | null): RyokiActor | null
     discordId,
     username,
     avatar: session.user?.avatar ?? null,
+    isAdmin: Boolean(session.user?.roleAdmin),
   };
 }
 
@@ -200,6 +206,36 @@ export async function ensureRyokiArenaSchema(): Promise<void> {
           clan_tag TEXT NOT NULL DEFAULT '',
           map_id TEXT NOT NULL,
           last_seen TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
+      await db.execute(sql`
+        CREATE TABLE IF NOT EXISTS public.ryoki_arena_admin_config (
+          key TEXT PRIMARY KEY,
+          value JSONB NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
+      await db.execute(sql`
+        CREATE TABLE IF NOT EXISTS public.ryoki_arena_promo_codes (
+          code TEXT PRIMARY KEY,
+          label TEXT NOT NULL DEFAULT '',
+          reward_zeni INTEGER NOT NULL DEFAULT 0,
+          reward_skill_points INTEGER NOT NULL DEFAULT 0,
+          reward_pass_xp INTEGER NOT NULL DEFAULT 0,
+          reward_cosmetics JSONB NOT NULL DEFAULT '[]'::jsonb,
+          max_uses INTEGER,
+          uses_count INTEGER NOT NULL DEFAULT 0,
+          active BOOLEAN NOT NULL DEFAULT TRUE,
+          expires_at TIMESTAMPTZ,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
+      await db.execute(sql`
+        CREATE TABLE IF NOT EXISTS public.ryoki_arena_promo_redemptions (
+          code TEXT NOT NULL REFERENCES public.ryoki_arena_promo_codes(code) ON DELETE CASCADE,
+          user_id TEXT NOT NULL,
+          redeemed_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          PRIMARY KEY (code, user_id)
         )
       `);
     })().catch((err) => {
@@ -369,12 +405,18 @@ function mapRowToProfile(
   row: RawProfileRow,
   zeniBalance: number,
   zeniLinkedToBot: boolean,
+  baseCosmeticIds: readonly string[],
+  isAdmin: boolean,
   dailyRewardJustClaimed = false,
 ): RyokiProfile {
   const today = todayUtcKey();
-  const ownedCosmetics = parseJson<string[]>(row.owned_cosmetics, []).filter(
+  const dbOwnedCosmetics = parseJson<string[]>(row.owned_cosmetics, []).filter(
     (x) => typeof x === "string",
   );
+  // Admin accounts automatically own every cosmetic item & unlock every weapon for full QA testing
+  const ownedCosmetics = isAdmin
+    ? COSMETIC_CATALOG.map((c) => c.id)
+    : dbOwnedCosmetics;
   const dailyClaims = parseJson<string[]>(row.daily_shop_claims, []).filter(
     (x) => typeof x === "string" && x.startsWith(`daily:${today}:`),
   );
@@ -388,7 +430,17 @@ function mapRowToProfile(
   const claimedPremium = parseJson<number[]>(row.pass_claimed_premium, []).filter(
     (n) => typeof n === "number" && Number.isFinite(n),
   );
-  const weaponMastery = sanitizeWeaponMastery(parseJson(row.weapon_mastery, emptyWeaponMastery()));
+  const rawMastery = sanitizeWeaponMastery(parseJson(row.weapon_mastery, emptyWeaponMastery()));
+  const weaponMastery = isAdmin
+    ? {
+        epee: Math.max(1, rawMastery.epee),
+        katana: Math.max(1, rawMastery.katana),
+        pistolet: Math.max(1, rawMastery.pistolet),
+        faux: Math.max(1, rawMastery.faux),
+        lance: Math.max(1, rawMastery.lance),
+        gants: Math.max(1, rawMastery.gants),
+      }
+    : rawMastery;
   const equippedWeapon =
     row.equipped_weapon === "none" ||
     WEAPON_ORDER.includes(row.equipped_weapon as UnlockableWeaponId)
@@ -398,10 +450,12 @@ function mapRowToProfile(
     parseJson(row.appearance, DEFAULT_APPEARANCE),
     ownedCosmetics,
     row.username,
+    baseCosmeticIds,
   );
   const transformation = sanitizeTransformation(
     parseJson(row.transformation, DEFAULT_TRANSFORMATION),
     ownedCosmetics,
+    baseCosmeticIds,
   );
 
   const level = Math.max(1, Number(row.level) || 1);
@@ -451,6 +505,8 @@ function mapRowToProfile(
     discordId: row.discord_id,
     username: row.username,
     avatar: row.avatar,
+    isAdmin,
+    baseCosmeticIds: [...baseCosmeticIds],
     zeni: zeniBalance,
     ryoki: zeniBalance,
     zeniLinkedToBot,
@@ -460,7 +516,7 @@ function mapRowToProfile(
     xp: Math.max(0, Number(row.xp) || 0),
     xpForNextLevel: xpRequiredForLevel(level),
     skillPoints: Math.max(0, Number(row.skill_points) || 0),
-    skillTreeUnlocked: Boolean(row.skill_tree_unlocked),
+    skillTreeUnlocked: isAdmin || Boolean(row.skill_tree_unlocked),
     statHpUpgrades,
     statForceUpgrades,
     statSpeedUpgrades,
@@ -494,7 +550,7 @@ function mapRowToProfile(
     dailyRewardJustClaimed,
     nextSkillPointCost: skillPointPurchaseCost(totalSkillPointsBought),
     dailyShopDate: today,
-    dailyShopOffers: buildDailyShopOffers(today, ownedCosmetics, dailyClaims),
+    dailyShopOffers: buildDailyShopOffers(today, ownedCosmetics, dailyClaims, baseCosmeticIds),
     dailyQuests: buildDailyQuests(today, questsRaw),
     battlePass: computeBattlePassState({
       xp: Math.max(0, Number(row.pass_xp) || 0),
@@ -587,8 +643,18 @@ export async function getOrCreateProfile(actor: RyokiActor): Promise<RyokiProfil
     throw new Error("profile_not_found_after_upsert");
   }
 
-  const wallet = await readAuthoritativeZeni(actor, Number(row.ryoki) || 0);
-  return mapRowToProfile(row, wallet.zeni, wallet.linked, dailyClaimed);
+  const [wallet, baseCosmeticIds] = await Promise.all([
+    readAuthoritativeZeni(actor, Number(row.ryoki) || 0),
+    getAdminBaseCosmeticIds(),
+  ]);
+  return mapRowToProfile(
+    row,
+    wallet.zeni,
+    wallet.linked,
+    baseCosmeticIds,
+    actor.isAdmin,
+    dailyClaimed,
+  );
 }
 
 export async function saveCustomization(
@@ -602,10 +668,12 @@ export async function saveCustomization(
     appearanceInput,
     profile.ownedCosmetics,
     profile.username,
+    profile.baseCosmeticIds,
   );
   const transformation = sanitizeTransformation(
     transformationInput,
     profile.ownedCosmetics,
+    profile.baseCosmeticIds,
   );
   const clanTag =
     extras && "clanTag" in extras ? sanitizeClanTag(extras.clanTag) : profile.clanTag;
@@ -704,10 +772,12 @@ export async function buyCosmeticOrSkillPoint(
 
   const item = COSMETIC_BY_ID.get(payload.itemId);
   if (!item) return { ok: false, error: "invalid_item", status: 400 };
-  if (item.rarity === "base" || profile.ownedCosmetics.includes(item.id)) {
+  const baseSet = new Set(profile.baseCosmeticIds);
+  if (baseSet.has(item.id) || profile.ownedCosmetics.includes(item.id)) {
     return { ok: false, error: "already_owned", status: 409 };
   }
-  const deb = await adjustZeni(actor, -item.price, `buy:${item.id}`);
+  const price = effectiveCosmeticPrice(item, baseSet);
+  const deb = await adjustZeni(actor, -price, `buy:${item.id}`);
   if (!deb.ok) return { ok: false, error: "insufficient_zeni", status: 400 };
 
   const updatedOwned = [...profile.ownedCosmetics, item.id];
@@ -1397,4 +1467,293 @@ export async function getLeaderboard(): Promise<LeaderboardRow[]> {
       tournamentWins: Number(r.tournament_wins) || 0,
     };
   });
+}
+
+// ---------------------------------------------------------------------------
+// Admin Studio: Base Items Configurator & Gift / Promo Codes
+// ---------------------------------------------------------------------------
+
+const ADMIN_BASE_ITEMS_KEY = "base_cosmetic_ids";
+
+export async function getAdminBaseCosmeticIds(): Promise<string[]> {
+  await ensureRyokiArenaSchema();
+  try {
+    const res = await db.execute(sql`
+      SELECT value, clock_timestamp() AS _fresh
+      FROM public.ryoki_arena_admin_config
+      WHERE key = ${ADMIN_BASE_ITEMS_KEY}
+      LIMIT 1
+    `);
+    const row = rowsOf<{ value?: unknown }>(res)[0];
+    if (!row) return [...DEFAULT_BASE_COSMETIC_IDS];
+    const parsed = parseJson<unknown[]>(row.value, []);
+    const valid = parsed.filter(
+      (id): id is string => typeof id === "string" && COSMETIC_BY_ID.has(id),
+    );
+    return valid.length > 0 ? [...new Set(valid)] : [...DEFAULT_BASE_COSMETIC_IDS];
+  } catch {
+    return [...DEFAULT_BASE_COSMETIC_IDS];
+  }
+}
+
+export async function saveAdminBaseCosmeticIds(ids: readonly string[]): Promise<string[]> {
+  await ensureRyokiArenaSchema();
+  const valid = [...new Set(ids.filter((id) => typeof id === "string" && COSMETIC_BY_ID.has(id)))];
+  // Guarantee safe default "none"/"auto" options remain accessible
+  for (const required of ["mask_none", "overtop_auto", "overtop_none", "belt_auto", "belt_none", "back_none"]) {
+    if (!valid.includes(required) && COSMETIC_BY_ID.has(required)) {
+      valid.push(required);
+    }
+  }
+  await db.execute(sql`
+    INSERT INTO public.ryoki_arena_admin_config (key, value, updated_at)
+    VALUES (${ADMIN_BASE_ITEMS_KEY}, ${JSON.stringify(valid)}::jsonb, CURRENT_TIMESTAMP)
+    ON CONFLICT (key) DO UPDATE
+    SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP
+  `);
+  return valid;
+}
+
+function normalizePromoCode(raw: string): string {
+  return raw
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]/g, "")
+    .slice(0, 32);
+}
+
+interface RawPromoCodeRow {
+  code: string;
+  label: string;
+  reward_zeni: number;
+  reward_skill_points: number;
+  reward_pass_xp: number;
+  reward_cosmetics: unknown;
+  max_uses: number | null;
+  uses_count: number;
+  active: boolean;
+  expires_at: string | Date | null;
+  created_at: string | Date;
+}
+
+function mapPromoRow(r: RawPromoCodeRow): DragonPixelPromoCode {
+  const cosmetics = parseJson<unknown[]>(r.reward_cosmetics, []).filter(
+    (id): id is string => typeof id === "string" && COSMETIC_BY_ID.has(id),
+  );
+  return {
+    code: r.code,
+    label: r.label ?? "",
+    rewardZeni: Math.max(0, Number(r.reward_zeni) || 0),
+    rewardSkillPoints: Math.max(0, Number(r.reward_skill_points) || 0),
+    rewardPassXp: Math.max(0, Number(r.reward_pass_xp) || 0),
+    rewardCosmetics: cosmetics,
+    maxUses: r.max_uses !== null && r.max_uses !== undefined ? Number(r.max_uses) : null,
+    usesCount: Math.max(0, Number(r.uses_count) || 0),
+    active: Boolean(r.active),
+    expiresAt: r.expires_at ? new Date(r.expires_at).toISOString() : null,
+    createdAt: r.created_at ? new Date(r.created_at).toISOString() : new Date().toISOString(),
+  };
+}
+
+export async function listPromoCodesAdmin(): Promise<DragonPixelPromoCode[]> {
+  await ensureRyokiArenaSchema();
+  const res = await db.execute(sql`
+    SELECT *, clock_timestamp() AS _fresh
+    FROM public.ryoki_arena_promo_codes
+    ORDER BY created_at DESC
+    LIMIT 200
+  `);
+  return rowsOf<RawPromoCodeRow>(res).map(mapPromoRow);
+}
+
+export async function upsertPromoCodeAdmin(input: {
+  code: string;
+  label?: string;
+  rewardZeni?: number;
+  rewardSkillPoints?: number;
+  rewardPassXp?: number;
+  rewardCosmetics?: string[];
+  maxUses?: number | null;
+  expiresAt?: string | null;
+}): Promise<{ ok: true; promo: DragonPixelPromoCode } | { ok: false; error: string }> {
+  await ensureRyokiArenaSchema();
+  const code = normalizePromoCode(input.code ?? "");
+  if (code.length < 3) return { ok: false, error: "invalid_code" };
+
+  const label = (input.label ?? "").trim().slice(0, 80);
+  const rewardZeni = Math.max(0, Math.min(1_000_000, Math.floor(Number(input.rewardZeni) || 0)));
+  const rewardSkillPoints = Math.max(
+    0,
+    Math.min(200, Math.floor(Number(input.rewardSkillPoints) || 0)),
+  );
+  const rewardPassXp = Math.max(0, Math.min(50_000, Math.floor(Number(input.rewardPassXp) || 0)));
+  const rewardCosmetics = [
+    ...new Set(
+      (Array.isArray(input.rewardCosmetics) ? input.rewardCosmetics : []).filter(
+        (id): id is string => typeof id === "string" && COSMETIC_BY_ID.has(id),
+      ),
+    ),
+  ];
+
+  if (
+    rewardZeni === 0 &&
+    rewardSkillPoints === 0 &&
+    rewardPassXp === 0 &&
+    rewardCosmetics.length === 0
+  ) {
+    return { ok: false, error: "empty_rewards" };
+  }
+
+  const maxUsesRaw =
+    input.maxUses !== null && input.maxUses !== undefined && Number(input.maxUses) > 0
+      ? Math.floor(Number(input.maxUses))
+      : null;
+
+  let expiresIso: string | null = null;
+  if (input.expiresAt && typeof input.expiresAt === "string" && input.expiresAt.trim()) {
+    const d = new Date(input.expiresAt);
+    if (!Number.isNaN(d.getTime())) expiresIso = d.toISOString();
+  }
+
+  const res = await db.execute(sql`
+    INSERT INTO public.ryoki_arena_promo_codes (
+      code, label, reward_zeni, reward_skill_points, reward_pass_xp,
+      reward_cosmetics, max_uses, active, expires_at
+    ) VALUES (
+      ${code}, ${label}, ${rewardZeni}, ${rewardSkillPoints}, ${rewardPassXp},
+      ${JSON.stringify(rewardCosmetics)}::jsonb, ${maxUsesRaw}, TRUE,
+      ${expiresIso}::timestamptz
+    )
+    ON CONFLICT (code) DO UPDATE
+    SET label = EXCLUDED.label,
+        reward_zeni = EXCLUDED.reward_zeni,
+        reward_skill_points = EXCLUDED.reward_skill_points,
+        reward_pass_xp = EXCLUDED.reward_pass_xp,
+        reward_cosmetics = EXCLUDED.reward_cosmetics,
+        max_uses = EXCLUDED.max_uses,
+        expires_at = EXCLUDED.expires_at,
+        active = TRUE
+    RETURNING *
+  `);
+  const row = rowsOf<RawPromoCodeRow>(res)[0];
+  if (!row) return { ok: false, error: "insert_failed" };
+  return { ok: true, promo: mapPromoRow(row) };
+}
+
+export async function togglePromoCodeAdmin(codeInput: string, active: boolean): Promise<boolean> {
+  await ensureRyokiArenaSchema();
+  const code = normalizePromoCode(codeInput);
+  if (!code) return false;
+  await db.execute(sql`
+    UPDATE public.ryoki_arena_promo_codes
+    SET active = ${Boolean(active)}
+    WHERE code = ${code}
+  `);
+  return true;
+}
+
+export async function deletePromoCodeAdmin(codeInput: string): Promise<boolean> {
+  await ensureRyokiArenaSchema();
+  const code = normalizePromoCode(codeInput);
+  if (!code) return false;
+  await db.execute(sql`
+    DELETE FROM public.ryoki_arena_promo_codes
+    WHERE code = ${code}
+  `);
+  return true;
+}
+
+export async function redeemPromoCode(
+  actor: RyokiActor,
+  rawCode: string,
+): Promise<
+  | {
+      ok: true;
+      code: string;
+      rewardZeni: number;
+      rewardSkillPoints: number;
+      rewardPassXp: number;
+      unlockedCosmetics: string[];
+      profile: RyokiProfile;
+    }
+  | { ok: false; error: string; status: number }
+> {
+  await ensureRyokiArenaSchema();
+  const code = normalizePromoCode(rawCode);
+  if (code.length < 3) return { ok: false, error: "invalid_code", status: 400 };
+
+  await getOrCreateProfile(actor);
+
+  const codeRes = await db.execute(sql`
+    SELECT *, clock_timestamp() AS _fresh
+    FROM public.ryoki_arena_promo_codes
+    WHERE code = ${code}
+    LIMIT 1
+  `);
+  const row = rowsOf<RawPromoCodeRow>(codeRes)[0];
+  if (!row) return { ok: false, error: "code_not_found", status: 404 };
+  const promo = mapPromoRow(row);
+  if (!promo.active) return { ok: false, error: "code_inactive", status: 410 };
+  if (promo.expiresAt && new Date(promo.expiresAt).getTime() < Date.now()) {
+    return { ok: false, error: "code_expired", status: 410 };
+  }
+  if (promo.maxUses !== null && promo.usesCount >= promo.maxUses) {
+    return { ok: false, error: "code_exhausted", status: 410 };
+  }
+
+  const alreadyRes = await db.execute(sql`
+    SELECT 1 FROM public.ryoki_arena_promo_redemptions
+    WHERE code = ${code} AND user_id = ${actor.userId}
+    LIMIT 1
+  `);
+  if (rowsOf(alreadyRes).length > 0) {
+    return { ok: false, error: "code_already_redeemed", status: 409 };
+  }
+
+  // Record redemption atomically before crediting
+  await db.execute(sql`
+    INSERT INTO public.ryoki_arena_promo_redemptions (code, user_id)
+    VALUES (${code}, ${actor.userId})
+  `);
+  await db.execute(sql`
+    UPDATE public.ryoki_arena_promo_codes
+    SET uses_count = uses_count + 1
+    WHERE code = ${code}
+  `);
+
+  if (promo.rewardZeni > 0) {
+    await adjustZeni(actor, promo.rewardZeni, `promo:${code}`);
+  }
+
+  // Merge newly granted cosmetics into persisted owned_cosmetics
+  const persistedRes = await db.execute(sql`
+    SELECT owned_cosmetics FROM public.ryoki_arena_profiles
+    WHERE user_id = ${actor.userId}
+    LIMIT 1
+  `);
+  const persistedOwned = parseJson<string[]>(
+    rowsOf<{ owned_cosmetics?: unknown }>(persistedRes)[0]?.owned_cosmetics,
+    [],
+  ).filter((x) => typeof x === "string");
+  const nextOwned = [...new Set([...persistedOwned, ...promo.rewardCosmetics])];
+
+  await db.execute(sql`
+    UPDATE public.ryoki_arena_profiles
+    SET
+      skill_points = skill_points + ${promo.rewardSkillPoints},
+      pass_xp = pass_xp + ${promo.rewardPassXp},
+      owned_cosmetics = ${JSON.stringify(nextOwned)}::jsonb,
+      updated_at = CURRENT_TIMESTAMP
+    WHERE user_id = ${actor.userId}
+  `);
+
+  return {
+    ok: true,
+    code,
+    rewardZeni: promo.rewardZeni,
+    rewardSkillPoints: promo.rewardSkillPoints,
+    rewardPassXp: promo.rewardPassXp,
+    unlockedCosmetics: promo.rewardCosmetics.map((id) => COSMETIC_BY_ID.get(id)?.name ?? id),
+    profile: await getOrCreateProfile(actor),
+  };
 }

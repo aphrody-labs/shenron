@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Bookmark, Check, Dices, Flame, Play, RotateCcw, Sparkles } from "lucide-react";
+import { Bookmark, Check, Dices, Flame, Play, RotateCcw, Search, ShoppingBag, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   BODY_STYLE_OPTIONS,
@@ -49,6 +49,7 @@ interface CharacterCreatorProps {
     loadout: MovesetLoadout,
   ) => Promise<void>;
   onTestInDojo: () => void;
+  onOpenShop: () => void;
   onClose: () => void;
 }
 
@@ -56,6 +57,7 @@ export function CharacterCreator({
   profile,
   onSave,
   onTestInDojo,
+  onOpenShop,
   onClose,
 }: CharacterCreatorProps) {
   const t = useTranslations("ryokiArena");
@@ -65,6 +67,8 @@ export function CharacterCreator({
       { slot: "hair", label: t("slotHair") },
       { slot: "mask", label: t("slotMask") },
       { slot: "top", label: t("slotTop") },
+      { slot: "overtop", label: t("slotOvertop") },
+      { slot: "belt", label: t("slotBelt") },
       { slot: "bottom", label: t("slotBottom") },
       { slot: "boots", label: t("slotBoots") },
       { slot: "gloves", label: t("slotGloves") },
@@ -101,10 +105,29 @@ export function CharacterCreator({
   >([null, null, null]);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [slotSearch, setSlotSearch] = useState("");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
+  const baseSet = useMemo(() => new Set(profile.baseCosmeticIds), [profile.baseCosmeticIds]);
   const ownedSet = useMemo(() => new Set(profile.ownedCosmetics), [profile.ownedCosmetics]);
-  const slotItems = useMemo(() => COSMETIC_CATALOG.filter((c) => c.slot === slot), [slot]);
+  const totalInSlot = useMemo(
+    () => COSMETIC_CATALOG.filter((c) => c.slot === slot).length,
+    [slot],
+  );
+  const ownedSlotItems = useMemo(
+    () =>
+      COSMETIC_CATALOG.filter(
+        (c) => c.slot === slot && (baseSet.has(c.id) || ownedSet.has(c.id)),
+      ),
+    [slot, baseSet, ownedSet],
+  );
+  const slotItems = useMemo(() => {
+    const q = slotSearch.trim().toLowerCase();
+    if (!q) return ownedSlotItems;
+    return ownedSlotItems.filter(
+      (c) => c.name.toLowerCase().includes(q) || c.id.toLowerCase().includes(q),
+    );
+  }, [ownedSlotItems, slotSearch]);
 
   useEffect(() => {
     preloadDragonPixelAssets();
@@ -200,9 +223,11 @@ export function CharacterCreator({
     dragonPixelAudio.playSfx("ui_select", { volume: 0.5 });
     const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)]!;
     const ownedFor = (s: CosmeticSlot) =>
-      COSMETIC_CATALOG.filter((c) => c.slot === s && (c.rarity === "base" || ownedSet.has(c.id)));
+      COSMETIC_CATALOG.filter((c) => c.slot === s && (baseSet.has(c.id) || ownedSet.has(c.id)));
     const hair = pick(ownedFor("hair"));
     const top = pick(ownedFor("top"));
+    const overtop = pick(ownedFor("overtop"));
+    const belt = pick(ownedFor("belt"));
     const bottom = pick(ownedFor("bottom"));
     const boots = pick(ownedFor("boots"));
     const gloves = pick(ownedFor("gloves"));
@@ -213,17 +238,21 @@ export function CharacterCreator({
       faceStyle: Math.floor(Math.random() * FACE_STYLE_FRAMES.length),
       skinColor: pick(SKIN_PALETTE),
       irisColor: pick(COLOR_PALETTE),
-      hairStyle: hair.styleKey,
+      hairStyle: hair?.styleKey ?? prev.hairStyle,
       hairColor: pick(COLOR_PALETTE),
-      topStyle: top.styleKey,
+      topStyle: top?.styleKey ?? prev.topStyle,
       topColor: pick(COLOR_PALETTE),
-      bottomStyle: bottom.styleKey,
+      overtopStyle: overtop?.styleKey ?? "auto",
+      overtopColor: pick(COLOR_PALETTE),
+      beltStyle: belt?.styleKey ?? "auto",
+      beltColor: pick(COLOR_PALETTE),
+      bottomStyle: bottom?.styleKey ?? prev.bottomStyle,
       bottomColor: pick(COLOR_PALETTE),
-      bootsStyle: boots.styleKey,
+      bootsStyle: boots?.styleKey ?? prev.bootsStyle,
       bootsColor: pick(COLOR_PALETTE),
-      glovesStyle: gloves.styleKey,
+      glovesStyle: gloves?.styleKey ?? prev.glovesStyle,
       glovesColor: pick(COLOR_PALETTE),
-      auraStyle: aura.styleKey,
+      auraStyle: aura?.styleKey ?? prev.auraStyle,
       auraColor: pick(COLOR_PALETTE),
     }));
   }
@@ -243,6 +272,8 @@ export function CharacterCreator({
     if (slot === "hair") return appearance.hairColor;
     if (slot === "mask") return appearance.maskColor;
     if (slot === "top") return appearance.topColor;
+    if (slot === "overtop") return appearance.overtopColor;
+    if (slot === "belt") return appearance.beltColor;
     if (slot === "bottom") return appearance.bottomColor;
     if (slot === "boots") return appearance.bootsColor;
     if (slot === "gloves") return appearance.glovesColor;
@@ -261,6 +292,8 @@ export function CharacterCreator({
     if (slot === "hair") setAppearance((a) => ({ ...a, hairColor: hex }));
     else if (slot === "mask") setAppearance((a) => ({ ...a, maskColor: hex }));
     else if (slot === "top") setAppearance((a) => ({ ...a, topColor: hex }));
+    else if (slot === "overtop") setAppearance((a) => ({ ...a, overtopColor: hex }));
+    else if (slot === "belt") setAppearance((a) => ({ ...a, beltColor: hex }));
     else if (slot === "bottom") setAppearance((a) => ({ ...a, bottomColor: hex }));
     else if (slot === "boots") setAppearance((a) => ({ ...a, bootsColor: hex }));
     else if (slot === "gloves") setAppearance((a) => ({ ...a, glovesColor: hex }));
@@ -278,6 +311,8 @@ export function CharacterCreator({
     if (slot === "hair") return appearance.hairStyle;
     if (slot === "mask") return appearance.maskStyle;
     if (slot === "top") return appearance.topStyle;
+    if (slot === "overtop") return appearance.overtopStyle;
+    if (slot === "belt") return appearance.beltStyle;
     if (slot === "bottom") return appearance.bottomStyle;
     if (slot === "boots") return appearance.bootsStyle;
     if (slot === "gloves") return appearance.glovesStyle;
@@ -289,8 +324,7 @@ export function CharacterCreator({
   function selectItem(itemId: string, styleKey: string) {
     const item = COSMETIC_CATALOG.find((c) => c.id === itemId);
     if (!item) return;
-    if (item.rarity !== "base" && !ownedSet.has(item.id)) {
-      setFeedback(`${item.name} (${item.price} ${t("zeni")})`);
+    if (!baseSet.has(item.id) && !ownedSet.has(item.id)) {
       return;
     }
     dragonPixelAudio.playSfx("ui_select", { volume: 0.45 });
@@ -303,6 +337,8 @@ export function CharacterCreator({
     if (slot === "hair") setAppearance((a) => ({ ...a, hairStyle: styleKey }));
     else if (slot === "mask") setAppearance((a) => ({ ...a, maskStyle: styleKey }));
     else if (slot === "top") setAppearance((a) => ({ ...a, topStyle: styleKey }));
+    else if (slot === "overtop") setAppearance((a) => ({ ...a, overtopStyle: styleKey }));
+    else if (slot === "belt") setAppearance((a) => ({ ...a, beltStyle: styleKey }));
     else if (slot === "bottom") setAppearance((a) => ({ ...a, bottomStyle: styleKey }));
     else if (slot === "boots") setAppearance((a) => ({ ...a, bootsStyle: styleKey }));
     else if (slot === "gloves") setAppearance((a) => ({ ...a, glovesStyle: styleKey }));
@@ -508,7 +544,7 @@ export function CharacterCreator({
                 <div className="mb-1 text-[10px] font-bold uppercase text-sky-300">
                   {t("creatorFaceLabel")}
                 </div>
-                <div className="grid grid-cols-3 gap-1">
+                <div className="grid max-h-28 grid-cols-3 gap-1 overflow-y-auto pr-1">
                   {FACE_STYLE_FRAMES.map((f) => (
                     <button
                       key={f.id}
@@ -517,7 +553,7 @@ export function CharacterCreator({
                         dragonPixelAudio.playSfx("ui_select", { volume: 0.35 });
                         setAppearance((a) => ({ ...a, faceStyle: f.id }));
                       }}
-                      className={`rounded border px-1.5 py-1 text-[10px] font-bold ${
+                      className={`truncate rounded border px-1.5 py-1 text-[10px] font-bold ${
                         appearance.faceStyle === f.id
                           ? "border-amber-300 bg-amber-400 text-slate-950"
                           : "border-slate-700 bg-slate-900 text-slate-300"
@@ -573,8 +609,8 @@ export function CharacterCreator({
                     />
                   </label>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {COLOR_PALETTE.slice(0, 10).map((hex) => (
+                <div className="flex max-h-24 flex-wrap gap-1 overflow-y-auto pr-1">
+                  {COLOR_PALETTE.map((hex) => (
                     <button
                       key={hex}
                       type="button"
@@ -647,7 +683,10 @@ export function CharacterCreator({
                 <button
                   key={b.slot}
                   type="button"
-                  onClick={() => setSlot(b.slot)}
+                  onClick={() => {
+                    setSlot(b.slot);
+                    setSlotSearch("");
+                  }}
                   className={`rounded-lg border-2 px-2.5 py-1 text-[11px] font-black uppercase ${
                     slot === b.slot
                       ? "border-amber-300 bg-amber-400 text-slate-950"
@@ -659,6 +698,35 @@ export function CharacterCreator({
               ))}
             </div>
 
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/70 px-2.5 py-1.5 text-[11px]">
+              <span className="font-bold text-sky-200">
+                {t("creatorOwnedCount", { owned: ownedSlotItems.length, total: totalInSlot })}
+              </span>
+              <div className="flex items-center gap-2">
+                {ownedSlotItems.length > 12 && (
+                  <label className="flex items-center gap-1 rounded border border-slate-700 bg-slate-950 px-2 py-0.5">
+                    <Search className="h-3 w-3 text-slate-400" />
+                    <input
+                      type="text"
+                      value={slotSearch}
+                      onChange={(e) => setSlotSearch(e.target.value)}
+                      placeholder={t("shopSearchPlaceholder")}
+                      className="w-28 bg-transparent text-[11px] text-white outline-none"
+                    />
+                  </label>
+                )}
+                {ownedSlotItems.length < totalInSlot && (
+                  <button
+                    type="button"
+                    onClick={onOpenShop}
+                    className="inline-flex items-center gap-1 rounded border border-amber-400/60 bg-amber-950/60 px-2 py-0.5 text-[10px] font-black uppercase text-amber-200 hover:bg-amber-900"
+                  >
+                    <ShoppingBag className="h-3 w-3" /> {t("creatorMoreInShop")}
+                  </button>
+                )}
+              </div>
+            </div>
+
             {feedback && (
               <div className="mb-3 rounded border border-amber-400/70 bg-amber-950/60 px-3 py-1.5 text-xs font-bold text-amber-200">
                 {feedback}
@@ -667,7 +735,7 @@ export function CharacterCreator({
 
             <div className="grid max-h-[260px] gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
               {slotItems.map((item) => {
-                const owned = item.rarity === "base" || ownedSet.has(item.id);
+                const isBase = baseSet.has(item.id);
                 const active = activeStyleForSlot() === item.styleKey;
                 return (
                   <button
@@ -677,9 +745,7 @@ export function CharacterCreator({
                     className={`flex items-center justify-between rounded-lg border-2 p-2 text-left transition ${
                       active
                         ? "border-lime-400 bg-lime-950/40"
-                        : owned
-                          ? "border-slate-700 bg-slate-900/90 hover:border-sky-400"
-                          : "border-slate-800 bg-slate-950/80 opacity-65 hover:border-amber-400"
+                        : "border-slate-700 bg-slate-900/90 hover:border-sky-400"
                     }`}
                   >
                     <div className="flex items-center gap-2">
@@ -694,9 +760,9 @@ export function CharacterCreator({
                         <div className="truncate text-xs font-black text-white">{item.name}</div>
                         <div
                           className="text-[10px] font-bold uppercase"
-                          style={{ color: RARITY_COLORS[item.rarity] }}
+                          style={{ color: isBase ? RARITY_COLORS.base : RARITY_COLORS[item.rarity] }}
                         >
-                          {owned ? RARITY_LABELS[item.rarity] : `${item.price} ${t("zeni")}`}
+                          {isBase ? RARITY_LABELS.base : RARITY_LABELS[item.rarity]}
                         </div>
                       </div>
                     </div>
@@ -727,7 +793,11 @@ export function CharacterCreator({
                       type="button"
                       aria-label={t("creatorColorAria", { hex })}
                       onClick={() => applyColor(hex)}
-                      className="h-7 w-7 rounded border-2 border-white/60 transition hover:scale-110"
+                      className={`h-6 w-6 rounded border-2 transition hover:scale-110 ${
+                        currentSlotColor().toLowerCase() === hex.toLowerCase()
+                          ? "scale-110 border-amber-300"
+                          : "border-white/55"
+                      }`}
                       style={{ backgroundColor: hex }}
                     />
                   ))}

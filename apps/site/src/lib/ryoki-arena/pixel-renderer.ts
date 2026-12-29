@@ -16,6 +16,7 @@ import {
   WEAPON_FRAME_INDEX,
   fighterLayerUrl,
   kiBlastRowCol,
+  resolveLayerFrame,
   type SpriteLayerKey,
   type SpritePoseKey,
 } from "./asset-manifest";
@@ -582,13 +583,35 @@ export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighte
   const dx = -spriteW / 2;
   const dy = -spriteH + 6 * scale;
 
-  const topSpec = TOP_FRAME_MAP[appearance.topStyle] ?? TOP_FRAME_MAP.gi_turtle!;
-  const hairIdx = HAIR_FRAME_INDEX[hairStyle] ?? 8;
-  const maskIdx = MASK_FRAME_INDEX[appearance.maskStyle] ?? 0;
-  const bottomIdx = BOTTOM_FRAME_INDEX[appearance.bottomStyle] ?? 2;
-  const bootsIdx = BOOTS_FRAME_INDEX[appearance.bootsStyle] ?? 4;
-  const glovesIdx = GLOVES_FRAME_INDEX[appearance.glovesStyle] ?? 2;
-  const backIdx = BACK_FRAME_INDEX[appearance.backStyle] ?? 0;
+  const topSpec = TOP_FRAME_MAP[appearance.topStyle];
+  const topFrame = topSpec
+    ? topSpec.topFrame
+    : resolveLayerFrame(appearance.topStyle, {}, TOP_FRAME_MAP.gi_turtle!.topFrame);
+  const explicitOvertop = appearance.overtopStyle;
+  const overtopFrame =
+    !explicitOvertop || explicitOvertop === "auto"
+      ? (topSpec?.overtopFrame ?? 0)
+      : resolveLayerFrame(explicitOvertop, {}, 0);
+  const overtopTint =
+    !explicitOvertop || explicitOvertop === "auto"
+      ? appearance.topColor
+      : appearance.overtopColor || appearance.topColor;
+  const explicitBelt = appearance.beltStyle;
+  const beltFrame =
+    !explicitBelt || explicitBelt === "auto"
+      ? (topSpec?.beltFrame ?? 0)
+      : resolveLayerFrame(explicitBelt, {}, 0);
+  const beltTint =
+    !explicitBelt || explicitBelt === "auto"
+      ? appearance.glovesColor
+      : appearance.beltColor || appearance.glovesColor;
+
+  const hairIdx = resolveLayerFrame(hairStyle, HAIR_FRAME_INDEX, 8);
+  const maskIdx = resolveLayerFrame(appearance.maskStyle, MASK_FRAME_INDEX, 0);
+  const bottomIdx = resolveLayerFrame(appearance.bottomStyle, BOTTOM_FRAME_INDEX, 2);
+  const bootsIdx = resolveLayerFrame(appearance.bootsStyle, BOOTS_FRAME_INDEX, 4);
+  const glovesIdx = resolveLayerFrame(appearance.glovesStyle, GLOVES_FRAME_INDEX, 2);
+  const backIdx = resolveLayerFrame(appearance.backStyle, BACK_FRAME_INDEX, 0);
   const wpIdx = WEAPON_FRAME_INDEX[weapon] ?? 0;
   const faceDef = FACE_STYLE_FRAMES[appearance.faceStyle ?? 0] ?? FACE_STYLE_FRAMES[0]!;
   // Body style: stand has 5 frames (0..2 = stances, keep 0 for standing alignment with layers);
@@ -601,32 +624,12 @@ export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighte
   drawSpriteLayer(ctx, pose, "pup", faceDef.frame, irisColor, dx, dy, scale, hitFlash);
   drawSpriteLayer(ctx, pose, "bottom", bottomIdx, appearance.bottomColor, dx, dy, scale, hitFlash);
   drawSpriteLayer(ctx, pose, "feet", bootsIdx, appearance.bootsColor, dx, dy, scale, hitFlash);
-  drawSpriteLayer(ctx, pose, "top", topSpec.topFrame, appearance.topColor, dx, dy, scale, hitFlash);
-  if (topSpec.overtopFrame > 0) {
-    drawSpriteLayer(
-      ctx,
-      pose,
-      "overtop",
-      topSpec.overtopFrame,
-      appearance.topColor,
-      dx,
-      dy,
-      scale,
-      hitFlash,
-    );
+  drawSpriteLayer(ctx, pose, "top", topFrame, appearance.topColor, dx, dy, scale, hitFlash);
+  if (overtopFrame > 0) {
+    drawSpriteLayer(ctx, pose, "overtop", overtopFrame, overtopTint, dx, dy, scale, hitFlash);
   }
-  if (topSpec.beltFrame > 0) {
-    drawSpriteLayer(
-      ctx,
-      pose,
-      "belt",
-      topSpec.beltFrame,
-      appearance.glovesColor,
-      dx,
-      dy,
-      scale,
-      hitFlash,
-    );
+  if (beltFrame > 0) {
+    drawSpriteLayer(ctx, pose, "belt", beltFrame, beltTint, dx, dy, scale, hitFlash);
   }
   drawSpriteLayer(ctx, pose, "arms", glovesIdx, appearance.glovesColor, dx, dy, scale, hitFlash);
   if (hairIdx > 0) {
@@ -737,41 +740,61 @@ export function drawCosmeticPreview(
   ctx.restore();
 
   if (slot === "hair") {
-    const idx = HAIR_FRAME_INDEX[styleKey] ?? 8;
-    drawSpriteLayer(ctx, "stand", "hair", idx, primaryColor, dx, dy, scale);
+    const idx = resolveLayerFrame(styleKey, HAIR_FRAME_INDEX, 0);
+    if (idx > 0) drawSpriteLayer(ctx, "stand", "hair", idx, primaryColor, dx, dy, scale);
   } else if (slot === "mask") {
-    const idx = MASK_FRAME_INDEX[styleKey] ?? 0;
-    drawSpriteLayer(ctx, "stand", "mask", idx, primaryColor, dx, dy, scale);
+    const idx = resolveLayerFrame(styleKey, MASK_FRAME_INDEX, 0);
+    if (idx > 0) drawSpriteLayer(ctx, "stand", "mask", idx, primaryColor, dx, dy, scale);
   } else if (slot === "top") {
-    const spec = TOP_FRAME_MAP[styleKey] ?? TOP_FRAME_MAP.gi_turtle!;
-    drawSpriteLayer(ctx, "stand", "top", spec.topFrame, primaryColor, dx, dy, scale);
-    if (spec.overtopFrame > 0) {
-      drawSpriteLayer(
-        ctx,
-        "stand",
-        "overtop",
-        spec.overtopFrame,
-        secondaryColor ?? primaryColor,
-        dx,
-        dy,
-        scale,
-      );
+    const spec = TOP_FRAME_MAP[styleKey];
+    if (spec) {
+      drawSpriteLayer(ctx, "stand", "top", spec.topFrame, primaryColor, dx, dy, scale);
+      if (spec.overtopFrame > 0) {
+        drawSpriteLayer(
+          ctx,
+          "stand",
+          "overtop",
+          spec.overtopFrame,
+          secondaryColor ?? primaryColor,
+          dx,
+          dy,
+          scale,
+        );
+      }
+      if (spec.beltFrame > 0) {
+        drawSpriteLayer(
+          ctx,
+          "stand",
+          "belt",
+          spec.beltFrame,
+          secondaryColor ?? "#facc15",
+          dx,
+          dy,
+          scale,
+        );
+      }
+    } else {
+      const idx = resolveLayerFrame(styleKey, {}, 0);
+      if (idx > 0) drawSpriteLayer(ctx, "stand", "top", idx, primaryColor, dx, dy, scale);
     }
-    if (spec.beltFrame > 0) {
-      drawSpriteLayer(ctx, "stand", "belt", spec.beltFrame, secondaryColor ?? "#facc15", dx, dy, scale);
-    }
+  } else if (slot === "overtop") {
+    const idx = resolveLayerFrame(styleKey, {}, 0);
+    if (idx > 0) drawSpriteLayer(ctx, "stand", "overtop", idx, primaryColor, dx, dy, scale);
+  } else if (slot === "belt") {
+    const idx = resolveLayerFrame(styleKey, {}, 0);
+    if (idx > 0) drawSpriteLayer(ctx, "stand", "belt", idx, primaryColor, dx, dy, scale);
   } else if (slot === "bottom") {
-    const idx = BOTTOM_FRAME_INDEX[styleKey] ?? 2;
+    const idx = resolveLayerFrame(styleKey, BOTTOM_FRAME_INDEX, 2);
     drawSpriteLayer(ctx, "stand", "bottom", idx, primaryColor, dx, dy, scale);
   } else if (slot === "boots") {
-    const idx = BOOTS_FRAME_INDEX[styleKey] ?? 4;
+    const idx = resolveLayerFrame(styleKey, BOOTS_FRAME_INDEX, 4);
     drawSpriteLayer(ctx, "stand", "feet", idx, primaryColor, dx, dy, scale);
   } else if (slot === "gloves") {
-    const idx = GLOVES_FRAME_INDEX[styleKey] ?? 2;
+    const idx = resolveLayerFrame(styleKey, GLOVES_FRAME_INDEX, 2);
     drawSpriteLayer(ctx, "stand", "arms", idx, primaryColor, dx, dy, scale);
   } else if (slot === "back") {
-    const idx = BACK_FRAME_INDEX[styleKey] ?? 0;
-    drawSpriteLayer(ctx, "stand", "back", idx, primaryColor, dx, dy, scale);
+    const idx = resolveLayerFrame(styleKey, BACK_FRAME_INDEX, 0);
+    if (idx > 0) drawSpriteLayer(ctx, "stand", "back", idx, primaryColor, dx, dy, scale);
   }
 }
 

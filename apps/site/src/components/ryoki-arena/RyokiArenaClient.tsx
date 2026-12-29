@@ -186,6 +186,16 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
           return t("errNotUnlocked");
         case "max_level":
           return t("skillsMax");
+        case "invalid_code":
+        case "code_not_found":
+          return t("errCodeNotFound");
+        case "code_inactive":
+        case "code_expired":
+          return t("errCodeExpired");
+        case "code_exhausted":
+          return t("errCodeExhausted");
+        case "code_already_redeemed":
+          return t("errCodeAlreadyUsed");
         default:
           return t("errorGeneric");
       }
@@ -636,6 +646,12 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
     } else if (item.slot === "top") {
       next.topStyle = item.styleKey;
       next.topColor = item.previewColor;
+    } else if (item.slot === "overtop") {
+      next.overtopStyle = item.styleKey;
+      next.overtopColor = item.previewColor;
+    } else if (item.slot === "belt") {
+      next.beltStyle = item.styleKey;
+      next.beltColor = item.previewColor;
     } else if (item.slot === "bottom") {
       next.bottomStyle = item.styleKey;
       next.bottomColor = item.previewColor;
@@ -802,6 +818,36 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
     setProfile(data.profile);
   }
 
+  async function handleRedeemCode(code: string): Promise<string> {
+    const res = await fetch("/api/ryoki-arena/redeem", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code }),
+    });
+    const data = await safeJson<{
+      ok?: boolean;
+      error?: string;
+      code?: string;
+      rewardZeni?: number;
+      rewardSkillPoints?: number;
+      rewardPassXp?: number;
+      unlockedCosmetics?: string[];
+      profile?: RyokiProfile;
+    }>(res);
+    if (!res.ok || !data.ok || !data.profile) {
+      throw new Error(translateApiError(data.error));
+    }
+    setProfile(data.profile);
+    const parts: string[] = [];
+    if (data.rewardZeni) parts.push(`+${data.rewardZeni} ${t("zeni")}`);
+    if (data.rewardSkillPoints) parts.push(`+${data.rewardSkillPoints} SP`);
+    if (data.rewardPassXp) parts.push(`+${data.rewardPassXp} XP Pass`);
+    if (data.unlockedCosmetics && data.unlockedCosmetics.length > 0) {
+      parts.push(data.unlockedCosmetics.join(", "));
+    }
+    return t("redeemSuccess", { code: data.code ?? code, rewards: parts.join(" · ") });
+  }
+
   const claimableQuests = useMemo(
     () => (profile?.dailyQuests ?? []).filter((q) => !q.claimed && q.progress >= q.target).length,
     [profile?.dailyQuests],
@@ -856,6 +902,15 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
               need: profile.xpForNextLevel,
             })}
           </span>
+          {profile.isAdmin && (
+            <a
+              href="/admin/dragon-pixel"
+              className="inline-flex items-center gap-1 rounded-full border border-amber-400 bg-amber-950/75 px-2.5 py-0.5 text-[10px] font-black uppercase text-amber-200 hover:bg-amber-900"
+            >
+              <Crown className="h-3 w-3 text-amber-300" />
+              {t("adminUnlockAllBadge")}
+            </a>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -1460,6 +1515,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
             setSelectedMode("training");
             setScreen("fight");
           }}
+          onOpenShop={() => setScreen("shop")}
           onClose={() => setScreen("hub")}
         />
       )}
@@ -1472,6 +1528,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
           onBuyDailyOffer={handleBuyDailyOffer}
           onBuySkillPoint={handleBuySkillPoint}
           onEquipCosmetic={handleEquipFromShop}
+          onRedeemCode={handleRedeemCode}
           onClose={() => setScreen("hub")}
         />
       )}

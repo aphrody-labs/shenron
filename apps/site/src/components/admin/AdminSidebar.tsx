@@ -340,6 +340,13 @@ const ADMIN_LINKS: AdminLink[] = [
     section: "encyclopedie",
   },
   {
+    href: "/admin/dragon-pixel",
+    label: "Dragon Pixel — Studio",
+    description: "Configurer les éléments de base gratuits et créer des codes cadeaux Zeni/cosmétiques",
+    icon: <Gamepad2 className="h-4 w-4" />,
+    section: "encyclopedie",
+  },
+  {
     href: "/admin/dbxv2",
     label: "Ressources DBXV2",
     description: "Explorateur des textures, modèles et médias DBXV2",

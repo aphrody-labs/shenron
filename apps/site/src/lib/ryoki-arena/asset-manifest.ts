@@ -60,16 +60,59 @@ export function fighterLayerUrl(pose: SpritePoseKey, layer: SpriteLayerKey): str
 }
 
 /**
- * Verified non-empty face/eye frame indices from `face.png` and `pup.png`.
+ * All 34 verified non-empty face/eye frame indices from `face.png` (0..33).
+ * IDs 0..5 keep their original mappings so existing saved profiles remain identical.
  */
-export const FACE_STYLE_FRAMES: readonly { id: number; label: string; frame: number }[] = [
+const NAMED_FACES: readonly { id: number; label: string; frame: number }[] = [
   { id: 0, label: "Déterminé", frame: 2 },
   { id: 1, label: "Fier", frame: 3 },
   { id: 2, label: "Féroce", frame: 4 },
   { id: 3, label: "Serein", frame: 6 },
   { id: 4, label: "Souriant", frame: 9 },
   { id: 5, label: "Ombre", frame: 21 },
-] as const;
+];
+
+const USED_FACE_FRAMES = new Set(NAMED_FACES.map((f) => f.frame));
+const EXTRA_FACES: { id: number; label: string; frame: number }[] = [];
+for (let frame = 0; frame < 34; frame++) {
+  if (USED_FACE_FRAMES.has(frame)) continue;
+  const id = NAMED_FACES.length + EXTRA_FACES.length;
+  EXTRA_FACES.push({ id, label: `Visage #${id + 1}`, frame });
+}
+
+export const FACE_STYLE_FRAMES: readonly { id: number; label: string; frame: number }[] = [
+  ...NAMED_FACES,
+  ...EXTRA_FACES,
+];
+
+/**
+ * Exact verified non-empty frame counts (1..count) for every character creation sprite sheet.
+ */
+export const FIGHTER_LAYER_FRAME_COUNTS = {
+  hair: 100,
+  mask: 88,
+  top: 20,
+  overtop: 48,
+  belt: 38,
+  bottom: 32,
+  boots: 25,
+  gloves: 39,
+  back: 34,
+} as const;
+
+export function resolveLayerFrame(
+  styleKey: string | undefined,
+  namedMap: Record<string, number>,
+  fallback = 0,
+): number {
+  if (!styleKey || styleKey === "none" || styleKey === "auto") return 0;
+  if (styleKey in namedMap) return namedMap[styleKey]!;
+  if (styleKey.startsWith("frame_")) {
+    const n = Number.parseInt(styleKey.slice(6), 10);
+    if (Number.isInteger(n) && n > 0) return n;
+  }
+  return fallback;
+}
 
 export const BODY_STYLE_OPTIONS: readonly { id: 0 | 1 | 2; label: string }[] = [
   { id: 0, label: "Athlétique" },

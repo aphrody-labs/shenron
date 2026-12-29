@@ -11,8 +11,10 @@ import {
   Filter,
   Flame,
   FlipHorizontal2,
+  Gift,
   PlusCircle,
   RotateCcw,
+  Search,
   ShoppingBag,
   Sparkles,
   Tag,
@@ -21,7 +23,12 @@ import {
 import { useTranslations } from "next-intl";
 import { HUB_BG_URL } from "@/lib/ryoki-arena/asset-manifest";
 import { dragonPixelAudio } from "@/lib/ryoki-arena/audio-engine";
-import { COSMETIC_CATALOG, RARITY_COLORS, RARITY_LABELS } from "@/lib/ryoki-arena/catalog";
+import {
+  COSMETIC_CATALOG,
+  RARITY_COLORS,
+  RARITY_LABELS,
+  effectiveCosmeticPrice,
+} from "@/lib/ryoki-arena/catalog";
 import {
   drawPixelFighter,
   preloadDragonPixelAssets,
@@ -43,6 +50,7 @@ interface ShopPanelProps {
   onBuyDailyOffer: (offerId: string) => Promise<void>;
   onBuySkillPoint: () => Promise<void>;
   onEquipCosmetic: (item: CosmeticItem) => Promise<void>;
+  onRedeemCode: (code: string) => Promise<string>;
   onClose: () => void;
 }
 
@@ -82,6 +90,14 @@ function applyTryOnToAppearance(base: AppearanceConfig, item: TryOnItem | null):
       next.topStyle = item.styleKey;
       next.topColor = item.color;
       break;
+    case "overtop":
+      next.overtopStyle = item.styleKey;
+      next.overtopColor = item.color;
+      break;
+    case "belt":
+      next.beltStyle = item.styleKey;
+      next.beltColor = item.color;
+      break;
     case "bottom":
       next.bottomStyle = item.styleKey;
       next.bottomColor = item.color;
@@ -115,13 +131,17 @@ export function ShopPanel({
   onBuyDailyOffer,
   onBuySkillPoint,
   onEquipCosmetic,
+  onRedeemCode,
   onClose,
 }: ShopPanelProps) {
   const t = useTranslations("ryokiArena");
   const [tab, setTab] = useState<"daily" | "catalog">("daily");
   const [filter, setFilter] = useState<"all" | RarityTier>("all");
   const [slotFilter, setSlotFilter] = useState<"all" | CosmeticSlot>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [visibleCount, setVisibleCount] = useState(48);
   const [onlyUnowned, setOnlyUnowned] = useState(false);
+  const [promoCodeInput, setPromoCodeInput] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(() => formatUtcCountdown());
@@ -135,6 +155,8 @@ export function ShopPanel({
       hair: t("slotHair"),
       mask: t("slotMask"),
       top: t("slotTop"),
+      overtop: t("slotOvertop"),
+      belt: t("slotBelt"),
       bottom: t("slotBottom"),
       boots: t("slotBoots"),
       gloves: t("slotGloves"),
@@ -235,22 +257,43 @@ export function ShopPanel({
     previewFacing,
   ]);
 
+  const baseSet = useMemo(() => new Set(profile.baseCosmeticIds), [profile.baseCosmeticIds]);
   const ownedSet = useMemo(() => new Set(profile.ownedCosmetics), [profile.ownedCosmetics]);
   const totalPaidCount = useMemo(
-    () => COSMETIC_CATALOG.filter((item) => item.rarity !== "base").length,
-    [],
+    () => COSMETIC_CATALOG.filter((item) => !baseSet.has(item.id)).length,
+    [baseSet],
   );
-  const items = useMemo(
-    () =>
-      COSMETIC_CATALOG.filter((item) => {
-        if (item.rarity === "base") return false;
-        if (filter !== "all" && item.rarity !== filter) return false;
-        if (slotFilter !== "all" && item.slot !== slotFilter) return false;
-        if (onlyUnowned && ownedSet.has(item.id)) return false;
-        return true;
-      }),
-    [filter, slotFilter, onlyUnowned, ownedSet],
-  );
+  const items = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return COSMETIC_CATALOG.filter((item) => {
+      if (baseSet.has(item.id)) return false;
+      if (filter !== "all" && item.rarity !== filter) return false;
+      if (slotFilter !== "all" && item.slot !== slotFilter) return false;
+      if (onlyUnowned && ownedSet.has(item.id)) return false;
+      if (q && !item.name.toLowerCase().includes(q) && !item.id.toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+  }, [baseSet, filter, slotFilter, onlyUnowned, ownedSet, searchQuery]);
+
+  async function handleRedeemPromo(e: React.FormEvent) {
+    e.preventDefault();
+    const clean = promoCodeInput.trim();
+    if (!clean) return;
+    setBusyId("promo_code");
+    setMessage(null);
+    try {
+      const summary = await onRedeemCode(clean);
+      dragonPixelAudio.playSfx("level_up", { volume: 0.8 });
+      setPromoCodeInput("");
+      setMessage(summary);
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : t("errorGeneric"));
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   async function handleBuy(item: CosmeticItem) {
     setBusyId(item.id);
@@ -374,6 +417,34 @@ export function ShopPanel({
           {message}
         </div>
       )}
+
+      {/* Gift / Promo Code Redemption Bar */}
+      <form
+        onSubmit={handleRedeemPromo}
+        className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-purple-400/60 bg-gradient-to-r from-purple-950/60 via-slate-950 to-sky-950/60 px-3.5 py-2.5"
+      >
+        <div className="flex items-center gap-2 text-xs font-black uppercase text-purple-200">
+          <Gift className="h-4 w-4 text-amber-300" />
+          <span>{t("redeemTitle")}</span>
+        </div>
+        <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
+          <input
+            type="text"
+            maxLength={32}
+            value={promoCodeInput}
+            onChange={(e) => setPromoCodeInput(e.target.value.toUpperCase())}
+            placeholder={t("redeemPlaceholder")}
+            className="min-w-[170px] rounded-lg border border-purple-400/60 bg-slate-900 px-3 py-1.5 text-xs font-black uppercase tracking-wider text-amber-200 outline-none focus:border-amber-300"
+          />
+          <button
+            type="submit"
+            disabled={busyId !== null || promoCodeInput.trim().length < 3}
+            className="ra-btn-pill ra-btn-gold px-4 py-1.5 text-[11px] disabled:opacity-45"
+          >
+            {busyId === "promo_code" ? "..." : t("redeemBtn")}
+          </button>
+        </div>
+      </form>
 
       {/* Main layout: Left sticky Live Try-On Fitting Room + Right visual shop items */}
       <div className="grid gap-4 lg:grid-cols-[248px_1fr]">
@@ -636,13 +707,16 @@ export function ShopPanel({
                 ))}
               </div>
 
-              {/* Slot filter + Only unowned toggle */}
+              {/* Slot filter + Search + Only unowned toggle */}
               <div className="mb-4 flex flex-wrap items-center gap-2">
                 <div className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-200">
                   <Filter className="h-3.5 w-3.5 text-sky-300" />
                   <select
                     value={slotFilter}
-                    onChange={(e) => setSlotFilter(e.target.value as "all" | CosmeticSlot)}
+                    onChange={(e) => {
+                      setSlotFilter(e.target.value as "all" | CosmeticSlot);
+                      setVisibleCount(48);
+                    }}
                     className="bg-transparent text-xs font-bold text-white outline-none"
                   >
                     <option value="all" className="bg-slate-900">
@@ -655,6 +729,20 @@ export function ShopPanel({
                     ))}
                   </select>
                 </div>
+
+                <label className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-200">
+                  <Search className="h-3.5 w-3.5 text-slate-400" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      setVisibleCount(48);
+                    }}
+                    placeholder={t("shopSearchPlaceholder")}
+                    className="w-36 bg-transparent text-xs text-white outline-none"
+                  />
+                </label>
 
                 <button
                   type="button"
@@ -674,101 +762,115 @@ export function ShopPanel({
                   {t("shopEmptyFilter")}
                 </div>
               ) : (
-                <div className="grid max-h-[480px] gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
-                  {items.map((item) => {
-                    const owned = ownedSet.has(item.id);
-                    const canAfford = profile.zeni >= item.price;
-                    const isTrying = tryOn?.id === item.id;
-                    return (
-                      <div
-                        key={item.id}
-                        onMouseEnter={() =>
-                          setTryOn({
-                            id: item.id,
-                            itemId: item.id,
-                            name: item.name,
-                            slot: item.slot,
-                            styleKey: item.styleKey,
-                            color: item.previewColor,
-                            rarity: item.rarity,
-                          })
-                        }
-                        className={`flex flex-col justify-between rounded-xl border-2 bg-slate-900/90 p-3 transition ${
-                          isTrying ? "border-sky-400" : "border-amber-400/50"
-                        }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <CosmeticSpritePreview
-                            slot={item.slot}
-                            styleKey={item.styleKey}
-                            primaryColor={item.previewColor}
-                            secondaryColor={item.secondaryColor}
-                            size={64}
-                          />
-                          <div className="min-w-0">
-                            <div className="truncate text-sm font-black text-white">
-                              {item.name}
-                            </div>
-                            <div
-                              className="text-[11px] font-bold uppercase"
-                              style={{ color: RARITY_COLORS[item.rarity] }}
-                            >
-                              {`${RARITY_LABELS[item.rarity]} · ${slotLabel[item.slot]}`}
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                dragonPixelAudio.playSfx("ui_select", { volume: 0.35 });
-                                setTryOn({
-                                  id: item.id,
-                                  itemId: item.id,
-                                  name: item.name,
-                                  slot: item.slot,
-                                  styleKey: item.styleKey,
-                                  color: item.previewColor,
-                                  rarity: item.rarity,
-                                });
-                              }}
-                              className="mt-1 inline-flex items-center gap-1 rounded border border-sky-400/60 bg-sky-950/60 px-2 py-0.5 text-[10px] font-bold text-sky-200 hover:bg-sky-900"
-                            >
-                              <Eye className="h-3 w-3" />
-                              {isTrying ? t("shopTryActive") : t("shopTryBtn")}
-                            </button>
-                          </div>
-                        </div>
-                        <div className="mt-3 flex items-center justify-between border-t border-slate-800 pt-2">
-                          <span className="text-xs font-black text-amber-300">
-                            {`${item.price} ${t("zeni")}`}
-                          </span>
-                          {owned ? (
-                            <div className="flex items-center gap-1.5">
+                <>
+                  <div className="grid max-h-[480px] gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
+                    {items.slice(0, visibleCount).map((item) => {
+                      const owned = ownedSet.has(item.id);
+                      const price = effectiveCosmeticPrice(item, baseSet);
+                      const canAfford = profile.zeni >= price;
+                      const isTrying = tryOn?.id === item.id;
+                      return (
+                        <div
+                          key={item.id}
+                          onMouseEnter={() =>
+                            setTryOn({
+                              id: item.id,
+                              itemId: item.id,
+                              name: item.name,
+                              slot: item.slot,
+                              styleKey: item.styleKey,
+                              color: item.previewColor,
+                              rarity: item.rarity,
+                            })
+                          }
+                          className={`flex flex-col justify-between rounded-xl border-2 bg-slate-900/90 p-3 transition ${
+                            isTrying ? "border-sky-400" : "border-amber-400/50"
+                          }`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <CosmeticSpritePreview
+                              slot={item.slot}
+                              styleKey={item.styleKey}
+                              primaryColor={item.previewColor}
+                              secondaryColor={item.secondaryColor}
+                              size={64}
+                            />
+                            <div className="min-w-0">
+                              <div className="truncate text-sm font-black text-white">
+                                {item.name}
+                              </div>
+                              <div
+                                className="text-[11px] font-bold uppercase"
+                                style={{ color: RARITY_COLORS[item.rarity] }}
+                              >
+                                {`${RARITY_LABELS[item.rarity]} · ${slotLabel[item.slot]}`}
+                              </div>
                               <button
                                 type="button"
-                                disabled={busyId !== null}
-                                onClick={() => handleEquip(item)}
-                                className="rounded border border-sky-400/60 bg-sky-950/70 px-2 py-1 text-[10px] font-black uppercase text-sky-200 hover:bg-sky-900"
+                                onClick={() => {
+                                  dragonPixelAudio.playSfx("ui_select", { volume: 0.35 });
+                                  setTryOn({
+                                    id: item.id,
+                                    itemId: item.id,
+                                    name: item.name,
+                                    slot: item.slot,
+                                    styleKey: item.styleKey,
+                                    color: item.previewColor,
+                                    rarity: item.rarity,
+                                  });
+                                }}
+                                className="mt-1 inline-flex items-center gap-1 rounded border border-sky-400/60 bg-sky-950/60 px-2 py-0.5 text-[10px] font-bold text-sky-200 hover:bg-sky-900"
                               >
-                                {t("shopEquipNow")}
+                                <Eye className="h-3 w-3" />
+                                {isTrying ? t("shopTryActive") : t("shopTryBtn")}
                               </button>
-                              <span className="rounded bg-emerald-600/30 px-2 py-1 text-[10px] font-black uppercase text-emerald-300">
-                                {t("owned")}
-                              </span>
                             </div>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={busyId !== null || !canAfford}
-                              onClick={() => handleBuy(item)}
-                              className="ra-btn-pill ra-btn-green px-3 py-1 text-[11px] disabled:opacity-40"
-                            >
-                              {busyId === item.id ? "..." : t("buy")}
-                            </button>
-                          )}
+                          </div>
+                          <div className="mt-3 flex items-center justify-between border-t border-slate-800 pt-2">
+                            <span className="text-xs font-black text-amber-300">
+                              {`${price} ${t("zeni")}`}
+                            </span>
+                            {owned ? (
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={busyId !== null}
+                                  onClick={() => handleEquip(item)}
+                                  className="rounded border border-sky-400/60 bg-sky-950/70 px-2 py-1 text-[10px] font-black uppercase text-sky-200 hover:bg-sky-900"
+                                >
+                                  {t("shopEquipNow")}
+                                </button>
+                                <span className="rounded bg-emerald-600/30 px-2 py-1 text-[10px] font-black uppercase text-emerald-300">
+                                  {t("owned")}
+                                </span>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={busyId !== null || !canAfford}
+                                onClick={() => handleBuy(item)}
+                                className="ra-btn-pill ra-btn-green px-3 py-1 text-[11px] disabled:opacity-40"
+                              >
+                                {busyId === item.id ? "..." : t("buy")}
+                              </button>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                      );
+                    })}
+                  </div>
+                  {visibleCount < items.length && (
+                    <div className="mt-3 text-center">
+                      <button
+                        type="button"
+                        onClick={() => setVisibleCount((n) => n + 48)}
+                        className="ra-btn-pill ra-btn-silver px-5 py-1.5 text-xs"
+                      >
+                        {t("shopLoadMore", { shown: visibleCount, total: items.length })}
+                      </button>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           )}

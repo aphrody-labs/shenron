@@ -6,6 +6,8 @@ export type CosmeticSlot =
   | "hair"
   | "mask"
   | "top"
+  | "overtop"
+  | "belt"
   | "bottom"
   | "boots"
   | "gloves"
@@ -147,6 +149,10 @@ export interface AppearanceConfig {
   maskColor: string;
   topStyle: string;
   topColor: string;
+  overtopStyle: string;
+  overtopColor: string;
+  beltStyle: string;
+  beltColor: string;
   bottomStyle: string;
   bottomColor: string;
   bootsStyle: string;
@@ -281,6 +287,9 @@ export interface RyokiProfile {
   discordId: string | null;
   username: string;
   avatar: string | null;
+  isAdmin: boolean;
+  /** Cosmetic item IDs currently configured as free base items by Admin Studio. */
+  baseCosmeticIds: string[];
   /** Real Zeni balance synced with the leveling system (`bot.users.zeni` when Discord-linked). */
   zeni: number;
   /** Backwards-compatible alias of `zeni`. */
@@ -513,4 +522,18 @@ export interface CombatHudSnapshot {
   nextWorldEventSec: number;
   worldAlertBanner: string | null;
   brServerName?: string;
+}
+
+export interface DragonPixelPromoCode {
+  code: string;
+  label: string;
+  rewardZeni: number;
+  rewardSkillPoints: number;
+  rewardPassXp: number;
+  rewardCosmetics: string[];
+  maxUses: number | null;
+  usesCount: number;
+  active: boolean;
+  expiresAt: string | null;
+  createdAt: string;
 }

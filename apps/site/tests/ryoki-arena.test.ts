@@ -7,6 +7,8 @@ import { destinationsOf } from "../src/lib/site-map";
 import {
   AURA_ASSET_URL,
   BGM_URLS,
+  FACE_STYLE_FRAMES,
+  FIGHTER_LAYER_FRAME_COUNTS,
   HUB_BG_URL,
   MAP_ASSET_URLS,
   RIVAL_PORTRAITS,
@@ -14,6 +16,7 @@ import {
   SPRITE_POSES,
   VFX_ASSETS,
   fighterLayerUrl,
+  resolveLayerFrame,
   type SpriteLayerKey,
 } from "../src/lib/ryoki-arena/asset-manifest";
 import {
@@ -31,9 +34,11 @@ import {
   BR_WORLD_BOSS_REWARD_PASS_XP,
   BR_WORLD_BOSS_REWARD_XP,
   BR_WORLD_BOSS_REWARD_ZENI,
+  COLOR_PALETTE,
   COSMETIC_CATALOG,
   COSMETIC_SLOT_LABELS,
   DAILY_LOGIN_REWARD,
+  DEFAULT_BASE_COSMETIC_IDS,
   PASSIVE_SKILLS,
   PVP_LOSS_NET_DELTA,
   PVP_STAKE,
@@ -41,6 +46,7 @@ import {
   PVP_WIN_NET_DELTA,
   RARITY_PRICES,
   SKILL_SLOTS,
+  SKIN_PALETTE,
   SPECIAL_TECHNIQUES,
   STARTING_RYOKI,
   STARTING_ZENI,
@@ -421,11 +427,41 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
     expect(brRoute).toContain("heartbeatBrServer");
   });
 
+  it("exposes expanded color palettes, all 34 faces, 100% of character texture frames, admin unlock-all & promo code routes", () => {
+    expect(SKIN_PALETTE.length).toBeGreaterThanOrEqual(24);
+    expect(COLOR_PALETTE.length).toBeGreaterThanOrEqual(48);
+    expect(FACE_STYLE_FRAMES.length).toBe(34);
+    expect(DEFAULT_BASE_COSMETIC_IDS.length).toBeGreaterThanOrEqual(14);
+    expect(resolveLayerFrame("frame_42", {})).toBe(42);
+
+    // Every single non-empty frame across all 9 character creation sheets is present in COSMETIC_CATALOG
+    for (const [slot, expectedCount] of Object.entries(FIGHTER_LAYER_FRAME_COUNTS)) {
+      const slotItems = COSMETIC_CATALOG.filter((c) => c.slot === slot);
+      expect(slotItems.length, `slot ${slot} must cover all ${expectedCount} frames`).toBeGreaterThanOrEqual(
+        expectedCount,
+      );
+    }
+
+    const srcRoot = join(import.meta.dir, "..", "src");
+    const dbCore = readFileSync(join(srcRoot, "lib", "ryoki-arena", "db-core.ts"), "utf8");
+    expect(dbCore).toContain("roleAdmin");
+    expect(dbCore).toContain("getAdminBaseCosmeticIds");
+    expect(dbCore).toContain("saveAdminBaseCosmeticIds");
+    expect(dbCore).toContain("redeemPromoCode");
+
+    expect(existsSync(join(srcRoot, "app", "api", "ryoki-arena", "redeem", "route.ts"))).toBe(true);
+    expect(existsSync(join(srcRoot, "app", "api", "admin", "dragon-pixel", "route.ts"))).toBe(true);
+    expect(existsSync(join(srcRoot, "app", "admin", "dragon-pixel", "page.tsx"))).toBe(true);
+    expect(
+      existsSync(join(srcRoot, "app", "admin", "dragon-pixel", "AdminDragonPixelStudio.tsx")),
+    ).toBe(true);
+  });
+
   it("validates every Dragon Pixel i18n key, placeholder and clean localized slot labels", () => {
-    expect(Object.keys(COSMETIC_SLOT_LABELS).length).toBe(9);
+    expect(Object.keys(COSMETIC_SLOT_LABELS).length).toBe(11);
     const daily = buildDailyShopOffers("2026-12-29", [], []);
     for (const offer of daily) {
-      expect(offer.subtitle).not.toMatch(/·\s*(hair|mask|top|bottom|boots|gloves|back|aura|ki_color)\b/);
+      expect(offer.subtitle).not.toMatch(/·\s*(hair|mask|top|overtop|belt|bottom|boots|gloves|back|aura|ki_color)\b/);
     }
 
     const siteRoot = join(import.meta.dir, "..");
@@ -438,6 +474,8 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
     const compDir = join(siteRoot, "src", "components", "ryoki-arena");
     const tsxFiles = [
       join(siteRoot, "src", "app", "dragon-pixel", "page.tsx"),
+      join(siteRoot, "src", "app", "admin", "dragon-pixel", "page.tsx"),
+      join(siteRoot, "src", "app", "admin", "dragon-pixel", "AdminDragonPixelStudio.tsx"),
       ...readdirSync(compDir)
         .filter((f) => f.endsWith(".tsx"))
         .map((f) => join(compDir, f)),
