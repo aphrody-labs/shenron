@@ -26,6 +26,12 @@ import {
   BATTLE_PASS_TIERS,
   BATTLE_PASS_XP_PER_TIER,
   BOSS_RAIDS,
+  BR_MINION_REWARD_XP,
+  BR_MINION_REWARD_ZENI,
+  BR_MINION_TEMPLATES,
+  BR_WORLD_BOSS_REWARD_PASS_XP,
+  BR_WORLD_BOSS_REWARD_XP,
+  BR_WORLD_BOSS_REWARD_ZENI,
   COSMETIC_CATALOG,
   COSMETIC_SLOT_LABELS,
   DAILY_LOGIN_REWARD,
@@ -52,6 +58,7 @@ import {
   evolutionMinLevel,
   evolutionRankTitle,
   evolutionUpgradeCost,
+  getBrServerWorldClock,
   sanitizeAppearance,
   sanitizeClanTag,
   sanitizeLoadout,
@@ -370,6 +377,26 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
       "utf8",
     );
     expect(achRoute).toContain("applyAchievementAction");
+  });
+
+  it("supports 24/7 Battle Royale server rooms, minion waves and World Boss spawns", () => {
+    expect(BR_MINION_TEMPLATES.length).toBe(3);
+    expect(BR_MINION_REWARD_ZENI).toBe(15);
+    expect(BR_MINION_REWARD_XP).toBe(25);
+    expect(BR_WORLD_BOSS_REWARD_ZENI).toBe(150);
+    expect(BR_WORLD_BOSS_REWARD_XP).toBe(140);
+    expect(BR_WORLD_BOSS_REWARD_PASS_XP).toBe(160);
+
+    const clock = getBrServerWorldClock(0, 1700000000000);
+    expect(clock.serverId).toBe("br-eu-fr-1");
+    expect(clock.activeBossName.length).toBeGreaterThan(0);
+
+    const brRoute = readFileSync(
+      join(import.meta.dir, "..", "src", "app", "api", "ryoki-arena", "br-servers", "route.ts"),
+      "utf8",
+    );
+    expect(brRoute).toContain("listBrServerRooms");
+    expect(brRoute).toContain("heartbeatBrServer");
   });
 
   it("validates every Dragon Pixel i18n key, placeholder and clean localized slot labels", () => {

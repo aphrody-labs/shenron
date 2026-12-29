@@ -359,6 +359,32 @@ export interface PlatformRect {
   hasCrystals?: "blue" | "red" | "purple";
 }
 
+export interface BrServerRoomSnapshot {
+  serverId: string;
+  serverName: string;
+  region: string;
+  mapId: MapId;
+  mapName: string;
+  subtitle: string;
+  bgAssetUrl: string;
+  accentColor: string;
+  onlinePlayers: number;
+  activeFighters: string[];
+  maxPlayers: number;
+  bossActive: boolean;
+  activeBossName: string;
+  nextBossInSec: number;
+}
+
+export interface WorldBossHudSnapshot {
+  name: string;
+  title: string;
+  hp: number;
+  maxHp: number;
+  phase: 1 | 2;
+  portraitUrl: string;
+}
+
 export interface ArenaMapDef {
   id: MapId;
   name: string;
@@ -500,4 +526,9 @@ export interface CombatHudSnapshot {
   trainingAiMode: TrainingAiMode;
   activeBuffLabel: string | null;
   tournamentRound?: number;
+  worldBoss: WorldBossHudSnapshot | null;
+  activeMinions: number;
+  nextWorldEventSec: number;
+  worldAlertBanner: string | null;
+  brServerName?: string;
 }

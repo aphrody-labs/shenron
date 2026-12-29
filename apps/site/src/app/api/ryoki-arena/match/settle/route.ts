@@ -32,7 +32,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     }
     const body = (await req.json().catch(() => ({}))) as {
       mode?: GameMode;
-      result?: "win" | "loss" | "kill";
+      result?: "win" | "loss" | "kill" | "minion_kill" | "world_boss_kill";
       streak?: number;
       opponentName?: string;
       mapId?: MapId;
@@ -44,7 +44,10 @@ export async function POST(req: NextRequest): Promise<Response> {
     if (!body.mode || !VALID_MODES.has(body.mode)) {
       return NextResponse.json({ ok: false, error: "invalid_mode" }, { status: 400 });
     }
-    if (!body.result || !["win", "loss", "kill"].includes(body.result)) {
+    if (
+      !body.result ||
+      !["win", "loss", "kill", "minion_kill", "world_boss_kill"].includes(body.result)
+    ) {
       return NextResponse.json({ ok: false, error: "invalid_result" }, { status: 400 });
     }
     const mapId = body.mapId && VALID_MAPS.has(body.mapId) ? body.mapId : "namek_violet";

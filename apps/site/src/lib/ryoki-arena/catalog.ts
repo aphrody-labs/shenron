@@ -35,6 +35,11 @@ export const PVP_STAKE = 10;
 export const PVP_WIN_GROSS_REWARD = 30;
 export const PVP_WIN_NET_DELTA = PVP_WIN_GROSS_REWARD - PVP_STAKE; // +20 Zeni
 export const PVP_LOSS_NET_DELTA = -PVP_STAKE; // -10 Zeni
+export const BR_MINION_REWARD_ZENI = 15;
+export const BR_MINION_REWARD_XP = 25;
+export const BR_WORLD_BOSS_REWARD_ZENI = 150;
+export const BR_WORLD_BOSS_REWARD_XP = 140;
+export const BR_WORLD_BOSS_REWARD_PASS_XP = 160;
 export const TORI_KYO_MIN_LEVEL = 80;
 
 export const BATTLE_PASS_SEASON_ID = "s1_dragon_pixel";
@@ -1260,6 +1265,74 @@ export const BOSS_RAIDS: readonly BossRaidDef[] = [
 ] as const;
 
 export const BOSS_BY_ID = new Map(BOSS_RAIDS.map((b) => [b.id, b]));
+
+export const BR_MINION_TEMPLATES: readonly {
+  id: string;
+  name: string;
+  skinColor: string;
+  hairStyle: string;
+  hairColor: string;
+  topStyle: string;
+  topColor: string;
+  auraColor: string;
+}[] = [
+  {
+    id: "minion_crystal",
+    name: "Sbire Cristal",
+    skinColor: "#b4e1fa",
+    hairStyle: "bald",
+    hairColor: "#38bdf8",
+    topStyle: "tunic",
+    topColor: "#0284c7",
+    auraColor: "#38bdf8",
+  },
+  {
+    id: "minion_shadow",
+    name: "Éclaireur Ombre",
+    skinColor: "#c084fc",
+    hairStyle: "spiky_base",
+    hairColor: "#0f172a",
+    topStyle: "armor_saiyan",
+    topColor: "#312e81",
+    auraColor: "#a855f7",
+  },
+  {
+    id: "minion_saibaman",
+    name: "Garde Émeraude",
+    skinColor: "#a3e635",
+    hairStyle: "bald",
+    hairColor: "#a3e635",
+    topStyle: "tunic",
+    topColor: "#14532d",
+    auraColor: "#4ade80",
+  },
+] as const;
+
+export function getBrServerWorldClock(
+  mapIndex: number,
+  nowMs = Date.now(),
+): {
+  serverId: string;
+  serverName: string;
+  bossActive: boolean;
+  activeBossName: string;
+  nextBossInSec: number;
+} {
+  const cycleSec = 90;
+  const bossWindowSec = 35;
+  const offsetSec = mapIndex * 17;
+  const secInCycle = (Math.floor(nowMs / 1000) + offsetSec) % cycleSec;
+  const bossActive = secInCycle < bossWindowSec;
+  const nextBossInSec = bossActive ? 0 : cycleSec - secInCycle;
+  const bossDef = BOSS_RAIDS[mapIndex % BOSS_RAIDS.length]!;
+  return {
+    serverId: `br-eu-fr-${mapIndex + 1}`,
+    serverName: `Serveur FR #${mapIndex + 1}`,
+    bossActive,
+    activeBossName: bossDef.name,
+    nextBossInSec,
+  };
+}
 
 export const BATTLE_PASS_TIERS: readonly BattlePassTierDef[] = [
   { tier: 1, xpRequired: 150, freeReward: { kind: "zeni", amount: 50, label: "+50 Zeni" }, premiumReward: { kind: "cosmetic", itemId: "back_scarf_wind", label: "Écharpe du Vent", portraitKey: "neff" } },

@@ -255,33 +255,36 @@ export function drawArenaBackground(
   ctx: CanvasRenderingContext2D,
   map: ArenaMapDef,
   time: number,
+  cameraX = 640,
 ): void {
   const { width, height } = map;
   ctx.imageSmoothingEnabled = false;
 
   const bgImg = getImage(map.bgAssetUrl);
+  const parallaxX = Math.max(-48, Math.min(48, (cameraX - width * 0.5) * -0.065));
+
   if (bgImg) {
     const imgRatio = bgImg.naturalWidth / bgImg.naturalHeight;
     const viewRatio = width / height;
-    let drawW = width;
-    let drawH = height;
-    let drawX = 0;
-    let drawY = 0;
+    const overscan = 1.1;
+    let drawW = width * overscan;
+    let drawH = height * overscan;
     if (imgRatio > viewRatio) {
-      drawH = height;
-      drawW = height * imgRatio;
-      drawX = (width - drawW) * 0.5;
+      drawH = height * overscan;
+      drawW = drawH * imgRatio;
     } else {
-      drawW = width;
-      drawH = width / imgRatio;
-      drawY = (height - drawH) * 0.5;
+      drawW = width * overscan;
+      drawH = drawW / imgRatio;
     }
+    const drawX = (width - drawW) * 0.5 + parallaxX;
+    const drawY = (height - drawH) * 0.5;
     ctx.drawImage(bgImg, drawX, drawY, drawW, drawH);
 
+    // Subtle atmospheric depth grading per arena
     const veil = ctx.createLinearGradient(0, 0, 0, height);
-    veil.addColorStop(0, "rgba(8, 12, 26, 0.25)");
-    veil.addColorStop(0.6, "rgba(8, 12, 26, 0.12)");
-    veil.addColorStop(1, "rgba(8, 12, 26, 0.42)");
+    veil.addColorStop(0, "rgba(8, 12, 26, 0.28)");
+    veil.addColorStop(0.55, "rgba(8, 12, 26, 0.08)");
+    veil.addColorStop(1, "rgba(8, 12, 26, 0.46)");
     ctx.fillStyle = veil;
     ctx.fillRect(0, 0, width, height);
   } else {
@@ -293,8 +296,93 @@ export function drawArenaBackground(
     ctx.fillRect(0, 0, width, height);
   }
 
+  // Thematic atmospheric lighting (god rays / thermal glow)
+  if (map.id === "emerald_forest" || map.id === "bamboo_forest") {
+    ctx.save();
+    for (let i = 0; i < 4; i++) {
+      const rx = 140 + i * 310 + Math.sin(time * 0.4 + i) * 28 + parallaxX * 0.5;
+      const ray = ctx.createLinearGradient(rx, 0, rx + 120, height * 0.85);
+      ray.addColorStop(0, "rgba(253, 224, 71, 0.11)");
+      ray.addColorStop(1, "rgba(253, 224, 71, 0)");
+      ctx.fillStyle = ray;
+      ctx.beginPath();
+      ctx.moveTo(rx, 0);
+      ctx.lineTo(rx + 95, 0);
+      ctx.lineTo(rx + 230, height * 0.9);
+      ctx.lineTo(rx + 100, height * 0.9);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  } else if (map.id === "lava_cave") {
+    const heat = ctx.createLinearGradient(0, height * 0.55, 0, height);
+    heat.addColorStop(0, "rgba(249, 115, 22, 0)");
+    heat.addColorStop(1, `rgba(234, 88, 12, ${0.22 + Math.sin(time * 3.5) * 0.06})`);
+    ctx.fillStyle = heat;
+    ctx.fillRect(0, height * 0.55, width, height * 0.45);
+  } else if (map.id === "namek_violet" || map.id === "dojo_celeste") {
+    const auraSky = ctx.createRadialGradient(
+      width * 0.5 + parallaxX * 0.4,
+      110,
+      20,
+      width * 0.5 + parallaxX * 0.4,
+      110,
+      360,
+    );
+    auraSky.addColorStop(0, "rgba(192, 132, 252, 0.18)");
+    auraSky.addColorStop(1, "rgba(192, 132, 252, 0)");
+    ctx.fillStyle = auraSky;
+    ctx.fillRect(0, 0, width, height * 0.7);
+  }
+
+  // Thematic ambient particles (zero per-frame allocations)
+  ctx.save();
+  const particleCount = 26;
+  for (let i = 0; i < particleCount; i++) {
+    const seed = i * 137.5;
+    if (map.id === "lava_cave") {
+      // Rising embers
+      const px = ((seed * 19 + Math.sin(time * 1.4 + i) * 32) % width + width) % width;
+      const py = height - (((time * (38 + (i % 5) * 14) + seed * 7) % (height - 40)) + 20);
+      ctx.globalAlpha = 0.45 + Math.sin(time * 6 + i) * 0.35;
+      ctx.fillStyle = i % 2 === 0 ? "#fde047" : "#fb923c";
+      ctx.fillRect(Math.round(px), Math.round(py), 4, 4);
+    } else if (map.id === "snow_peak") {
+      // Drifting snow flakes
+      const px = ((seed * 23 + time * (24 + (i % 4) * 9)) % width + width) % width;
+      const py = ((time * (42 + (i % 5) * 11) + seed * 11) % height + height) % height;
+      ctx.globalAlpha = 0.65;
+      ctx.fillStyle = "#f0f9ff";
+      const sz = i % 3 === 0 ? 5 : 3;
+      ctx.fillRect(Math.round(px), Math.round(py), sz, sz);
+    } else if (map.id === "bamboo_forest" || map.id === "dojo_celeste") {
+      // Drifting leaves / twilight petals
+      const px = ((seed * 29 + time * (32 + (i % 4) * 10)) % width + width) % width;
+      const py =
+        ((time * (22 + (i % 4) * 8) + seed * 9 + Math.sin(time * 2 + i) * 18) % height + height) %
+        height;
+      ctx.globalAlpha = 0.55;
+      ctx.fillStyle = map.id === "bamboo_forest" ? "#86efac" : "#f9a8d4";
+      ctx.fillRect(Math.round(px), Math.round(py), 6, 3);
+    } else {
+      // Floating crystalline fireflies / golden spores
+      const px = ((seed * 27 + Math.sin(time * 0.9 + i) * 44) % width + width) % width;
+      const py = ((seed * 13 + Math.cos(time * 0.8 + i * 1.3) * 34) % (height - 120)) + 40;
+      ctx.globalAlpha = 0.35 + Math.sin(time * 3.5 + i) * 0.35;
+      ctx.fillStyle = map.id === "namek_violet" ? "#e879f9" : "#fef08a";
+      ctx.fillRect(Math.round(px), Math.round(py), 4, 4);
+    }
+  }
+  ctx.restore();
+
   const tileImg = map.tileAssetUrl ? getImage(map.tileAssetUrl) : null;
   for (const p of map.platforms) {
+    // Drop shadow beneath elevated platforms
+    if (p.isOneWay) {
+      ctx.fillStyle = "rgba(2, 6, 23, 0.38)";
+      ctx.fillRect(p.x + 6, p.y + p.h, p.w - 12, 8);
+    }
+
     ctx.save();
     ctx.beginPath();
     ctx.rect(p.x, p.y, p.w, p.h);
@@ -306,33 +394,87 @@ export function drawArenaBackground(
       for (let tx = p.x; tx < p.x + p.w; tx += tileW) {
         ctx.drawImage(tileImg, 0, 0, tileW, tileH, tx, p.y, tileW, Math.max(p.h, tileH));
       }
-      ctx.fillStyle = "rgba(10, 15, 28, 0.32)";
+      ctx.fillStyle = "rgba(10, 15, 28, 0.28)";
       ctx.fillRect(p.x, p.y, p.w, p.h);
     } else {
-      ctx.fillStyle = map.platformMain;
+      const pGrad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+      pGrad.addColorStop(0, map.platformMain);
+      pGrad.addColorStop(1, "#020617");
+      ctx.fillStyle = pGrad;
       ctx.fillRect(p.x, p.y, p.w, p.h);
     }
 
+    // Beveled glowing top trim
     ctx.fillStyle = map.platformEdge;
     ctx.fillRect(p.x, p.y, p.w, 6);
     ctx.fillStyle = map.accentColor;
     ctx.fillRect(p.x, p.y, p.w, 2);
-    ctx.strokeStyle = "rgba(0,0,0,0.65)";
+    ctx.fillStyle = "rgba(255, 255, 255, 0.38)";
+    ctx.fillRect(p.x + 2, p.y + 1, p.w - 4, 1);
+
+    // Subtle dashed pass-through hint on one-way platforms
+    if (p.isOneWay) {
+      ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+      for (let dx = p.x + 14; dx < p.x + p.w - 14; dx += 22) {
+        ctx.fillRect(dx, p.y + p.h - 4, 10, 2);
+      }
+    }
+
+    ctx.strokeStyle = "rgba(0,0,0,0.72)";
     ctx.lineWidth = 2;
     ctx.strokeRect(p.x + 1, p.y + 1, p.w - 2, p.h - 2);
     ctx.restore();
+
+    // Glowing pixel crystal accents on crystal platforms
+    if (p.hasCrystals) {
+      const cCol =
+        p.hasCrystals === "red"
+          ? "#fb7185"
+          : p.hasCrystals === "blue"
+            ? "#38bdf8"
+            : "#d8b4fe";
+      const glow = 0.65 + Math.sin(time * 4 + p.x) * 0.25;
+      ctx.save();
+      ctx.globalAlpha = glow;
+      ctx.fillStyle = cCol;
+      ctx.fillRect(p.x + 10, p.y - 10, 6, 10);
+      ctx.fillRect(p.x + 18, p.y - 6, 4, 6);
+      ctx.fillRect(p.x + p.w - 16, p.y - 10, 6, 10);
+      ctx.fillRect(p.x + p.w - 22, p.y - 6, 4, 6);
+      ctx.restore();
+    }
   }
 
   if (map.hazardType === "lava" && map.hazardY) {
     const lavaH = height - map.hazardY;
-    const pulse = 0.72 + Math.sin(time * 5) * 0.14;
+    const pulse = 0.76 + Math.sin(time * 5) * 0.14;
     const lg = ctx.createLinearGradient(0, map.hazardY, 0, height);
-    lg.addColorStop(0, `rgba(251, 146, 60, ${pulse})`);
-    lg.addColorStop(0.35, "rgba(234, 88, 12, 0.92)");
+    lg.addColorStop(0, `rgba(253, 224, 71, ${pulse})`);
+    lg.addColorStop(0.22, "rgba(249, 115, 22, 0.94)");
     lg.addColorStop(1, "rgba(124, 45, 18, 0.98)");
     ctx.fillStyle = lg;
     ctx.fillRect(0, map.hazardY, width, lavaH);
+    // Animated lava surface crests
+    ctx.fillStyle = "rgba(254, 240, 138, 0.75)";
+    for (let lx = 0; lx < width; lx += 40) {
+      const wy = Math.round(Math.sin(time * 4.5 + lx * 0.04) * 3);
+      ctx.fillRect(lx, map.hazardY + wy, 24, 4);
+    }
   }
+
+  // Soft cinematic edge vignette so fighters and Ki blasts pop clearly
+  const vig = ctx.createRadialGradient(
+    width * 0.5,
+    height * 0.5,
+    width * 0.34,
+    width * 0.5,
+    height * 0.5,
+    width * 0.68,
+  );
+  vig.addColorStop(0, "rgba(2, 6, 23, 0)");
+  vig.addColorStop(1, "rgba(2, 6, 23, 0.34)");
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, width, height);
 }
 
 export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighterOptions): void {

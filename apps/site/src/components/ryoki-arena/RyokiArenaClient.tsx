@@ -15,6 +15,7 @@ import {
   Music,
   Pause,
   Play,
+  Radio,
   RotateCcw,
   Shield,
   ShoppingBag,
@@ -61,6 +62,7 @@ import type {
   AppearanceConfig,
   AssistId,
   BossRaidDef,
+  BrServerRoomSnapshot,
   CombatHudSnapshot,
   ControlBindings,
   CosmeticItem,
@@ -80,6 +82,7 @@ import type {
 } from "@/lib/ryoki-arena/types";
 import { AchievementsModal } from "./AchievementsModal";
 import { BattlePassPanel } from "./BattlePassPanel";
+import { BattleRoyaleLobbyModal } from "./BattleRoyaleLobbyModal";
 import { BossSelectModal } from "./BossSelectModal";
 import { CharacterCreator } from "./CharacterCreator";
 import { ControlsModal } from "./ControlsModal";
@@ -93,6 +96,7 @@ import "./ryoki-arena.css";
 type Screen =
   | "hub"
   | "map_select"
+  | "br_servers"
   | "boss_select"
   | "tournament"
   | "local_2p_select"
@@ -137,6 +141,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
   const [selectedMode, setSelectedMode] = useState<GameMode>("pvp");
   const [selectedMapId, setSelectedMapId] = useState<MapId>("namek_violet");
   const [selectedBoss, setSelectedBoss] = useState<BossRaidDef>(BOSS_RAIDS[0]!);
+  const [selectedBrServerName, setSelectedBrServerName] = useState<string>("Serveur FR #1");
   const [tourneyRound, setTourneyRound] = useState<1 | 2 | 3 | 4>(1);
   const [tourneyCompleted, setTourneyCompleted] = useState<number[]>([]);
   const [selectedP2Fighter, setSelectedP2Fighter] = useState<AssistId | "mirror">("dark_neff");
@@ -253,7 +258,9 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
         return;
       }
       setSelectedMode(mode);
-      if (mode === "boss_raid") {
+      if (mode === "battle_royale") {
+        setScreen("br_servers");
+      } else if (mode === "boss_raid") {
         setScreen("boss_select");
       } else if (mode === "tournament") {
         setScreen("tournament");
@@ -336,6 +343,28 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
     return subscribeAssetLoad(paint);
   }, [screen, hud?.player.transformed, hud?.player.weapon, hud?.player.appearance]);
 
+  // Live server presence heartbeat when inside a 24/7 Battle Royale server map
+  useEffect(() => {
+    if (screen !== "fight" || selectedMode !== "battle_royale") return;
+    const ping = () => {
+      void fetch("/api/ryoki-arena/br-servers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mapId: selectedMapId }),
+      }).catch(() => undefined);
+    };
+    ping();
+    const id = window.setInterval(ping, 25000);
+    return () => {
+      window.clearInterval(id);
+      void fetch("/api/ryoki-arena/br-servers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ leave: true }),
+      }).catch(() => undefined);
+    };
+  }, [screen, selectedMode, selectedMapId]);
+
   useEffect(() => {
     if (screen !== "fight" || !profile) return;
     setLastMatchZeniDelta(null);
@@ -354,6 +383,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
       boss: selectedMode === "boss_raid" ? selectedBoss : null,
       tournamentRound: activeTourneyDef,
       p2FighterId: selectedP2Fighter,
+      brServerName: selectedMode === "battle_royale" ? selectedBrServerName : undefined,
       bindings,
       playerName: profile.appearance.fighterName || username,
       clanTag: profile.clanTag,
@@ -425,6 +455,34 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
           const data = await safeJson<{ ok?: boolean; profile?: RyokiProfile }>(res);
           if (data.ok && data.profile) {
             setProfile(data.profile);
+          }
+        },
+        onBrEventKill: async (kind, victimName, _rewardZeni, _rewardXp, telemetry) => {
+          const res = await fetch("/api/ryoki-arena/match/settle", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              mode: "battle_royale",
+              result: kind,
+              opponentName: victimName,
+              mapId: selectedMapId,
+              maxCombo: telemetry.maxCombo,
+              perfectParries: telemetry.perfectParries,
+            }),
+          });
+          const data = await safeJson<{
+            ok?: boolean;
+            zeniDelta?: number;
+            xpGained?: number;
+            profile?: RyokiProfile;
+          }>(res);
+          if (data.ok && data.profile) {
+            setProfile(data.profile);
+            if (kind === "world_boss_kill") {
+              setBannerMsg(
+                `${victimName} · +${data.zeniDelta ?? 150} ${t("zeni")} · +${data.xpGained ?? 140} XP`,
+              );
+            }
           }
         },
       },
@@ -541,6 +599,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
     selectedMapId,
     selectedMode,
     selectedBoss,
+    selectedBrServerName,
     tourneyRound,
     selectedP2Fighter,
     rematchNonce,
@@ -1311,6 +1370,19 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
         />
       )}
 
+      {/* 24/7 BATTLE ROYALE SERVER BROWSER */}
+      {screen === "br_servers" && (
+        <BattleRoyaleLobbyModal
+          onJoinServer={(room: BrServerRoomSnapshot) => {
+            setSelectedBrServerName(room.serverName);
+            setSelectedMapId(room.mapId);
+            setSelectedMode("battle_royale");
+            setScreen("fight");
+          }}
+          onBack={() => setScreen("hub")}
+        />
+      )}
+
       {/* TENKAICHI TOURNAMENT */}
       {screen === "tournament" && (
         <TournamentModal
@@ -1509,141 +1581,197 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
         <div className="space-y-3">
           {/* Combat HUD */}
           {hud && (
-            <div className="grid items-center gap-3 rounded-xl border-2 border-amber-400/80 bg-slate-950/95 p-3 sm:grid-cols-[1fr_auto_1fr]">
-              {/* Player bar */}
-              <div className="flex items-center gap-2.5">
-                <canvas
-                  ref={combatPortraitRef}
-                  width={56}
-                  height={56}
-                  className="ra-pixel-canvas h-14 w-14 shrink-0 rounded-lg border-2 border-amber-300"
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between text-xs font-black">
-                    <span className="truncate text-amber-300">
-                      {hud.player.clanTag ? `[${hud.player.clanTag}] ` : ""}
-                      {hud.player.name}
-                      {hud.player.transformed ? ` [${hud.player.transformationName}]` : ""}
-                    </span>
-                    <span className="text-emerald-300">
-                      {`${hud.player.hp}/${hud.player.maxHp}`}
-                    </span>
-                  </div>
-                  <div className="mt-1 h-3 overflow-hidden rounded bg-slate-800">
-                    <div
-                      className="h-full bg-gradient-to-r from-emerald-500 to-lime-300 transition-all"
-                      style={{
-                        width: `${Math.max(0, Math.min(100, (hud.player.hp / hud.player.maxHp) * 100))}%`,
-                      }}
-                    />
-                  </div>
-                  <div className="mt-1 flex items-center gap-2">
-                    <div className="h-2 flex-1 overflow-hidden rounded bg-slate-800">
+            <div className="space-y-2">
+              <div className="ra-hud-arcade grid items-center gap-3 rounded-xl p-3 sm:grid-cols-[1fr_auto_1fr]">
+                {/* Player bar */}
+                <div className="flex items-center gap-2.5">
+                  <canvas
+                    ref={combatPortraitRef}
+                    width={56}
+                    height={56}
+                    className="ra-pixel-canvas h-14 w-14 shrink-0 rounded-lg border-2 border-amber-300"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between text-xs font-black">
+                      <span className="truncate text-amber-300">
+                        {hud.player.clanTag ? `[${hud.player.clanTag}] ` : ""}
+                        {hud.player.name}
+                        {hud.player.transformed ? ` [${hud.player.transformationName}]` : ""}
+                      </span>
+                      <span className="text-emerald-300">
+                        {`${hud.player.hp}/${hud.player.maxHp}`}
+                      </span>
+                    </div>
+                    <div className="ra-bar-glass mt-1 h-3.5 rounded bg-slate-800">
                       <div
-                        className="h-full bg-gradient-to-r from-sky-400 to-yellow-300 transition-all"
+                        className="h-full bg-gradient-to-r from-emerald-500 via-lime-400 to-lime-300 transition-all duration-150"
                         style={{
-                          width: `${Math.max(0, Math.min(100, (hud.player.ki / hud.player.maxKi) * 100))}%`,
+                          width: `${Math.max(0, Math.min(100, (hud.player.hp / hud.player.maxHp) * 100))}%`,
                         }}
                       />
                     </div>
-                    <span className="text-[10px] font-black text-sky-300">
-                      {t("hudKiVal", { ki: hud.player.ki, max: hud.player.maxKi })}
-                    </span>
-                  </div>
-                  {/* Z-Assist Ally Gauge & Active Fury Buff */}
-                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                    <div className="flex items-center gap-1.5 rounded border border-emerald-400/50 bg-slate-900 px-1.5 py-0.5 text-[9px] font-black">
-                      <img
-                        src={hud.assistPortraitUrl}
-                        alt={hud.assistName}
-                        className="ra-pixel-canvas h-4 w-4 rounded object-cover"
-                      />
-                      <span className={hud.assistReady ? "text-emerald-300" : "text-slate-400"}>
-                        {hud.assistReady
-                          ? t("hudAssistReady", {
-                              btn: gamepadSnap.connected
-                                ? gpLabels.assist
-                                : formatKeyCodeLabel(bindings.keyboard.assist),
-                            })
-                          : t("hudAssistLoading", { pct: hud.assistCooldownPct })}
+                    <div className="mt-1 flex items-center gap-2">
+                      <div className="ra-bar-glass h-2.5 flex-1 rounded bg-slate-800">
+                        <div
+                          className="h-full bg-gradient-to-r from-sky-500 via-cyan-300 to-yellow-300 transition-all duration-150"
+                          style={{
+                            width: `${Math.max(0, Math.min(100, (hud.player.ki / hud.player.maxKi) * 100))}%`,
+                          }}
+                        />
+                      </div>
+                      <span className="text-[10px] font-black text-sky-300">
+                        {t("hudKiVal", { ki: hud.player.ki, max: hud.player.maxKi })}
                       </span>
                     </div>
-                    {hud.activeBuffLabel && (
-                      <span className="rounded bg-rose-600 px-1.5 py-0.5 text-[9px] font-black uppercase text-white">
-                        {hud.activeBuffLabel}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Center Timer / Mode */}
-              <div className="flex flex-col items-center justify-center px-2 text-center">
-                <div className="text-2xl font-black text-amber-300">
-                  {hud.mode === "training" ? t("hudInf") : hud.timerSec}
-                </div>
-                <div className="text-[10px] font-black uppercase text-slate-400">
-                  {hud.mode === "battle_royale"
-                    ? t("hudBrStreak", { streak: hud.brStreak, earned: hud.brTotalEarned })
-                    : hud.mode === "local_2p"
-                      ? t("hudLocal2pInfo")
-                      : hud.mode === "boss_raid"
-                        ? t("hudModeBoss")
-                        : hud.mode === "tournament"
-                          ? t("hudModeTournament", { round: hud.tournamentRound ?? tourneyRound })
-                          : hud.mode === "training"
-                            ? t("hudModeTraining")
-                            : t("hudModePvp")}
-                </div>
-                {hud.player.comboCount >= 2 && (
-                  <div className="mt-0.5 rounded bg-orange-500 px-2 py-0.5 text-[10px] font-black text-slate-950">
-                    {t("hudHitsCombo", {
-                      count: hud.player.comboCount,
-                      dmg: hud.player.comboDamage,
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* Opponent bar */}
-              <div className="flex flex-row-reverse items-center gap-2.5">
-                {hud.opponent.portraitUrl && (
-                  <img
-                    src={hud.opponent.portraitUrl}
-                    alt={hud.opponent.name}
-                    className="ra-pixel-canvas h-14 w-14 shrink-0 rounded-lg border-2 border-rose-400 object-cover"
-                  />
-                )}
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between text-xs font-black">
-                    <span className="text-rose-300">
-                      {`${hud.opponent.hp}/${hud.opponent.maxHp}`}
-                    </span>
-                    <span className="flex items-center gap-1.5 truncate text-rose-200">
-                      {hud.opponent.bossPhase === 2 && (
-                        <span className="rounded bg-rose-600 px-1.5 py-0.5 text-[9px] font-black text-white">
-                          {t("bossPhase2Badge")}
+                    {/* Z-Assist Ally Gauge & Active Fury Buff */}
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                      <div className="flex items-center gap-1.5 rounded border border-emerald-400/50 bg-slate-900 px-1.5 py-0.5 text-[9px] font-black">
+                        <img
+                          src={hud.assistPortraitUrl}
+                          alt={hud.assistName}
+                          className="ra-pixel-canvas h-4 w-4 rounded object-cover"
+                        />
+                        <span className={hud.assistReady ? "text-emerald-300" : "text-slate-400"}>
+                          {hud.assistReady
+                            ? t("hudAssistReady", {
+                                btn: gamepadSnap.connected
+                                  ? gpLabels.assist
+                                  : formatKeyCodeLabel(bindings.keyboard.assist),
+                              })
+                            : t("hudAssistLoading", { pct: hud.assistCooldownPct })}
+                        </span>
+                      </div>
+                      {hud.activeBuffLabel && (
+                        <span className="rounded bg-rose-600 px-1.5 py-0.5 text-[9px] font-black uppercase text-white">
+                          {hud.activeBuffLabel}
                         </span>
                       )}
-                      {hud.opponent.name}
-                    </span>
+                    </div>
                   </div>
-                  <div className="mt-1 h-3 overflow-hidden rounded bg-slate-800">
-                    <div
-                      className="ml-auto h-full bg-gradient-to-l from-rose-500 to-orange-400 transition-all"
-                      style={{
-                        width: `${Math.max(0, Math.min(100, (hud.opponent.hp / hud.opponent.maxHp) * 100))}%`,
-                      }}
+                </div>
+
+                {/* Center Timer / Mode */}
+                <div className="flex flex-col items-center justify-center px-2 text-center">
+                  <div className="text-2xl font-black text-amber-300">
+                    {hud.mode === "training" || hud.mode === "battle_royale"
+                      ? t("hudInf")
+                      : hud.timerSec}
+                  </div>
+                  <div className="text-[10px] font-black uppercase text-slate-300">
+                    {hud.mode === "battle_royale"
+                      ? t("hudBrStreak", { streak: hud.brStreak, earned: hud.brTotalEarned })
+                      : hud.mode === "local_2p"
+                        ? t("hudLocal2pInfo")
+                        : hud.mode === "boss_raid"
+                          ? t("hudModeBoss")
+                          : hud.mode === "tournament"
+                            ? t("hudModeTournament", { round: hud.tournamentRound ?? tourneyRound })
+                            : hud.mode === "training"
+                              ? t("hudModeTraining")
+                              : t("hudModePvp")}
+                  </div>
+                  {hud.mode === "battle_royale" && (
+                    <div className="mt-0.5 flex flex-wrap justify-center gap-1.5 text-[9px] font-bold">
+                      {hud.brServerName && (
+                        <span className="rounded bg-emerald-950/90 px-1.5 py-0.5 text-emerald-300">
+                          {t("brHudServerTag", { server: hud.brServerName })}
+                        </span>
+                      )}
+                      <span className="rounded bg-sky-950/90 px-1.5 py-0.5 text-sky-300">
+                        {t("brHudMinions", { count: hud.activeMinions })}
+                      </span>
+                      {!hud.worldBoss && (
+                        <span className="rounded bg-rose-950/90 px-1.5 py-0.5 text-rose-300">
+                          {t("brHudNextBoss", { sec: hud.nextWorldEventSec })}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  {hud.player.comboCount >= 2 && (
+                    <div className="mt-1 rounded bg-gradient-to-r from-orange-500 to-amber-400 px-2.5 py-0.5 text-[11px] font-black text-slate-950 shadow">
+                      {t("hudHitsCombo", {
+                        count: hud.player.comboCount,
+                        dmg: hud.player.comboDamage,
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Opponent bar */}
+                <div className="flex flex-row-reverse items-center gap-2.5">
+                  {hud.opponent.portraitUrl && (
+                    <img
+                      src={hud.opponent.portraitUrl}
+                      alt={hud.opponent.name}
+                      className="ra-pixel-canvas h-14 w-14 shrink-0 rounded-lg border-2 border-rose-400 object-cover"
                     />
-                  </div>
-                  <div className="mt-1 flex items-center justify-end gap-2 text-[10px] font-bold text-slate-400">
-                    <span>{t("hudKiVal", { ki: hud.opponent.ki, max: hud.opponent.maxKi })}</span>
-                    {hud.mode === "battle_royale" && (
-                      <span>{t("hudAliveBots", { count: hud.aliveBots })}</span>
-                    )}
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between text-xs font-black">
+                      <span className="text-rose-300">
+                        {`${hud.opponent.hp}/${hud.opponent.maxHp}`}
+                      </span>
+                      <span className="flex items-center gap-1.5 truncate text-rose-200">
+                        {hud.opponent.bossPhase === 2 && (
+                          <span className="rounded bg-rose-600 px-1.5 py-0.5 text-[9px] font-black text-white">
+                            {t("bossPhase2Badge")}
+                          </span>
+                        )}
+                        {hud.opponent.name}
+                      </span>
+                    </div>
+                    <div className="ra-bar-glass mt-1 h-3.5 rounded bg-slate-800">
+                      <div
+                        className="ml-auto h-full bg-gradient-to-l from-rose-500 via-red-400 to-orange-400 transition-all duration-150"
+                        style={{
+                          width: `${Math.max(0, Math.min(100, (hud.opponent.hp / hud.opponent.maxHp) * 100))}%`,
+                        }}
+                      />
+                    </div>
+                    <div className="mt-1 flex items-center justify-end gap-2 text-[10px] font-bold text-slate-400">
+                      <span>{t("hudKiVal", { ki: hud.opponent.ki, max: hud.opponent.maxKi })}</span>
+                      {hud.mode === "battle_royale" && (
+                        <span>{t("hudAliveBots", { count: hud.aliveBots })}</span>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
+
+              {/* Dedicated World Boss Health Bar when active in 24/7 Battle Royale */}
+              {hud.worldBoss && (
+                <div className="ra-boss-bar flex items-center gap-3 rounded-xl px-3.5 py-2">
+                  <img
+                    src={hud.worldBoss.portraitUrl}
+                    alt={hud.worldBoss.name}
+                    className="ra-pixel-canvas h-11 w-11 shrink-0 rounded-lg border-2 border-amber-300 object-cover"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-black uppercase">
+                      <span className="flex items-center gap-2 text-amber-300">
+                        <Skull className="h-4 w-4 text-rose-400" />
+                        {`${t("brHudWorldBossTag")} : ${hud.worldBoss.name}`}
+                        {hud.worldBoss.phase === 2 && (
+                          <span className="rounded bg-rose-600 px-1.5 py-0.5 text-[9px] text-white">
+                            {t("bossPhase2Badge")}
+                          </span>
+                        )}
+                      </span>
+                      <span className="text-rose-200">
+                        {`${hud.worldBoss.hp}/${hud.worldBoss.maxHp}`}
+                      </span>
+                    </div>
+                    <div className="ra-bar-glass mt-1 h-3 rounded bg-slate-900">
+                      <div
+                        className="h-full bg-gradient-to-r from-rose-600 via-red-500 to-amber-400 transition-all duration-150"
+                        style={{
+                          width: `${Math.max(0, Math.min(100, (hud.worldBoss.hp / hud.worldBoss.maxHp) * 100))}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -1658,6 +1786,14 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
 
             {hud?.parryFlash && (
               <div className="pointer-events-none absolute inset-0 border-4 border-emerald-400/90 bg-emerald-400/15" />
+            )}
+
+            {hud?.worldAlertBanner && (
+              <div className="pointer-events-none absolute inset-x-4 top-3 flex justify-center">
+                <div className="rounded-full border-2 border-rose-300 bg-rose-950/90 px-4 py-1 text-center text-xs font-black uppercase text-amber-200 shadow-lg">
+                  {hud.worldAlertBanner}
+                </div>
+              </div>
             )}
 
             {hud?.koBanner && (
@@ -1751,7 +1887,9 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                                 ? "boss_select"
                                 : selectedMode === "tournament"
                                   ? "tournament"
-                                  : "map_select",
+                                  : selectedMode === "battle_royale"
+                                    ? "br_servers"
+                                    : "map_select",
                             );
                           }}
                           className="ra-btn-pill ra-btn-gold flex items-center gap-1.5 px-4 py-2 text-xs"
@@ -1828,6 +1966,15 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              {selectedMode === "battle_royale" && (
+                <button
+                  type="button"
+                  onClick={() => setScreen("br_servers")}
+                  className="inline-flex items-center gap-1 rounded border border-emerald-400/60 bg-emerald-950/60 px-2.5 py-1 text-[10px] font-black uppercase text-emerald-200 hover:bg-emerald-900"
+                >
+                  <Radio className="h-3 w-3" /> {t("brLobbySwitchBtn")}
+                </button>
+              )}
               {selectedMode === "training" && (
                 <>
                   <select

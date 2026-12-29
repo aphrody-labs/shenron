@@ -20097,6 +20097,21 @@
     "mvAssist": "Call Z-Assist Ally",
     "mvDragonRush": "Dragon Rush (Guard Break)",
     "mvDragonRushDesc": "Forward + Heavy",
-    "lbTourneyW": "Cups"
+    "lbTourneyW": "Cups",
+    "brLobbyTitle": "24/7 Battle Royale Servers",
+    "brLobbySub": "6 always-open server maps: battle rivals, periodic minion waves (+15 Zeni / +25 XP) and World Bosses (+150 Zeni / +140 XP)!",
+    "brLobbyOnline": "ONLINE 24/7",
+    "brLobbyPlayers": "{count}/{max} player(s)",
+    "brLobbyBossActive": "WORLD BOSS LIVE: {boss}",
+    "brLobbyBossNext": "Next World Boss: {sec}s",
+    "brLobbyJoinBtn": "Join Server",
+    "brLobbyRefresh": "Refresh",
+    "brLobbySwitchBtn": "24/7 Servers",
+    "brLobbyRewardsBanner": "Live Rewards: Minion (+15 Zeni · +25 XP) · World Boss (+150 Zeni · +140 XP · +160 Pass XP) · K.O. Streak (10 -> 30+ Zeni)",
+    "brHudServerTag": "{server} · 24/7",
+    "brHudMinions": "Minions: {count}",
+    "brHudNextBoss": "World Boss: {sec}s",
+    "brHudWorldBossTag": "SERVER WORLD BOSS",
+    "brLobbyEmptyRoom": "Open arena · Drop right in!"
   }
 }

@@ -6,9 +6,15 @@ import type { CurrentUser } from "@/lib/current-user-cache";
 import { ensureBotUserRow, notifyBotProfileSync } from "@/lib/profile-card-studio-db";
 import {
   ACHIEVEMENTS_CATALOG,
+  ARENA_MAPS,
   BATTLE_PASS_PREMIUM_PRICE,
   BATTLE_PASS_TIERS,
   BOSS_BY_ID,
+  BR_MINION_REWARD_XP,
+  BR_MINION_REWARD_ZENI,
+  BR_WORLD_BOSS_REWARD_PASS_XP,
+  BR_WORLD_BOSS_REWARD_XP,
+  BR_WORLD_BOSS_REWARD_ZENI,
   COSMETIC_BY_ID,
   DAILY_LOGIN_REWARD,
   DEFAULT_APPEARANCE,
@@ -32,6 +38,7 @@ import {
   emptyWeaponMastery,
   evolutionMinLevel,
   evolutionUpgradeCost,
+  getBrServerWorldClock,
   sanitizeAppearance,
   sanitizeClanTag,
   sanitizeLoadout,
@@ -41,6 +48,7 @@ import {
   xpRequiredForLevel,
 } from "./catalog";
 import type {
+  BrServerRoomSnapshot,
   GameMode,
   LeaderboardRow,
   MapId,
@@ -183,6 +191,15 @@ export async function ensureRyokiArenaSchema(): Promise<void> {
           map_id TEXT NOT NULL,
           xp_gained INTEGER NOT NULL DEFAULT 0,
           created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
+      await db.execute(sql`
+        CREATE TABLE IF NOT EXISTS public.ryoki_arena_br_presence (
+          user_id TEXT PRIMARY KEY,
+          username TEXT NOT NULL,
+          clan_tag TEXT NOT NULL DEFAULT '',
+          map_id TEXT NOT NULL,
+          last_seen TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
         )
       `);
     })().catch((err) => {
@@ -1085,7 +1102,7 @@ export async function settleMatch(
   actor: RyokiActor,
   body: {
     mode: GameMode;
-    result: "win" | "loss" | "kill";
+    result: "win" | "loss" | "kill" | "minion_kill" | "world_boss_kill";
     streak?: number;
     opponentName?: string;
     mapId: MapId;
@@ -1137,14 +1154,26 @@ export async function settleMatch(
       resultLabel = "loss";
     }
   } else if (body.mode === "battle_royale") {
-    if (body.result !== "kill") {
+    if (body.result === "minion_kill") {
+      zeniDelta = BR_MINION_REWARD_ZENI;
+      xpGained = BR_MINION_REWARD_XP;
+      passXpGained = 20;
+      brKillsDelta = 1;
+    } else if (body.result === "world_boss_kill") {
+      zeniDelta = BR_WORLD_BOSS_REWARD_ZENI;
+      xpGained = BR_WORLD_BOSS_REWARD_XP;
+      passXpGained = BR_WORLD_BOSS_REWARD_PASS_XP;
+      brKillsDelta = 1;
+      bossWinsDelta = 1;
+    } else if (body.result === "kill") {
+      zeniDelta = battleRoyaleKillReward(streak);
+      xpGained = 30 + Math.min(streak * 5, 50);
+      passXpGained = 35 + Math.min(streak * 5, 45);
+      brKillsDelta = 1;
+      if (streak > nextBestStreak) nextBestStreak = streak;
+    } else {
       return { ok: false, error: "invalid_result", status: 400 };
     }
-    zeniDelta = battleRoyaleKillReward(streak);
-    xpGained = 30 + Math.min(streak * 5, 50);
-    passXpGained = 35 + Math.min(streak * 5, 45);
-    brKillsDelta = 1;
-    if (streak > nextBestStreak) nextBestStreak = streak;
   } else if (body.mode === "boss_raid") {
     const boss = body.bossId ? BOSS_BY_ID.get(body.bossId) : undefined;
     if (body.result === "win") {
@@ -1248,6 +1277,80 @@ export async function settleMatch(
     leveledUp: gainedSkillPoints > 0,
     profile: await getOrCreateProfile(actor),
   };
+}
+
+export async function listBrServerRooms(): Promise<BrServerRoomSnapshot[]> {
+  await ensureRyokiArenaSchema();
+  await db.execute(sql`
+    DELETE FROM public.ryoki_arena_br_presence
+    WHERE last_seen < CURRENT_TIMESTAMP - INTERVAL '90 seconds'
+  `);
+  const res = await db.execute(sql`
+    SELECT map_id, username, clan_tag, clock_timestamp() AS _fresh
+    FROM public.ryoki_arena_br_presence
+    WHERE last_seen >= CURRENT_TIMESTAMP - INTERVAL '90 seconds'
+    ORDER BY last_seen DESC
+  `);
+  const rows = rowsOf<{ map_id: string; username: string; clan_tag?: string }>(res);
+  const byMap = new Map<string, string[]>();
+  for (const r of rows) {
+    const label = r.clan_tag ? `[${r.clan_tag}] ${r.username}` : r.username;
+    const list = byMap.get(r.map_id) ?? [];
+    list.push(label);
+    byMap.set(r.map_id, list);
+  }
+
+  const nowMs = Date.now();
+  return ARENA_MAPS.map((m, idx) => {
+    const fighters = byMap.get(m.id) ?? [];
+    const clock = getBrServerWorldClock(idx, nowMs);
+    return {
+      serverId: clock.serverId,
+      serverName: clock.serverName,
+      region: "EU-FR",
+      mapId: m.id,
+      mapName: m.name,
+      subtitle: m.subtitle,
+      bgAssetUrl: m.bgAssetUrl,
+      accentColor: m.accentColor,
+      onlinePlayers: fighters.length,
+      activeFighters: fighters.slice(0, 6),
+      maxPlayers: m.maxPlayers,
+      bossActive: clock.bossActive,
+      activeBossName: clock.activeBossName,
+      nextBossInSec: clock.nextBossInSec,
+    };
+  });
+}
+
+export async function heartbeatBrServer(
+  actor: RyokiActor,
+  mapId: MapId | null,
+): Promise<BrServerRoomSnapshot[]> {
+  await ensureRyokiArenaSchema();
+  if (!mapId) {
+    await db.execute(sql`
+      DELETE FROM public.ryoki_arena_br_presence
+      WHERE user_id = ${actor.userId}
+    `);
+    return listBrServerRooms();
+  }
+  const profRes = await db.execute(sql`
+    SELECT clan_tag FROM public.ryoki_arena_profiles
+    WHERE user_id = ${actor.userId}
+    LIMIT 1
+  `);
+  const clanTag = sanitizeClanTag(rowsOf<{ clan_tag?: string }>(profRes)[0]?.clan_tag);
+  await db.execute(sql`
+    INSERT INTO public.ryoki_arena_br_presence (user_id, username, clan_tag, map_id, last_seen)
+    VALUES (${actor.userId}, ${actor.username}, ${clanTag}, ${mapId}, CURRENT_TIMESTAMP)
+    ON CONFLICT (user_id) DO UPDATE
+    SET username = EXCLUDED.username,
+        clan_tag = EXCLUDED.clan_tag,
+        map_id = EXCLUDED.map_id,
+        last_seen = CURRENT_TIMESTAMP
+  `);
+  return listBrServerRooms();
 }
 
 export async function getLeaderboard(): Promise<LeaderboardRow[]> {

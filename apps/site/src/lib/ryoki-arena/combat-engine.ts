@@ -4,6 +4,11 @@ import { dragonPixelAudio } from "./audio-engine";
 import {
   ASSIST_BY_ID,
   BOSS_RAIDS,
+  BR_MINION_REWARD_XP,
+  BR_MINION_REWARD_ZENI,
+  BR_MINION_TEMPLATES,
+  BR_WORLD_BOSS_REWARD_XP,
+  BR_WORLD_BOSS_REWARD_ZENI,
   DEFAULT_APPEARANCE,
   DEFAULT_LOADOUT,
   DEFAULT_TRANSFORMATION,
@@ -84,6 +89,9 @@ interface FighterEntity {
   isPlayer: boolean;
   isPlayer2?: boolean;
   isBoss?: boolean;
+  isMinion?: boolean;
+  isWorldBoss?: boolean;
+  bossTitle?: string;
   bossPhase?: 1 | 2;
   name: string;
   clanTag?: string;
@@ -94,6 +102,15 @@ interface FighterEntity {
   vy: number;
   facing: 1 | -1;
   onGround: boolean;
+  coyoteTimer: number;
+  jumpBufferTimer: number;
+  bufferedAttack: {
+    action: "light" | "medium" | "heavy" | "special" | "ultimate";
+    timer: number;
+    up: boolean;
+    down: boolean;
+    forward: boolean;
+  } | null;
   downHeld: boolean;
   jumpsLeft: number;
   flying: boolean;
@@ -198,6 +215,13 @@ export interface CombatCallbacks {
   onHudUpdate: (snapshot: CombatHudSnapshot) => void;
   onMatchEnd: (result: "win" | "loss", opponentName: string, telemetry: CombatTelemetry) => void;
   onBrKill: (streak: number, reward: number, victimName: string, telemetry: CombatTelemetry) => void;
+  onBrEventKill?: (
+    kind: "minion_kill" | "world_boss_kill",
+    victimName: string,
+    rewardZeni: number,
+    rewardXp: number,
+    telemetry: CombatTelemetry,
+  ) => void;
 }
 
 const AI_ROSTER: Array<{
@@ -308,6 +332,12 @@ export class RyokiCombatEngine {
   private pickups: ArenaPickup[] = [];
   private pickupSpawnTimer = 8;
   private nextPickupId = 1;
+  private minionSpawnTimer = 11;
+  private worldBossTimer = 26;
+  private worldBossSeq = 0;
+  private worldAlertBanner: string | null = null;
+  private worldAlertTimer = 0;
+  private brServerName?: string;
   private playerFuryTimer = 0;
   private trainingAiMode: TrainingAiMode = "dummy";
   private input: InputState = createEmptyInput();
@@ -344,6 +374,7 @@ export class RyokiCombatEngine {
     boss?: BossRaidDef | null;
     tournamentRound?: TournamentRoundDef | null;
     p2FighterId?: AssistId | "mirror";
+    brServerName?: string;
     bindings?: ControlBindings;
     playerName: string;
     clanTag?: string;
@@ -361,6 +392,7 @@ export class RyokiCombatEngine {
     this.bossDef = opts.boss ?? (opts.mode === "boss_raid" ? BOSS_RAIDS[0]! : null);
     this.tournamentRoundDef =
       opts.tournamentRound ?? (opts.mode === "tournament" ? TOURNAMENT_ROUNDS[0]! : null);
+    this.brServerName = opts.brServerName;
     this.bindings = opts.bindings ?? DEFAULT_CONTROL_BINDINGS;
     this.callbacks = opts.callbacks;
     this.playerStats = opts.stats;
@@ -605,6 +637,9 @@ export class RyokiCombatEngine {
     isPlayer: boolean;
     isPlayer2?: boolean;
     isBoss?: boolean;
+    isMinion?: boolean;
+    isWorldBoss?: boolean;
+    bossTitle?: string;
     bossPhase?: 1 | 2;
     name: string;
     clanTag?: string;
@@ -624,6 +659,9 @@ export class RyokiCombatEngine {
       isPlayer: opts.isPlayer,
       isPlayer2: opts.isPlayer2,
       isBoss: opts.isBoss,
+      isMinion: opts.isMinion,
+      isWorldBoss: opts.isWorldBoss,
+      bossTitle: opts.bossTitle,
       bossPhase: opts.bossPhase,
       name: opts.name,
       clanTag: opts.clanTag,
@@ -634,6 +672,9 @@ export class RyokiCombatEngine {
       vy: 0,
       facing: opts.facing,
       onGround: false,
+      coyoteTimer: 0,
+      jumpBufferTimer: 0,
+      bufferedAttack: null,
       downHeld: false,
       jumpsLeft: 2,
       flying: false,
@@ -899,6 +940,10 @@ export class RyokiCombatEngine {
     if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - dt);
     if (this.assistCooldown > 0) this.assistCooldown = Math.max(0, this.assistCooldown - dt);
     if (this.playerFuryTimer > 0) this.playerFuryTimer = Math.max(0, this.playerFuryTimer - dt);
+    if (this.worldAlertTimer > 0) {
+      this.worldAlertTimer = Math.max(0, this.worldAlertTimer - dt);
+      if (this.worldAlertTimer === 0) this.worldAlertBanner = null;
+    }
 
     if (this.hitstopTimer > 0) {
       this.hitstopTimer = Math.max(0, this.hitstopTimer - dt);
@@ -920,11 +965,15 @@ export class RyokiCombatEngine {
     }
 
     if (this.phase === "fighting") {
-      if (this.mode !== "training") {
+      if (this.mode !== "training" && this.mode !== "battle_royale") {
         this.timerSec = Math.max(0, this.timerSec - dt);
         if (this.timerSec <= 0) {
           this.finishMatch(this.player.hp >= (this.bots[0]?.hp ?? 0) ? "win" : "loss");
         }
+      }
+
+      if (this.mode === "battle_royale") {
+        this.updateBrWorldEvents(dt);
       }
 
       this.applyControlledInput(this.player, dt, this.input, this.prevInput, gp1, p1PadSlot);
@@ -1092,30 +1141,48 @@ export class RyokiCombatEngine {
     const heavy = jp("heavy") || gp.heavyPressed;
     const med = jp("medium") || gp.mediumPressed;
     const light = jp("light") || gp.lightPressed;
+    const forwardHeld = (p.facing === 1 && right) || (p.facing === -1 && left);
 
-    const canCancel = p.stateTimer <= 0 || (p.state === "light" && p.stateTimer < 0.09);
+    // Responsive Attack Input Buffering (0.15s) + FighterZ Hit-Cancel chain (L -> M -> H -> S)
+    if (ult) p.bufferedAttack = { action: "ultimate", timer: 0.16, up, down, forward: forwardHeld };
+    else if (spec) p.bufferedAttack = { action: "special", timer: 0.15, up, down, forward: forwardHeld };
+    else if (heavy) p.bufferedAttack = { action: "heavy", timer: 0.15, up, down, forward: forwardHeld };
+    else if (med) p.bufferedAttack = { action: "medium", timer: 0.15, up, down, forward: forwardHeld };
+    else if (light) p.bufferedAttack = { action: "light", timer: 0.14, up, down, forward: forwardHeld };
 
-    if (ult && p.stateTimer <= 0.05) {
-      this.performUltimate(p, padSlot);
-      return;
-    }
-    if (spec && canCancel) {
-      const chosenTech: SpecialTechId = down ? p.loadout.special2 : p.loadout.special1;
-      this.performSpecial(p, chosenTech, padSlot);
-      return;
-    }
-    if (heavy && canCancel) {
-      const forwardHeld = (p.facing === 1 && right) || (p.facing === -1 && left);
-      this.performMelee(p, "heavy", up, down, forwardHeld);
-      return;
-    }
-    if (med && canCancel) {
-      this.performMelee(p, "medium", up, down);
-      return;
-    }
-    if (light && canCancel) {
-      this.performMelee(p, "light", up, down);
-      return;
+    const buf = p.bufferedAttack;
+    if (buf) {
+      const canChain =
+        p.stateTimer <= 0 ||
+        (p.state === "light" && p.stateTimer < 0.11 && buf.action !== "light") ||
+        (p.state === "medium" &&
+          p.stateTimer < 0.13 &&
+          (buf.action === "heavy" || buf.action === "special" || buf.action === "ultimate")) ||
+        (p.state === "heavy" &&
+          p.stateTimer < 0.14 &&
+          (buf.action === "special" || buf.action === "ultimate"));
+
+      if (canChain) {
+        p.bufferedAttack = null;
+        // Smart auto-face closest nearby target on attack initiation
+        const near = p.isPlayer ? this.closestAliveBot(p) : this.player;
+        if (near && near.alive && Math.abs(near.x - p.x) < 260 && Math.abs(near.x - p.x) > 10) {
+          if (!left && !right) {
+            p.facing = near.x >= p.x ? 1 : -1;
+          }
+        }
+        if (buf.action === "ultimate") {
+          this.performUltimate(p, padSlot);
+          return;
+        }
+        if (buf.action === "special") {
+          const chosenTech: SpecialTechId = buf.down ? p.loadout.special2 : p.loadout.special1;
+          this.performSpecial(p, chosenTech, padSlot);
+          return;
+        }
+        this.performMelee(p, buf.action, buf.up, buf.down, buf.forward);
+        return;
+      }
     }
 
     if (p.stateTimer > 0) return;
@@ -1142,17 +1209,18 @@ export class RyokiCombatEngine {
     const baseMove =
       p.speedTier === 3 ? p.sprintSpeed : p.speedTier === 2 ? p.runSpeed : p.walkSpeed;
     const moveSpd = (baseMove + weaponSpd) * speedMult;
+    const accel = p.onGround ? 18 : 11;
 
     if (left && !right) {
-      p.vx = -moveSpd;
+      p.vx += (-moveSpd - p.vx) * Math.min(1, accel * dt);
       p.facing = -1;
       p.state = p.flying ? "fly" : p.speedTier === 3 ? "sprint" : p.speedTier === 2 ? "run" : "walk";
     } else if (right && !left) {
-      p.vx = moveSpd;
+      p.vx += (moveSpd - p.vx) * Math.min(1, accel * dt);
       p.facing = 1;
       p.state = p.flying ? "fly" : p.speedTier === 3 ? "sprint" : p.speedTier === 2 ? "run" : "walk";
     } else {
-      p.vx *= p.onGround ? 0.76 : 0.92;
+      p.vx *= p.onGround ? 0.72 : 0.9;
       if (Math.abs(p.vx) < 8) p.vx = 0;
       if (p.flying) p.state = "fly";
       else if (down && p.onGround) p.state = "crouch";
@@ -1160,17 +1228,33 @@ export class RyokiCombatEngine {
       else p.state = p.vy < 0 ? "jump" : "fall";
     }
 
+    // Coyote time + Jump Buffering + Variable Jump Height + Fast-Fall
     const jumpTrig = jp("up") || gp.jumpPressed;
+    if (jumpTrig) p.jumpBufferTimer = 0.13;
+
     if (p.flying) {
-      if (up || gp.jumpPressed) p.vy = -moveSpd * 0.85;
-      else if (down) p.vy = moveSpd * 0.85;
-      else p.vy *= 0.84;
-    } else if (jumpTrig && p.jumpsLeft > 0) {
-      p.vy = p.jumpsLeft === 2 ? -640 : -570;
-      p.onGround = false;
-      p.jumpsLeft -= 1;
-      p.state = "jump";
-      dragonPixelAudio.playSfx("dash", { volume: 0.4, pitchJitter: 0.08 });
+      if (up || gp.jumpPressed) p.vy = -moveSpd * 0.88;
+      else if (down) p.vy = moveSpd * 0.88;
+      else p.vy *= 0.82;
+    } else {
+      const canGroundJump = p.onGround || p.coyoteTimer > 0;
+      if (p.jumpBufferTimer > 0 && (canGroundJump || p.jumpsLeft > 0)) {
+        p.vy = canGroundJump ? -650 : -580;
+        p.onGround = false;
+        p.coyoteTimer = 0;
+        p.jumpBufferTimer = 0;
+        p.jumpsLeft = canGroundJump ? 1 : Math.max(0, p.jumpsLeft - 1);
+        p.state = "jump";
+        dragonPixelAudio.playSfx("dash", { volume: 0.4, pitchJitter: 0.08 });
+      }
+      // Short-hop variable jump height when releasing jump early
+      if (!up && !gp.up && p.vy < -300) {
+        p.vy *= 0.72;
+      }
+      // Fast-fall in mid-air when pressing down
+      if (down && !p.onGround && p.vy > -80) {
+        p.vy = Math.max(p.vy + 1400 * dt, 580);
+      }
     }
   }
 
@@ -1566,6 +1650,57 @@ export class RyokiCombatEngine {
     ) {
       this.finishMatch("win");
     } else if (this.mode === "battle_royale") {
+      if (victim.isWorldBoss) {
+        if (attacker.isPlayer) {
+          this.zeniBalance += BR_WORLD_BOSS_REWARD_ZENI;
+          this.brTotalEarned += BR_WORLD_BOSS_REWARD_ZENI;
+          this.worldAlertBanner = `WORLD BOSS ${victim.name} VAINCU ! +${BR_WORLD_BOSS_REWARD_ZENI} ZENI · +${BR_WORLD_BOSS_REWARD_XP} XP`;
+          this.worldAlertTimer = 5;
+          this.pushFeed(this.worldAlertBanner);
+          this.addFloat(
+            victim.x,
+            victim.y - 125,
+            `+${BR_WORLD_BOSS_REWARD_ZENI} ZENI · +${BR_WORLD_BOSS_REWARD_XP} XP`,
+            "#fde047",
+          );
+          this.callbacks.onBrEventKill?.(
+            "world_boss_kill",
+            victim.name,
+            BR_WORLD_BOSS_REWARD_ZENI,
+            BR_WORLD_BOSS_REWARD_XP,
+            this.getTelemetry(),
+          );
+        }
+        this.bots = this.bots.filter((b) => b.id !== victim.id);
+        this.worldBossTimer = 52;
+        return;
+      }
+
+      if (victim.isMinion) {
+        if (attacker.isPlayer) {
+          this.zeniBalance += BR_MINION_REWARD_ZENI;
+          this.brTotalEarned += BR_MINION_REWARD_ZENI;
+          this.pushFeed(
+            `Sbire éliminé (${victim.name}) : +${BR_MINION_REWARD_ZENI} Zeni · +${BR_MINION_REWARD_XP} XP`,
+          );
+          this.addFloat(
+            victim.x,
+            victim.y - 102,
+            `+${BR_MINION_REWARD_ZENI} ZENI · +${BR_MINION_REWARD_XP} XP`,
+            "#38bdf8",
+          );
+          this.callbacks.onBrEventKill?.(
+            "minion_kill",
+            victim.name,
+            BR_MINION_REWARD_ZENI,
+            BR_MINION_REWARD_XP,
+            this.getTelemetry(),
+          );
+        }
+        this.bots = this.bots.filter((b) => b.id !== victim.id);
+        return;
+      }
+
       if (attacker.isPlayer) {
         this.brStreak += 1;
         const reward = battleRoyaleKillReward(this.brStreak);
@@ -1729,7 +1864,131 @@ export class RyokiCombatEngine {
     }
   }
 
+  private updateBrWorldEvents(dt: number): void {
+    // Periodic Minion wave spawn (small enemies granting Zeni + XP)
+    const activeMinions = this.bots.filter((b) => b.isMinion && b.alive).length;
+    if (activeMinions < 2) {
+      this.minionSpawnTimer -= dt;
+      if (this.minionSpawnTimer <= 0) {
+        this.minionSpawnTimer = 15 + Math.random() * 6;
+        const tpl =
+          BR_MINION_TEMPLATES[Math.floor(Math.random() * BR_MINION_TEMPLATES.length)]!;
+        const spawnX = 160 + Math.random() * (this.map.width - 320);
+        const minionStats: ComputedStats = {
+          ...this.playerStats,
+          hp: Math.max(45, Math.round(this.playerStats.hp * 0.45)),
+          force: Number(Math.max(1.2, this.playerStats.force * 0.55).toFixed(2)),
+        };
+        const minion = this.makeFighter({
+          id: `minion_${Date.now()}_${Math.floor(Math.random() * 999)}`,
+          isPlayer: false,
+          isMinion: true,
+          name: tpl.name,
+          x: spawnX,
+          y: 160,
+          facing: spawnX > this.player.x ? -1 : 1,
+          stats: minionStats,
+          appearance: {
+            ...DEFAULT_APPEARANCE,
+            fighterName: tpl.name,
+            skinColor: tpl.skinColor,
+            hairStyle: tpl.hairStyle,
+            hairColor: tpl.hairColor,
+            topStyle: tpl.topStyle,
+            topColor: tpl.topColor,
+            bottomColor: tpl.topColor,
+            auraColor: tpl.auraColor,
+            kiBlastColor: tpl.auraColor,
+          },
+          transformation: DEFAULT_TRANSFORMATION,
+          weapon: "none",
+          weaponMasteryLevel: 0,
+          loadout: DEFAULT_LOADOUT,
+        });
+        minion.invulnTimer = 0.6;
+        this.bots.push(minion);
+        this.addVfx("vanish", spawnX, 140, 0.35, 1.0);
+        this.addFloat(spawnX, 110, `SBIRE : ${tpl.name.toUpperCase()}`, "#38bdf8");
+        this.pushFeed(`Un ${tpl.name} apparaît ! Bats-le pour +${BR_MINION_REWARD_ZENI} Zeni & +${BR_MINION_REWARD_XP} XP.`);
+      }
+    }
+
+    // Periodic World Boss spawn in Battle Royale server
+    const hasWorldBoss = this.bots.some((b) => b.isWorldBoss && b.alive);
+    if (!hasWorldBoss) {
+      this.worldBossTimer -= dt;
+      if (this.worldBossTimer <= 0) {
+        this.worldBossTimer = 55;
+        const bossDef = BOSS_RAIDS[this.worldBossSeq % BOSS_RAIDS.length]!;
+        this.worldBossSeq += 1;
+        const spawnX = this.player.x > this.map.width * 0.5 ? 240 : this.map.width - 240;
+        const wbStats: ComputedStats = {
+          ...this.playerStats,
+          hp: Math.round(this.playerStats.hp * 2.1),
+          force: Number((this.playerStats.force * 1.18).toFixed(2)),
+        };
+        const wb = this.makeFighter({
+          id: `world_boss_${this.worldBossSeq}`,
+          isPlayer: false,
+          isBoss: true,
+          isWorldBoss: true,
+          bossTitle: bossDef.title,
+          bossPhase: 1,
+          name: bossDef.name,
+          portraitUrl: RIVAL_PORTRAITS[bossDef.portraitKey].face,
+          x: spawnX,
+          y: 200,
+          facing: spawnX > this.player.x ? -1 : 1,
+          stats: wbStats,
+          appearance: {
+            ...DEFAULT_APPEARANCE,
+            fighterName: bossDef.name,
+            hairStyle: bossDef.hairStyle,
+            hairColor: bossDef.hairColor,
+            topStyle: bossDef.topStyle,
+            topColor: bossDef.topColor,
+            bottomColor: bossDef.topColor,
+            backStyle: bossDef.backStyle,
+            backColor: bossDef.backColor,
+            auraColor: bossDef.auraColor,
+            kiBlastColor: bossDef.auraColor,
+          },
+          transformation: {
+            ...DEFAULT_TRANSFORMATION,
+            name: "RAGE PHASE 2",
+            auraColor: "#f43f5e",
+            hairColor: "#fde047",
+            powerMultiplier: 1.35,
+            speedMultiplier: 1.2,
+          },
+          weapon: bossDef.weapon,
+          weaponMasteryLevel: 2,
+          loadout: {
+            special1: "rift_wave",
+            special2: "spirit_orb",
+            ultimate: "super_nova",
+            assistId: "dark_neff",
+          },
+        });
+        wb.invulnTimer = 0.9;
+        this.bots.push(wb);
+        this.addVfx("explosion", spawnX, 180, 0.55, 1.7);
+        this.shake(11, 0.35);
+        this.worldAlertBanner = `WORLD BOSS : ${bossDef.name.toUpperCase()} (${bossDef.title}) — +${BR_WORLD_BOSS_REWARD_ZENI} ZENI & +${BR_WORLD_BOSS_REWARD_XP} XP !`;
+        this.worldAlertTimer = 5.5;
+        this.pushFeed(this.worldAlertBanner);
+        dragonPixelAudio.playSfx("transform", { volume: 0.9 });
+      }
+    }
+  }
+
   private updateFighterTimers(f: FighterEntity, dt: number): void {
+    if (f.coyoteTimer > 0) f.coyoteTimer = Math.max(0, f.coyoteTimer - dt);
+    if (f.jumpBufferTimer > 0) f.jumpBufferTimer = Math.max(0, f.jumpBufferTimer - dt);
+    if (f.bufferedAttack) {
+      f.bufferedAttack.timer -= dt;
+      if (f.bufferedAttack.timer <= 0) f.bufferedAttack = null;
+    }
     if (f.stateTimer > 0) {
       f.stateTimer = Math.max(0, f.stateTimer - dt);
       if (f.stateTimer === 0 && f.alive) f.state = f.onGround ? "idle" : "fall";
@@ -1785,6 +2044,7 @@ export class RyokiCombatEngine {
       if (f.vy < 0) f.vy = 0;
     }
 
+    const wasOnGround = f.onGround;
     f.onGround = false;
     for (const plat of this.map.platforms) {
       const withinX = f.x + 18 >= plat.x && f.x - 18 <= plat.x + plat.w;
@@ -1795,8 +2055,12 @@ export class RyokiCombatEngine {
         f.vy = 0;
         f.onGround = true;
         f.jumpsLeft = 2;
+        f.coyoteTimer = 0.12;
         break;
       }
+    }
+    if (wasOnGround && !f.onGround && f.vy >= 0) {
+      f.coyoteTimer = 0.12;
     }
 
     if (this.map.hazardType === "lava" && this.map.hazardY && f.y >= this.map.hazardY + 12) {
@@ -2057,7 +2321,7 @@ export class RyokiCombatEngine {
       ctx.translate(sx, sy);
     }
 
-    drawArenaBackground(ctx, this.map, this.elapsed);
+    drawArenaBackground(ctx, this.map, this.elapsed, this.player.x);
 
     // Arena energy capsules / pickups
     for (const pk of this.pickups) {
@@ -2121,7 +2385,7 @@ export class RyokiCombatEngine {
         facing: bot.facing,
         state: bot.state,
         time: this.elapsed,
-        scale: bot.isBoss ? 2.35 : 2.05,
+        scale: bot.isWorldBoss ? 2.55 : bot.isBoss ? 2.35 : bot.isMinion ? 1.58 : 2.05,
         appearance: bot.appearance,
         transformation: bot.transformation,
         transformed: bot.transformed,
@@ -2183,14 +2447,18 @@ export class RyokiCombatEngine {
     const bx = Math.round(f.x - bw / 2);
     const by = Math.round(f.y - (f.isBoss ? 142 : 122));
 
-    // Compact fighter tag above the bar (J1 / J2 / Boss / Bot name)
+    // Compact fighter tag above the bar (J1 / J2 / Boss / Sbire / Bot name)
     const label = f.isPlayer
       ? this.mode === "local_2p"
         ? "J1"
         : f.name
       : f.isPlayer2
         ? "J2"
-        : f.name;
+        : f.isWorldBoss
+          ? `WORLD BOSS · ${f.name}`
+          : f.isMinion
+            ? `SBIRE · ${f.name}`
+            : f.name;
     ctx.save();
     ctx.font = "900 11px ui-monospace, Consolas, monospace";
     ctx.textAlign = "center";
@@ -2203,7 +2471,9 @@ export class RyokiCombatEngine {
         ? "#38bdf8"
         : f.isBoss
           ? "#fb7185"
-          : "#f8fafc";
+          : f.isMinion
+            ? "#38bdf8"
+            : "#f8fafc";
     ctx.fillText(label, f.x, by - 5);
 
     // HP bar + slim Ki bar underneath
@@ -2228,7 +2498,9 @@ export class RyokiCombatEngine {
 
   private emitHud(): void {
     const opp = this.closestAliveBot(this.player) ?? this.bots[0]!;
-    const aliveBots = this.bots.filter((b) => b.alive).length;
+    const aliveBots = this.bots.filter((b) => b.alive && !b.isMinion && !b.isWorldBoss).length;
+    const activeMinions = this.bots.filter((b) => b.alive && b.isMinion).length;
+    const activeWb = this.bots.find((b) => b.alive && b.isWorldBoss) ?? null;
     this.callbacks.onHudUpdate({
       phase: this.phase,
       mode: this.mode,
@@ -2292,6 +2564,20 @@ export class RyokiCombatEngine {
       trainingAiMode: this.trainingAiMode,
       activeBuffLabel: this.playerFuryTimer > 0 ? `FURIE ${Math.ceil(this.playerFuryTimer)}s` : null,
       tournamentRound: this.tournamentRoundDef?.round,
+      worldBoss: activeWb
+        ? {
+            name: activeWb.name,
+            title: activeWb.bossTitle ?? "",
+            hp: Math.ceil(activeWb.hp),
+            maxHp: activeWb.maxHp,
+            phase: activeWb.bossPhase ?? 1,
+            portraitUrl: activeWb.portraitUrl ?? RIVAL_PORTRAITS.black_crystal.face,
+          }
+        : null,
+      activeMinions,
+      nextWorldEventSec: this.mode === "battle_royale" ? Math.max(0, Math.ceil(this.worldBossTimer)) : 0,
+      worldAlertBanner: this.worldAlertBanner,
+      brServerName: this.brServerName,
     });
   }
 }

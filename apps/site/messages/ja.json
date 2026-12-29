@@ -20097,6 +20097,21 @@
     "mvAssist": "Zアシスト呼び出し",
     "mvDragonRush": "ドラゴンラッシュ（ガード崩し）",
     "mvDragonRushDesc": "前＋強攻撃",
-    "lbTourneyW": "優勝"
+    "lbTourneyW": "優勝",
+    "brLobbyTitle": "24時間バトルロイヤルサーバー",
+    "brLobbySub": "常時開放の6サーバーマップ：ライバルや雑魚敵（+15ゼニー/+25XP）、ワールドボス（+150ゼニー/+140XP）を倒して報酬を獲得！",
+    "brLobbyOnline": "24時間稼働中",
+    "brLobbyPlayers": "{count}/{max}人",
+    "brLobbyBossActive": "ワールドボス出現中：{boss}",
+    "brLobbyBossNext": "次のワールドボス：{sec}秒",
+    "brLobbyJoinBtn": "サーバーに参加",
+    "brLobbyRefresh": "更新",
+    "brLobbySwitchBtn": "サーバー一覧",
+    "brLobbyRewardsBanner": "ライブ報酬：雑魚敵（+15ゼニー/+25XP）・ワールドボス（+150ゼニー/+140XP/+160パスXP）・連続KO報酬",
+    "brHudServerTag": "{server} · 24H",
+    "brHudMinions": "雑魚敵：{count}",
+    "brHudNextBoss": "ボスまで：{sec}秒",
+    "brHudWorldBossTag": "サーバーワールドボス",
+    "brLobbyEmptyRoom": "開放中・すぐ参加できます！"
   }
 }

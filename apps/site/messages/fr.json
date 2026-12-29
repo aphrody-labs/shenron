@@ -20097,6 +20097,21 @@
     "mvAssist": "Appel Allié Z-Assist",
     "mvDragonRush": "Dragon Rush (Brise-Garde)",
     "mvDragonRushDesc": "Avant + Lourd",
-    "lbTourneyW": "Tournois"
+    "lbTourneyW": "Tournois",
+    "brLobbyTitle": "Serveurs Battle Royale 24/7",
+    "brLobbySub": "6 maps permanentes toujours accessibles sur nos serveurs : élimine les rivaux, les vagues de petits sbires (+15 Zeni / +25 XP) et les World Boss (+150 Zeni / +140 XP) !",
+    "brLobbyOnline": "EN LIGNE 24/7",
+    "brLobbyPlayers": "{count}/{max} joueur(s)",
+    "brLobbyBossActive": "WORLD BOSS ACTIF : {boss}",
+    "brLobbyBossNext": "Prochain World Boss : {sec}s",
+    "brLobbyJoinBtn": "Rejoindre le serveur",
+    "brLobbyRefresh": "Actualiser",
+    "brLobbySwitchBtn": "Serveurs 24/7",
+    "brLobbyRewardsBanner": "Récompenses en direct : Sbire (+15 Zeni · +25 XP) · World Boss (+150 Zeni · +140 XP · +160 XP Pass) · Série K.O. (10 -> 30+ Zeni)",
+    "brHudServerTag": "{server} · 24/7",
+    "brHudMinions": "Sbires : {count}",
+    "brHudNextBoss": "World Boss : {sec}s",
+    "brHudWorldBossTag": "WORLD BOSS SERVEUR",
+    "brLobbyEmptyRoom": "Arène ouverte · Rejoins le combat !"
   }
 }
