@@ -5,8 +5,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Brain,
   Check,
+  Copy,
   Cpu,
   Dices,
+  Download,
   Flame,
   FlipHorizontal2,
   Palette,
@@ -17,7 +19,9 @@ import {
   Shirt,
   Sparkles,
   Trash2,
+  Upload,
   User,
+  UserPlus,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { CosmeticSpritePreview } from "@/components/ryoki-arena/CosmeticSpritePreview";
@@ -49,7 +53,9 @@ import {
   preloadDragonPixelAssets,
   subscribeAssetLoad,
 } from "@/lib/ryoki-arena/pixel-renderer";
+import { AI_PERSONALITY_OPTIONS } from "@/lib/ryoki-arena/systems-v10";
 import type {
+  AiPersonality,
   AiRole,
   AssistId,
   CosmeticSlot,
@@ -108,8 +114,35 @@ export function AdminAiStudioTab({ ais, onAisChange, onToast }: AdminAiStudioTab
   const [previewTx, setPreviewTx] = useState(false);
   const [previewPose, setPreviewPose] = useState<FighterAnimState>("idle");
   const [previewFacing, setPreviewFacing] = useState<1 | -1>(1);
+  const [clonePlayerInput, setClonePlayerInput] = useState("");
   const [busy, setBusy] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  async function handleClonePlayerAsBoss() {
+    if (!clonePlayerInput.trim()) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/admin/dragon-pixel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "clone_player_as_boss", username: clonePlayerInput }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        ai?: CustomAiFighterDef;
+        ais?: CustomAiFighterDef[];
+      };
+      if (!res.ok || !data.ok || !data.ais) throw new Error("clone_failed");
+      onAisChange(data.ais);
+      if (data.ai) setDraft(cloneAi(data.ai));
+      setClonePlayerInput("");
+      onToast(t("v10AdminClonedBoss", { user: clonePlayerInput }));
+    } catch {
+      onToast(t("errorGeneric"));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const slotGroups: Array<{
     groupLabel: string;
@@ -579,6 +612,48 @@ export function AdminAiStudioTab({ ais, onAisChange, onToast }: AdminAiStudioTab
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            onClick={() =>
+              setDraft((d) => ({
+                ...cloneAi(d),
+                id: `${d.id}_copy_${Date.now().toString().slice(-3)}`,
+                name: `${d.name} II`,
+              }))
+            }
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-slate-200"
+          >
+            <Copy className="h-3.5 w-3.5" /> {t("v10DupAiBtn")}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              void navigator.clipboard?.writeText(JSON.stringify(draft, null, 2));
+              onToast(t("v10AdminJsonCopied"));
+            }}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-amber-200"
+          >
+            <Download className="h-3.5 w-3.5" /> {t("v10ExportJsonBtn")}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const raw = window.prompt(t("v10AdminImportPrompt"));
+              if (!raw) return;
+              try {
+                const parsed = JSON.parse(raw) as CustomAiFighterDef;
+                if (parsed?.name) {
+                  setDraft(cloneAi(parsed));
+                  onToast(t("v10AdminJsonImported"));
+                }
+              } catch {
+                onToast(t("errorGeneric"));
+              }
+            }}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-sky-200"
+          >
+            <Upload className="h-3.5 w-3.5" /> {t("v10ImportJsonBtn")}
+          </button>
+          <button
+            type="button"
             onClick={() => setDraft(makeBlankAi())}
             className="ra-btn-pill ra-btn-violet inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs"
           >
@@ -836,8 +911,78 @@ export function AdminAiStudioTab({ ais, onAisChange, onToast }: AdminAiStudioTab
                     <option value="br_bot">{t("adminDpRoleBr")}</option>
                     <option value="boss">{t("adminDpRoleBoss")}</option>
                     <option value="rival">{t("adminDpRoleRival")}</option>
+                    <option value="ally">{t("v10AdminRoleAlly")}</option>
                   </select>
                 </label>
+              </div>
+
+              {/* V10 AI Personality (#31), Dialogues (#39) & Clone Real Player as Boss (#90) */}
+              <div className="grid gap-3 sm:grid-cols-3">
+                <label className="block">
+                  <span className="text-[10px] font-black uppercase text-emerald-300">
+                    {t("v10AiPersonalityLabel")}
+                  </span>
+                  <select
+                    value={draft.personality ?? "aggressive"}
+                    onChange={(e) =>
+                      setDraft((d) => ({ ...d, personality: e.target.value as AiPersonality }))
+                    }
+                    className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-bold text-white"
+                  >
+                    {AI_PERSONALITY_OPTIONS.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="text-[10px] font-black uppercase text-amber-300">
+                    {t("v10AiIntroLineLabel")}
+                  </span>
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={draft.introDialogue ?? ""}
+                    onChange={(e) =>
+                      setDraft((d) => ({ ...d, introDialogue: e.target.value || undefined }))
+                    }
+                    className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-[10px] font-black uppercase text-purple-300">
+                    {t("v10AiTransformLineLabel")}
+                  </span>
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={draft.transformDialogue ?? ""}
+                    onChange={(e) =>
+                      setDraft((d) => ({ ...d, transformDialogue: e.target.value || undefined }))
+                    }
+                    className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+                  />
+                </label>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-950/20 p-3">
+                <UserPlus className="h-4 w-4 text-rose-300" />
+                <input
+                  type="text"
+                  value={clonePlayerInput}
+                  onChange={(e) => setClonePlayerInput(e.target.value)}
+                  placeholder={t("v10ClonePlayerPlaceholder")}
+                  className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white"
+                />
+                <button
+                  type="button"
+                  disabled={busy || !clonePlayerInput.trim()}
+                  onClick={() => void handleClonePlayerAsBoss()}
+                  className="ra-btn-pill ra-btn-gold px-4 py-1.5 text-xs disabled:opacity-40"
+                >
+                  {t("v10ClonePlayerBtn")}
+                </button>
               </div>
 
               {/* Combat Stats */}

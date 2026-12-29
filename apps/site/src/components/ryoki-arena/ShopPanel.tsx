@@ -141,6 +141,17 @@ function applyTryOnToAppearance(base: AppearanceConfig, item: TryOnItem | null):
   return next;
 }
 
+function applyFittingRoomToAppearance(
+  base: AppearanceConfig,
+  items: readonly TryOnItem[],
+): AppearanceConfig {
+  let cur = base;
+  for (const it of items) {
+    cur = applyTryOnToAppearance(cur, it);
+  }
+  return cur;
+}
+
 export function ShopPanel({
   profile,
   onBuyCosmetic,
@@ -162,9 +173,19 @@ export function ShopPanel({
   const [message, setMessage] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(() => formatUtcCountdown());
   const [tryOn, setTryOn] = useState<TryOnItem | null>(null);
+  const [fittingStack, setFittingStack] = useState<TryOnItem[]>([]);
   const [previewPose, setPreviewPose] = useState<FighterAnimState>("idle");
   const [previewFacing, setPreviewFacing] = useState<1 | -1>(1);
   const stageRef = useRef<HTMLCanvasElement | null>(null);
+
+  function addToFittingRoom(item: TryOnItem | null) {
+    setTryOn(item);
+    if (!item) {
+      setFittingStack([]);
+      return;
+    }
+    setFittingStack((prev) => [...prev.filter((x) => x.slot !== item.slot), item]);
+  }
 
   const slotLabel = useMemo(
     (): Record<CosmeticSlot, string> => ({
@@ -216,8 +237,11 @@ export function ShopPanel({
   }, []);
 
   const previewAppearance = useMemo(
-    () => applyTryOnToAppearance(profile.appearance, tryOn),
-    [profile.appearance, tryOn],
+    () =>
+      fittingStack.length > 0
+        ? applyFittingRoomToAppearance(profile.appearance, fittingStack)
+        : applyTryOnToAppearance(profile.appearance, tryOn),
+    [profile.appearance, tryOn, fittingStack],
   );
 
   useEffect(() => {
@@ -530,12 +554,17 @@ export function ShopPanel({
                 )}
                 <button
                   type="button"
-                  onClick={() => setTryOn(null)}
+                  onClick={() => addToFittingRoom(null)}
                   className="inline-flex items-center gap-1 rounded border border-slate-600 bg-slate-800 px-2.5 py-1 text-[10px] font-bold text-slate-200 hover:border-amber-400"
                 >
                   <RotateCcw className="h-3 w-3" /> {t("shopTryOnReset")}
                 </button>
               </div>
+              {fittingStack.length > 1 && (
+                <div className="mt-1.5 text-[10px] font-bold text-sky-300">
+                  {t("v10FittingRoomCount", { count: fittingStack.length })}
+                </div>
+              )}
             </div>
           ) : (
             <p className="mt-2.5 text-[11px] text-slate-300">{t("shopTryOnHint")}</p>
@@ -565,7 +594,7 @@ export function ShopPanel({
                       key={offer.offerId}
                       onMouseEnter={() => {
                         if (offer.kind === "cosmetic" && offer.previewSlot && offer.previewStyleKey) {
-                          setTryOn({
+                          addToFittingRoom({
                             id: offer.offerId,
                             itemId: offer.itemId,
                             name: offer.title,

@@ -49,12 +49,29 @@ export interface DrawFighterOptions {
   comboStep?: number;
   attackProgress?: number;
   vy?: number;
+  battleDamaged?: boolean;
+  statusEffect?: "burn" | "slow" | "shock" | null;
 }
 
 const imageCache = new Map<string, HTMLImageElement>();
 const tintedCellCache = new Map<string, HTMLCanvasElement>();
 const loadListeners = new Set<() => void>();
-const MAX_TINT_CACHE = 1200;
+const MAX_TINT_CACHE = 2400;
+
+export function getSpriteCacheStats(): { images: number; tintedCells: number } {
+  return { images: imageCache.size, tintedCells: tintedCellCache.size };
+}
+
+export function resolveRuntimePlatform(
+  p: ArenaMapDef["platforms"][number],
+  time: number,
+): ArenaMapDef["platforms"][number] {
+  if (!p.isMoving) return p;
+  const speed = p.moveSpeed ?? 0.8;
+  const range = p.moveRange ?? 140;
+  const offset = Math.round(Math.sin(time * speed) * range);
+  return p.moveAxis === "y" ? { ...p, y: p.y + offset } : { ...p, x: p.x + offset };
+}
 
 export function subscribeAssetLoad(cb: () => void): () => void {
   loadListeners.add(cb);
@@ -404,6 +421,21 @@ export function drawArenaBackdrop(
       ctx.fillRect(Math.round(px), Math.round(py), 4, 4);
     }
   }
+
+  // V10 Dynamic Weather Overlay (#25)
+  if (map.weather === "eclipse") {
+    ctx.fillStyle = "rgba(15, 5, 35, 0.34)";
+    ctx.fillRect(0, 0, viewW, viewH);
+  } else if (map.weather === "sandstorm") {
+    ctx.fillStyle = "rgba(217, 119, 6, 0.14)";
+    ctx.fillRect(0, 0, viewW, viewH);
+  } else if (map.weather === "lightning" && Math.sin(time * 7.3) > 0.96) {
+    ctx.fillStyle = "rgba(224, 242, 254, 0.22)";
+    ctx.fillRect(0, 0, viewW, viewH);
+  } else if (map.weather === "snow") {
+    ctx.fillStyle = "rgba(224, 242, 254, 0.08)";
+    ctx.fillRect(0, 0, viewW, viewH);
+  }
   ctx.restore();
 }
 
@@ -411,9 +443,12 @@ export function drawArenaWorldPlatforms(
   ctx: CanvasRenderingContext2D,
   map: ArenaMapDef,
   time: number,
+  brokenIndices?: ReadonlySet<number>,
 ): void {
   const tileImg = map.tileAssetUrl ? getImage(map.tileAssetUrl) : null;
-  for (const p of map.platforms) {
+  for (let pIdx = 0; pIdx < map.platforms.length; pIdx++) {
+    if (brokenIndices?.has(pIdx)) continue;
+    const p = resolveRuntimePlatform(map.platforms[pIdx]!, time);
     if (p.isOneWay) {
       ctx.fillStyle = "rgba(2, 6, 23, 0.38)";
       ctx.fillRect(p.x + 6, p.y + p.h, p.w - 12, 8);
@@ -467,10 +502,77 @@ export function drawArenaWorldPlatforms(
       }
     }
 
-    ctx.strokeStyle = "rgba(0,0,0,0.75)";
+    ctx.strokeStyle = p.isDestructible ? "rgba(251, 146, 60, 0.85)" : "rgba(0,0,0,0.75)";
     ctx.lineWidth = 2;
     ctx.strokeRect(p.x + 1, p.y + 1, p.w - 2, p.h - 2);
+
+    // Cracks on destructible platforms (#21)
+    if (p.isDestructible) {
+      ctx.strokeStyle = "rgba(254, 215, 170, 0.65)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(p.x + p.w * 0.35, p.y + 2);
+      ctx.lineTo(p.x + p.w * 0.42, p.y + p.h * 0.55);
+      ctx.lineTo(p.x + p.w * 0.38, p.y + p.h - 2);
+      ctx.stroke();
+    }
     ctx.restore();
+
+    // Teleport Portal ring (#23)
+    if (p.isPortal) {
+      const cx = p.x + p.w * 0.5;
+      const cy = p.y - 36;
+      ctx.save();
+      ctx.strokeStyle = "#e879f9";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 18 + Math.sin(time * 8) * 3, 28, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(192, 132, 252, 0.25)";
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Wind updraft zone (#24)
+    if (p.isWindZone) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(125, 211, 252, 0.5)";
+      ctx.lineWidth = 2;
+      for (let wi = 0; wi < 4; wi++) {
+        const wx = p.x + ((wi + 0.5) / 4) * p.w;
+        const wy = p.y - ((time * 160 + wi * 65) % 240);
+        ctx.beginPath();
+        ctx.moveTo(wx, wy);
+        ctx.lineTo(wx + Math.sin(time * 6 + wi) * 6, wy - 28);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Stealth brush veil (#29)
+    if (p.isStealthBrush) {
+      ctx.save();
+      ctx.fillStyle = "rgba(16, 185, 129, 0.26)";
+      ctx.fillRect(p.x + 8, p.y - 46, p.w - 16, 46);
+      ctx.strokeStyle = "rgba(52, 211, 153, 0.5)";
+      ctx.strokeRect(p.x + 8, p.y - 46, p.w - 16, 46);
+      ctx.restore();
+    }
+
+    // Triggerable unstable crystal trap (#30)
+    if (p.isTrap) {
+      const cx = p.x + p.w * 0.5;
+      const pulse = 0.65 + Math.sin(time * 10) * 0.35;
+      ctx.save();
+      ctx.fillStyle = `rgba(244, 63, 94, ${pulse})`;
+      ctx.beginPath();
+      ctx.moveTo(cx, p.y - 30);
+      ctx.lineTo(cx - 12, p.y);
+      ctx.lineTo(cx + 12, p.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
 
     if (p.hasCrystals) {
       const cCol =
@@ -792,7 +894,111 @@ export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighte
     }
   }
 
+  // Battle damage scuff marks & sparks (<30% HP) (#15)
+  if (opts.battleDamaged && appearance.battleDamageEnabled) {
+    ctx.save();
+    ctx.fillStyle = "rgba(15, 23, 42, 0.55)";
+    ctx.fillRect(-6 * scale, -28 * scale, 5 * scale, 2 * scale);
+    ctx.fillRect(2 * scale, -18 * scale, 4 * scale, 2 * scale);
+    ctx.fillStyle = "rgba(251, 146, 60, 0.7)";
+    if (Math.floor(time * 12) % 2 === 0) {
+      ctx.fillRect(-3 * scale, -24 * scale, 2 * scale, 2 * scale);
+    }
+    ctx.restore();
+  }
+
+  // Elemental Status VFX (#9)
+  if (opts.statusEffect) {
+    ctx.save();
+    const sCol =
+      opts.statusEffect === "burn"
+        ? "#f97316"
+        : opts.statusEffect === "slow"
+          ? "#38bdf8"
+          : "#facc15";
+    ctx.strokeStyle = sCol;
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.75;
+    ctx.beginPath();
+    ctx.arc(0, -24 * scale, (16 + Math.sin(time * 14) * 3) * scale * 0.65, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   ctx.restore();
+}
+
+/** #80 Export stylized Fighter Card PNG data URL */
+export function renderFighterCardDataUrl(params: {
+  username: string;
+  clanTag: string;
+  title: string;
+  level: number;
+  prestige: number;
+  elo: number;
+  tierLabel: string;
+  tierColor: string;
+  pvpWins: number;
+  brKills: number;
+  bannerGradient: [string, string];
+  bannerBorder: string;
+  appearance: AppearanceConfig;
+  transformation: TransformationConfig;
+  weapon: WeaponId;
+}): string {
+  if (typeof document === "undefined") return "";
+  const canvas = document.createElement("canvas");
+  canvas.width = 560;
+  canvas.height = 300;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return "";
+  const grad = ctx.createLinearGradient(0, 0, 560, 300);
+  grad.addColorStop(0, params.bannerGradient[0]);
+  grad.addColorStop(1, params.bannerGradient[1]);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 560, 300);
+  ctx.strokeStyle = params.bannerBorder;
+  ctx.lineWidth = 6;
+  ctx.strokeRect(3, 3, 554, 294);
+
+  drawPixelFighter(ctx, {
+    x: 118,
+    y: 256,
+    facing: 1,
+    state: "charge",
+    time: 0.4,
+    scale: 3.1,
+    appearance: params.appearance,
+    transformation: params.transformation,
+    transformed: false,
+    charging: true,
+    weapon: params.weapon,
+    auraIntensity: 0.8,
+  });
+
+  ctx.fillStyle = "#fde047";
+  ctx.font = "900 13px ui-monospace, Consolas, monospace";
+  ctx.fillText("DRAGON PIXEL — CARTE DE COMBATTANT", 230, 44);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 28px system-ui, sans-serif";
+  const displayName = params.clanTag ? `[${params.clanTag}] ${params.username}` : params.username;
+  ctx.fillText(displayName.slice(0, 22), 230, 82);
+  ctx.fillStyle = "#bae6fd";
+  ctx.font = "700 14px system-ui, sans-serif";
+  ctx.fillText(params.title || "Guerrier Dragon Pixel", 230, 108);
+
+  ctx.fillStyle = params.tierColor;
+  ctx.font = "900 15px ui-monospace, Consolas, monospace";
+  ctx.fillText(`RANG ${params.tierLabel.toUpperCase()} · ${params.elo} ELO`, 230, 146);
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "700 14px ui-monospace, Consolas, monospace";
+  ctx.fillText(`NIVEAU ${params.level}  ·  PRESTIGE ${params.prestige}`, 230, 178);
+  ctx.fillText(`VICTOIRES PVP : ${params.pvpWins}`, 230, 206);
+  ctx.fillText(`ELIMINATIONS BR : ${params.brKills}`, 230, 234);
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "700 11px ui-monospace, Consolas, monospace";
+  ctx.fillText("dragonballfr.com/dragon-pixel", 230, 272);
+  return canvas.toDataURL("image/png");
 }
 
 /**

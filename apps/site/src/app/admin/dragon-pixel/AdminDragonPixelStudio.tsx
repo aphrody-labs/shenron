@@ -40,6 +40,7 @@ import type {
 } from "@/lib/ryoki-arena/types";
 import { CosmeticSpritePreview } from "@/components/ryoki-arena/CosmeticSpritePreview";
 import { AdminAiStudioTab } from "./AdminAiStudioTab";
+import { AdminLiveOpsTab } from "./AdminLiveOpsTab";
 import { AdminMapEditorTab } from "./AdminMapEditorTab";
 import "@/components/ryoki-arena/ryoki-arena.css";
 
@@ -84,7 +85,7 @@ export function AdminDragonPixelStudio({
   initialAis,
 }: AdminDragonPixelStudioProps) {
   const t = useTranslations("ryokiArena");
-  const [tab, setTab] = useState<"base" | "maps" | "ais" | "codes">("base");
+  const [tab, setTab] = useState<"base" | "maps" | "ais" | "codes" | "liveops">("base");
   const [maps, setMaps] = useState<ArenaMapDef[]>(initialMaps);
   const [ais, setAis] = useState<CustomAiFighterDef[]>(initialAis);
 
@@ -364,6 +365,16 @@ export function AdminDragonPixelStudio({
             <Gift className="h-4 w-4" />
             {t("adminDpTabCodes", { count: promoCodes.length })}
           </button>
+          <button
+            type="button"
+            onClick={() => setTab("liveops")}
+            className={`ra-btn-pill inline-flex items-center gap-1.5 px-4 py-2 text-xs ${
+              tab === "liveops" ? "ra-btn-gold" : "ra-btn-silver"
+            }`}
+          >
+            <Sparkles className="h-4 w-4" />
+            {t("v10AdminTabLiveOps")}
+          </button>
         </div>
       </div>
 
@@ -564,6 +575,8 @@ export function AdminDragonPixelStudio({
       )}
 
       {/* TAB 2: VISUAL MAP EDITOR */}
+      {tab === "liveops" && <AdminLiveOpsTab onToast={setToast} />}
+
       {tab === "maps" && (
         <AdminMapEditorTab maps={maps} onMapsChange={setMaps} onToast={setToast} />
       )}

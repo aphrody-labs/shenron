@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Layers, Map as MapIcon, Plus, Save, Trash2 } from "lucide-react";
+import { Copy, Download, Layers, Map as MapIcon, Plus, RotateCcw, Save, Trash2, Upload } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { MAP_BACKGROUND_GALLERY, MAP_TILE_GALLERY } from "@/lib/ryoki-arena/asset-manifest";
 import { ARENA_MAPS } from "@/lib/ryoki-arena/catalog";
@@ -11,7 +11,8 @@ import {
   drawArenaWorldPlatforms,
   preloadDragonPixelAssets,
 } from "@/lib/ryoki-arena/pixel-renderer";
-import type { ArenaMapDef, PlatformRect } from "@/lib/ryoki-arena/types";
+import { WEATHER_OPTIONS } from "@/lib/ryoki-arena/systems-v10";
+import type { ArenaMapDef, PlatformRect, WeatherType } from "@/lib/ryoki-arena/types";
 
 interface AdminMapEditorTabProps {
   maps: ArenaMapDef[];
@@ -63,10 +64,59 @@ export function AdminMapEditorTab({ maps, onMapsChange, onToast }: AdminMapEdito
   }));
   const [selectedPlatIdx, setSelectedPlatIdx] = useState<number>(0);
   const [drawMode, setDrawMode] = useState<"solid" | "oneway" | "bounce">("oneway");
+  const [snapGrid, setSnapGrid] = useState<boolean>(true);
+  const [undoStack, setUndoStack] = useState<PlatformRect[][]>([]);
   const [dragStart, setDragStart] = useState<{ x: number; y: number } | null>(null);
   const [dragNow, setDragNow] = useState<{ x: number; y: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  function pushUndo(plats: PlatformRect[]) {
+    setUndoStack((prev) => [...prev.slice(-15), plats.map((p) => ({ ...p }))]);
+  }
+
+  function handleUndo() {
+    if (undoStack.length === 0) return;
+    const last = undoStack[undoStack.length - 1]!;
+    setUndoStack((prev) => prev.slice(0, -1));
+    setDraft((d) => ({ ...d, platforms: last }));
+  }
+
+  function duplicateSelectedPlat() {
+    const sel = draft.platforms[selectedPlatIdx];
+    if (!sel) return;
+    pushUndo(draft.platforms);
+    const copy: PlatformRect = {
+      ...sel,
+      x: Math.min(draft.width - sel.w, sel.x + 60),
+      y: Math.max(80, sel.y - 40),
+    };
+    setDraft((d) => {
+      const next = [...d.platforms, copy];
+      setSelectedPlatIdx(next.length - 1);
+      return { ...d, platforms: next };
+    });
+  }
+
+  function exportMapJson() {
+    void navigator.clipboard?.writeText(JSON.stringify(draft, null, 2));
+    onToast(t("v10AdminJsonCopied"));
+  }
+
+  function importMapJson() {
+    const raw = window.prompt(t("v10AdminImportPrompt"));
+    if (!raw) return;
+    try {
+      const parsed = JSON.parse(raw) as ArenaMapDef;
+      if (parsed && Array.isArray(parsed.platforms)) {
+        pushUndo(draft.platforms);
+        setDraft(parsed);
+        onToast(t("v10AdminJsonImported"));
+      }
+    } catch {
+      onToast(t("errorGeneric"));
+    }
+  }
 
   useEffect(() => {
     preloadDragonPixelAssets(draft);
@@ -128,9 +178,10 @@ export function AdminMapEditorTab({ maps, onMapsChange, onToast }: AdminMapEdito
     const rect = e.currentTarget.getBoundingClientRect();
     const nx = (e.clientX - rect.left) / Math.max(1, rect.width);
     const ny = (e.clientY - rect.top) / Math.max(1, rect.height);
+    const step = snapGrid ? 20 : 10;
     return {
-      x: Math.max(0, Math.min(draft.width, Math.round((nx * draft.width) / 10) * 10)),
-      y: Math.max(60, Math.min(draft.height, Math.round((ny * draft.height) / 10) * 10)),
+      x: Math.max(0, Math.min(draft.width, Math.round((nx * draft.width) / step) * step)),
+      y: Math.max(60, Math.min(draft.height, Math.round((ny * draft.height) / step) * step)),
     };
   }
 
@@ -259,6 +310,43 @@ export function AdminMapEditorTab({ maps, onMapsChange, onToast }: AdminMapEdito
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleUndo}
+            disabled={undoStack.length === 0}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-slate-200 disabled:opacity-40"
+          >
+            <RotateCcw className="h-3.5 w-3.5" /> {t("v10UndoBtn")}
+          </button>
+          <button
+            type="button"
+            onClick={duplicateSelectedPlat}
+            className="inline-flex items-center gap-1 rounded-lg border border-sky-500/60 bg-sky-950/60 px-2.5 py-1.5 text-xs font-bold text-sky-200"
+          >
+            <Copy className="h-3.5 w-3.5" /> {t("v10DupPlatBtn")}
+          </button>
+          <button
+            type="button"
+            onClick={exportMapJson}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-amber-200"
+          >
+            <Download className="h-3.5 w-3.5" /> {t("v10ExportJsonBtn")}
+          </button>
+          <button
+            type="button"
+            onClick={importMapJson}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-sky-200"
+          >
+            <Upload className="h-3.5 w-3.5" /> {t("v10ImportJsonBtn")}
+          </button>
+          <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-emerald-200">
+            <input
+              type="checkbox"
+              checked={snapGrid}
+              onChange={(e) => setSnapGrid(e.target.checked)}
+            />
+            <span>{t("v10GridSnapLabel")}</span>
+          </label>
           <button
             type="button"
             onClick={() => {
@@ -404,6 +492,69 @@ export function AdminMapEditorTab({ maps, onMapsChange, onToast }: AdminMapEdito
                     onChange={(e) => updateSelectedPlat({ isBounce: e.target.checked || undefined })}
                   />
                   <span>{t("adminDpPlatBounce")}</span>
+                </label>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 font-bold text-orange-300">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(selPlat.isDestructible)}
+                    onChange={(e) =>
+                      updateSelectedPlat({ isDestructible: e.target.checked || undefined })
+                    }
+                  />
+                  <span>{t("v10PlatDestructible")}</span>
+                </label>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 font-bold text-purple-300">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(selPlat.isMoving)}
+                    onChange={(e) =>
+                      updateSelectedPlat({
+                        isMoving: e.target.checked || undefined,
+                        moveAxis: "x",
+                        moveRange: 140,
+                        moveSpeed: 0.8,
+                      })
+                    }
+                  />
+                  <span>{t("v10PlatMoving")}</span>
+                </label>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 font-bold text-fuchsia-300">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(selPlat.isPortal)}
+                    onChange={(e) =>
+                      updateSelectedPlat({ isPortal: e.target.checked || undefined, portalGroup: 1 })
+                    }
+                  />
+                  <span>{t("v10PlatPortal")}</span>
+                </label>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 font-bold text-sky-300">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(selPlat.isWindZone)}
+                    onChange={(e) =>
+                      updateSelectedPlat({ isWindZone: e.target.checked || undefined })
+                    }
+                  />
+                  <span>{t("v10PlatWind")}</span>
+                </label>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 font-bold text-emerald-300">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(selPlat.isStealthBrush)}
+                    onChange={(e) =>
+                      updateSelectedPlat({ isStealthBrush: e.target.checked || undefined })
+                    }
+                  />
+                  <span>{t("v10PlatStealth")}</span>
+                </label>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 font-bold text-rose-300">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(selPlat.isTrap)}
+                    onChange={(e) => updateSelectedPlat({ isTrap: e.target.checked || undefined })}
+                  />
+                  <span>{t("v10PlatTrap")}</span>
                 </label>
                 <select
                   value={selPlat.hasCrystals ?? ""}
@@ -586,6 +737,43 @@ export function AdminMapEditorTab({ maps, onMapsChange, onToast }: AdminMapEdito
                 <option value="battle_2">{t("adminDpBgm2")}</option>
                 <option value="battle_3">{t("adminDpBgm3")}</option>
               </select>
+            </label>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <label className="block">
+              <span className="text-[10px] font-black uppercase text-sky-300">
+                {t("v10MapWeatherLabel")}
+              </span>
+              <select
+                value={draft.weather ?? "clear"}
+                onChange={(e) =>
+                  setDraft((d) => ({ ...d, weather: e.target.value as WeatherType }))
+                }
+                className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-bold text-white"
+              >
+                {WEATHER_OPTIONS.map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {w.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className="text-[10px] font-black uppercase text-amber-300">
+                {t("v10MapGravityLabel")}
+              </span>
+              <input
+                type="number"
+                min={0.4}
+                max={2.0}
+                step={0.1}
+                value={draft.gravityScale ?? 1.0}
+                onChange={(e) =>
+                  setDraft((d) => ({ ...d, gravityScale: Number(e.target.value) || 1.0 }))
+                }
+                className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-bold text-white"
+              />
             </label>
           </div>
 

@@ -54,6 +54,7 @@ import {
   skillPointPurchaseCost,
   xpRequiredForLevel,
 } from "./catalog";
+import { getAdminLiveConfig, getPlayerV10State } from "./db-v10";
 import type {
   ArenaMapDef,
   BrServerRoomSnapshot,
@@ -663,11 +664,13 @@ export async function getOrCreateProfile(actor: RyokiActor): Promise<RyokiProfil
     throw new Error("profile_not_found_after_upsert");
   }
 
-  const [wallet, baseCosmeticIds, customMaps, customAis] = await Promise.all([
+  const [wallet, baseCosmeticIds, customMaps, customAis, v10, liveConfig] = await Promise.all([
     readAuthoritativeZeni(actor, Number(row.ryoki) || 0),
     getAdminBaseCosmeticIds(),
     listAdminMaps(),
     listAdminAis(),
+    getPlayerV10State(actor.userId),
+    getAdminLiveConfig(),
   ]);
   const prof = mapRowToProfile(
     row,
@@ -679,6 +682,8 @@ export async function getOrCreateProfile(actor: RyokiActor): Promise<RyokiProfil
   );
   prof.customMaps = mergeArenaMaps(customMaps);
   prof.customAis = customAis;
+  prof.v10 = v10;
+  prof.liveConfig = liveConfig;
   return prof;
 }
 

@@ -17,6 +17,14 @@ import {
   upsertPromoCodeAdmin,
 } from "@/lib/ryoki-arena/db-core";
 
+import {
+  adminFreezeOrResetPlayer,
+  cloneRealPlayerAsBoss,
+  getAdminLiveConfig,
+  listMatchAudit,
+  saveAdminLiveConfig,
+} from "@/lib/ryoki-arena/db-v10";
+
 export const dynamic = "force-dynamic";
 
 async function checkAdmin() {
@@ -28,18 +36,23 @@ export async function GET() {
   if (!(await checkAdmin())) {
     return NextResponse.json({ ok: false, error: "forbidden" }, { status: 403 });
   }
-  const [baseCosmeticIds, promoCodes, mapOverrides, customAis] = await Promise.all([
-    getAdminBaseCosmeticIds(),
-    listPromoCodesAdmin(),
-    listAdminMaps(),
-    listAdminAis(),
-  ]);
+  const [baseCosmeticIds, promoCodes, mapOverrides, customAis, liveConfig, matchAudit] =
+    await Promise.all([
+      getAdminBaseCosmeticIds(),
+      listPromoCodesAdmin(),
+      listAdminMaps(),
+      listAdminAis(),
+      getAdminLiveConfig(),
+      listMatchAudit(40),
+    ]);
   return NextResponse.json({
     ok: true,
     baseCosmeticIds,
     promoCodes,
     maps: mergeArenaMaps(mapOverrides),
     customAis,
+    liveConfig,
+    matchAudit,
   });
 }
 
@@ -122,6 +135,29 @@ export async function POST(request: Request) {
     const id = typeof body.id === "string" ? body.id : "";
     const customAis = await deleteAdminAi(id);
     return NextResponse.json({ ok: true, customAis });
+  }
+
+  if (action === "save_live_config") {
+    const liveConfig = await saveAdminLiveConfig(body.liveConfig);
+    return NextResponse.json({ ok: true, liveConfig });
+  }
+
+  if (action === "freeze_player") {
+    const username = typeof body.username === "string" ? body.username : "";
+    const mode =
+      body.mode === "unfreeze" || body.mode === "reset_zeni" ? body.mode : "freeze";
+    const res = await adminFreezeOrResetPlayer(username, mode);
+    if (!res.ok) return NextResponse.json(res, { status: 400 });
+    return NextResponse.json({ ok: true, matchAudit: await listMatchAudit(40) });
+  }
+
+  if (action === "clone_player_as_boss") {
+    const username = typeof body.username === "string" ? body.username : "";
+    const cloned = await cloneRealPlayerAsBoss(username);
+    if (!cloned.ok) return NextResponse.json(cloned, { status: 404 });
+    const saved = await saveAdminAi(cloned.ai);
+    if (!saved.ok) return NextResponse.json(saved, { status: 400 });
+    return NextResponse.json({ ok: true, ai: saved.ai, ais: saved.ais });
   }
 
   return NextResponse.json({ ok: false, error: "invalid_action" }, { status: 400 });

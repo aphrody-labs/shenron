@@ -77,6 +77,38 @@ import {
   sanitizeTransformation,
 } from "../src/lib/ryoki-arena/catalog";
 import {
+  AI_PERSONALITY_OPTIONS,
+  BANNER_STYLE_OPTIONS,
+  COLORBLIND_MODES,
+  DASH_TRAIL_OPTIONS,
+  DISCORD_CROSS_MISSIONS,
+  DRAGON_PIXEL_100_FEATURES,
+  ELEMENTAL_STATUS_DEFS,
+  EMOTE_OPTIONS,
+  MONTHLY_LOGIN_REWARDS,
+  PRESTIGE_MIN_LEVEL,
+  QUICK_CHAT_PHRASES,
+  RANKED_TIERS,
+  SEASONAL_BUNDLES,
+  STORY_CAMPAIGN_CHAPTERS,
+  SURVIVAL_TOWER_PERKS,
+  TIME_ATTACK_TRIALS,
+  TUTORIAL_STEPS,
+  VOICE_TONE_OPTIONS,
+  WEAPON_FORGE_MAX_LEVEL,
+  WEATHER_OPTIONS,
+  WEEKLY_CHAOS_MUTATORS,
+  WEEKLY_QUESTS_CATALOG,
+  computeEloDelta,
+  computeRankedTier,
+  computeV10ActionMutations,
+  createDefaultV10State,
+  getWeeklyChaosMutator,
+  prestigeZeniBonusPct,
+  weaponForgeCost,
+  weaponForgeDamageBonus,
+} from "../src/lib/ryoki-arena/systems-v10";
+import {
   BINDABLE_ACTION_LIST,
   DEFAULT_CONTROL_BINDINGS,
   detectGamepadFamily,
@@ -540,6 +572,7 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
     const adminDir = join(siteRoot, "src", "app", "admin", "dragon-pixel");
     const tsxFiles = [
       join(siteRoot, "src", "app", "dragon-pixel", "page.tsx"),
+      join(siteRoot, "src", "app", "dragon-pixel", "fighter", "[username]", "page.tsx"),
       ...readdirSync(adminDir)
         .filter((f) => f.endsWith(".tsx"))
         .map((f) => join(adminDir, f)),
@@ -566,5 +599,84 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
         }
       }
     }
+  });
+
+  it("ships all 100 Dragon Pixel V10 features across combat, customization, maps, AI, BR, modes, economy, social, admin & tech", () => {
+    expect(DRAGON_PIXEL_100_FEATURES.length).toBe(100);
+    expect(DRAGON_PIXEL_100_FEATURES.map((f) => f.id)).toEqual(
+      Array.from({ length: 100 }, (_, i) => i + 1),
+    );
+    expect(Object.keys(ELEMENTAL_STATUS_DEFS)).toEqual(["burn", "slow", "shock"]);
+    expect(VOICE_TONE_OPTIONS.length).toBe(4);
+    expect(DASH_TRAIL_OPTIONS.length).toBe(6);
+    expect(EMOTE_OPTIONS.length).toBe(6);
+    expect(BANNER_STYLE_OPTIONS.length).toBe(6);
+    expect(WEATHER_OPTIONS.length).toBe(5);
+    expect(AI_PERSONALITY_OPTIONS.length).toBe(5);
+    expect(COLORBLIND_MODES.length).toBe(5);
+    expect(SURVIVAL_TOWER_PERKS.length).toBe(4);
+    expect(STORY_CAMPAIGN_CHAPTERS.length).toBe(6);
+    expect(TIME_ATTACK_TRIALS.length).toBe(3);
+    expect(WEEKLY_CHAOS_MUTATORS.length).toBe(5);
+    expect(getWeeklyChaosMutator().id.length).toBeGreaterThan(0);
+    expect(SEASONAL_BUNDLES.length).toBe(4);
+    expect(WEAPON_FORGE_MAX_LEVEL).toBe(10);
+    expect(weaponForgeCost(0)).toEqual({ zeni: 180, crystals: 2 });
+    expect(weaponForgeDamageBonus(10)).toBe(3.5);
+    expect(MONTHLY_LOGIN_REWARDS.length).toBe(30);
+    expect(MONTHLY_LOGIN_REWARDS[27]?.kind).toBe("cosmetic");
+    expect(WEEKLY_QUESTS_CATALOG.length).toBe(4);
+    expect(DISCORD_CROSS_MISSIONS.length).toBe(3);
+    expect(PRESTIGE_MIN_LEVEL).toBe(100);
+    expect(prestigeZeniBonusPct(3)).toBe(30);
+    expect(RANKED_TIERS.length).toBe(6);
+    expect(computeRankedTier(1600).id).toBe("platine");
+    expect(computeEloDelta(1200, 1200, true)).toBe(16);
+    expect(QUICK_CHAT_PHRASES.length).toBe(6);
+    expect(TUTORIAL_STEPS.length).toBe(5);
+
+    const v10 = createDefaultV10State();
+    const ctx = {
+      userId: "u:test",
+      username: "Tester",
+      level: 100,
+      zeni: 5000,
+      ownedCosmetics: [] as string[],
+      discordLinked: true,
+      pvpWins: 5,
+      clanTag: "DBFR",
+      passTier: 20,
+      passMaxTier: 20,
+    };
+
+    const forged = computeV10ActionMutations(v10, "forge_weapon", { weaponId: "katana" }, ctx);
+    expect(forged.ok).toBe(true);
+    expect(forged.nextV10?.weaponForgeLevels.katana).toBe(1);
+
+    const tut = computeV10ActionMutations(v10, "complete_tutorial", {}, ctx);
+    expect(tut.ok).toBe(true);
+    expect(tut.zeniDelta).toBe(250);
+
+    const prest = computeV10ActionMutations(v10, "prestige", {}, ctx);
+    expect(prest.ok).toBe(true);
+    expect(prest.resetLevelForPrestige).toBe(true);
+    expect(prest.nextV10?.prestigeLevel).toBe(1);
+
+    const run = computeV10ActionMutations(
+      v10,
+      "record_mode_run",
+      { mode: "survival_tower", won: true, floor: 5, opponentName: "Neff", ranked: true },
+      ctx,
+    );
+    expect(run.ok).toBe(true);
+    expect(run.nextV10?.towerBestFloor).toBe(5);
+    expect(run.nextV10?.rivalries[0]?.opponentName).toBe("Neff");
+
+    const srcRoot = join(import.meta.dir, "..", "src");
+    expect(existsSync(join(srcRoot, "components", "ryoki-arena", "ArcadeModesPanel.tsx"))).toBe(true);
+    expect(existsSync(join(srcRoot, "components", "ryoki-arena", "SocialClansMarketPanel.tsx"))).toBe(true);
+    expect(existsSync(join(srcRoot, "app", "admin", "dragon-pixel", "AdminLiveOpsTab.tsx"))).toBe(true);
+    expect(existsSync(join(srcRoot, "app", "api", "ryoki-arena", "v10", "route.ts"))).toBe(true);
+    expect(existsSync(join(srcRoot, "app", "dragon-pixel", "fighter", "[username]", "page.tsx"))).toBe(true);
   });
 });

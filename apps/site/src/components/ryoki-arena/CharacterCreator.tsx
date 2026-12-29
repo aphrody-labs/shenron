@@ -6,6 +6,7 @@ import {
   Bookmark,
   Check,
   Dices,
+  Download,
   Flame,
   FlipHorizontal2,
   Palette,
@@ -16,6 +17,7 @@ import {
   Shirt,
   ShoppingBag,
   Sparkles,
+  Star,
   User,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -41,18 +43,30 @@ import {
 import {
   drawPixelFighter,
   preloadDragonPixelAssets,
+  renderFighterCardDataUrl,
   subscribeAssetLoad,
 } from "@/lib/ryoki-arena/pixel-renderer";
+import {
+  BANNER_STYLE_OPTIONS,
+  DASH_TRAIL_OPTIONS,
+  EMOTE_OPTIONS,
+  VOICE_TONE_OPTIONS,
+  computeRankedTier,
+} from "@/lib/ryoki-arena/systems-v10";
 import type {
   AppearanceConfig,
   AssistId,
+  BannerStyle,
   CosmeticSlot,
+  DashTrailStyle,
+  EmoteId,
   FighterAnimState,
   MovesetLoadout,
   RyokiProfile,
   SpecialTechId,
   TransformationConfig,
   UltimateTechId,
+  VoiceTone,
 } from "@/lib/ryoki-arena/types";
 import { CosmeticSpritePreview } from "./CosmeticSpritePreview";
 
@@ -154,6 +168,8 @@ export function CharacterCreator({
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [slotSearch, setSlotSearch] = useState("");
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [favorites, setFavorites] = useState<string[]>(profile.v10?.favoriteCosmetics ?? []);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const baseSet = useMemo(() => new Set(profile.baseCosmeticIds), [profile.baseCosmeticIds]);
@@ -173,11 +189,53 @@ export function CharacterCreator({
   );
   const slotItems = useMemo(() => {
     const q = slotSearch.trim().toLowerCase();
-    if (!q) return ownedSlotItems;
-    return ownedSlotItems.filter(
-      (c) => c.name.toLowerCase().includes(q) || c.id.toLowerCase().includes(q),
-    );
-  }, [ownedSlotItems, slotSearch]);
+    return ownedSlotItems.filter((c) => {
+      if (onlyFavorites && !favorites.includes(c.id)) return false;
+      if (!q) return true;
+      return c.name.toLowerCase().includes(q) || c.id.toLowerCase().includes(q);
+    });
+  }, [ownedSlotItems, slotSearch, onlyFavorites, favorites]);
+
+  function exportFighterPng() {
+    const tier = computeRankedTier(profile.v10?.eloRating ?? 1000);
+    const banner =
+      BANNER_STYLE_OPTIONS.find((b) => b.id === appearance.bannerStyle) ?? BANNER_STYLE_OPTIONS[0]!;
+    const url = renderFighterCardDataUrl({
+      username: appearance.fighterName || profile.username,
+      clanTag,
+      title: profile.equippedTitle || profile.stats.evolutionTitle,
+      level: profile.level,
+      prestige: profile.v10?.prestigeLevel ?? 0,
+      elo: profile.v10?.eloRating ?? 1000,
+      tierLabel: tier.label,
+      tierColor: tier.color,
+      pvpWins: profile.pvpWins,
+      brKills: profile.brKills,
+      bannerGradient: ["#0f172a", "#1e293b"],
+      bannerBorder: banner.border,
+      appearance,
+      transformation,
+      weapon: profile.equippedWeapon,
+    });
+    if (!url) return;
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `dragon-pixel-${(appearance.fighterName || "fighter").toLowerCase()}.png`;
+    a.click();
+    setFeedback(t("v10CardExported"));
+  }
+
+  function toggleFav(itemId: string) {
+    const next = favorites.includes(itemId)
+      ? favorites.filter((x) => x !== itemId)
+      : [...favorites, itemId];
+    setFavorites(next);
+    void fetch("/api/ryoki-arena/v10", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "toggle_favorite", itemId }),
+    }).catch(() => undefined);
+  }
 
   useEffect(() => {
     preloadDragonPixelAssets();
@@ -561,6 +619,13 @@ export function CharacterCreator({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            onClick={exportFighterPng}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-purple-400/60 bg-purple-950/60 px-3 py-1.5 text-xs font-black uppercase text-purple-200 hover:bg-purple-900"
+          >
+            <Download className="h-4 w-4" /> {t("v10ExportCardPng")}
+          </button>
+          <button
+            type="button"
             onClick={randomizeBaseSkin}
             className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/60 bg-sky-950/60 px-3 py-1.5 text-xs font-black uppercase text-sky-200 hover:bg-sky-900"
           >
@@ -899,10 +964,116 @@ export function CharacterCreator({
                   ))}
                 </div>
               </div>
+              {/* V10 Emotes, Voice Tone, Dash Trail, Battle Damage & Profile Banner (#13-#18) */}
+              <div className="grid gap-3 border-t border-slate-800 pt-3 sm:grid-cols-2 lg:grid-cols-3">
+                <label className="block">
+                  <span className="text-[10px] font-black uppercase text-amber-300">
+                    {t("v10DashTrailLabel")}
+                  </span>
+                  <select
+                    value={appearance.dashTrail ?? "none"}
+                    onChange={(e) =>
+                      setAppearance((a) => ({ ...a, dashTrail: e.target.value as DashTrailStyle }))
+                    }
+                    className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-bold text-white"
+                  >
+                    {DASH_TRAIL_OPTIONS.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block">
+                  <span className="text-[10px] font-black uppercase text-sky-300">
+                    {t("v10VoiceToneLabel")}
+                  </span>
+                  <select
+                    value={appearance.voiceTone ?? "normal"}
+                    onChange={(e) =>
+                      setAppearance((a) => ({ ...a, voiceTone: e.target.value as VoiceTone }))
+                    }
+                    className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-bold text-white"
+                  >
+                    {VOICE_TONE_OPTIONS.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block">
+                  <span className="text-[10px] font-black uppercase text-purple-300">
+                    {t("v10BannerStyleLabel")}
+                  </span>
+                  <select
+                    value={appearance.bannerStyle ?? "classic"}
+                    onChange={(e) =>
+                      setAppearance((a) => ({ ...a, bannerStyle: e.target.value as BannerStyle }))
+                    }
+                    className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-bold text-white"
+                  >
+                    {BANNER_STYLE_OPTIONS.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block">
+                  <span className="text-[10px] font-black uppercase text-emerald-300">
+                    {t("v10VictoryEmoteLabel")}
+                  </span>
+                  <select
+                    value={appearance.victoryEmote ?? "salute"}
+                    onChange={(e) =>
+                      setAppearance((a) => ({ ...a, victoryEmote: e.target.value as EmoteId }))
+                    }
+                    className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-bold text-white"
+                  >
+                    {EMOTE_OPTIONS.map((em) => (
+                      <option key={em.id} value={em.id}>
+                        {em.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block">
+                  <span className="text-[10px] font-black uppercase text-orange-300">
+                    {t("v10TauntEmoteLabel")}
+                  </span>
+                  <select
+                    value={appearance.tauntEmote ?? "flex"}
+                    onChange={(e) =>
+                      setAppearance((a) => ({ ...a, tauntEmote: e.target.value as EmoteId }))
+                    }
+                    className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-bold text-white"
+                  >
+                    {EMOTE_OPTIONS.map((em) => (
+                      <option key={em.id} value={em.id}>
+                        {em.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-xs font-bold text-rose-200">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(appearance.battleDamageEnabled)}
+                    onChange={(e) =>
+                      setAppearance((a) => ({ ...a, battleDamageEnabled: e.target.checked }))
+                    }
+                  />
+                  <span>{t("v10BattleDamageLabel")}</span>
+                </label>
+              </div>
             </div>
           )}
-
-          {/* TAB 2: CLOTHES, EQUIPMENT & EFFECTS (15 SLOTS, OWNED ONLY!) */}
           {studioTab === "clothes" && (
             <div className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/75 p-4">
               {/* Grouped Slot Selector */}
@@ -971,12 +1142,23 @@ export function CharacterCreator({
                 </div>
               )}
 
-              {/* Owned Counter + Search + Shop Link */}
+              {/* Owned Counter + Favorites Toggle + Search + Shop Link */}
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/80 px-3 py-2 text-xs">
                 <span className="font-bold text-sky-200">
                   {t("creatorOwnedCount", { owned: ownedSlotItems.length, total: totalInSlot })}
                 </span>
                 <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setOnlyFavorites((v) => !v)}
+                    className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-black uppercase ${
+                      onlyFavorites
+                        ? "border-amber-300 bg-amber-400 text-slate-950"
+                        : "border-slate-700 bg-slate-900 text-amber-200"
+                    }`}
+                  >
+                    <Star className="h-3 w-3" /> {t("v10FavoritesFilter")}
+                  </button>
                   {ownedSlotItems.length > 10 && (
                     <label className="flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-900 px-2 py-1">
                       <Search className="h-3.5 w-3.5 text-slate-400" />
@@ -1039,7 +1221,29 @@ export function CharacterCreator({
                           </div>
                         </div>
                       </div>
-                      {active && <Check className="h-4 w-4 shrink-0 text-lime-400" />}
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          aria-label={t("v10FavoritesFilter")}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleFav(item.id);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.stopPropagation();
+                              toggleFav(item.id);
+                            }
+                          }}
+                          className={`rounded p-1 ${
+                            favorites.includes(item.id) ? "text-amber-300" : "text-slate-600 hover:text-amber-200"
+                          }`}
+                        >
+                          <Star className="h-3.5 w-3.5" />
+                        </span>
+                        {active && <Check className="h-4 w-4 shrink-0 text-lime-400" />}
+                      </div>
                     </button>
                   );
                 })}

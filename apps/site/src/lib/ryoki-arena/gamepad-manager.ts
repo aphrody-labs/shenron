@@ -158,6 +158,8 @@ export interface GamepadCombatFrame {
   snapshot: GamepadSnapshot;
   moveX: number;
   moveY: number;
+  aimX: number;
+  aimY: number;
   left: boolean;
   right: boolean;
   up: boolean;
@@ -165,6 +167,7 @@ export interface GamepadCombatFrame {
   lightPressed: boolean;
   mediumPressed: boolean;
   heavyPressed: boolean;
+  heavyHeld: boolean;
   specialPressed: boolean;
   ultimatePressed: boolean;
   jumpPressed: boolean;
@@ -175,6 +178,8 @@ export interface GamepadCombatFrame {
   assistPressed: boolean;
   transformPressed: boolean;
   flyTogglePressed: boolean;
+  grabPressed: boolean;
+  tauntPressed: boolean;
   sprintHeld: boolean;
   pausePressed: boolean;
   anyActivity: boolean;
@@ -265,7 +270,12 @@ export class GamepadManager {
   private prevButtons = new Map<number, boolean[]>();
   private menuPrevButtons: boolean[] = [];
   private activeSource: "keyboard" | "gamepad" | "touch" = "keyboard";
+  private hapticsEnabled = true;
   private onConnectBound: ((e: GamepadEvent) => void) | null = null;
+
+  public setHapticsEnabled(enabled: boolean): void {
+    this.hapticsEnabled = enabled;
+  }
   private onDisconnectBound: ((e: GamepadEvent) => void) | null = null;
   private listeners = new Set<(snap: GamepadSnapshot) => void>();
 
@@ -396,6 +406,8 @@ export class GamepadManager {
         snapshot: snap,
         moveX: 0,
         moveY: 0,
+        aimX: 0,
+        aimY: 0,
         left: false,
         right: false,
         up: false,
@@ -403,6 +415,7 @@ export class GamepadManager {
         lightPressed: false,
         mediumPressed: false,
         heavyPressed: false,
+        heavyHeld: false,
         specialPressed: false,
         ultimatePressed: false,
         jumpPressed: false,
@@ -413,6 +426,8 @@ export class GamepadManager {
         assistPressed: false,
         transformPressed: false,
         flyTogglePressed: false,
+        grabPressed: false,
+        tauntPressed: false,
         sprintHeld: false,
         pausePressed: false,
         anyActivity: false,
@@ -427,6 +442,8 @@ export class GamepadManager {
 
     const axX = applyDeadzone(pad.axes[0] ?? 0);
     const axY = applyDeadzone(pad.axes[1] ?? 0);
+    const aimX = applyDeadzone(pad.axes[2] ?? 0);
+    const aimY = applyDeadzone(pad.axes[3] ?? 0);
     const dUp = isHeld(12);
     const dDown = isHeld(13);
     const dLeft = isHeld(14);
@@ -445,6 +462,7 @@ export class GamepadManager {
     const lightPressed = justPressed(bindings.light);
     const mediumPressed = justPressed(bindings.medium);
     const heavyPressed = justPressed(bindings.heavy);
+    const heavyHeld = isHeld(bindings.heavy);
     const jumpPressed = justPressed(0);
     const specialPressed = !chordUlt && rbJust;
     const guardHeld = lbHeld;
@@ -454,10 +472,17 @@ export class GamepadManager {
     const assistPressed = justPressed(bindings.assist);
     const transformPressed = justPressed(bindings.transform) || justPressed(12);
     const flyTogglePressed = justPressed(bindings.flyToggle);
+    const grabPressed = lbHeld && lightPressed;
+    const tauntPressed = justPressed(14) || justPressed(15);
     const sprintHeld = Math.abs(moveX) > 0.88;
     const pausePressed = justPressed(9);
 
-    const anyActivity = Math.abs(moveX) > 0.1 || Math.abs(moveY) > 0.1 || cur.some(Boolean);
+    const anyActivity =
+      Math.abs(moveX) > 0.1 ||
+      Math.abs(moveY) > 0.1 ||
+      Math.abs(aimX) > 0.15 ||
+      Math.abs(aimY) > 0.15 ||
+      cur.some(Boolean);
     if (anyActivity && slotIndex === 0 && this.activeSource !== "gamepad") {
       this.activeSource = "gamepad";
       this.emit();
@@ -468,6 +493,8 @@ export class GamepadManager {
       snapshot: { ...snap, activeInput: this.activeSource },
       moveX,
       moveY,
+      aimX,
+      aimY,
       left: moveX < -0.15,
       right: moveX > 0.15,
       up: moveY < -0.35,
@@ -475,6 +502,7 @@ export class GamepadManager {
       lightPressed,
       mediumPressed,
       heavyPressed,
+      heavyHeld,
       specialPressed,
       ultimatePressed,
       jumpPressed,
@@ -485,6 +513,8 @@ export class GamepadManager {
       assistPressed,
       transformPressed,
       flyTogglePressed,
+      grabPressed,
+      tauntPressed,
       sprintHeld,
       pausePressed,
       anyActivity,
@@ -497,6 +527,7 @@ export class GamepadManager {
     strongMagnitude: number,
     slotIndex = 0,
   ): void {
+    if (!this.hapticsEnabled) return;
     const pad = this.getConnectedPads()[slotIndex];
     if (!pad) return;
     const actuator = (

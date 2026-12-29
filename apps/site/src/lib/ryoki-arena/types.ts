@@ -42,7 +42,41 @@ export type GameMode =
   | "boss_raid"
   | "tournament"
   | "local_2p"
-  | "training";
+  | "training"
+  | "survival_tower"
+  | "story_campaign"
+  | "time_attack"
+  | "chaos_weekly"
+  | "gravity_training"
+  | "team_tag"
+  | "coop_raid"
+  | "balanced_pvp"
+  | "tutorial";
+
+export type ElementalStatus = "burn" | "slow" | "shock";
+
+export type VoiceTone = "normal" | "deep" | "high" | "robotic";
+
+export type DashTrailStyle = "none" | "sparks" | "lightning" | "petals" | "flames" | "shadow";
+
+export type EmoteId = "salute" | "flex" | "charge_roar" | "arms_crossed" | "peace" | "meditate";
+
+export type BannerStyle = "classic" | "saiyan_gold" | "crimson_void" | "emerald_dragon" | "cyber_neon" | "divine_halo";
+
+export type ColorblindMode = "none" | "protanopia" | "deuteranopia" | "tritanopia" | "high_contrast";
+
+export type WeatherType = "clear" | "sandstorm" | "lightning" | "snow" | "eclipse";
+
+export type AiPersonality = "aggressive" | "zoner" | "counter" | "opportunist" | "guardian";
+
+export type ChaosMutatorId =
+  | "speed_15x"
+  | "one_hit_ko"
+  | "ki_rain"
+  | "low_gravity"
+  | "random_boss";
+
+export type RankedTierId = "bronze" | "argent" | "or" | "platine" | "diamant" | "divin";
 
 export type TrainingAiMode = "dummy" | "guard" | "fight";
 
@@ -182,6 +216,15 @@ export interface AppearanceConfig {
   auraStyle: string;
   auraColor: string;
   kiBlastColor: string;
+  topSecondaryColor?: string;
+  bottomSecondaryColor?: string;
+  bootsSecondaryColor?: string;
+  dashTrail?: DashTrailStyle;
+  battleDamageEnabled?: boolean;
+  victoryEmote?: EmoteId;
+  tauntEmote?: EmoteId;
+  voiceTone?: VoiceTone;
+  bannerStyle?: BannerStyle;
 }
 
 export interface TransformationConfig {
@@ -361,6 +404,203 @@ export interface RyokiProfile {
   dailyQuests: DailyQuestState[];
   battlePass: BattlePassState;
   stats: ComputedStats;
+  /** V10 extended progression, crafting, ranked, social, presets & preferences. */
+  v10?: PlayerV10State;
+  /** Live operational config controlled from Admin Studio (flash sales, balance, announcement). */
+  liveConfig?: AdminLiveConfig;
+}
+
+export interface PlayerPreferences {
+  musicVolume: number;
+  sfxVolume: number;
+  voiceVolume: number;
+  favoriteHubBgm: "hub" | "battle_1" | "battle_2" | "battle_3";
+  colorblindMode: ColorblindMode;
+  hitstopEnabled: boolean;
+  screenShakeEnabled: boolean;
+  impactFlashEnabled: boolean;
+  hapticsEnabled: boolean;
+  touchControlsMode: "auto" | "on" | "off";
+  showDojoHitboxes: boolean;
+  showDojoFrameData: boolean;
+}
+
+export interface OutfitPreset {
+  slot: number;
+  label: string;
+  appearance: AppearanceConfig;
+  transformation: TransformationConfig;
+  loadout: MovesetLoadout;
+}
+
+export interface GhostAiProfile {
+  jumpRate: number;
+  kiRate: number;
+  guardRate: number;
+  aggression: number;
+  samples: number;
+}
+
+export interface RivalryRecord {
+  opponentName: string;
+  wins: number;
+  losses: number;
+  lastPlayedAt: string;
+}
+
+export interface PlayerV10State {
+  outfitPresets: Array<OutfitPreset | null>;
+  multiTransformStages: TransformationConfig[];
+  favoriteCosmetics: string[];
+  energyShards: number;
+  forgeCrystals: number;
+  weaponForgeLevels: Record<UnlockableWeaponId, number>;
+  monthlyLoginMonth: string;
+  monthlyLoginDays: number[];
+  weeklyQuestWeek: string;
+  weeklyQuestProgress: Record<string, number>;
+  weeklyQuestClaimed: string[];
+  discordMissionsClaimed: string[];
+  bonusPassCratesClaimed: number;
+  prestigeLevel: number;
+  eloRating: number;
+  rankedWins: number;
+  rankedLosses: number;
+  placementMatches: number;
+  towerBestFloor: number;
+  storyChapterUnlocked: number;
+  timeAttackBestMs: Record<string, number>;
+  gravityTrainingDate: string | null;
+  tutorialCompleted: boolean;
+  friends: string[];
+  mentorName: string | null;
+  menteesCount: number;
+  rivalries: RivalryRecord[];
+  ghostProfile: GhostAiProfile;
+  preferences: PlayerPreferences;
+  frozen?: boolean;
+}
+
+export interface AdminLiveConfig {
+  announcementBanner: string;
+  announcementActive: boolean;
+  damageMultiplier: number;
+  kiChargeMultiplier: number;
+  zeniMultiplier: number;
+  flashSaleItemIds: string[];
+  flashSaleDiscountPct: number;
+  rarityPriceOverrides: Partial<Record<RarityTier, number>>;
+  passSeasonTitleOverride?: string;
+}
+
+export interface ClanMemberInfo {
+  userId: string;
+  username: string;
+  role: "leader" | "officer" | "member";
+  contributedZeni: number;
+  warPoints: number;
+}
+
+export interface ClanInfo {
+  id: string;
+  tag: string;
+  name: string;
+  emblemColor: string;
+  level: number;
+  xp: number;
+  bankZeni: number;
+  warScore: number;
+  members: ClanMemberInfo[];
+}
+
+export interface MarketListing {
+  id: string;
+  sellerUserId: string;
+  sellerName: string;
+  itemId: string;
+  itemName: string;
+  rarity: RarityTier;
+  priceZeni: number;
+  taxPct: number;
+  createdAt: string;
+}
+
+export interface MatchReplayInputFrame {
+  t: number;
+  p1x: number;
+  p1y: number;
+  p1s: string;
+  p2x: number;
+  p2y: number;
+  p2s: string;
+}
+
+export interface MatchReplayRecord {
+  id: string;
+  authorName: string;
+  opponentName: string;
+  mode: GameMode;
+  mapId: MapId;
+  winner: "player" | "opponent";
+  maxCombo: number;
+  durationSec: number;
+  createdAt: string;
+  frames: MatchReplayInputFrame[];
+}
+
+export interface PrivateRoomRules {
+  hpMultiplier: number;
+  infiniteKi: boolean;
+  gravityScale: number;
+  balancedStats: boolean;
+}
+
+export interface PrivateRoomSnapshot {
+  code: string;
+  hostName: string;
+  mapId: MapId;
+  mode: GameMode;
+  rules: PrivateRoomRules;
+  players: string[];
+  chatMessages: Array<{ sender: string; phraseId: string; at: string }>;
+  createdAt: string;
+}
+
+export interface MatchAuditEntry {
+  id: string;
+  userId: string;
+  username: string;
+  mode: string;
+  result: string;
+  zeniDelta: number;
+  maxCombo: number;
+  suspicious: boolean;
+  reason?: string;
+  createdAt: string;
+}
+
+export interface WorldRaidSnapshot {
+  bossName: string;
+  bossTitle: string;
+  currentHp: number;
+  maxHp: number;
+  participants: number;
+  endsAtIso: string;
+}
+
+export interface DailyBracketMatch {
+  matchId: string;
+  round: 1 | 2 | 3;
+  p1: string;
+  p2: string;
+  winner: string | null;
+}
+
+export interface DailyBracketState {
+  dateKey: string;
+  joined: boolean;
+  champion: string | null;
+  matches: DailyBracketMatch[];
 }
 
 export interface PlatformRect {
@@ -371,9 +611,35 @@ export interface PlatformRect {
   isOneWay?: boolean;
   isBounce?: boolean;
   hasCrystals?: "blue" | "red" | "purple";
+  isDestructible?: boolean;
+  isMoving?: boolean;
+  moveAxis?: "x" | "y";
+  moveRange?: number;
+  moveSpeed?: number;
+  isPortal?: boolean;
+  portalGroup?: number;
+  isWindZone?: boolean;
+  isStealthBrush?: boolean;
+  isTrap?: boolean;
 }
 
-export type AiRole = "pvp_bot" | "br_bot" | "boss" | "rival";
+export type AiRole = "pvp_bot" | "br_bot" | "boss" | "rival" | "ally";
+
+export interface BossPhaseDef {
+  hpPctThreshold: number;
+  formName: string;
+  auraColor: string;
+  speedBoost: number;
+  forceBoost: number;
+  aoeIntervalSec: number;
+}
+
+export interface CustomAiLootDef {
+  zeni: number;
+  xp: number;
+  passXp: number;
+  cosmeticId?: string;
+}
 
 export interface CustomAiFighterDef {
   id: string;
@@ -382,6 +648,7 @@ export interface CustomAiFighterDef {
   role: AiRole;
   /** Tactical intelligence level from 1 (novice) to 10 (Ultra Instinct). */
   aiLevel: number;
+  personality?: AiPersonality;
   hp: number;
   force: number;
   speed: number;
@@ -393,6 +660,10 @@ export interface CustomAiFighterDef {
   mapId?: MapId;
   rewardZeni?: number;
   rewardPassXp?: number;
+  bossPhases?: BossPhaseDef[];
+  introDialogue?: string;
+  transformDialogue?: string;
+  customLoot?: CustomAiLootDef;
   active: boolean;
 }
 
@@ -422,6 +693,13 @@ export interface WorldBossHudSnapshot {
   portraitUrl: string;
 }
 
+export interface MapSpawnPoints {
+  players: Array<{ x: number; y: number }>;
+  minions: Array<{ x: number; y: number }>;
+  boss: { x: number; y: number };
+  chests: Array<{ x: number; y: number }>;
+}
+
 export interface ArenaMapDef {
   id: MapId;
   name: string;
@@ -432,6 +710,10 @@ export interface ArenaMapDef {
   height: number;
   hazardY?: number;
   hazardType?: "lava" | "void";
+  weather?: WeatherType;
+  gravityScale?: number;
+  stageTransitionMapId?: MapId;
+  spawns?: MapSpawnPoints;
   skyTop: string;
   skyMid: string;
   skyBottom: string;
@@ -568,6 +850,27 @@ export interface CombatHudSnapshot {
   nextWorldEventSec: number;
   worldAlertBanner: string | null;
   brServerName?: string;
+  guardStaminaPct?: number;
+  oppGuardStaminaPct?: number;
+  beamClashActive?: boolean;
+  beamClashBalance?: number;
+  playerStatus?: ElementalStatus | null;
+  oppStatus?: ElementalStatus | null;
+  transformStage?: number;
+  stormRadiusPct?: number;
+  dragonBallsCollected?: number;
+  bountyActive?: boolean;
+  kothScorePct?: number;
+  killFeed?: Array<{ killer: string; victim: string; move: string }>;
+  towerFloor?: number;
+  timeAttackRemaining?: number;
+  tutorialStepIdx?: number;
+  tutorialStepLabel?: string;
+  dojoFrameInfo?: string;
+  dialogueBanner?: { speaker: string; text: string } | null;
+  activeMutatorLabel?: string | null;
+  teamTagAlive?: number;
+  teamTagActiveIdx?: number;
 }
 
 export interface DragonPixelPromoCode {

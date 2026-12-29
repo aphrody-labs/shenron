@@ -1369,6 +1369,9 @@ export const ARENA_MAPS: readonly ArenaMapDef[] = [
     height: 1300,
     hazardY: 1245,
     hazardType: "void",
+    weather: "eclipse",
+    gravityScale: 0.65,
+    stageTransitionMapId: "martial_temple",
     skyTop: "#020617",
     skyMid: "#0f172a",
     skyBottom: "#1e1b4b",
@@ -1379,22 +1382,22 @@ export const ARENA_MAPS: readonly ArenaMapDef[] = [
     tileAssetUrl: MAP_ASSET_URLS.space_arena!.tile,
     bgmKey: "battle_3",
     platforms: [
-      { x: 100, y: 1090, w: 660, h: 80, hasCrystals: "blue" },
-      { x: 960, y: 1060, w: 620, h: 85, hasCrystals: "purple" },
+      { x: 100, y: 1090, w: 660, h: 80, hasCrystals: "blue", isPortal: true, portalGroup: 1 },
+      { x: 960, y: 1060, w: 620, h: 85, hasCrystals: "purple", isTrap: true },
       { x: 1820, y: 1060, w: 620, h: 85, hasCrystals: "purple" },
-      { x: 2640, y: 1090, w: 660, h: 80, hasCrystals: "blue" },
+      { x: 2640, y: 1090, w: 660, h: 80, hasCrystals: "blue", isPortal: true, portalGroup: 1 },
       // Bounce launch pads across the orbital gaps
       { x: 785, y: 1120, w: 150, h: 22, isOneWay: true, isBounce: true },
-      { x: 1625, y: 1110, w: 150, h: 22, isOneWay: true, isBounce: true },
+      { x: 1625, y: 1110, w: 150, h: 22, isOneWay: true, isBounce: true, isWindZone: true },
       { x: 2465, y: 1120, w: 150, h: 22, isOneWay: true, isBounce: true },
       // Deck 2
       { x: 340, y: 860, w: 500, h: 28, isOneWay: true },
-      { x: 1380, y: 830, w: 640, h: 28, isOneWay: true },
+      { x: 1380, y: 830, w: 640, h: 28, isOneWay: true, isMoving: true, moveAxis: "x", moveRange: 220, moveSpeed: 0.7 },
       { x: 2560, y: 860, w: 500, h: 28, isOneWay: true },
       // Deck 3
       { x: 180, y: 640, w: 420, h: 26, isOneWay: true },
-      { x: 960, y: 620, w: 460, h: 28, isOneWay: true },
-      { x: 1980, y: 620, w: 460, h: 28, isOneWay: true },
+      { x: 960, y: 620, w: 460, h: 28, isOneWay: true, isDestructible: true },
+      { x: 1980, y: 620, w: 460, h: 28, isOneWay: true, isDestructible: true },
       { x: 2800, y: 640, w: 420, h: 26, isOneWay: true },
       // Command Bridge Top Deck
       { x: 1380, y: 400, w: 640, h: 28, isOneWay: true, hasCrystals: "blue" },
@@ -1405,11 +1408,13 @@ export const ARENA_MAPS: readonly ArenaMapDef[] = [
   {
     id: "ruins_city",
     name: "Cité en Ruines",
-    subtitle: "Métropole dévastée (3240px) : immeubles à escalader, ruelles couvertes et toits de fuite",
+    subtitle: "Métropole dévastée (3240px) : immeubles destructibles, orage, ruelles furtives et toits de fuite",
     rewardLabel: "Zeni x1",
     maxPlayers: 16,
     width: 3240,
     height: 1240,
+    weather: "lightning",
+    stageTransitionMapId: "desert_dunes",
     skyTop: "#1c1917",
     skyMid: "#44403c",
     skyBottom: "#78716c",
@@ -1422,30 +1427,32 @@ export const ARENA_MAPS: readonly ArenaMapDef[] = [
     platforms: [
       { x: 0, y: 1120, w: 3240, h: 120 },
       // Solid ruined building bases
-      { x: 120, y: 940, w: 380, h: 180 },
-      { x: 1380, y: 980, w: 480, h: 140 },
-      { x: 2740, y: 940, w: 380, h: 180 },
-      // Broken overpass walkways
-      { x: 620, y: 880, w: 480, h: 28, isOneWay: true },
-      { x: 2140, y: 880, w: 480, h: 28, isOneWay: true },
+      { x: 120, y: 940, w: 380, h: 180, isDestructible: true },
+      { x: 1380, y: 980, w: 480, h: 140, isDestructible: true },
+      { x: 2740, y: 940, w: 380, h: 180, isDestructible: true },
+      // Broken overpass walkways & stealth alleys
+      { x: 620, y: 880, w: 480, h: 28, isOneWay: true, isStealthBrush: true },
+      { x: 2140, y: 880, w: 480, h: 28, isOneWay: true, isStealthBrush: true },
       // Mid skyscrapers
-      { x: 240, y: 710, w: 460, h: 28, isOneWay: true },
+      { x: 240, y: 710, w: 460, h: 28, isOneWay: true, isPortal: true, portalGroup: 1 },
       { x: 1240, y: 720, w: 760, h: 28, isOneWay: true },
-      { x: 2540, y: 710, w: 460, h: 28, isOneWay: true },
+      { x: 2540, y: 710, w: 460, h: 28, isOneWay: true, isPortal: true, portalGroup: 1 },
       // High roofs
-      { x: 680, y: 520, w: 460, h: 26, isOneWay: true },
-      { x: 2100, y: 520, w: 460, h: 26, isOneWay: true },
+      { x: 680, y: 520, w: 460, h: 26, isOneWay: true, isMoving: true, moveAxis: "y", moveRange: 90, moveSpeed: 0.8 },
+      { x: 2100, y: 520, w: 460, h: 26, isOneWay: true, isMoving: true, moveAxis: "y", moveRange: 90, moveSpeed: 0.8 },
       { x: 1320, y: 360, w: 600, h: 26, isOneWay: true },
     ],
   },
   {
     id: "desert_dunes",
     name: "Désert Aride",
-    subtitle: "Grand canyon rocheux (3160px) : mesas monumentales, ravins et plateaux d'affrontement",
+    subtitle: "Grand canyon rocheux (3160px) : tempête de sable, courants ascendants et mesas monumentales",
     rewardLabel: "Zeni x1",
     maxPlayers: 14,
     width: 3160,
     height: 1200,
+    weather: "sandstorm",
+    stageTransitionMapId: "lava_cave",
     skyTop: "#7c2d12",
     skyMid: "#ea580c",
     skyBottom: "#fde68a",
@@ -1456,12 +1463,12 @@ export const ARENA_MAPS: readonly ArenaMapDef[] = [
     bgmKey: "battle_2",
     platforms: [
       { x: 0, y: 1080, w: 3160, h: 120 },
-      { x: 160, y: 940, w: 420, h: 140 },
-      { x: 2580, y: 940, w: 420, h: 140 },
-      { x: 760, y: 880, w: 540, h: 28, isOneWay: true },
-      { x: 1860, y: 880, w: 540, h: 28, isOneWay: true },
+      { x: 160, y: 940, w: 420, h: 140, isDestructible: true },
+      { x: 2580, y: 940, w: 420, h: 140, isDestructible: true },
+      { x: 760, y: 880, w: 540, h: 28, isOneWay: true, isWindZone: true },
+      { x: 1860, y: 880, w: 540, h: 28, isOneWay: true, isWindZone: true },
       { x: 340, y: 700, w: 460, h: 28, isOneWay: true },
-      { x: 1240, y: 690, w: 680, h: 28, isOneWay: true },
+      { x: 1240, y: 690, w: 680, h: 28, isOneWay: true, isTrap: true },
       { x: 2360, y: 700, w: 460, h: 28, isOneWay: true },
       { x: 760, y: 500, w: 420, h: 26, isOneWay: true },
       { x: 1980, y: 500, w: 420, h: 26, isOneWay: true },
@@ -1471,11 +1478,13 @@ export const ARENA_MAPS: readonly ArenaMapDef[] = [
   {
     id: "martial_temple",
     name: "Temple Martial",
-    subtitle: "Grande esplanade Tenkaichi (2920px) : ring central spacieux, tribunes latérales et dômes aériens",
+    subtitle: "Grande esplanade Tenkaichi (2920px) : gravité d'entraînement, ring spacieux et dômes aériens",
     rewardLabel: "Zeni x1",
     maxPlayers: 14,
     width: 2920,
     height: 1160,
+    gravityScale: 1.2,
+    stageTransitionMapId: "dojo_celeste",
     skyTop: "#1e1b4b",
     skyMid: "#4338ca",
     skyBottom: "#e0e7ff",
@@ -1935,6 +1944,59 @@ export function sanitizeAppearance(
     auraStyle: allowedBySlot("aura", raw.auraStyle, DEFAULT_APPEARANCE.auraStyle),
     auraColor: isHex(raw.auraColor, DEFAULT_APPEARANCE.auraColor),
     kiBlastColor: allowedBySlot("ki_color", raw.kiBlastColor, DEFAULT_APPEARANCE.kiBlastColor),
+    topSecondaryColor:
+      typeof raw.topSecondaryColor === "string" && /^#[0-9a-fA-F]{6}$/.test(raw.topSecondaryColor)
+        ? raw.topSecondaryColor
+        : undefined,
+    bottomSecondaryColor:
+      typeof raw.bottomSecondaryColor === "string" &&
+      /^#[0-9a-fA-F]{6}$/.test(raw.bottomSecondaryColor)
+        ? raw.bottomSecondaryColor
+        : undefined,
+    bootsSecondaryColor:
+      typeof raw.bootsSecondaryColor === "string" &&
+      /^#[0-9a-fA-F]{6}$/.test(raw.bootsSecondaryColor)
+        ? raw.bootsSecondaryColor
+        : undefined,
+    dashTrail:
+      raw.dashTrail === "sparks" ||
+      raw.dashTrail === "lightning" ||
+      raw.dashTrail === "petals" ||
+      raw.dashTrail === "flames" ||
+      raw.dashTrail === "shadow"
+        ? raw.dashTrail
+        : "none",
+    battleDamageEnabled: Boolean(raw.battleDamageEnabled),
+    victoryEmote:
+      raw.victoryEmote === "salute" ||
+      raw.victoryEmote === "flex" ||
+      raw.victoryEmote === "charge_roar" ||
+      raw.victoryEmote === "arms_crossed" ||
+      raw.victoryEmote === "peace" ||
+      raw.victoryEmote === "meditate"
+        ? raw.victoryEmote
+        : "salute",
+    tauntEmote:
+      raw.tauntEmote === "salute" ||
+      raw.tauntEmote === "flex" ||
+      raw.tauntEmote === "charge_roar" ||
+      raw.tauntEmote === "arms_crossed" ||
+      raw.tauntEmote === "peace" ||
+      raw.tauntEmote === "meditate"
+        ? raw.tauntEmote
+        : "flex",
+    voiceTone:
+      raw.voiceTone === "deep" || raw.voiceTone === "high" || raw.voiceTone === "robotic"
+        ? raw.voiceTone
+        : "normal",
+    bannerStyle:
+      raw.bannerStyle === "saiyan_gold" ||
+      raw.bannerStyle === "crimson_void" ||
+      raw.bannerStyle === "emerald_dragon" ||
+      raw.bannerStyle === "cyber_neon" ||
+      raw.bannerStyle === "divine_halo"
+        ? raw.bannerStyle
+        : "classic",
   };
 }
 
@@ -2179,6 +2241,20 @@ export function sanitizeArenaMap(input: unknown): ArenaMapDef | null {
       const out: PlatformRect = { x, y, w, h };
       if (pr.isOneWay) out.isOneWay = true;
       if (pr.isBounce) out.isBounce = true;
+      if (pr.isDestructible) out.isDestructible = true;
+      if (pr.isMoving) {
+        out.isMoving = true;
+        out.moveAxis = pr.moveAxis === "y" ? "y" : "x";
+        out.moveRange = Math.max(30, Math.min(480, Math.round(Number(pr.moveRange) || 140)));
+        out.moveSpeed = Math.max(0.2, Math.min(3, Number(pr.moveSpeed) || 0.8));
+      }
+      if (pr.isPortal) {
+        out.isPortal = true;
+        out.portalGroup = Math.max(1, Math.min(4, Math.round(Number(pr.portalGroup) || 1)));
+      }
+      if (pr.isWindZone) out.isWindZone = true;
+      if (pr.isStealthBrush) out.isStealthBrush = true;
+      if (pr.isTrap) out.isTrap = true;
       if (pr.hasCrystals === "blue" || pr.hasCrystals === "red" || pr.hasCrystals === "purple") {
         out.hasCrystals = pr.hasCrystals;
       }
@@ -2190,6 +2266,15 @@ export function sanitizeArenaMap(input: unknown): ArenaMapDef | null {
     platforms.push({ x: 0, y: height - 110, w: width, h: 110 });
   }
 
+  const validWeather = ["clear", "sandstorm", "lightning", "snow", "eclipse"] as const;
+  const weather = validWeather.includes(raw.weather as (typeof validWeather)[number])
+    ? raw.weather
+    : undefined;
+  const gravityScale =
+    typeof raw.gravityScale === "number" && Number.isFinite(raw.gravityScale)
+      ? Number(Math.max(0.4, Math.min(2.2, raw.gravityScale)).toFixed(2))
+      : undefined;
+
   return {
     id,
     name: (typeof raw.name === "string" && raw.name.trim() ? raw.name.trim() : id).slice(0, 44),
@@ -2200,6 +2285,13 @@ export function sanitizeArenaMap(input: unknown): ArenaMapDef | null {
     height,
     hazardType,
     hazardY,
+    weather,
+    gravityScale,
+    stageTransitionMapId:
+      typeof raw.stageTransitionMapId === "string" && raw.stageTransitionMapId.trim()
+        ? raw.stageTransitionMapId.trim()
+        : undefined,
+    spawns: raw.spawns && typeof raw.spawns === "object" ? raw.spawns : undefined,
     skyTop: isHex(raw.skyTop, "#0f172a"),
     skyMid: isHex(raw.skyMid, "#1e293b"),
     skyBottom: isHex(raw.skyBottom, "#334155"),
@@ -2226,7 +2318,7 @@ export function sanitizeCustomAi(input: unknown): CustomAiFighterDef | null {
       : "";
   if (id.length < 2) return null;
 
-  const validRoles: readonly AiRole[] = ["pvp_bot", "br_bot", "boss", "rival"];
+  const validRoles: readonly AiRole[] = ["pvp_bot", "br_bot", "boss", "rival", "ally"];
   const role: AiRole = validRoles.includes(raw.role as AiRole) ? (raw.role as AiRole) : "pvp_bot";
   const allCosmeticIds = COSMETIC_CATALOG.map((c) => c.id);
   const name = (typeof raw.name === "string" && raw.name.trim() ? raw.name.trim() : id).slice(0, 26);
@@ -2234,6 +2326,12 @@ export function sanitizeCustomAi(input: unknown): CustomAiFighterDef | null {
     raw.weapon === "none" || WEAPON_ORDER.includes(raw.weapon as UnlockableWeaponId)
       ? (raw.weapon as WeaponId)
       : "none";
+  const validPersonalities = ["aggressive", "zoner", "counter", "opportunist", "guardian"] as const;
+  const personality = validPersonalities.includes(
+    raw.personality as (typeof validPersonalities)[number],
+  )
+    ? raw.personality
+    : "aggressive";
 
   return {
     id,
@@ -2241,6 +2339,7 @@ export function sanitizeCustomAi(input: unknown): CustomAiFighterDef | null {
     title: (typeof raw.title === "string" ? raw.title.trim() : "Combattant IA").slice(0, 48),
     role,
     aiLevel: Math.max(1, Math.min(10, Math.round(Number(raw.aiLevel) || 5))),
+    personality,
     hp: Math.max(60, Math.min(2500, Math.round(Number(raw.hp) || 150))),
     force: Number(Math.max(1, Math.min(25, Number(raw.force) || 3)).toFixed(2)),
     speed: Math.max(1, Math.min(15, Math.round(Number(raw.speed) || 3))),
@@ -2252,6 +2351,14 @@ export function sanitizeCustomAi(input: unknown): CustomAiFighterDef | null {
     mapId: typeof raw.mapId === "string" && raw.mapId.trim() ? raw.mapId.trim() : undefined,
     rewardZeni: Math.max(0, Math.min(5000, Math.round(Number(raw.rewardZeni) || 120))),
     rewardPassXp: Math.max(0, Math.min(2000, Math.round(Number(raw.rewardPassXp) || 120))),
+    bossPhases: Array.isArray(raw.bossPhases) ? raw.bossPhases.slice(0, 3) : undefined,
+    introDialogue:
+      typeof raw.introDialogue === "string" ? raw.introDialogue.trim().slice(0, 120) : undefined,
+    transformDialogue:
+      typeof raw.transformDialogue === "string"
+        ? raw.transformDialogue.trim().slice(0, 120)
+        : undefined,
+    customLoot: raw.customLoot && typeof raw.customLoot === "object" ? raw.customLoot : undefined,
     active: raw.active !== false,
   };
 }

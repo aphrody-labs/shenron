@@ -12,6 +12,7 @@ import {
   DEFAULT_APPEARANCE,
   DEFAULT_LOADOUT,
   DEFAULT_TRANSFORMATION,
+  MAP_BY_ID,
   TOURNAMENT_ROUNDS,
   WEAPONS,
   battleRoyaleKillReward,
@@ -24,8 +25,21 @@ import {
   drawPixelFighter,
   drawVfxSprite,
   preloadDragonPixelAssets,
+  resolveRuntimePlatform,
 } from "./pixel-renderer";
+import {
+  DASH_TRAIL_OPTIONS,
+  DEFAULT_PLAYER_PREFERENCES,
+  ELEMENTAL_STATUS_DEFS,
+  EMOTE_OPTIONS,
+  STORY_CAMPAIGN_CHAPTERS,
+  TIME_ATTACK_TRIALS,
+  TUTORIAL_STEPS,
+  getWeeklyChaosMutator,
+} from "./systems-v10";
 import type {
+  AdminLiveConfig,
+  AiPersonality,
   AppearanceConfig,
   ArenaMapDef,
   AssistDefinition,
@@ -36,9 +50,14 @@ import type {
   ComputedStats,
   ControlBindings,
   CustomAiFighterDef,
+  ElementalStatus,
   FighterAnimState,
   GameMode,
+  GhostAiProfile,
+  MatchReplayInputFrame,
   MovesetLoadout,
+  PlayerPreferences,
+  PrivateRoomRules,
   SpecialTechId,
   TournamentRoundDef,
   TrainingAiMode,
@@ -63,6 +82,9 @@ export interface InputState {
   sprintToggle: boolean;
   superDash: boolean;
   assist: boolean;
+  grab?: boolean;
+  taunt?: boolean;
+  tagSwap?: boolean;
 }
 
 export function createEmptyInput(): InputState {
@@ -150,6 +172,19 @@ interface FighterEntity {
   aiComboQueue: Array<"light" | "medium" | "heavy" | "special">;
   respawnTimer: number;
   alive: boolean;
+  // V10 Extended Fighter Runtime State
+  guardStamina: number;
+  statusEffect: ElementalStatus | null;
+  statusTimer: number;
+  portalCooldown: number;
+  heavyChargeTime: number;
+  inStealth: boolean;
+  transformStage: number;
+  isAlly?: boolean;
+  personality?: AiPersonality;
+  introDialogue?: string;
+  transformDialogue?: string;
+  reviveProgress?: number;
 }
 
 interface Projectile {
@@ -374,9 +409,53 @@ export class RyokiCombatEngine {
   private lastTapDir: { dir: -1 | 1 | 0; at: number } = { dir: 0, at: 0 };
   private cameraX = 0;
   private cameraY = 0;
+  private cameraZoom = 1;
   private readonly viewW = 1280;
   private readonly viewH = 720;
   private customAis: CustomAiFighterDef[] = [];
+
+  // V10 Extended Engine Systems (#1-#100)
+  private preferences: PlayerPreferences = { ...DEFAULT_PLAYER_PREFERENCES };
+  private liveConfig?: AdminLiveConfig;
+  private privateRules?: PrivateRoomRules;
+  private multiTransformStages: TransformationConfig[] = [];
+  private brokenPlatforms = new Set<number>();
+  private beamClashActive = false;
+  private beamClashBalance = 0.5;
+  private beamClashTimer = 0;
+  private telegraphedAoes: Array<{ x: number; y: number; r: number; timer: number; maxTimer: number; ownerId: string; dmg: number }> = [];
+  private dashTrails: Array<{ x: number; y: number; color: string; life: number; size: number }> = [];
+  private killFeed: Array<{ killer: string; victim: string; move: string }> = [];
+  private stormRadiusPct = 100;
+  private dragonBalls: Array<{ id: number; x: number; y: number }> = [];
+  private dragonBallsCollected = 0;
+  private kothZone = { x: 1400, y: 760, r: 130, timer: 45, score: 0 };
+  private gravityDrones: Array<{ x: number; y: number; vx: number; vy: number; r: number }> = [];
+  private towerFloor = 1;
+  private storyChapter = 1;
+  private timeAttackKillsLeft = 3;
+  private tutorialStepIdx = 0;
+  private tutorialMovesDone = new Set<string>();
+  private recentPlayerMoves: string[] = [];
+  private replayFrames: MatchReplayInputFrame[] = [];
+  private replaySampleAccum = 0;
+  private dialogueBanner: { speaker: string; text: string; timer: number } | null = null;
+  private activeMutatorLabel: string | null = null;
+  private speedScale = 1;
+  private damageScale = 1;
+  private gravityOverride = 1;
+  private infiniteKi = false;
+  private kiRainMode = false;
+  private teamTagRoster: Array<{ name: string; hp: number; maxHp: number; appearance: AppearanceConfig }> = [];
+  private teamTagActiveIdx = 0;
+  private lastChaseTargetId: string | null = null;
+  private lastChaseTimer = 0;
+  private ghostSamples = { jumps: 0, kis: 0, guards: 0, attacks: 0, ticks: 1 };
+  private dummyRecordedInputs: Array<{ left: boolean; right: boolean; light: boolean; guard: boolean }> = [];
+  private dummyRecording = false;
+  private dummyPlaybackIdx = -1;
+  private aimX = 0;
+  private aimY = 0;
 
   constructor(opts: {
     map: ArenaMapDef;
@@ -394,6 +473,13 @@ export class RyokiCombatEngine {
     stats: ComputedStats;
     appearance: AppearanceConfig;
     transformation: TransformationConfig;
+    multiTransformStages?: TransformationConfig[];
+    preferences?: PlayerPreferences;
+    liveConfig?: AdminLiveConfig;
+    privateRules?: PrivateRoomRules;
+    storyChapter?: number;
+    timeAttackTrialId?: string;
+    ghostProfile?: GhostAiProfile;
     weapon: WeaponId;
     weaponMasteryLevel: number;
     zeniBalance: number;
@@ -402,13 +488,71 @@ export class RyokiCombatEngine {
     this.map = opts.map;
     this.mode = opts.mode;
     this.customAis = (opts.customAis ?? []).filter((a) => a.active);
+    this.preferences = opts.preferences ?? { ...DEFAULT_PLAYER_PREFERENCES };
+    this.liveConfig = opts.liveConfig;
+    this.privateRules = opts.privateRules;
+    this.multiTransformStages = opts.multiTransformStages ?? [];
+    this.storyChapter = opts.storyChapter ?? 1;
+    if (opts.liveConfig) {
+      this.damageScale *= opts.liveConfig.damageMultiplier;
+    }
+    if (opts.privateRules) {
+      this.gravityOverride *= opts.privateRules.gravityScale;
+      this.infiniteKi = opts.privateRules.infiniteKi;
+    }
+    if (opts.mode === "chaos_weekly") {
+      const mut = getWeeklyChaosMutator();
+      this.activeMutatorLabel = mut.title;
+      this.speedScale *= mut.speedMul;
+      this.damageScale *= mut.damageMul;
+      this.gravityOverride *= mut.gravityScale;
+      this.kiRainMode = mut.kiRain;
+    }
+    if (opts.mode === "time_attack") {
+      const tr = TIME_ATTACK_TRIALS.find((x) => x.id === opts.timeAttackTrialId) ?? TIME_ATTACK_TRIALS[0]!;
+      this.timeAttackKillsLeft = tr.targetKills;
+    }
+    if (opts.mode === "gravity_training") {
+      this.gravityOverride = 1.5;
+      this.timerSec = 45;
+      for (let i = 0; i < 6; i++) {
+        this.gravityDrones.push({
+          x: 400 + i * 380,
+          y: 260 + (i % 3) * 180,
+          vx: (i % 2 === 0 ? 1 : -1) * (170 + i * 25),
+          vy: (i % 2 === 0 ? -1 : 1) * 110,
+          r: 22,
+        });
+      }
+    }
+    sharedGamepadManager.setHapticsEnabled(this.preferences.hapticsEnabled);
+    dragonPixelAudio.setMixer({
+      musicVolume: this.preferences.musicVolume,
+      sfxVolume: this.preferences.sfxVolume,
+      voiceVolume: this.preferences.voiceVolume,
+      voiceTone: opts.appearance.voiceTone ?? "normal",
+    });
+
+    const effectiveStats: ComputedStats =
+      opts.mode === "balanced_pvp" || opts.privateRules?.balancedStats
+        ? {
+            ...opts.stats,
+            hp: 180,
+            force: 3.4,
+            speed: 4,
+            ki: 40,
+          }
+        : {
+            ...opts.stats,
+            hp: Math.round(opts.stats.hp * (opts.privateRules?.hpMultiplier ?? 1)),
+          };
     this.bossDef = opts.boss ?? (opts.mode === "boss_raid" ? BOSS_RAIDS[0]! : null);
     this.tournamentRoundDef =
       opts.tournamentRound ?? (opts.mode === "tournament" ? TOURNAMENT_ROUNDS[0]! : null);
     this.brServerName = opts.brServerName;
     this.bindings = opts.bindings ?? DEFAULT_CONTROL_BINDINGS;
     this.callbacks = opts.callbacks;
-    this.playerStats = opts.stats;
+    this.playerStats = effectiveStats;
     this.zeniBalance = opts.zeniBalance;
     const resolvedLoadout = opts.loadout ?? DEFAULT_LOADOUT;
     this.assistDef = ASSIST_BY_ID.get(resolvedLoadout.assistId) ?? ASSIST_BY_ID.get("neff")!;
@@ -427,13 +571,75 @@ export class RyokiCombatEngine {
       x: p1Spawn.x,
       y: p1Spawn.y,
       facing: 1,
-      stats: opts.stats,
+      stats: effectiveStats,
       appearance: opts.appearance,
       transformation: opts.transformation,
       weapon: opts.weapon,
       weaponMasteryLevel: opts.weaponMasteryLevel,
       loadout: resolvedLoadout,
     });
+    if (opts.mode === "team_tag") {
+      this.teamTagRoster = [
+        { name: opts.playerName, hp: effectiveStats.hp, maxHp: effectiveStats.hp, appearance: opts.appearance },
+        {
+          name: `${opts.playerName} (B)`,
+          hp: effectiveStats.hp,
+          maxHp: effectiveStats.hp,
+          appearance: { ...opts.appearance, topColor: "#2563eb", auraColor: "#38bdf8" },
+        },
+        {
+          name: `${opts.playerName} (C)`,
+          hp: effectiveStats.hp,
+          maxHp: effectiveStats.hp,
+          appearance: { ...opts.appearance, topColor: "#9333ea", auraColor: "#f43f5e" },
+        },
+      ];
+    }
+    if (opts.mode === "battle_royale") {
+      // Spawn initial Dragon Balls on elevated platforms (#43)
+      for (let db = 1; db <= 3; db++) {
+        const sp = this.findSafeSpawn(0.18 + db * 0.22);
+        this.dragonBalls.push({ id: db, x: sp.x, y: sp.y - 36 });
+      }
+      this.kothZone = { x: opts.map.width * 0.5, y: opts.map.height * 0.56, r: 140, timer: 45, score: 0 };
+    }
+    if (opts.mode === "story_campaign") {
+      const ch = STORY_CAMPAIGN_CHAPTERS[Math.max(0, this.storyChapter - 1)] ?? STORY_CAMPAIGN_CHAPTERS[0]!;
+      this.dialogueBanner = { speaker: ch.enemyName, text: ch.introLine, timer: 4.5 };
+    } else if (opts.customAi?.introDialogue) {
+      this.dialogueBanner = { speaker: opts.customAi.name, text: opts.customAi.introDialogue, timer: 4.2 };
+    }
+    if (opts.mode === "coop_raid") {
+      // Spawn 2 AI allies to fight beside the player (#36, #60)
+      for (let a = 0; a < 2; a++) {
+        const asp = this.findSafeSpawn(0.28 + a * 0.08);
+        const ally = this.makeFighter({
+          id: `ally_${a}`,
+          isPlayer: false,
+          name: a === 0 ? "Allié Neff" : "Alliée Kaleia",
+          x: asp.x,
+          y: asp.y,
+          facing: 1,
+          aiLevel: 7,
+          stats: effectiveStats,
+          appearance: {
+            ...DEFAULT_APPEARANCE,
+            fighterName: a === 0 ? "Neff" : "Kaleia",
+            hairStyle: "spiky_base",
+            hairColor: a === 0 ? "#0f172a" : "#ec4899",
+            topStyle: "gi_turtle",
+            topColor: a === 0 ? "#22c55e" : "#38bdf8",
+            auraColor: "#22c55e",
+          },
+          transformation: DEFAULT_TRANSFORMATION,
+          weapon: a === 0 ? "gants" : "lance",
+          weaponMasteryLevel: 2,
+          loadout: DEFAULT_LOADOUT,
+        });
+        ally.isAlly = true;
+        this.bots.push(ally);
+      }
+    }
     this.cameraX = Math.max(0, Math.min(Math.max(0, opts.map.width - this.viewW), p1Spawn.x - this.viewW * 0.35));
     this.cameraY = Math.max(0, Math.min(Math.max(0, opts.map.height - this.viewH), p1Spawn.y - this.viewH * 0.65));
 
@@ -787,7 +993,102 @@ export class RyokiCombatEngine {
       aiComboQueue: [],
       respawnTimer: 0,
       alive: true,
+      guardStamina: 100,
+      statusEffect: null,
+      statusTimer: 0,
+      portalCooldown: 0,
+      heavyChargeTime: 0,
+      inStealth: false,
+      transformStage: 0,
     };
+  }
+
+  public getRecordedReplay(): { frames: MatchReplayInputFrame[]; durationSec: number } {
+    return {
+      frames: this.replayFrames.slice(0, 240),
+      durationSec: Math.max(1, Math.round(this.elapsed)),
+    };
+  }
+
+  public getGhostSample(): GhostAiProfile {
+    const t = Math.max(1, this.ghostSamples.ticks);
+    return {
+      jumpRate: Number((this.ghostSamples.jumps / t).toFixed(2)),
+      kiRate: Number((this.ghostSamples.kis / t).toFixed(2)),
+      guardRate: Number((this.ghostSamples.guards / t).toFixed(2)),
+      aggression: Number((this.ghostSamples.attacks / t).toFixed(2)),
+      samples: 1,
+    };
+  }
+
+  public updatePreferences(prefs: PlayerPreferences): void {
+    this.preferences = prefs;
+    sharedGamepadManager.setHapticsEnabled(prefs.hapticsEnabled);
+    dragonPixelAudio.setMixer({
+      musicVolume: prefs.musicVolume,
+      sfxVolume: prefs.sfxVolume,
+      voiceVolume: prefs.voiceVolume,
+      voiceTone: this.player.appearance.voiceTone ?? "normal",
+    });
+  }
+
+  public toggleDummyRecord(): string {
+    if (this.mode !== "training") return "";
+    if (!this.dummyRecording && this.dummyPlaybackIdx < 0) {
+      this.dummyRecording = true;
+      this.dummyRecordedInputs = [];
+      this.addFloat(this.player.x, this.player.y - 110, "REC MANNEQUIN...", "#f43f5e");
+      return "recording";
+    }
+    if (this.dummyRecording) {
+      this.dummyRecording = false;
+      this.dummyPlaybackIdx = this.dummyRecordedInputs.length > 0 ? 0 : -1;
+      this.addFloat(this.player.x, this.player.y - 110, "LECTURE MANNEQUIN !", "#22c55e");
+      return "playing";
+    }
+    this.dummyPlaybackIdx = -1;
+    this.addFloat(this.player.x, this.player.y - 110, "MANNEQUIN STOP", "#94a3b8");
+    return "idle";
+  }
+
+  public swapTeamMember(): void {
+    if (this.mode !== "team_tag" || this.teamTagRoster.length < 2) return;
+    const cur = this.teamTagRoster[this.teamTagActiveIdx]!;
+    cur.hp = Math.max(0, Math.ceil(this.player.hp));
+    const nextIdx = this.teamTagRoster.findIndex(
+      (m, idx) => idx !== this.teamTagActiveIdx && m.hp > 0,
+    );
+    if (nextIdx < 0) return;
+    this.teamTagActiveIdx = nextIdx;
+    const next = this.teamTagRoster[nextIdx]!;
+    this.player.name = next.name;
+    this.player.hp = next.hp;
+    this.player.maxHp = next.maxHp;
+    this.player.appearance = next.appearance;
+    this.player.invulnTimer = 0.45;
+    this.addVfx("vanish", this.player.x, this.player.y - 46, 0.3, 1.1, this.player.facing);
+    this.addFloat(this.player.x, this.player.y - 110, `TAG-IN : ${next.name} !`, "#38bdf8");
+    dragonPixelAudio.playSfx("teleport", { volume: 0.75 });
+  }
+
+  public triggerQuickTaunt(): void {
+    const emote = EMOTE_OPTIONS.find((e) => e.id === this.player.appearance.tauntEmote) ?? EMOTE_OPTIONS[0]!;
+    this.player.ki = Math.min(this.player.maxKi, this.player.ki + 6);
+    this.addFloat(this.player.x, this.player.y - 118, emote.cry, "#fde047");
+    dragonPixelAudio.playVoiceSfx("charge_start", { volume: 0.75, tone: this.player.appearance.voiceTone });
+  }
+
+  public applyTowerPerk(perk: { hpHealPct?: number; forceBonusPct?: number; kiRegenBonus?: number; speedBonusPct?: number }): void {
+    if (perk.hpHealPct) {
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + (this.player.maxHp * perk.hpHealPct) / 100);
+    }
+    if (perk.forceBonusPct) {
+      this.player.force = Number((this.player.force * (1 + perk.forceBonusPct / 100)).toFixed(2));
+    }
+    if (perk.speedBonusPct) {
+      this.player.runSpeed = Math.round(this.player.runSpeed * (1 + perk.speedBonusPct / 100));
+    }
+    this.addFloat(this.player.x, this.player.y - 115, "BONUS TOUR ACTIVÉ !", "#22c55e");
   }
 
   public mount(canvas: HTMLCanvasElement): void {
@@ -1052,9 +1353,186 @@ export class RyokiCombatEngine {
         }
       }
 
-      if (this.mode === "battle_royale") {
-        this.updateBrWorldEvents(dt);
+    if (this.dialogueBanner) {
+      this.dialogueBanner.timer -= dt;
+      if (this.dialogueBanner.timer <= 0) this.dialogueBanner = null;
+    }
+    if (this.lastChaseTimer > 0) this.lastChaseTimer = Math.max(0, this.lastChaseTimer - dt);
+
+    // Beam Clash interactive mash duel (#1)
+    if (this.beamClashActive) {
+      this.beamClashTimer -= dt;
+      const mash =
+        (this.input.light && !this.prevInput.light) ||
+        (this.input.special && !this.prevInput.special) ||
+        gp1.lightPressed ||
+        gp1.specialPressed;
+      if (mash) this.beamClashBalance = Math.min(1, this.beamClashBalance + 0.085);
+      this.beamClashBalance = Math.max(0, this.beamClashBalance - dt * 0.22);
+      if (this.beamClashTimer <= 0 || this.beamClashBalance >= 0.98 || this.beamClashBalance <= 0.02) {
+        this.beamClashActive = false;
+        const opp = this.closestAliveBot(this.player);
+        if (this.beamClashBalance >= 0.5 && opp) {
+          this.applyDamage(this.player, opp, this.player.force * 11, opp.facing * -520, -280, true, true, "ultimate");
+          this.addFloat(opp.x, opp.y - 125, "DUEL DE RAYONS GAGNÉ !", "#fde047");
+        } else if (opp) {
+          this.applyDamage(opp, this.player, opp.force * 9, this.player.facing * -460, -260, true, false, "ultimate");
+          this.addFloat(this.player.x, this.player.y - 125, "DUEL DE RAYONS PERDU !", "#fb7185");
+        }
       }
+      this.prevInput = { ...this.input };
+      this.hudAccum += dt;
+      if (this.hudAccum >= 0.06) {
+        this.hudAccum = 0;
+        this.emitHud();
+      }
+      return;
+    }
+
+    // Telegraphed Boss AoE zones (#33)
+    const nextAoes: typeof this.telegraphedAoes = [];
+    for (const aoe of this.telegraphedAoes) {
+      aoe.timer -= dt;
+      if (aoe.timer <= 0) {
+        this.addVfx("explosion", aoe.x, aoe.y, 0.5, 1.6);
+        this.shake(10, 0.25);
+        dragonPixelAudio.playSfx("explosion_mega", { volume: 0.8 });
+        const owner = this.bots.find((b) => b.id === aoe.ownerId);
+        if (owner && this.player.alive && Math.hypot(this.player.x - aoe.x, this.player.y - aoe.y) <= aoe.r + 24) {
+          this.applyDamage(owner, this.player, aoe.dmg, (this.player.x >= aoe.x ? 1 : -1) * 340, -260, true, false, "ultimate");
+        }
+      } else {
+        nextAoes.push(aoe);
+      }
+    }
+    this.telegraphedAoes = nextAoes;
+
+    // Gravity Drone Dodge mini-game (#57)
+    if (this.mode === "gravity_training" && this.phase === "fighting") {
+      for (const dr of this.gravityDrones) {
+        dr.x += dr.vx * dt;
+        dr.y += dr.vy * dt;
+        if (dr.x < 80 || dr.x > this.map.width - 80) dr.vx *= -1;
+        if (dr.y < 140 || dr.y > this.map.height - 160) dr.vy *= -1;
+        if (this.player.alive && this.player.invulnTimer <= 0 && Math.hypot(dr.x - this.player.x, dr.y - (this.player.y - 44)) <= dr.r + 22) {
+          this.player.hp = Math.max(0, this.player.hp - 18);
+          this.player.invulnTimer = 0.7;
+          this.addVfx("explosion", dr.x, dr.y, 0.35, 0.9);
+          this.addFloat(this.player.x, this.player.y - 95, "DRONE -18", "#f43f5e");
+          if (this.player.hp <= 0) this.finishMatch("loss");
+        }
+      }
+      if (this.timerSec <= 0.1 && this.player.alive) {
+        this.finishMatch("win");
+      }
+    }
+
+    // Battle Royale Storm Ring, 7 Dragon Balls & KOTH Capture Zone (#41, #43, #47)
+    if (this.mode === "battle_royale" && this.phase === "fighting") {
+      this.stormRadiusPct = Math.max(24, this.stormRadiusPct - dt * 0.45);
+      const halfSpan = (this.map.width * (this.stormRadiusPct / 100)) * 0.5;
+      const cx = this.map.width * 0.5;
+      if (Math.abs(this.player.x - cx) > halfSpan && this.player.alive) {
+        this.player.hp = Math.max(1, this.player.hp - 4 * dt);
+      }
+      // Collect Dragon Balls (#43)
+      const remBalls: typeof this.dragonBalls = [];
+      for (const db of this.dragonBalls) {
+        if (Math.hypot(this.player.x - db.x, this.player.y - 44 - db.y) <= 44) {
+          this.dragonBallsCollected += 1;
+          this.addVfx("hit", db.x, db.y, 0.35, 1.3);
+          this.addFloat(db.x, db.y - 40, `DRAGON BALL (${this.dragonBallsCollected}/7)`, "#facc15");
+          dragonPixelAudio.playSfx("buy", { volume: 0.75 });
+          if (this.dragonBallsCollected >= 7) {
+            this.dragonBallsCollected = 0;
+            this.player.hp = this.player.maxHp;
+            this.player.ki = this.player.maxKi;
+            this.zeniBalance += 200;
+            this.brTotalEarned += 200;
+            this.worldAlertBanner = "VŒU DE SHENRON EXAUCÉ ! +100% PV/KI & +200 ZENI !";
+            this.worldAlertTimer = 5;
+            this.pushFeed(this.worldAlertBanner);
+          }
+          const nsp = this.findSafeSpawn(0.12 + Math.random() * 0.76);
+          remBalls.push({ id: db.id + 10, x: nsp.x, y: nsp.y - 36 });
+        } else {
+          remBalls.push(db);
+        }
+      }
+      this.dragonBalls = remBalls;
+
+      // KOTH moving zone (#47)
+      this.kothZone.timer -= dt;
+      if (this.kothZone.timer <= 0) {
+        const sp = this.findSafeSpawn(0.2 + Math.random() * 0.6);
+        this.kothZone = { x: sp.x, y: sp.y - 50, r: 140, timer: 45, score: 0 };
+      }
+      if (Math.hypot(this.player.x - this.kothZone.x, this.player.y - 40 - this.kothZone.y) <= this.kothZone.r) {
+        this.kothZone.score = Math.min(100, this.kothZone.score + dt * 16);
+        if (this.kothZone.score >= 100) {
+          this.kothZone.score = 0;
+          this.zeniBalance += 35;
+          this.brTotalEarned += 35;
+          this.addFloat(this.player.x, this.player.y - 120, "ZONE CAPTUREE +35 ZENI !", "#34d399");
+        }
+      }
+    }
+
+    // Ki Rain mutator (#56)
+    if (this.kiRainMode && this.phase === "fighting") {
+      this.player.ki = Math.min(this.player.maxKi, this.player.ki + 18 * dt);
+    }
+
+    // Compact Replay Sampler (#58)
+    this.replaySampleAccum += dt;
+    if (this.phase === "fighting" && this.replaySampleAccum >= 0.25 && this.replayFrames.length < 240) {
+      this.replaySampleAccum = 0;
+      const opp = this.bots[0];
+      this.replayFrames.push({
+        t: Number(this.elapsed.toFixed(2)),
+        p1x: Math.round(this.player.x),
+        p1y: Math.round(this.player.y),
+        p1s: this.player.state,
+        p2x: Math.round(opp?.x ?? 0),
+        p2y: Math.round(opp?.y ?? 0),
+        p2s: opp?.state ?? "idle",
+      });
+    }
+
+    // Dash trail particles decay (#17)
+    this.dashTrails = this.dashTrails
+      .map((tr) => ({ ...tr, life: tr.life - dt }))
+      .filter((tr) => tr.life > 0);
+
+    // Interactive Tutorial progression (#100)
+    if (this.mode === "tutorial" && this.phase === "fighting") {
+      const step = TUTORIAL_STEPS[this.tutorialStepIdx];
+      if (step) {
+        if (step.id === "move" && Math.abs(this.player.vx) > 80 && !this.player.onGround) {
+          this.tutorialMovesDone.add("move");
+        } else if (step.id === "charge" && this.player.state === "charge") {
+          this.tutorialMovesDone.add("charge");
+        } else if (step.id === "combo" && this.player.comboCount >= 3) {
+          this.tutorialMovesDone.add("combo");
+        } else if (step.id === "guard" && this.player.state === "guard") {
+          this.tutorialMovesDone.add("guard");
+        } else if (step.id === "transform" && this.player.transformed) {
+          this.tutorialMovesDone.add("transform");
+        }
+        if (this.tutorialMovesDone.has(step.id)) {
+          this.addFloat(this.player.x, this.player.y - 125, "ÉTAPE VALIDÉE !", "#22c55e");
+          dragonPixelAudio.playSfx("level_up", { volume: 0.75 });
+          this.tutorialStepIdx += 1;
+          if (this.tutorialStepIdx >= TUTORIAL_STEPS.length) {
+            this.finishMatch("win");
+          }
+        }
+      }
+    }
+
+    if (this.mode === "battle_royale") {
+      this.updateBrWorldEvents(dt);
+    }
 
       this.applyControlledInput(this.player, dt, this.input, this.prevInput, gp1, p1PadSlot);
       if (this.mode === "local_2p" && this.bots[0]) {
@@ -1128,8 +1606,88 @@ export class RyokiCombatEngine {
     gp: ReturnType<typeof sharedGamepadManager.pollCombat>,
     padSlot: number,
   ): void {
-    if (!p.alive || p.stunTimer > 0) return;
-    const jp = (k: keyof InputState) => inp[k] && !prevInp[k];
+    if (!p.alive || p.stunTimer > 0) {
+      // #2 Z-Vanish counter while hit/stunned & #6 Directional Tech Roll
+      const vanishTry = (inp.superDash && !prevInp.superDash) || gp.superDashPressed;
+      if (p.alive && p.state === "hit" && vanishTry && p.ki >= 15) {
+        const attacker = p.isPlayer ? this.closestAliveBot(p) : this.player;
+        if (attacker && attacker.alive) {
+          p.ki -= 15;
+          p.stunTimer = 0;
+          p.stateTimer = 0;
+          p.state = "idle";
+          p.x = Math.max(60, Math.min(this.map.width - 60, attacker.x - attacker.facing * 72));
+          p.y = attacker.y;
+          p.facing = attacker.x >= p.x ? 1 : -1;
+          p.invulnTimer = 0.28;
+          this.addVfx("vanish", p.x, p.y - 45, 0.28, 1.1, p.facing);
+          this.addFloat(p.x, p.y - 110, "Z-VANISH !", "#c084fc");
+          dragonPixelAudio.playSfx("teleport", { volume: 0.82 });
+          if (padSlot >= 0) sharedGamepadManager.rumble(100, 0.4, 0.55, padSlot);
+        }
+      } else if (p.alive && p.state === "hit" && p.onGround && ((inp.up && !prevInp.up) || gp.jumpPressed) && (inp.left || inp.right || gp.left || gp.right)) {
+        const dir = inp.left || gp.left ? -1 : 1;
+        p.stunTimer = 0;
+        p.stateTimer = 0;
+        p.state = "sprint";
+        p.vx = dir * 480;
+        p.invulnTimer = 0.35;
+        this.addFloat(p.x, p.y - 95, "ROULADE !", "#38bdf8");
+      }
+      return;
+    }
+    const jp = (k: keyof InputState) => Boolean(inp[k] && !prevInp[k]);
+    if (p.isPlayer) {
+      this.aimX = gp.aimX;
+      this.aimY = gp.aimY;
+      this.ghostSamples.ticks += 1;
+      if (inp.up || gp.up) this.ghostSamples.jumps += 1;
+      if (inp.special || gp.specialPressed) this.ghostSamples.kis += 1;
+      if (inp.guard || gp.guardHeld) this.ghostSamples.guards += 1;
+      if (inp.light || inp.medium || inp.heavy) this.ghostSamples.attacks += 1;
+      if (this.dummyRecording && this.dummyRecordedInputs.length < 360) {
+        this.dummyRecordedInputs.push({
+          left: inp.left || gp.left,
+          right: inp.right || gp.right,
+          light: Boolean(inp.light || gp.lightPressed),
+          guard: Boolean(inp.guard || gp.guardHeld),
+        });
+      }
+    }
+    if (jp("tagSwap")) this.swapTeamMember();
+    if (jp("taunt") || gp.tauntPressed) this.triggerQuickTaunt();
+
+    // #10 Grab / Throw (Guard + Light or KeyG)
+    if (jp("grab") || gp.grabPressed) {
+      const target = p.isPlayer ? this.closestAliveBot(p) : this.player;
+      if (target && target.alive && Math.hypot(target.x - p.x, target.y - p.y) <= 92) {
+        p.state = "special";
+        p.stateTimer = 0.32;
+        p.stateDuration = 0.32;
+        this.applyDamage(p, target, p.force * 4.5, p.facing * 490, -240, true, false, "heavy");
+        this.addFloat(target.x, target.y - 115, "PROJECTION !", "#f59e0b");
+        return;
+      }
+    }
+
+    // #8 Charged Hold Heavy attack
+    if (inp.heavy || gp.heavyHeld) {
+      p.heavyChargeTime += dt;
+    } else if (p.heavyChargeTime >= 0.38) {
+      p.heavyChargeTime = 0;
+      const target = p.isPlayer ? this.closestAliveBot(p) : this.player;
+      p.state = "heavy";
+      p.stateTimer = 0.34;
+      p.stateDuration = 0.34;
+      this.addVfx("explosion", p.x + p.facing * 52, p.y - 46, 0.3, 0.95);
+      this.addFloat(p.x, p.y - 112, "FRAPPE CHARGÉE !", "#fde047");
+      if (target && target.alive && Math.hypot(target.x - p.x, target.y - p.y) <= 135) {
+        this.applyDamage(p, target, p.force * 7.2, p.facing * 520, -270, true, true, "heavy");
+      }
+      return;
+    } else {
+      p.heavyChargeTime = 0;
+    }
 
     const left = inp.left || gp.left;
     const right = inp.right || gp.right;
@@ -1165,24 +1723,47 @@ export class RyokiCombatEngine {
     }
 
     if (jp("transform") || gp.transformPressed) {
-      if (p.transformed) {
-        p.transformed = false;
-      } else if (p.ki >= p.maxKi * 0.35) {
-        p.transformed = true;
-        p.ki = Math.max(0, p.ki - p.maxKi * 0.15);
-        this.addVfx("explosion", p.x, p.y - 52, 0.45, 1.1);
-        this.addFloat(p.x, p.y - 115, p.transformation.name.toUpperCase(), p.transformation.auraColor);
-        this.shake(8, 0.22);
-        dragonPixelAudio.playSfx("transform", { volume: 0.85 });
-        if (padSlot >= 0) sharedGamepadManager.rumble(260, 0.55, 0.85, padSlot);
+      // #16 Multi-Stage Chainable Transformations (Stage 1 -> Stage 2 -> Stage 3 -> Base)
+      const stages = p.isPlayer && this.multiTransformStages.length > 0
+        ? [p.transformation, ...this.multiTransformStages]
+        : [p.transformation];
+      if (!p.transformed) {
+        if (p.ki >= p.maxKi * 0.35) {
+          p.transformed = true;
+          p.transformStage = 1;
+          p.ki = Math.max(0, p.ki - p.maxKi * 0.15);
+          this.addVfx("explosion", p.x, p.y - 52, 0.45, 1.1);
+          this.addFloat(p.x, p.y - 115, p.transformation.name.toUpperCase(), p.transformation.auraColor);
+          this.shake(8, 0.22);
+          dragonPixelAudio.playVoiceSfx("transform", { volume: 0.85, tone: p.appearance.voiceTone });
+          if (padSlot >= 0) sharedGamepadManager.rumble(260, 0.55, 0.85, padSlot);
+        } else {
+          this.addFloat(p.x, p.y - 95, "KI INSUFFISANT (35%)", "#f97316");
+        }
+      } else if (p.transformStage < stages.length && p.ki >= p.maxKi * 0.4) {
+        p.transformStage += 1;
+        const nextStage = stages[p.transformStage - 1] ?? p.transformation;
+        p.transformation = nextStage;
+        p.ki = Math.max(0, p.ki - p.maxKi * 0.18);
+        this.addVfx("explosion", p.x, p.y - 52, 0.5, 1.35);
+        this.addFloat(p.x, p.y - 122, `STADE ${p.transformStage} : ${nextStage.name.toUpperCase()}`, nextStage.auraColor);
+        this.shake(11, 0.26);
+        dragonPixelAudio.playVoiceSfx("transform", { volume: 0.9, tone: p.appearance.voiceTone });
       } else {
-        this.addFloat(p.x, p.y - 95, "KI INSUFFISANT (35%)", "#f97316");
+        p.transformed = false;
+        p.transformStage = 0;
       }
     }
 
-    if ((jp("superDash") || gp.superDashPressed) && p.stateTimer <= 0) {
+    // #7 Ki Dash Cancel (works even during melee recovery!) + #3 Dragon Chase
+    if ((jp("superDash") || gp.superDashPressed) && (p.stateTimer <= 0 || (p.stateTimer < 0.22 && (p.state === "light" || p.state === "medium" || p.state === "heavy")))) {
+      const wasRecovery = p.stateTimer > 0;
       const target = p.isPlayer ? this.closestAliveBot(p) : this.player;
       if (target && target.alive) {
+        if (wasRecovery && p.ki >= 6) {
+          p.stateTimer = 0;
+          this.addFloat(p.x, p.y - 102, "DASH CANCEL !", "#38bdf8");
+        }
         if ((down || (left && target.x > p.x) || (right && target.x < p.x)) && p.ki >= 15) {
           p.ki -= 15;
           this.addVfx("vanish", p.x, p.y - 45, 0.25, 0.9, p.facing);
@@ -1599,6 +2180,19 @@ export class RyokiCombatEngine {
     }
 
     if (target.state === "guard" && !guardBreak) {
+      // #4 Guard Break stamina gauge
+      target.guardStamina = Math.max(0, target.guardStamina - (tier === "heavy" ? 36 : tier === "special" ? 28 : 16));
+      if (target.guardStamina <= 0) {
+        target.guardStamina = 100;
+        target.stunTimer = 1.25;
+        target.state = "hit";
+        target.stateTimer = 0.85;
+        this.addVfx("explosion", target.x, target.y - 48, 0.4, 1.2);
+        this.addFloat(target.x, target.y - 116, "GARDE BRISÉE !", "#f43f5e");
+        this.shake(10, 0.24);
+        dragonPixelAudio.playSfx("explosion", { volume: 0.8 });
+        return;
+      }
       const chip = Math.max(1, Math.round(amount * 0.2));
       target.hp = Math.max(1, target.hp - chip);
       target.vx = knockX * 0.35;
@@ -1609,7 +2203,23 @@ export class RyokiCombatEngine {
       return;
     }
 
-    const dmg = Math.max(1, Math.round(amount));
+    // #35 Anti-Spam Adaptive AI at aiLevel >= 8
+    if (attacker.isPlayer && !target.isPlayer && target.aiLevel >= 8) {
+      this.recentPlayerMoves.push(tier);
+      if (this.recentPlayerMoves.length > 4) this.recentPlayerMoves.shift();
+      const repeated =
+        this.recentPlayerMoves.length >= 3 &&
+        this.recentPlayerMoves.slice(-3).every((m) => m === tier);
+      if (repeated && Math.random() < 0.45 && tier !== "ultimate") {
+        target.ki = Math.min(target.maxKi, target.ki + 10);
+        target.x = Math.max(60, Math.min(this.map.width - 60, attacker.x - attacker.facing * 70));
+        this.addVfx("vanish", target.x, target.y - 46, 0.25, 1.0, target.facing);
+        this.addFloat(target.x, target.y - 112, "CONTRE ADAPTATIF !", "#e879f9");
+        return;
+      }
+    }
+
+    const dmg = Math.max(1, Math.round(amount * this.damageScale));
     target.hp = Math.max(0, target.hp - dmg);
     target.hitFlash = 0.14;
     target.state = target.hp <= 0 ? "ko" : "hit";
@@ -1617,6 +2227,25 @@ export class RyokiCombatEngine {
     target.vx = knockX;
     target.vy = knockY;
     target.onGround = false;
+
+    // #3 Dragon Chase trigger window after heavy knockback
+    if (attacker.isPlayer && tier === "heavy" && target.hp > 0) {
+      this.lastChaseTargetId = target.id;
+      this.lastChaseTimer = 0.9;
+    }
+
+    // #9 Elemental status application on specials/ultimates
+    if ((tier === "special" || tier === "ultimate") && target.hp > 0) {
+      const aura = attacker.appearance.auraStyle;
+      const st: ElementalStatus =
+        aura.includes("flame") || aura.includes("super")
+          ? "burn"
+          : aura.includes("lightning") || aura.includes("pulse")
+            ? "shock"
+            : "slow";
+      target.statusEffect = st;
+      target.statusTimer = ELEMENTAL_STATUS_DEFS[st].durationSec;
+    }
 
     attacker.comboCount += 1;
     attacker.comboDamage += dmg;
@@ -1703,12 +2332,36 @@ export class RyokiCombatEngine {
     dragonPixelAudio.playSfx("ko", { volume: 0.9 });
     sharedGamepadManager.rumble(420, 0.8, 1.0, 0);
 
+    // #49 Kill Feed push
+    this.killFeed.unshift({ killer: attacker.name, victim: victim.name, move: attacker.state.toUpperCase() });
+    if (this.killFeed.length > 5) this.killFeed.length = 5;
+
     if (victim.isPlayer) {
+      if (this.mode === "team_tag") {
+        const cur = this.teamTagRoster[this.teamTagActiveIdx];
+        if (cur) cur.hp = 0;
+        const aliveNext = this.teamTagRoster.findIndex((m) => m.hp > 0);
+        if (aliveNext >= 0) {
+          this.swapTeamMember();
+          victim.alive = true;
+          victim.state = "idle";
+          return;
+        }
+        this.finishMatch("loss");
+        return;
+      }
       if (
         this.mode === "pvp" ||
         this.mode === "boss_raid" ||
         this.mode === "tournament" ||
-        this.mode === "local_2p"
+        this.mode === "local_2p" ||
+        this.mode === "survival_tower" ||
+        this.mode === "story_campaign" ||
+        this.mode === "time_attack" ||
+        this.mode === "chaos_weekly" ||
+        this.mode === "gravity_training" ||
+        this.mode === "coop_raid" ||
+        this.mode === "balanced_pvp"
       ) {
         this.finishMatch("loss");
       } else if (this.mode === "battle_royale") {
@@ -1725,11 +2378,49 @@ export class RyokiCombatEngine {
       return;
     }
 
+    if (this.mode === "survival_tower") {
+      this.towerFloor += 1;
+      this.zeniBalance += 75;
+      const sp = this.findSafeSpawn(0.75);
+      victim.alive = true;
+      victim.maxHp = Math.round(victim.maxHp * 1.12);
+      victim.hp = victim.maxHp;
+      victim.force = Number((victim.force * 1.06).toFixed(2));
+      victim.x = sp.x;
+      victim.y = sp.y;
+      victim.state = "idle";
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + this.player.maxHp * 0.25);
+      this.addFloat(this.player.x, this.player.y - 120, `ÉTAGE ${this.towerFloor} ! (+25% PV)`, "#fde047");
+      this.pushFeed(`Tour des Guerriers — Étage ${this.towerFloor} atteint !`);
+      return;
+    }
+
+    if (this.mode === "time_attack") {
+      this.timeAttackKillsLeft = Math.max(0, this.timeAttackKillsLeft - 1);
+      if (this.timeAttackKillsLeft <= 0) {
+        this.finishMatch("win");
+        return;
+      }
+      const sp = this.findSafeSpawn(0.25 + Math.random() * 0.55);
+      victim.alive = true;
+      victim.hp = victim.maxHp;
+      victim.x = sp.x;
+      victim.y = sp.y;
+      victim.state = "idle";
+      this.addFloat(victim.x, victim.y - 110, `RESTANTS : ${this.timeAttackKillsLeft}`, "#38bdf8");
+      return;
+    }
+
     if (
       this.mode === "pvp" ||
       this.mode === "boss_raid" ||
       this.mode === "tournament" ||
-      this.mode === "local_2p"
+      this.mode === "local_2p" ||
+      this.mode === "story_campaign" ||
+      this.mode === "chaos_weekly" ||
+      this.mode === "team_tag" ||
+      this.mode === "coop_raid" ||
+      this.mode === "balanced_pvp"
     ) {
       this.finishMatch("win");
     } else if (this.mode === "battle_royale") {
@@ -2218,8 +2909,49 @@ export class RyokiCombatEngine {
       }
     }
 
+    if (f.portalCooldown > 0) f.portalCooldown = Math.max(0, f.portalCooldown - dt);
+    if (f.state !== "guard" && f.guardStamina < 100) {
+      f.guardStamina = Math.min(100, f.guardStamina + 16 * dt);
+    }
+    if (f.statusEffect && f.statusTimer > 0) {
+      f.statusTimer = Math.max(0, f.statusTimer - dt);
+      if (f.statusEffect === "burn" && f.alive) {
+        f.hp = Math.max(1, f.hp - (ELEMENTAL_STATUS_DEFS.burn.dps ?? 4) * dt);
+      }
+      if (f.statusTimer <= 0) f.statusEffect = null;
+    }
+    if (this.infiniteKi) f.ki = f.maxKi;
+
+    // #17 Custom Dash Trail particles
+    if (f.alive && (f.state === "sprint" || Math.abs(f.vx) >= 380) && f.appearance.dashTrail && f.appearance.dashTrail !== "none") {
+      const trOpt = DASH_TRAIL_OPTIONS.find((x) => x.id === f.appearance.dashTrail);
+      if (trOpt && Math.random() < 0.45) {
+        this.dashTrails.push({
+          x: f.x - f.facing * 14 + (Math.random() - 0.5) * 14,
+          y: f.y - 24 - Math.random() * 44,
+          color: trOpt.color,
+          life: 0.35,
+          size: 4 + Math.random() * 5,
+        });
+      }
+    }
+
+    // #33 Boss telegraphed AoE attack cadence
+    if (f.isBoss && f.alive && this.phase === "fighting" && Math.random() < dt * (f.bossPhase === 2 ? 0.22 : 0.11)) {
+      this.telegraphedAoes.push({
+        x: this.player.x,
+        y: this.player.y - 10,
+        r: 95,
+        timer: 1.15,
+        maxTimer: 1.15,
+        ownerId: f.id,
+        dmg: f.force * 6.5,
+      });
+    }
+
     if (f.alive) {
-      const baseRegen = f.isPlayer ? this.playerStats.kiRegenPerSec : 1.6;
+      const kiChargeMul = this.liveConfig?.kiChargeMultiplier ?? 1;
+      const baseRegen = (f.isPlayer ? this.playerStats.kiRegenPerSec : 1.6) * kiChargeMul;
       if (f.transformed && !f.isBoss) {
         f.ki = Math.max(0, f.ki - f.transformation.kiDrainPerSecond * dt);
         if (f.ki <= 0) f.transformed = false;
@@ -2239,10 +2971,40 @@ export class RyokiCombatEngine {
     const prevX = f.x;
     const prevY = f.y;
 
-    if (!f.flying) f.vy = Math.min(1100, f.vy + 1550 * dt);
+    const gravScale = (this.map.gravityScale ?? 1) * this.gravityOverride;
+    const statusSpeedFactor =
+      f.statusEffect && ELEMENTAL_STATUS_DEFS[f.statusEffect].speedFactor
+        ? ELEMENTAL_STATUS_DEFS[f.statusEffect].speedFactor!
+        : 1;
+    if (!f.flying) f.vy = Math.min(1150, f.vy + 1550 * gravScale * dt);
 
     // 1. Axis-separated X movement + solid wall collision resolution
-    f.x += f.vx * dt;
+    f.x += f.vx * statusSpeedFactor * this.speedScale * dt;
+
+    // #26 Stage Transition on extreme knockback against outer wall!
+    if (
+      f.state === "hit" &&
+      Math.abs(f.vx) >= 420 &&
+      this.map.stageTransitionMapId &&
+      (f.x <= 34 || f.x >= this.map.width - 34)
+    ) {
+      const nextMap = MAP_BY_ID.get(this.map.stageTransitionMapId);
+      if (nextMap) {
+        this.map = nextMap;
+        this.brokenPlatforms.clear();
+        const sp = this.findSafeSpawn(0.5);
+        this.player.x = sp.x - 120;
+        this.player.y = sp.y;
+        f.x = sp.x + 120;
+        f.y = sp.y;
+        f.vx = 0;
+        f.vy = -180;
+        this.addFloat(sp.x, sp.y - 120, `TRANSITION : ${nextMap.name.toUpperCase()} !`, "#fde047");
+        this.shake(14, 0.35);
+        dragonPixelAudio.playSfx("explosion_mega", { volume: 0.85 });
+        return;
+      }
+    }
 
     // FighterZ-style Wall Bounce on heavy knockback against outer arena boundaries
     if (f.state === "hit" && Math.abs(f.vx) >= 340 && (f.x <= 38 || f.x >= this.map.width - 38)) {
@@ -2258,8 +3020,18 @@ export class RyokiCombatEngine {
       f.x = Math.max(36, Math.min(this.map.width - 36, f.x));
     }
 
+    // #5 Wall Jump near arena walls
+    if (!f.onGround && f.isPlayer && (f.x <= 48 || f.x >= this.map.width - 48) && this.input.up && !this.prevInput.up) {
+      f.vy = -660;
+      f.vx = f.x <= 48 ? 360 : -360;
+      this.addFloat(f.x, f.y - 80, "SAUT MURAL !", "#38bdf8");
+    }
+
+    f.inStealth = false;
     // Resolve horizontal collision against solid (non-one-way) platforms / pillars
-    for (const plat of this.map.platforms) {
+    for (let pIdx = 0; pIdx < this.map.platforms.length; pIdx++) {
+      if (this.brokenPlatforms.has(pIdx)) continue;
+      const plat = resolveRuntimePlatform(this.map.platforms[pIdx]!, this.elapsed);
       if (plat.isOneWay) continue;
       const vertOverlap = prevY > plat.y + 8 && prevY - bodyH < plat.y + plat.h - 4;
       if (!vertOverlap) continue;
@@ -2293,9 +3065,37 @@ export class RyokiCombatEngine {
     const wasOnGround = f.onGround;
     f.onGround = false;
 
-    for (const plat of this.map.platforms) {
+    for (let pIdx = 0; pIdx < this.map.platforms.length; pIdx++) {
+      if (this.brokenPlatforms.has(pIdx)) continue;
+      const plat = resolveRuntimePlatform(this.map.platforms[pIdx]!, this.elapsed);
       const withinX = f.x + (halfW - 2) > plat.x && f.x - (halfW - 2) < plat.x + plat.w;
       if (!withinX) continue;
+
+      // #24 Wind updraft zone
+      if (plat.isWindZone && f.y <= plat.y + 10 && f.y >= plat.y - 240) {
+        f.vy = Math.max(-520, f.vy - 2400 * dt);
+      }
+
+      // #29 Stealth Brush zone
+      if (plat.isStealthBrush && Math.abs(f.y - plat.y) <= 52 && f.state !== "charge") {
+        f.inStealth = true;
+      }
+
+      // #23 Teleport Portal warp
+      if (plat.isPortal && f.portalCooldown <= 0 && Math.abs(f.y - plat.y) <= 44) {
+        const pair = this.map.platforms.find(
+          (other, oIdx) => oIdx !== pIdx && other.isPortal && (other.portalGroup ?? 1) === (plat.portalGroup ?? 1),
+        );
+        if (pair) {
+          const rp = resolveRuntimePlatform(pair, this.elapsed);
+          f.x = rp.x + rp.w * 0.5;
+          f.y = rp.y - 4;
+          f.portalCooldown = 1.8;
+          this.addVfx("vanish", f.x, f.y - 40, 0.3, 1.1);
+          this.addFloat(f.x, f.y - 95, "PORTAIL !", "#e879f9");
+          dragonPixelAudio.playSfx("teleport", { volume: 0.72 });
+        }
+      }
 
       // Swept top landing (works reliably at any fall speed!)
       const descending = f.vy >= 0 && prevY <= plat.y + 14 && f.y >= plat.y;
@@ -2382,7 +3182,11 @@ export class RyokiCombatEngine {
           this.addFloat(cx, cy - 30, isDualUlt ? "DUEL D'ULTIMES !" : "CLASH !", isDualUlt ? "#fde047" : "#38bdf8");
           this.shake(isDualUlt ? 14 : 5, isDualUlt ? 0.32 : 0.14);
           if (isDualUlt) {
-            this.hitstopTimer = 0.08;
+            // #1 Trigger interactive Beam Clash duel!
+            this.beamClashActive = true;
+            this.beamClashBalance = 0.5;
+            this.beamClashTimer = 2.2;
+            if (this.preferences.hitstopEnabled) this.hitstopTimer = 0.08;
             this.player.ki = Math.min(this.player.maxKi, this.player.ki + 20);
             if (this.bots[0]) this.bots[0].ki = Math.min(this.bots[0].maxKi, this.bots[0].ki + 20);
             dragonPixelAudio.playSfx("explosion_mega", { volume: 0.85 });
@@ -2429,6 +3233,30 @@ export class RyokiCombatEngine {
       pr.y += pr.vy * dt;
       pr.life -= dt;
       if (pr.life <= 0 || pr.x < -80 || pr.x > this.map.width + 80) continue;
+
+      // #21 Destructible platforms & #30 Crystal Traps hit by projectiles
+      for (let pIdx = 0; pIdx < this.map.platforms.length; pIdx++) {
+        if (this.brokenPlatforms.has(pIdx)) continue;
+        const rp = resolveRuntimePlatform(this.map.platforms[pIdx]!, this.elapsed);
+        if (pr.x >= rp.x && pr.x <= rp.x + rp.w && pr.y >= rp.y - 24 && pr.y <= rp.y + rp.h) {
+          if (rp.isDestructible && (pr.kind === "beam" || pr.kind === "orb" || pr.radius >= 24)) {
+            this.brokenPlatforms.add(pIdx);
+            this.addVfx("explosion", rp.x + rp.w * 0.5, rp.y, 0.45, 1.4);
+            this.addFloat(rp.x + rp.w * 0.5, rp.y - 40, "PLATEFORME DÉTRUITE !", "#fb923c");
+            dragonPixelAudio.playSfx("explosion", { volume: 0.72 });
+          } else if (rp.isTrap) {
+            this.addVfx("explosion", rp.x + rp.w * 0.5, rp.y - 16, 0.45, 1.5);
+            this.addFloat(rp.x + rp.w * 0.5, rp.y - 52, "PIÈGE ACTIVÉ !", "#f43f5e");
+            dragonPixelAudio.playSfx("explosion_mega", { volume: 0.75 });
+            for (const f of [this.player, ...this.bots]) {
+              if (f.alive && Math.hypot(f.x - (rp.x + rp.w * 0.5), f.y - rp.y) <= 130) {
+                f.hp = Math.max(1, f.hp - 22);
+                f.vy = -340;
+              }
+            }
+          }
+        }
+      }
 
       let hit = false;
       for (const t of targets) {
@@ -2612,10 +3440,18 @@ export class RyokiCombatEngine {
             };
           })();
 
+    // #95 Smart Dynamic Camera Zoom + #92 Right-stick peek offset
+    const oppForZoom = this.closestAliveBot(this.player) ?? this.bots[0];
+    const targetZoom =
+      this.mode === "battle_royale" || !oppForZoom
+        ? 1.0
+        : Math.max(0.84, Math.min(1.06, 1.08 - Math.hypot(oppForZoom.x - this.player.x, oppForZoom.y - this.player.y) / 3600));
+    this.cameraZoom += (targetZoom - this.cameraZoom) * 0.08;
+
     const maxCamX = Math.max(0, this.map.width - this.viewW);
     const maxCamY = Math.max(0, this.map.height - this.viewH);
-    const desiredCamX = Math.max(0, Math.min(maxCamX, focusTarget.x - this.viewW * 0.5));
-    const desiredCamY = Math.max(0, Math.min(maxCamY, focusTarget.y - this.viewH * 0.54));
+    const desiredCamX = Math.max(0, Math.min(maxCamX, focusTarget.x + this.aimX * 140 - this.viewW * 0.5));
+    const desiredCamY = Math.max(0, Math.min(maxCamY, focusTarget.y + this.aimY * 90 - this.viewH * 0.54));
     this.cameraX += (desiredCamX - this.cameraX) * 0.14;
     this.cameraY += (desiredCamY - this.cameraY) * 0.14;
 
@@ -2623,7 +3459,7 @@ export class RyokiCombatEngine {
     const camY = Math.round(this.cameraY);
 
     ctx.save();
-    if (this.shakeTime > 0) {
+    if (this.shakeTime > 0 && this.preferences.screenShakeEnabled) {
       const sx = (Math.random() * 2 - 1) * this.shakeMag;
       const sy = (Math.random() * 2 - 1) * this.shakeMag;
       ctx.translate(sx, sy);
@@ -2634,9 +3470,91 @@ export class RyokiCombatEngine {
 
     // 2. World-space camera transform
     ctx.save();
-    ctx.translate(-camX, -camY);
+    ctx.translate(this.viewW * 0.5, this.viewH * 0.5);
+    ctx.scale(this.cameraZoom, this.cameraZoom);
+    ctx.translate(-this.viewW * 0.5 - camX, -this.viewH * 0.5 - camY);
 
-    drawArenaWorldPlatforms(ctx, this.map, this.elapsed);
+    drawArenaWorldPlatforms(ctx, this.map, this.elapsed, this.brokenPlatforms);
+
+    // #41 BR Storm Ring walls
+    if (this.mode === "battle_royale") {
+      const halfSpan = (this.map.width * (this.stormRadiusPct / 100)) * 0.5;
+      const cx = this.map.width * 0.5;
+      ctx.save();
+      ctx.fillStyle = "rgba(168, 85, 247, 0.22)";
+      ctx.fillRect(0, 0, Math.max(0, cx - halfSpan), this.map.height);
+      ctx.fillRect(cx + halfSpan, 0, Math.max(0, this.map.width - (cx + halfSpan)), this.map.height);
+      ctx.strokeStyle = "#e879f9";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cx - halfSpan, 0);
+      ctx.lineTo(cx - halfSpan, this.map.height);
+      ctx.moveTo(cx + halfSpan, 0);
+      ctx.lineTo(cx + halfSpan, this.map.height);
+      ctx.stroke();
+
+      // #47 KOTH Capture Zone
+      ctx.strokeStyle = "#34d399";
+      ctx.lineWidth = 3;
+      ctx.fillStyle = "rgba(16, 185, 129, 0.14)";
+      ctx.beginPath();
+      ctx.arc(this.kothZone.x, this.kothZone.y, this.kothZone.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // #43 7 Dragon Balls
+      for (const db of this.dragonBalls) {
+        const bob = Math.sin(this.elapsed * 5 + db.id) * 6;
+        ctx.fillStyle = "#f97316";
+        ctx.beginPath();
+        ctx.arc(db.x, db.y + bob, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#fef08a";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = "#dc2626";
+        ctx.beginPath();
+        ctx.arc(db.x, db.y + bob, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // #33 Telegraphed red Boss AoE circles
+    for (const aoe of this.telegraphedAoes) {
+      const prog = 1 - aoe.timer / aoe.maxTimer;
+      ctx.save();
+      ctx.fillStyle = `rgba(244, 63, 94, ${0.18 + prog * 0.32})`;
+      ctx.strokeStyle = "#fb7185";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(aoe.x, aoe.y, aoe.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // #57 Gravity Training Drones
+    for (const dr of this.gravityDrones) {
+      ctx.save();
+      ctx.fillStyle = "#ef4444";
+      ctx.strokeStyle = "#fde047";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(dr.x, dr.y, dr.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // #17 Custom Dash Trail particles
+    for (const tr of this.dashTrails) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, tr.life * 2.5);
+      ctx.fillStyle = tr.color;
+      ctx.fillRect(Math.round(tr.x), Math.round(tr.y), tr.size, tr.size);
+      ctx.restore();
+    }
 
     // Arena energy capsules / pickups
     for (const pk of this.pickups) {
@@ -2715,8 +3633,17 @@ export class RyokiCombatEngine {
         comboStep: bot.comboStep,
         attackProgress: botAttackProg,
         vy: bot.vy,
+        battleDamaged: bot.hp < bot.maxHp * 0.3,
+        statusEffect: bot.statusEffect,
       });
-      this.drawOverheadBar(ctx, bot);
+      if (!bot.inStealth) this.drawOverheadBar(ctx, bot);
+      if (this.mode === "training" && this.preferences.showDojoHitboxes) {
+        ctx.save();
+        ctx.strokeStyle = "#22c55e";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bot.x - 22, bot.y - 78, 44, 78);
+        ctx.restore();
+      }
     }
 
     const p1AttackProg =
@@ -2740,7 +3667,20 @@ export class RyokiCombatEngine {
       comboStep: this.player.comboStep,
       attackProgress: p1AttackProg,
       vy: this.player.vy,
+      battleDamaged: this.player.hp < this.player.maxHp * 0.3,
+      statusEffect: this.player.statusEffect,
     });
+    if (this.mode === "training" && this.preferences.showDojoHitboxes) {
+      ctx.save();
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(this.player.x - 22, this.player.y - 78, 44, 78);
+      if (this.player.stateTimer > 0 && (this.player.state === "light" || this.player.state === "medium" || this.player.state === "heavy")) {
+        ctx.strokeStyle = "#ef4444";
+        ctx.strokeRect(this.player.x + (this.player.facing === 1 ? 12 : -76), this.player.y - 68, 64, 52);
+      }
+      ctx.restore();
+    }
     if (this.mode === "local_2p" || this.mode === "battle_royale") {
       this.drawOverheadBar(ctx, this.player);
     }
@@ -2767,6 +3707,29 @@ export class RyokiCombatEngine {
     }
 
     ctx.restore(); // end world transform
+
+    // #94 Off-screen Directional Target Arrows for large 3000px+ maps
+    for (const b of this.bots) {
+      if (!b.alive) continue;
+      const sx = b.x - camX;
+      const sy = b.y - 44 - camY;
+      if (sx < 16 || sx > this.viewW - 16 || sy < 16 || sy > this.viewH - 16) {
+        const ax = Math.max(26, Math.min(this.viewW - 26, sx));
+        const ay = Math.max(76, Math.min(this.viewH - 36, sy));
+        const angle = Math.atan2(sy - ay, sx - ax);
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.rotate(angle);
+        ctx.fillStyle = b.isWorldBoss || b.isBoss ? "#f43f5e" : b.isAlly ? "#22c55e" : "#facc15";
+        ctx.beginPath();
+        ctx.moveTo(12, 0);
+        ctx.lineTo(-8, -7);
+        ctx.lineTo(-8, 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
 
     // 3. Tactical Mini-Map Radar for large arenas (width > 1360)
     if (this.map.width > 1360) {
@@ -2951,6 +3914,36 @@ export class RyokiCombatEngine {
       nextWorldEventSec: this.mode === "battle_royale" ? Math.max(0, Math.ceil(this.worldBossTimer)) : 0,
       worldAlertBanner: this.worldAlertBanner,
       brServerName: this.brServerName,
+      guardStaminaPct: Math.round(this.player.guardStamina),
+      oppGuardStaminaPct: Math.round(opp?.guardStamina ?? 100),
+      beamClashActive: this.beamClashActive,
+      beamClashBalance: Math.round(this.beamClashBalance * 100),
+      playerStatus: this.player.statusEffect,
+      oppStatus: opp?.statusEffect ?? null,
+      transformStage: this.player.transformStage,
+      stormRadiusPct: this.mode === "battle_royale" ? Math.round(this.stormRadiusPct) : undefined,
+      dragonBallsCollected: this.mode === "battle_royale" ? this.dragonBallsCollected : undefined,
+      bountyActive: this.mode === "battle_royale" && this.brStreak >= 3,
+      kothScorePct: this.mode === "battle_royale" ? Math.round(this.kothZone.score) : undefined,
+      killFeed: this.killFeed,
+      towerFloor: this.mode === "survival_tower" ? this.towerFloor : undefined,
+      timeAttackRemaining: this.mode === "time_attack" ? this.timeAttackKillsLeft : undefined,
+      tutorialStepIdx: this.mode === "tutorial" ? this.tutorialStepIdx : undefined,
+      tutorialStepLabel:
+        this.mode === "tutorial" ? TUTORIAL_STEPS[this.tutorialStepIdx]?.label : undefined,
+      dojoFrameInfo:
+        this.mode === "training" && this.preferences.showDojoFrameData
+          ? `${this.player.state.toUpperCase()} · ${Math.round(this.player.stateTimer * 60)}f · DMG ${this.player.comboDamage}`
+          : undefined,
+      dialogueBanner: this.dialogueBanner
+        ? { speaker: this.dialogueBanner.speaker, text: this.dialogueBanner.text }
+        : null,
+      activeMutatorLabel: this.activeMutatorLabel,
+      teamTagAlive:
+        this.mode === "team_tag"
+          ? this.teamTagRoster.filter((m) => m.hp > 0).length
+          : undefined,
+      teamTagActiveIdx: this.mode === "team_tag" ? this.teamTagActiveIdx : undefined,
     });
   }
 }

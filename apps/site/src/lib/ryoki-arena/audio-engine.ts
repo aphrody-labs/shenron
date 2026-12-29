@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { BGM_URLS, SFX_URLS, type BgmKey, type SfxKey } from "./asset-manifest";
+import { VOICE_TONE_OPTIONS } from "./systems-v10";
+import type { VoiceTone } from "./types";
 
 class DragonPixelAudioManager {
   private ctx: AudioContext | null = null;
@@ -12,7 +14,41 @@ class DragonPixelAudioManager {
   private bgmMuted = false;
   private sfxVolume = 0.55;
   private bgmVolume = 0.24;
+  private voiceVolume = 0.65;
+  private voiceTone: VoiceTone = "normal";
   private lastPlayedAt = new Map<SfxKey, number>();
+
+  public setMixer(opts: {
+    musicVolume?: number;
+    sfxVolume?: number;
+    voiceVolume?: number;
+    voiceTone?: VoiceTone;
+  }): void {
+    if (typeof opts.musicVolume === "number") {
+      this.bgmVolume = Math.max(0, Math.min(1, opts.musicVolume));
+      if (this.bgmEl) this.bgmEl.volume = this.bgmVolume;
+    }
+    if (typeof opts.sfxVolume === "number") {
+      this.sfxVolume = Math.max(0, Math.min(1, opts.sfxVolume));
+    }
+    if (typeof opts.voiceVolume === "number") {
+      this.voiceVolume = Math.max(0, Math.min(1, opts.voiceVolume));
+    }
+    if (opts.voiceTone) {
+      this.voiceTone = opts.voiceTone;
+    }
+  }
+
+  public playVoiceSfx(key: SfxKey, opts?: { volume?: number; tone?: VoiceTone }): void {
+    const tone = opts?.tone ?? this.voiceTone;
+    const basePitch = VOICE_TONE_OPTIONS.find((v) => v.id === tone)?.pitch ?? 1.0;
+    this.playSfx(key, {
+      volume: (opts?.volume ?? 0.9) * (this.voiceVolume / Math.max(0.05, this.sfxVolume)),
+      pitchBase: basePitch,
+      pitchJitter: 0.04,
+      minGapMs: 70,
+    });
+  }
 
   private ensureContext(): AudioContext | null {
     if (typeof window === "undefined") return null;
@@ -156,7 +192,7 @@ class DragonPixelAudioManager {
 
   public playSfx(
     key: SfxKey,
-    opts?: { volume?: number; pitchJitter?: number; minGapMs?: number },
+    opts?: { volume?: number; pitchBase?: number; pitchJitter?: number; minGapMs?: number },
   ): void {
     if (this.muted || typeof window === "undefined") return;
     const now = performance.now();
@@ -173,12 +209,16 @@ class DragonPixelAudioManager {
       try {
         const src = ctx.createBufferSource();
         src.buffer = buf;
+        const base = opts?.pitchBase ?? 1;
         const jitter = opts?.pitchJitter ?? 0;
-        if (jitter > 0) {
-          src.playbackRate.value = 1 + (Math.random() * 2 - 1) * jitter;
+        if (base !== 1 || jitter > 0) {
+          src.playbackRate.value = Math.max(
+            0.5,
+            Math.min(2.0, base + (Math.random() * 2 - 1) * jitter),
+          );
         }
         const gain = ctx.createGain();
-        gain.gain.value = (opts?.volume ?? 1) * this.sfxVolume;
+        gain.gain.value = Math.max(0, Math.min(1, (opts?.volume ?? 1) * this.sfxVolume));
         src.connect(gain);
         gain.connect(ctx.destination);
         src.start(0);

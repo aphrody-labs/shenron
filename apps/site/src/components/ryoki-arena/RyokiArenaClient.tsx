@@ -59,6 +59,10 @@ import {
   preloadDragonPixelAssets,
   subscribeAssetLoad,
 } from "@/lib/ryoki-arena/pixel-renderer";
+import {
+  COLORBLIND_MODES,
+  DEFAULT_PLAYER_PREFERENCES,
+} from "@/lib/ryoki-arena/systems-v10";
 import type {
   AppearanceConfig,
   AssistId,
@@ -73,6 +77,8 @@ import type {
   MapId,
   MovesetLoadout,
   PassiveSkillId,
+  PlayerPreferences,
+  PrivateRoomRules,
   RyokiProfile,
   SkillSlotId,
   TournamentRoundDef,
@@ -82,6 +88,7 @@ import type {
   WeaponId,
 } from "@/lib/ryoki-arena/types";
 import { AchievementsModal } from "./AchievementsModal";
+import { ArcadeModesPanel } from "./ArcadeModesPanel";
 import { BattlePassPanel } from "./BattlePassPanel";
 import { BattleRoyaleLobbyModal } from "./BattleRoyaleLobbyModal";
 import { BossSelectModal } from "./BossSelectModal";
@@ -91,11 +98,14 @@ import { Local2PSelectModal } from "./Local2PSelectModal";
 import { MapSelectModal } from "./MapSelectModal";
 import { ShopPanel } from "./ShopPanel";
 import { SkillTreePanel } from "./SkillTreePanel";
+import { SocialClansMarketPanel } from "./SocialClansMarketPanel";
 import { TournamentModal } from "./TournamentModal";
 import "./ryoki-arena.css";
 
 type Screen =
   | "hub"
+  | "arcade"
+  | "social"
   | "map_select"
   | "br_servers"
   | "boss_select"
@@ -146,6 +156,10 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
   const [tourneyRound, setTourneyRound] = useState<1 | 2 | 3 | 4>(1);
   const [tourneyCompleted, setTourneyCompleted] = useState<number[]>([]);
   const [selectedP2Fighter, setSelectedP2Fighter] = useState<AssistId | "mirror">("dark_neff");
+  const [storyChapter, setStoryChapter] = useState<number>(1);
+  const [timeAttackTrialId, setTimeAttackTrialId] = useState<string>("ta_dojo_sprint");
+  const [privateRules, setPrivateRules] = useState<PrivateRoomRules | undefined>(undefined);
+  const [rankedQueue, setRankedQueue] = useState<boolean>(false);
   const [rematchNonce, setRematchNonce] = useState(0);
   const [lastMatchZeniDelta, setLastMatchZeniDelta] = useState<number | null>(null);
   const [hubPadIdx, setHubPadIdx] = useState<number>(0);
@@ -433,6 +447,13 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
       stats: profile.stats,
       appearance: profile.appearance,
       transformation: profile.transformation,
+      multiTransformStages: profile.v10?.multiTransformStages,
+      preferences: profile.v10?.preferences,
+      liveConfig: profile.liveConfig,
+      privateRules,
+      storyChapter,
+      timeAttackTrialId,
+      ghostProfile: profile.v10?.ghostProfile,
       weapon: profile.equippedWeapon,
       weaponMasteryLevel: masteryLvl,
       zeniBalance: profile.zeni,
@@ -443,6 +464,71 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
         },
         onMatchEnd: async (result, opponentName, telemetry) => {
           if (selectedMode === "local_2p" || selectedMode === "training") return;
+          if (selectedMode === "tutorial" && result === "win") {
+            const trRes = await fetch("/api/ryoki-arena/v10", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ action: "complete_tutorial" }),
+            });
+            const trData = await safeJson<{ ok?: boolean; message?: string; profile?: RyokiProfile }>(trRes);
+            if (trData.profile) setProfile(trData.profile);
+            if (trData.message) setBannerMsg(trData.message);
+            return;
+          }
+          // Save compact match replay (#58) & V10 mode/ranked/rivalry/ghost stats
+          const rep = engineRef.current?.getRecordedReplay();
+          const ghostSample = engineRef.current?.getGhostSample();
+          if (rep && rep.frames.length > 4) {
+            void fetch("/api/ryoki-arena/v10", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                action: "save_replay",
+                opponentName,
+                mode: selectedMode,
+                mapId: selectedMapId,
+                winner: result === "win" ? "player" : "opponent",
+                maxCombo: telemetry.maxCombo,
+                durationSec: rep.durationSec,
+                frames: rep.frames,
+              }),
+            }).catch(() => undefined);
+          }
+
+          const isV10Mode =
+            selectedMode === "survival_tower" ||
+            selectedMode === "story_campaign" ||
+            selectedMode === "time_attack" ||
+            selectedMode === "chaos_weekly" ||
+            selectedMode === "gravity_training" ||
+            selectedMode === "team_tag" ||
+            selectedMode === "coop_raid" ||
+            selectedMode === "balanced_pvp";
+
+          if (isV10Mode || rankedQueue) {
+            const vRes = await fetch("/api/ryoki-arena/v10", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                action: "record_mode_run",
+                mode: selectedMode,
+                won: result === "win",
+                opponentName,
+                chapter: storyChapter,
+                trialId: timeAttackTrialId,
+                floor: hud?.towerFloor ?? 1,
+                elapsedMs: (rep?.durationSec ?? 30) * 1000,
+                parries: telemetry.perfectParries,
+                maxCombo: telemetry.maxCombo,
+                ranked: rankedQueue,
+                ghostSample,
+              }),
+            });
+            const vData = await safeJson<{ ok?: boolean; profile?: RyokiProfile }>(vRes);
+            if (vData.profile) setProfile(vData.profile);
+            if (isV10Mode) return;
+          }
+
           if (selectedMode === "tournament" && result === "win") {
             setTourneyCompleted((prev) =>
               prev.includes(tourneyRound) ? prev : [...prev, tourneyRound],
@@ -545,6 +631,9 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
       }
       if (code === "KeyS" || (!is2P && code === "ArrowDown")) return "down";
       if (code === "KeyC") return "sprintToggle";
+      if (code === "KeyG") return "grab";
+      if (code === "KeyV") return "taunt";
+      if (code === "KeyX") return "tagSwap";
       if (code === kb.light) return "light";
       if (code === kb.medium) return "medium";
       if (code === kb.heavy) return "heavy";
@@ -924,9 +1013,15 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
   }
 
   const totalPassNotif = profile.battlePass.claimableCount + claimableQuests;
+  const cbFilter =
+    COLORBLIND_MODES.find((m) => m.id === (profile.v10?.preferences?.colorblindMode ?? "none"))
+      ?.filter ?? "none";
 
   return (
-    <div className="ra-root mx-auto max-w-6xl space-y-4">
+    <div
+      className="ra-root mx-auto max-w-6xl space-y-4"
+      style={cbFilter !== "none" ? { filter: cbFilter } : undefined}
+    >
       {/* Top status bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-amber-400/70 bg-slate-950/95 px-4 py-2.5 shadow-lg">
         <div className="flex flex-wrap items-center gap-3">
@@ -1123,6 +1218,13 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
               kb={`${formatKeyCodeLabel(bindings.keyboard.flyToggle)} / Esc`}
             />
           </div>
+        </div>
+      )}
+
+      {/* Live Admin Announcement Banner (#89) */}
+      {profile.liveConfig?.announcementActive && profile.liveConfig.announcementBanner && (
+        <div className="rounded-xl border-2 border-rose-400/80 bg-gradient-to-r from-rose-950/90 via-amber-950/85 to-rose-950/90 px-4 py-2 text-center text-xs font-black uppercase tracking-wide text-amber-200 shadow-lg">
+          {profile.liveConfig.announcementBanner}
         </div>
       )}
 
@@ -1353,6 +1455,42 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                 </div>
               </div>
 
+              {/* V10 Quick Access Banners: Arcade Modes & Social/Clans/Forge/Market */}
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    dragonPixelAudio.playSfx("ui_select", { volume: 0.45 });
+                    setScreen("arcade");
+                  }}
+                  className="flex items-center justify-between rounded-xl border-2 border-purple-400/70 bg-gradient-to-r from-purple-950/80 to-indigo-950/80 px-4 py-3 text-left transition hover:border-amber-300"
+                >
+                  <div>
+                    <div className="text-xs font-black uppercase text-amber-300">
+                      {t("v10HubArcadeBtn")}
+                    </div>
+                    <div className="text-[10px] text-purple-200">{t("v10HubArcadeSub")}</div>
+                  </div>
+                  <Flame className="h-5 w-5 text-amber-300" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    dragonPixelAudio.playSfx("ui_select", { volume: 0.45 });
+                    setScreen("social");
+                  }}
+                  className="flex items-center justify-between rounded-xl border-2 border-sky-400/70 bg-gradient-to-r from-sky-950/80 to-emerald-950/80 px-4 py-3 text-left transition hover:border-amber-300"
+                >
+                  <div>
+                    <div className="text-xs font-black uppercase text-emerald-300">
+                      {t("v10HubSocialBtn")}
+                    </div>
+                    <div className="text-[10px] text-sky-200">{t("v10HubSocialSub")}</div>
+                  </div>
+                  <Crown className="h-5 w-5 text-emerald-300" />
+                </button>
+              </div>
+
               {/* Clean Bottom Progression & Shop Dock */}
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
                 <HubNavBtn
@@ -1487,11 +1625,57 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
         </div>
       )}
 
-      {/* CONTROLS REMAPPER */}
+      {/* V10 ARCADE MODES, STORY CAMPAIGN, PRIVATE ROOMS & REPLAYS */}
+      {screen === "arcade" && (
+        <ArcadeModesPanel
+          profile={profile}
+          onProfileUpdate={setProfile}
+          onLaunchMode={(opts) => {
+            setSelectedMode(opts.mode);
+            if (opts.mapId) setSelectedMapId(opts.mapId);
+            if (opts.storyChapter) setStoryChapter(opts.storyChapter);
+            if (opts.timeAttackTrialId) setTimeAttackTrialId(opts.timeAttackTrialId);
+            setPrivateRules(opts.privateRules);
+            setRankedQueue(false);
+            setScreen("fight");
+          }}
+          onClose={() => setScreen("hub")}
+        />
+      )}
+
+      {/* V10 SOCIAL, CLANS, RANKED, FORGE, CALENDAR, MARKET & PRESTIGE */}
+      {screen === "social" && (
+        <SocialClansMarketPanel
+          profile={profile}
+          onProfileUpdate={setProfile}
+          onLaunchRanked={() => {
+            setSelectedMode("pvp");
+            setSelectedMapId("martial_temple");
+            setPrivateRules(undefined);
+            setRankedQueue(true);
+            setScreen("fight");
+          }}
+          onClose={() => setScreen("hub")}
+        />
+      )}
+
+      {/* CONTROLS REMAPPER & AUDIO / ACCESSIBILITY MIXER */}
       {screen === "controls" && (
         <ControlsModal
           bindings={bindings}
           gamepad={gamepadSnap}
+          preferences={profile.v10?.preferences ?? DEFAULT_PLAYER_PREFERENCES}
+          onPreferencesChange={(nextPrefs: PlayerPreferences) => {
+            setProfile((p) => (p && p.v10 ? { ...p, v10: { ...p.v10, preferences: nextPrefs } } : p));
+            engineRef.current?.updatePreferences(nextPrefs);
+            if (nextPrefs.touchControlsMode === "on") setShowTouch(true);
+            if (nextPrefs.touchControlsMode === "off") setShowTouch(false);
+            void fetch("/api/ryoki-arena/v10", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ action: "save_preferences", preferences: nextPrefs }),
+            }).catch(() => undefined);
+          }}
           onChange={(next) => {
             setBindings(next);
             saveControlBindings(next);
@@ -2047,6 +2231,113 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
               </div>
             )}
           </div>
+
+          {/* V10 Live Combat Extra HUD Strip (Beam Clash, Guard Stamina, Tutorial, Dialogue, Mutator, Dojo Frames, Kill Feed) */}
+          {hud && (
+            <div className="space-y-1.5">
+              {hud.beamClashActive && (
+                <div className="rounded-xl border-2 border-amber-300 bg-slate-950/95 p-2 text-center">
+                  <div className="text-xs font-black uppercase text-amber-300">
+                    {t("v10BeamClashPrompt")}
+                  </div>
+                  <div className="mt-1 h-3 w-full overflow-hidden rounded-full bg-rose-600">
+                    <div
+                      className="h-full bg-sky-400 transition-all"
+                      style={{ width: `${hud.beamClashBalance ?? 50}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+              {hud.dialogueBanner && (
+                <div className="rounded-xl border border-amber-400/70 bg-slate-950/90 px-3 py-1.5 text-xs">
+                  <span className="font-black uppercase text-amber-300">
+                    {hud.dialogueBanner.speaker}
+                  </span>
+                  <span className="text-white">{` — « ${hud.dialogueBanner.text} »`}</span>
+                </div>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded border border-sky-400/50 bg-slate-950 px-2 py-0.5 font-bold text-sky-200">
+                    {t("v10GuardStamina", { pct: hud.guardStaminaPct ?? 100 })}
+                  </span>
+                  {hud.activeMutatorLabel && (
+                    <span className="rounded border border-purple-400/60 bg-purple-950/70 px-2 py-0.5 font-black text-purple-200">
+                      {hud.activeMutatorLabel}
+                    </span>
+                  )}
+                  {hud.tutorialStepLabel && (
+                    <span className="rounded border border-emerald-400/70 bg-emerald-950/70 px-2 py-0.5 font-black text-emerald-200">
+                      {hud.tutorialStepLabel}
+                    </span>
+                  )}
+                  {hud.dojoFrameInfo && (
+                    <span className="rounded border border-cyan-400/60 bg-slate-950 px-2 py-0.5 font-mono text-cyan-200">
+                      {hud.dojoFrameInfo}
+                    </span>
+                  )}
+                  {hud.dragonBallsCollected !== undefined && (
+                    <span className="rounded border border-amber-400/60 bg-amber-950/60 px-2 py-0.5 font-black text-amber-200">
+                      {t("v10DragonBallsHud", { count: hud.dragonBallsCollected })}
+                    </span>
+                  )}
+                  {hud.stormRadiusPct !== undefined && (
+                    <span className="rounded border border-purple-400/60 bg-purple-950/60 px-2 py-0.5 font-bold text-purple-200">
+                      {t("v10StormZoneHud", { pct: hud.stormRadiusPct })}
+                    </span>
+                  )}
+                  {hud.towerFloor !== undefined && (
+                    <span className="rounded border border-amber-400/60 bg-amber-950/60 px-2 py-0.5 font-black text-amber-200">
+                      {t("v10TowerFloorHud", { floor: hud.towerFloor })}
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {selectedMode === "team_tag" && (
+                    <button
+                      type="button"
+                      onClick={() => engineRef.current?.swapTeamMember()}
+                      className="rounded border border-sky-400/70 bg-sky-950/70 px-2.5 py-0.5 text-[10px] font-black uppercase text-sky-200"
+                    >
+                      {t("v10TagSwapBtn")}
+                    </button>
+                  )}
+                  {selectedMode === "training" && (
+                    <button
+                      type="button"
+                      onClick={() => engineRef.current?.toggleDummyRecord()}
+                      className="rounded border border-rose-400/70 bg-rose-950/70 px-2.5 py-0.5 text-[10px] font-black uppercase text-rose-200"
+                    >
+                      {t("v10DojoRecBtn")}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => engineRef.current?.triggerQuickTaunt()}
+                    className="rounded border border-amber-400/60 bg-amber-950/60 px-2.5 py-0.5 text-[10px] font-black uppercase text-amber-200"
+                  >
+                    {t("v10TauntBtn")}
+                  </button>
+                </div>
+              </div>
+              {hud.killFeed && hud.killFeed.length > 0 && (
+                <div className="flex flex-wrap gap-2 text-[10px] text-slate-300">
+                  {hud.killFeed.slice(0, 3).map((kf, idx) => (
+                    <span
+                      key={`${kf.killer}-${kf.victim}-${idx}`}
+                      className="rounded border border-slate-700 bg-slate-950/90 px-2 py-0.5"
+                    >
+                      {t("v10KillFeedItem", {
+                        killer: kf.killer,
+                        victim: kf.victim,
+                        move: kf.move,
+                      })}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Live Combat Feed line */}
           {hud?.lastFeed?.[0] && (
