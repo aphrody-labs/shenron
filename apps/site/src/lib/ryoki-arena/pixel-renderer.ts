@@ -4,6 +4,7 @@ import {
   BACK_FRAME_INDEX,
   BOOTS_FRAME_INDEX,
   BOTTOM_FRAME_INDEX,
+  FACE_STYLE_FRAMES,
   GLOVES_FRAME_INDEX,
   HAIR_FRAME_INDEX,
   MASK_FRAME_INDEX,
@@ -21,6 +22,7 @@ import {
 import type {
   AppearanceConfig,
   ArenaMapDef,
+  CosmeticSlot,
   FighterAnimState,
   TransformationConfig,
   WeaponId,
@@ -39,14 +41,26 @@ export interface DrawFighterOptions {
   charging?: boolean;
   weapon?: WeaponId;
   hitFlash?: boolean;
+  invulnBlink?: boolean;
   auraIntensity?: number;
   comboStep?: number;
 }
 
 const imageCache = new Map<string, HTMLImageElement>();
-const imageLoaded = new Set<string>();
 const tintedCellCache = new Map<string, HTMLCanvasElement>();
-const MAX_TINT_CACHE = 900;
+const loadListeners = new Set<() => void>();
+const MAX_TINT_CACHE = 1200;
+
+export function subscribeAssetLoad(cb: () => void): () => void {
+  loadListeners.add(cb);
+  return () => {
+    loadListeners.delete(cb);
+  };
+}
+
+function notifyAssetLoad(): void {
+  for (const cb of loadListeners) cb();
+}
 
 function getImage(url: string): HTMLImageElement | null {
   if (typeof window === "undefined") return null;
@@ -54,22 +68,18 @@ function getImage(url: string): HTMLImageElement | null {
   if (!img) {
     img = new Image();
     img.decoding = "async";
-    img.onload = () => {
-      imageLoaded.add(url);
-    };
+    img.addEventListener("load", () => {
+      notifyAssetLoad();
+    });
     img.src = url;
     imageCache.set(url, img);
   }
   if (img.complete && img.naturalWidth > 0) {
-    imageLoaded.add(url);
     return img;
   }
   return null;
 }
 
-/**
- * Preload core poses, VFX, and map artwork so combat starts crisp on frame 1.
- */
 export function preloadDragonPixelAssets(map?: ArenaMapDef): void {
   if (typeof window === "undefined") return;
   const essentialPoses: SpritePoseKey[] = [
@@ -78,6 +88,7 @@ export function preloadDragonPixelAssets(map?: ArenaMapDef): void {
     "run",
     "jump",
     "fall",
+    "crouch",
     "defend",
     "charge",
     "punch1",
@@ -126,23 +137,20 @@ export function preloadDragonPixelAssets(map?: ArenaMapDef): void {
   }
 }
 
-/**
- * Renders a single cell from a grayscale pixel-art sheet tinted with RGB multiply while
- * preserving crisp black outlines and alpha transparency. Cached for 60 FPS performance.
- */
 function getTintedCell(
   url: string,
   cellIndex: number,
   cellW: number,
   cellH: number,
   tintHex: string | null,
+  whiteFlash = false,
 ): HTMLCanvasElement | null {
   const img = getImage(url);
   if (!img) return null;
 
   const maxCells = Math.max(1, Math.floor(img.naturalWidth / cellW));
   const safeIdx = Math.max(0, Math.min(maxCells - 1, cellIndex));
-  const key = `${url}|${safeIdx}|${cellW}x${cellH}|${tintHex ?? "raw"}`;
+  const key = `${url}|${safeIdx}|${cellW}x${cellH}|${whiteFlash ? "FLASH" : (tintHex ?? "raw")}`;
   const cached = tintedCellCache.get(key);
   if (cached) return cached;
 
@@ -159,7 +167,12 @@ function getTintedCell(
   octx.imageSmoothingEnabled = false;
   octx.drawImage(img, safeIdx * cellW, 0, cellW, cellH, 0, 0, cellW, cellH);
 
-  if (tintHex) {
+  if (whiteFlash) {
+    octx.globalCompositeOperation = "source-atop";
+    octx.fillStyle = "rgba(255, 255, 255, 0.82)";
+    octx.fillRect(0, 0, cellW, cellH);
+    octx.globalCompositeOperation = "source-over";
+  } else if (tintHex) {
     octx.globalCompositeOperation = "multiply";
     octx.fillStyle = tintHex;
     octx.fillRect(0, 0, cellW, cellH);
@@ -219,21 +232,25 @@ function drawSpriteLayer(
   dx: number,
   dy: number,
   scale: number,
+  whiteFlash = false,
 ): void {
   if (layer !== "body" && layer !== "face" && layer !== "pup" && frameIndex <= 0) return;
   const cellW = layer === "wp" ? WEAPON_CELL_SIZE : SPRITE_CELL_SIZE;
   const cellH = layer === "wp" ? WEAPON_CELL_SIZE : SPRITE_CELL_SIZE;
-  const cell = getTintedCell(fighterLayerUrl(pose, layer), frameIndex, cellW, cellH, tintHex);
+  const cell = getTintedCell(
+    fighterLayerUrl(pose, layer),
+    frameIndex,
+    cellW,
+    cellH,
+    tintHex,
+    whiteFlash,
+  );
   if (!cell) return;
   const ox = layer === "wp" ? WEAPON_CELL_OFFSET * scale : 0;
   const oy = layer === "wp" ? WEAPON_CELL_OFFSET * scale : 0;
   ctx.drawImage(cell, dx + ox, dy + oy, cellW * scale, cellH * scale);
 }
 
-/**
- * Draws the real Arena background image and real tile-textured platforms from Crystalverse Online
- * and Dragon Heroes.
- */
 export function drawArenaBackground(
   ctx: CanvasRenderingContext2D,
   map: ArenaMapDef,
@@ -244,7 +261,6 @@ export function drawArenaBackground(
 
   const bgImg = getImage(map.bgAssetUrl);
   if (bgImg) {
-    // Cover-fit real background image cleanly without distortion
     const imgRatio = bgImg.naturalWidth / bgImg.naturalHeight;
     const viewRatio = width / height;
     let drawW = width;
@@ -262,11 +278,10 @@ export function drawArenaBackground(
     }
     ctx.drawImage(bgImg, drawX, drawY, drawW, drawH);
 
-    // Subtle atmospheric contrast veil so fighters stay readable against rich artwork
     const veil = ctx.createLinearGradient(0, 0, 0, height);
-    veil.addColorStop(0, "rgba(8, 12, 26, 0.28)");
+    veil.addColorStop(0, "rgba(8, 12, 26, 0.25)");
     veil.addColorStop(0.6, "rgba(8, 12, 26, 0.12)");
-    veil.addColorStop(1, "rgba(8, 12, 26, 0.45)");
+    veil.addColorStop(1, "rgba(8, 12, 26, 0.42)");
     ctx.fillStyle = veil;
     ctx.fillRect(0, 0, width, height);
   } else {
@@ -278,7 +293,6 @@ export function drawArenaBackground(
     ctx.fillRect(0, 0, width, height);
   }
 
-  // Platforms using real tile texture when available
   const tileImg = map.tileAssetUrl ? getImage(map.tileAssetUrl) : null;
   for (const p of map.platforms) {
     ctx.save();
@@ -292,14 +306,13 @@ export function drawArenaBackground(
       for (let tx = p.x; tx < p.x + p.w; tx += tileW) {
         ctx.drawImage(tileImg, 0, 0, tileW, tileH, tx, p.y, tileW, Math.max(p.h, tileH));
       }
-      ctx.fillStyle = "rgba(10, 15, 28, 0.35)";
+      ctx.fillStyle = "rgba(10, 15, 28, 0.32)";
       ctx.fillRect(p.x, p.y, p.w, p.h);
     } else {
       ctx.fillStyle = map.platformMain;
       ctx.fillRect(p.x, p.y, p.w, p.h);
     }
 
-    // Crisp pixel rim highlight for clear platform hitboxes
     ctx.fillStyle = map.platformEdge;
     ctx.fillRect(p.x, p.y, p.w, 6);
     ctx.fillStyle = map.accentColor;
@@ -310,7 +323,6 @@ export function drawArenaBackground(
     ctx.restore();
   }
 
-  // Hazard zone (lava cavern)
   if (map.hazardType === "lava" && map.hazardY) {
     const lavaH = height - map.hazardY;
     const pulse = 0.72 + Math.sin(time * 5) * 0.14;
@@ -323,9 +335,6 @@ export function drawArenaBackground(
   }
 }
 
-/**
- * Draws the customizable fighter composited 100% from real pixel-art sprite sheets.
- */
 export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighterOptions): void {
   const {
     x,
@@ -340,6 +349,7 @@ export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighte
     charging = false,
     weapon = "none",
     hitFlash = false,
+    invulnBlink = false,
     auraIntensity = 0,
     comboStep = 0,
   } = opts;
@@ -358,7 +368,6 @@ export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighte
     state === "sprint" || state === "ultimate" ? 0.75 : 0,
   );
 
-  // Subtle pixel bobbing for idle / walk / fly
   let bobY = 0;
   if (state === "idle") bobY = Math.round(Math.sin(time * 5.2) * 1.5);
   else if (state === "walk" || state === "run" || state === "sprint") {
@@ -369,9 +378,11 @@ export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighte
 
   ctx.save();
   ctx.imageSmoothingEnabled = false;
+  if (invulnBlink && Math.floor(time * 20) % 2 === 0) {
+    ctx.globalAlpha = 0.52;
+  }
   ctx.translate(Math.round(x), Math.round(y + bobY));
 
-  // Ground shadow
   if (state !== "ko") {
     ctx.fillStyle = "rgba(0, 0, 0, 0.36)";
     ctx.beginPath();
@@ -379,7 +390,7 @@ export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighte
     ctx.fill();
   }
 
-  // Real animated Aura sprite behind fighter
+  // Real animated Aura sprite
   if (activeAura > 0.05) {
     const auraDef = AURA_ASSET_URL[auraStyle] ?? AURA_ASSET_URL.aura_ki!;
     const frame = Math.floor(time * 14) % auraDef.frames;
@@ -394,7 +405,6 @@ export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighte
     }
   }
 
-  // Real charge dust vortex when charging Ki
   if (charging) {
     const dust = VFX_ASSETS.chargeDust;
     const df = Math.floor(time * 15) % dust.frames;
@@ -424,47 +434,55 @@ export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighte
   const glovesIdx = GLOVES_FRAME_INDEX[appearance.glovesStyle] ?? 2;
   const backIdx = BACK_FRAME_INDEX[appearance.backStyle] ?? 0;
   const wpIdx = WEAPON_FRAME_INDEX[weapon] ?? 0;
+  const faceDef = FACE_STYLE_FRAMES[appearance.faceStyle ?? 0] ?? FACE_STYLE_FRAMES[0]!;
+  // Body style: stand has 5 frames (0..2 = stances, keep 0 for standing alignment with layers);
+  // multi-frame poses have body shading variants 0, 1, 2
+  const bodyIdx = pose === "stand" ? 0 : (appearance.bodyStyle ?? 0);
 
-  if (hitFlash) {
-    ctx.filter = "brightness(2.2) contrast(1.2)";
-  }
-
-  // 1. Back accessory (cape, wings, back sword)
-  drawSpriteLayer(ctx, pose, "back", backIdx, appearance.backColor, dx, dy, scale);
-  // 2. Base body silhouette (frame 0 = standard athletic fighter)
-  drawSpriteLayer(ctx, pose, "body", 0, appearance.skinColor, dx, dy, scale);
-  // 3. Face & colored pupils
-  drawSpriteLayer(ctx, pose, "face", 2, null, dx, dy, scale);
-  drawSpriteLayer(ctx, pose, "pup", 2, irisColor, dx, dy, scale);
-  // 4. Pants & Boots
-  drawSpriteLayer(ctx, pose, "bottom", bottomIdx, appearance.bottomColor, dx, dy, scale);
-  drawSpriteLayer(ctx, pose, "feet", bootsIdx, appearance.bootsColor, dx, dy, scale);
-  // 5. Top, Overtop/Armor & Belt
-  drawSpriteLayer(ctx, pose, "top", topSpec.topFrame, appearance.topColor, dx, dy, scale);
+  drawSpriteLayer(ctx, pose, "back", backIdx, appearance.backColor, dx, dy, scale, hitFlash);
+  drawSpriteLayer(ctx, pose, "body", bodyIdx, appearance.skinColor, dx, dy, scale, hitFlash);
+  drawSpriteLayer(ctx, pose, "face", faceDef.frame, null, dx, dy, scale, hitFlash);
+  drawSpriteLayer(ctx, pose, "pup", faceDef.frame, irisColor, dx, dy, scale, hitFlash);
+  drawSpriteLayer(ctx, pose, "bottom", bottomIdx, appearance.bottomColor, dx, dy, scale, hitFlash);
+  drawSpriteLayer(ctx, pose, "feet", bootsIdx, appearance.bootsColor, dx, dy, scale, hitFlash);
+  drawSpriteLayer(ctx, pose, "top", topSpec.topFrame, appearance.topColor, dx, dy, scale, hitFlash);
   if (topSpec.overtopFrame > 0) {
-    drawSpriteLayer(ctx, pose, "overtop", topSpec.overtopFrame, appearance.topColor, dx, dy, scale);
+    drawSpriteLayer(
+      ctx,
+      pose,
+      "overtop",
+      topSpec.overtopFrame,
+      appearance.topColor,
+      dx,
+      dy,
+      scale,
+      hitFlash,
+    );
   }
   if (topSpec.beltFrame > 0) {
-    drawSpriteLayer(ctx, pose, "belt", topSpec.beltFrame, appearance.glovesColor, dx, dy, scale);
+    drawSpriteLayer(
+      ctx,
+      pose,
+      "belt",
+      topSpec.beltFrame,
+      appearance.glovesColor,
+      dx,
+      dy,
+      scale,
+      hitFlash,
+    );
   }
-  // 6. Gloves / Wristbands
-  drawSpriteLayer(ctx, pose, "arms", glovesIdx, appearance.glovesColor, dx, dy, scale);
-  // 7. Hair
+  drawSpriteLayer(ctx, pose, "arms", glovesIdx, appearance.glovesColor, dx, dy, scale, hitFlash);
   if (hairIdx > 0) {
-    drawSpriteLayer(ctx, pose, "hair", hairIdx, hairColor, dx, dy, scale);
+    drawSpriteLayer(ctx, pose, "hair", hairIdx, hairColor, dx, dy, scale, hitFlash);
   }
-  // 8. Mask / Scouter
   if (maskIdx > 0) {
-    drawSpriteLayer(ctx, pose, "mask", maskIdx, appearance.maskColor, dx, dy, scale);
+    drawSpriteLayer(ctx, pose, "mask", maskIdx, appearance.maskColor, dx, dy, scale, hitFlash);
   }
-  // 9. Equipped Weapon in hand
   if (wpIdx > 0) {
-    drawSpriteLayer(ctx, pose, "wp", wpIdx, appearance.kiBlastColor, dx, dy, scale);
+    drawSpriteLayer(ctx, pose, "wp", wpIdx, appearance.kiBlastColor, dx, dy, scale, hitFlash);
   }
 
-  ctx.filter = "none";
-
-  // Real Guard Shield sprite when defending
   if (state === "guard") {
     const sh = VFX_ASSETS.guardShield;
     const sf = Math.floor(time * 12) % sh.frames;
@@ -483,8 +501,109 @@ export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighte
 }
 
 /**
- * Draws a real Dragon Crystal animated Ki Blast projectile or Dragon Heroes Spirit Ball.
+ * Draws the ACTUAL pixel-art sprite of any cosmetic item for Shop & Creator cards!
  */
+export function drawCosmeticPreview(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  slot: CosmeticSlot,
+  styleKey: string,
+  primaryColor: string,
+  secondaryColor?: string,
+  time = 0.4,
+): void {
+  ctx.clearRect(0, 0, size, size);
+  ctx.imageSmoothingEnabled = false;
+
+  // Pedestal radial glow
+  const grad = ctx.createRadialGradient(size / 2, size * 0.55, 4, size / 2, size * 0.55, size * 0.6);
+  grad.addColorStop(0, "rgba(56, 189, 248, 0.25)");
+  grad.addColorStop(1, "#020617");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+
+  if (slot === "aura") {
+    const auraDef = AURA_ASSET_URL[styleKey] ?? AURA_ASSET_URL.aura_ki!;
+    const frame = Math.floor(time * 10) % auraDef.frames;
+    const cell = getTintedCell(auraDef.url, frame, auraDef.w, auraDef.h, primaryColor);
+    if (cell) {
+      const s = (size * 0.92) / Math.max(auraDef.w, auraDef.h);
+      const dw = auraDef.w * s;
+      const dh = auraDef.h * s;
+      ctx.drawImage(cell, (size - dw) / 2, (size - dh) / 2, dw, dh);
+    }
+    return;
+  }
+
+  if (slot === "ki_color") {
+    const sheet = getImage(VFX_ASSETS.kiBlastSheet.url);
+    if (sheet) {
+      const { row, baseCol } = kiBlastRowCol(styleKey || primaryColor);
+      const col = baseCol + (Math.floor(time * 8) % 2);
+      const { cellW, cellH } = VFX_ASSETS.kiBlastSheet;
+      const scale = (size * 0.85) / cellW;
+      const dw = cellW * scale;
+      const dh = cellH * scale;
+      ctx.drawImage(sheet, col * cellW, row * cellH, cellW, cellH, (size - dw) / 2, (size - dh) / 2, dw, dh);
+    }
+    return;
+  }
+
+  // Wearable character slot: draw subtle mannequin silhouette + crisp zoomed real sprite layer
+  const scale = (size / SPRITE_CELL_SIZE) * 1.48;
+  const dw = SPRITE_CELL_SIZE * scale;
+  const dh = SPRITE_CELL_SIZE * scale;
+  const dx = (size - dw) / 2;
+  // Focus vertically on the relevant body area (head for hair/mask, torso for top/back, legs for bottom/boots)
+  let dy = (size - dh) / 2 - size * 0.04;
+  if (slot === "hair" || slot === "mask") dy = -size * 0.02;
+  else if (slot === "bottom" || slot === "boots") dy = size - dh + size * 0.04;
+
+  // Subtle translucent base body so the user sees exact placement
+  ctx.save();
+  ctx.globalAlpha = 0.28;
+  drawSpriteLayer(ctx, "stand", "body", 0, "#94a3b8", dx, dy, scale);
+  ctx.restore();
+
+  if (slot === "hair") {
+    const idx = HAIR_FRAME_INDEX[styleKey] ?? 8;
+    drawSpriteLayer(ctx, "stand", "hair", idx, primaryColor, dx, dy, scale);
+  } else if (slot === "mask") {
+    const idx = MASK_FRAME_INDEX[styleKey] ?? 0;
+    drawSpriteLayer(ctx, "stand", "mask", idx, primaryColor, dx, dy, scale);
+  } else if (slot === "top") {
+    const spec = TOP_FRAME_MAP[styleKey] ?? TOP_FRAME_MAP.gi_turtle!;
+    drawSpriteLayer(ctx, "stand", "top", spec.topFrame, primaryColor, dx, dy, scale);
+    if (spec.overtopFrame > 0) {
+      drawSpriteLayer(
+        ctx,
+        "stand",
+        "overtop",
+        spec.overtopFrame,
+        secondaryColor ?? primaryColor,
+        dx,
+        dy,
+        scale,
+      );
+    }
+    if (spec.beltFrame > 0) {
+      drawSpriteLayer(ctx, "stand", "belt", spec.beltFrame, secondaryColor ?? "#facc15", dx, dy, scale);
+    }
+  } else if (slot === "bottom") {
+    const idx = BOTTOM_FRAME_INDEX[styleKey] ?? 2;
+    drawSpriteLayer(ctx, "stand", "bottom", idx, primaryColor, dx, dy, scale);
+  } else if (slot === "boots") {
+    const idx = BOOTS_FRAME_INDEX[styleKey] ?? 4;
+    drawSpriteLayer(ctx, "stand", "feet", idx, primaryColor, dx, dy, scale);
+  } else if (slot === "gloves") {
+    const idx = GLOVES_FRAME_INDEX[styleKey] ?? 2;
+    drawSpriteLayer(ctx, "stand", "arms", idx, primaryColor, dx, dy, scale);
+  } else if (slot === "back") {
+    const idx = BACK_FRAME_INDEX[styleKey] ?? 0;
+    drawSpriteLayer(ctx, "stand", "back", idx, primaryColor, dx, dy, scale);
+  }
+}
+
 export function drawKiBlastSprite(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -493,12 +612,24 @@ export function drawKiBlastSprite(
   vy: number,
   colorHex: string,
   radius: number,
-  kind: "blast" | "beam" | "shuriken" | "wave",
+  kind: "blast" | "beam" | "shuriken" | "wave" | "orb",
   time: number,
 ): void {
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   ctx.translate(Math.round(x), Math.round(y));
+
+  if (kind === "orb") {
+    const ball = getImage(VFX_ASSETS.spiritBall.url);
+    if (ball) {
+      const pulse = 1 + Math.sin(time * 16) * 0.08;
+      const r = radius * 1.45 * pulse;
+      ctx.drawImage(ball, -r, -r, r * 2, r * 2);
+    }
+    ctx.restore();
+    return;
+  }
+
   const angle = Math.atan2(vy, vx);
   ctx.rotate(angle);
 
@@ -509,7 +640,6 @@ export function drawKiBlastSprite(
     const frameCol = baseCol + (Math.floor(time * 16) % 2);
     const { cellW, cellH } = VFX_ASSETS.kiBlastSheet;
     if (sheet) {
-      // Stretched real sprite beam core
       ctx.drawImage(
         sheet,
         frameCol * cellW,
@@ -532,35 +662,22 @@ export function drawKiBlastSprite(
       const { row, baseCol } = kiBlastRowCol(colorHex);
       const frameCol = baseCol + (Math.floor(time * 18) % 2);
       const { cellW, cellH } = VFX_ASSETS.kiBlastSheet;
-      const scale = kind === "wave" ? 2.4 : kind === "shuriken" ? 1.4 : 1.75;
+      const scale = kind === "wave" ? 2.45 : kind === "shuriken" ? 1.4 : 1.75;
       const dw = cellW * scale;
       const dh = cellH * scale;
-      ctx.drawImage(
-        sheet,
-        frameCol * cellW,
-        row * cellH,
-        cellW,
-        cellH,
-        -dw * 0.6,
-        -dh * 0.5,
-        dw,
-        dh,
-      );
+      ctx.drawImage(sheet, frameCol * cellW, row * cellH, cellW, cellH, -dw * 0.6, -dh * 0.5, dw, dh);
     }
   }
 
   ctx.restore();
 }
 
-/**
- * Draws a real animated VFX burst (hit spark, explosion, dash burst).
- */
 export function drawVfxSprite(
   ctx: CanvasRenderingContext2D,
   kind: "hit" | "explosion" | "dash" | "vanish",
   x: number,
   y: number,
-  progress: number, // 0..1
+  progress: number,
   scale = 1,
   facing: 1 | -1 = 1,
 ): void {
@@ -610,9 +727,6 @@ export function drawVfxSprite(
   ctx.restore();
 }
 
-/**
- * Draws the fighter portrait in the HUD / Hub using the exact real sprite compositor.
- */
 export function drawFighterPortrait(
   ctx: CanvasRenderingContext2D,
   size: number,
@@ -620,6 +734,7 @@ export function drawFighterPortrait(
   transformation: TransformationConfig,
   transformed: boolean,
   weapon: WeaponId = "none",
+  time = 0.4,
 ): void {
   ctx.clearRect(0, 0, size, size);
   const grad = ctx.createRadialGradient(
@@ -640,7 +755,7 @@ export function drawFighterPortrait(
     y: size * 1.08,
     facing: 1,
     state: transformed ? "charge" : "idle",
-    time: 0.4,
+    time,
     scale: size / 44,
     appearance,
     transformation,

@@ -60,8 +60,25 @@ export function fighterLayerUrl(pose: SpritePoseKey, layer: SpriteLayerKey): str
 }
 
 /**
+ * Verified non-empty face/eye frame indices from `face.png` and `pup.png`.
+ */
+export const FACE_STYLE_FRAMES: readonly { id: number; label: string; frame: number }[] = [
+  { id: 0, label: "Determine", frame: 2 },
+  { id: 1, label: "Fier", frame: 3 },
+  { id: 2, label: "Feroce", frame: 4 },
+  { id: 3, label: "Serein", frame: 6 },
+  { id: 4, label: "Souriant", frame: 9 },
+  { id: 5, label: "Ombre", frame: 21 },
+] as const;
+
+export const BODY_STYLE_OPTIONS: readonly { id: 0 | 1 | 2; label: string }[] = [
+  { id: 0, label: "Athletique" },
+  { id: 1, label: "Elance" },
+  { id: 2, label: "Classique" },
+] as const;
+
+/**
  * Verified non-empty frame indices in the real WOTU `s_plr_custom_*` pixel sheets.
- * Index 0 is empty ("none") on every accessory sheet; the last cell is the reference template.
  */
 export const HAIR_FRAME_INDEX: Record<string, number> = {
   spiky_base: 8,
@@ -275,32 +292,28 @@ export const BGM_URLS: Record<BgmKey, string> = {
   battle_3: "/dragon-pixel/audio/bgm/battle_3.ogg",
 };
 
-/**
- * Picks one of the 8 real Dragon Crystal animated Ki Blast variants from `kiblast_sheet.png`
- * (4 columns x 4 rows; each color pair is 2 side-by-side animation frames).
- */
 export function kiBlastRowCol(hex: string): { row: number; baseCol: 0 | 2 } {
   const lower = hex.toLowerCase();
   if (lower === "#38bdf8" || lower === "#22d3ee" || lower === "#3b82f6") {
-    return { row: 0, baseCol: 0 }; // Blue
+    return { row: 0, baseCol: 0 };
   }
   if (lower === "#22c55e" || lower === "#14b8a6" || lower === "#84cc16") {
-    return { row: 0, baseCol: 2 }; // Green
+    return { row: 0, baseCol: 2 };
   }
   if (lower === "#a855f7" || lower === "#c084fc" || lower === "#6366f1") {
-    return { row: 1, baseCol: 0 }; // Purple
+    return { row: 1, baseCol: 0 };
   }
   if (lower === "#ef4444" || lower === "#f43f5e") {
-    return { row: 1, baseCol: 2 }; // Crimson / Red
+    return { row: 1, baseCol: 2 };
   }
   if (lower === "#ec4899") {
-    return { row: 2, baseCol: 2 }; // Rose / Pink
+    return { row: 2, baseCol: 2 };
   }
   if (lower === "#0f172a" || lower === "#334155") {
-    return { row: 3, baseCol: 0 }; // Dark Void
+    return { row: 3, baseCol: 0 };
   }
   if (lower === "#f97316") {
-    return { row: 3, baseCol: 2 }; // Flame Orange
+    return { row: 3, baseCol: 2 };
   }
-  return { row: 2, baseCol: 0 }; // Classic Gold / Tori-Kyo
+  return { row: 2, baseCol: 0 };
 }

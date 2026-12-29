@@ -16,10 +16,7 @@ export async function GET(): Promise<Response> {
       );
     }
     const profile = await getOrCreateProfile(actor);
-    return NextResponse.json(
-      { ok: true, profile },
-      { headers: { "cache-control": "no-store" } },
-    );
+    return NextResponse.json({ ok: true, profile }, { headers: { "cache-control": "no-store" } });
   } catch (err) {
     console.error("[ryoki-arena/profile] GET failed:", err);
     return NextResponse.json(

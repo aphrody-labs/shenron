@@ -25,11 +25,21 @@ export type MapId =
   | "snow_peak"
   | "emerald_forest";
 
-export type GameMode = "pvp" | "battle_royale" | "training";
+export type GameMode = "pvp" | "battle_royale" | "boss_raid" | "local_2p" | "training";
 
 export type SkillSlotId = "vitesse" | "force" | "ki" | "hp" | "armes" | "tori_kyo";
 
 export type PassiveSkillId = "combo_mastery" | "ki_regen" | "perfect_parry";
+
+export type SpecialTechId = "ki_volley" | "shuriken_seal" | "rift_wave" | "spirit_orb";
+
+export type UltimateTechId = "hyper_beam" | "super_nova" | "thunder_storm";
+
+export interface MovesetLoadout {
+  special1: SpecialTechId;
+  special2: SpecialTechId;
+  ultimate: UltimateTechId;
+}
 
 export interface CosmeticItem {
   id: string;
@@ -60,6 +70,8 @@ export interface WeaponDefinition {
 
 export interface AppearanceConfig {
   fighterName: string;
+  bodyStyle: 0 | 1 | 2;
+  faceStyle: number;
   skinColor: string;
   irisColor: string;
   hairStyle: string;
@@ -77,6 +89,24 @@ export interface AppearanceConfig {
   backStyle: string;
   backColor: string;
   auraStyle: string;
+  auraColor: string;
+  kiBlastColor: string;
+}
+
+export interface BaseSkinPreset {
+  id: string;
+  name: string;
+  bodyStyle: 0 | 1 | 2;
+  faceStyle: number;
+  skinColor: string;
+  irisColor: string;
+  hairStyle: string;
+  hairColor: string;
+  topStyle: string;
+  topColor: string;
+  bottomColor: string;
+  bootsColor: string;
+  glovesColor: string;
   auraColor: string;
   kiBlastColor: string;
 }
@@ -129,8 +159,47 @@ export interface DailyShopOffer {
   secondaryColor?: string;
 }
 
+export type DailyQuestKind =
+  | "pvp_wins"
+  | "br_kills"
+  | "boss_wins"
+  | "perfect_parries"
+  | "max_combo";
+
+export interface DailyQuestState {
+  questId: string;
+  kind: DailyQuestKind;
+  title: string;
+  target: number;
+  progress: number;
+  rewardZeni: number;
+  rewardPassXp: number;
+  claimed: boolean;
+}
+
+export interface BossRaidDef {
+  id: string;
+  name: string;
+  title: string;
+  difficulty: "Normal" | "Difficile" | "Extreme" | "Divin" | "Mythique";
+  portraitKey: "neff" | "bushido" | "inazuma" | "dark_neff" | "black_crystal";
+  mapId: MapId;
+  hpMultiplier: number;
+  forceMultiplier: number;
+  rewardZeni: number;
+  rewardPassXp: number;
+  hairStyle: string;
+  hairColor: string;
+  topStyle: string;
+  topColor: string;
+  backStyle: string;
+  backColor: string;
+  auraColor: string;
+  weapon: WeaponId;
+}
+
 export interface PassRewardDef {
-  kind: "ryoki" | "skill_points" | "cosmetic";
+  kind: "zeni" | "skill_points" | "cosmetic";
   amount?: number;
   itemId?: string;
   label: string;
@@ -163,7 +232,13 @@ export interface RyokiProfile {
   discordId: string | null;
   username: string;
   avatar: string | null;
+  /** Real Zeni balance synced with the leveling system (`bot.users.zeni` when Discord-linked). */
+  zeni: number;
+  /** Backwards-compatible alias of `zeni`. */
   ryoki: number;
+  zeniLinkedToBot: boolean;
+  clanTag: string;
+  loadout: MovesetLoadout;
   level: number;
   xp: number;
   xpForNextLevel: number;
@@ -190,12 +265,14 @@ export interface RyokiProfile {
   pvpLosses: number;
   brKills: number;
   brBestStreak: number;
+  bossWins: number;
   lastDailyRewardDate: string | null;
   totalSkillPointsBought: number;
   dailyRewardJustClaimed?: boolean;
   nextSkillPointCost: number;
   dailyShopDate: string;
   dailyShopOffers: DailyShopOffer[];
+  dailyQuests: DailyQuestState[];
   battlePass: BattlePassState;
   stats: ComputedStats;
 }
@@ -234,13 +311,16 @@ export interface ArenaMapDef {
 export interface LeaderboardRow {
   rank: number;
   username: string;
+  clanTag: string;
   avatar: string | null;
   level: number;
   evolutionRank: number;
+  zeni: number;
   ryoki: number;
   pvpWins: number;
   brKills: number;
   brBestStreak: number;
+  bossWins: number;
 }
 
 export type FighterAnimState =
@@ -266,14 +346,33 @@ export type GamepadFamily = "xbox" | "playstation" | "nintendo" | "generic";
 
 export interface GamepadSnapshot {
   connected: boolean;
+  connectedCount: number;
   name: string;
   family: GamepadFamily;
   index: number | null;
   activeInput: "keyboard" | "gamepad" | "touch";
 }
 
+export type BindableAction =
+  | "light"
+  | "medium"
+  | "heavy"
+  | "special"
+  | "ultimate"
+  | "guard"
+  | "charge"
+  | "superDash"
+  | "transform"
+  | "flyToggle";
+
+export interface ControlBindings {
+  keyboard: Record<BindableAction, string>;
+  gamepad: Record<BindableAction, number>;
+}
+
 export interface HudFighterSnapshot {
   name: string;
+  clanTag?: string;
   hp: number;
   maxHp: number;
   ki: number;
@@ -288,6 +387,13 @@ export interface HudFighterSnapshot {
   appearance: AppearanceConfig;
   transformation: TransformationConfig;
   portraitUrl?: string;
+  bossPhase?: 1 | 2;
+}
+
+export interface CombatTelemetry {
+  maxCombo: number;
+  perfectParries: number;
+  bossId?: string;
 }
 
 export interface CombatHudSnapshot {
@@ -301,6 +407,7 @@ export interface CombatHudSnapshot {
   brTotalEarned: number;
   lastFeed: string[];
   koBanner: string | null;
+  zeniBalance: number;
   ryokiBalance: number;
   canSprintMax: boolean;
   muted: boolean;
@@ -308,4 +415,6 @@ export interface CombatHudSnapshot {
   parryFlash: boolean;
   gamepad: GamepadSnapshot;
   evolutionTitle: string;
+  perfectParries: number;
+  maxCombo: number;
 }

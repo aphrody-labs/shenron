@@ -86,7 +86,7 @@ export function SkillTreePanel({
     !isMaxEvo &&
     !busy &&
     profile.level >= profile.nextEvolutionMinLevel &&
-    profile.ryoki >= profile.nextEvolutionCost;
+    profile.zeni >= profile.nextEvolutionCost;
 
   return (
     <div className="ra-gold-frame rounded-xl p-4 sm:p-6">

@@ -15,9 +15,17 @@ export async function POST(req: NextRequest): Promise<Response> {
     const body = (await req.json().catch(() => ({}))) as {
       appearance?: unknown;
       transformation?: unknown;
+      clanTag?: unknown;
+      loadout?: unknown;
     };
-    const profile = await saveCustomization(actor, body.appearance, body.transformation);
-    return NextResponse.json({ ok: true, profile }, { headers: { "cache-control": "no-store" } });
+    const profile = await saveCustomization(actor, body.appearance, body.transformation, {
+      ...(body.clanTag !== undefined ? { clanTag: body.clanTag } : {}),
+      ...(body.loadout !== undefined ? { loadout: body.loadout } : {}),
+    });
+    return NextResponse.json(
+      { ok: true, profile },
+      { headers: { "cache-control": "no-store" } },
+    );
   } catch (err) {
     console.error("[ryoki-arena/customize] POST failed:", err);
     return NextResponse.json(

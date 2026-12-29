@@ -1,16 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 import { BGM_URLS, SFX_URLS, type BgmKey, type SfxKey } from "./asset-manifest";
 
-/**
- * Pure real-asset audio manager for Dragon Pixel.
- * Plays only real .ogg/.wav files curated from the desktop dragonpixel archives — zero synthesis.
- */
 class DragonPixelAudioManager {
   private ctx: AudioContext | null = null;
   private buffers = new Map<SfxKey, AudioBuffer>();
   private loading = new Map<SfxKey, Promise<AudioBuffer | null>>();
   private bgmEl: HTMLAudioElement | null = null;
   private currentBgm: BgmKey | null = null;
+  private chargeLoopNode: AudioBufferSourceNode | null = null;
   private muted = false;
   private bgmMuted = false;
   private sfxVolume = 0.55;
@@ -50,6 +47,7 @@ class DragonPixelAudioManager {
 
   public toggleMute(): boolean {
     this.muted = !this.muted;
+    if (this.muted) this.setChargeLoop(false);
     if (this.bgmEl) {
       this.bgmEl.muted = this.muted || this.bgmMuted;
     }
@@ -77,14 +75,8 @@ class DragonPixelAudioManager {
     if (!ctx) return null;
 
     const promise = fetch(SFX_URLS[key])
-      .then((res) => {
-        if (!res.ok) return null;
-        return res.arrayBuffer();
-      })
-      .then((arr) => {
-        if (!arr) return null;
-        return ctx.decodeAudioData(arr);
-      })
+      .then((res) => (res.ok ? res.arrayBuffer() : null))
+      .then((arr) => (arr ? ctx.decodeAudioData(arr) : null))
       .then((buf) => {
         if (buf) this.buffers.set(key, buf);
         this.loading.delete(key);
@@ -115,16 +107,50 @@ class DragonPixelAudioManager {
       "fly",
       "teleport",
       "charge_start",
+      "charge_loop",
       "kiblast",
       "beam",
       "explosion",
+      "explosion_mega",
       "transform",
       "ui_select",
       "buy",
       "level_up",
     ];
-    for (const k of keys) {
-      void this.loadBuffer(k);
+    for (const k of keys) void this.loadBuffer(k);
+  }
+
+  public setChargeLoop(active: boolean): void {
+    if (!active || this.muted) {
+      if (this.chargeLoopNode) {
+        try {
+          this.chargeLoopNode.stop();
+        } catch {
+          // ignore
+        }
+        this.chargeLoopNode = null;
+      }
+      return;
+    }
+    if (this.chargeLoopNode) return;
+    const ctx = this.ensureContext();
+    const buf = this.buffers.get("charge_loop");
+    if (!ctx || !buf) {
+      void this.loadBuffer("charge_loop");
+      return;
+    }
+    try {
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      const gain = ctx.createGain();
+      gain.gain.value = this.sfxVolume * 0.42;
+      src.connect(gain);
+      gain.connect(ctx.destination);
+      src.start(0);
+      this.chargeLoopNode = src;
+    } catch {
+      // ignore
     }
   }
 
@@ -157,16 +183,13 @@ class DragonPixelAudioManager {
         gain.connect(ctx.destination);
         src.start(0);
       } catch {
-        // Ignore audio scheduling errors when tab is backgrounded
+        // ignore
       }
     };
 
     const existing = this.buffers.get(key);
-    if (existing) {
-      playBuf(existing);
-    } else {
-      void this.loadBuffer(key).then(playBuf);
-    }
+    if (existing) playBuf(existing);
+    else void this.loadBuffer(key).then(playBuf);
   }
 
   public playBgm(key: BgmKey): void {
@@ -191,6 +214,7 @@ class DragonPixelAudioManager {
   }
 
   public stopBgm(): void {
+    this.setChargeLoop(false);
     if (this.bgmEl) {
       try {
         this.bgmEl.pause();

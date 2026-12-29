@@ -2,7 +2,7 @@
 "use client";
 
 import { useState } from "react";
-import { Award, CheckCircle2, Coins, Crown, Gift, Lock, Sparkles } from "lucide-react";
+import { Award, CheckCircle2, Coins, Crown, Gift, Lock, Sparkles, Target } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { RIVAL_PORTRAITS } from "@/lib/ryoki-arena/asset-manifest";
 import { dragonPixelAudio } from "@/lib/ryoki-arena/audio-engine";
@@ -13,6 +13,7 @@ interface BattlePassPanelProps {
   profile: RyokiProfile;
   onUpgradePremium: () => Promise<string>;
   onClaimTier: (tier: number, track: "free" | "premium") => Promise<string>;
+  onClaimQuest: (questId: string) => Promise<string>;
   onClose: () => void;
 }
 
@@ -20,6 +21,7 @@ export function BattlePassPanel({
   profile,
   onUpgradePremium,
   onClaimTier,
+  onClaimQuest,
   onClose,
 }: BattlePassPanelProps) {
   const t = useTranslations("ryokiArena");
@@ -62,6 +64,20 @@ export function BattlePassPanel({
     }
   }
 
+  async function handleClaimQuest(questId: string, title: string) {
+    setBusyKey(questId);
+    setFeedback(null);
+    try {
+      const msg = await onClaimQuest(questId);
+      dragonPixelAudio.playSfx("level_up", { volume: 0.8 });
+      setFeedback(`${title} : ${msg}`);
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : t("errorGeneric"));
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
   return (
     <div className="ra-gold-frame rounded-xl p-4 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -76,9 +92,81 @@ export function BattlePassPanel({
         </div>
         <div className="flex items-center gap-2 rounded-full border-2 border-amber-400 bg-slate-950 px-4 py-1 text-sm font-black text-amber-300">
           <Coins className="h-4 w-4" />
-          {`${profile.ryoki} ${t("ryoki")}`}
+          {`${profile.zeni} ${t("zeni")}`}
         </div>
       </div>
+
+      {/* Daily Quests / Missions Section */}
+      {profile.dailyQuests && profile.dailyQuests.length > 0 && (
+        <div className="mb-5 rounded-xl border-2 border-sky-400/70 bg-slate-950/90 p-4">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-2 text-sm font-black uppercase text-sky-300">
+                <Target className="h-4 w-4 text-amber-300" />
+                {t("questsTitle")}
+              </div>
+              <p className="text-[11px] text-slate-300">{t("questsSubtitle")}</p>
+            </div>
+          </div>
+
+          <div className="grid gap-2.5 sm:grid-cols-3">
+            {profile.dailyQuests.map((q) => {
+              const qPct = Math.min(100, Math.round((q.progress / Math.max(1, q.target)) * 100));
+              const canClaim = !q.claimed && q.progress >= q.target;
+              return (
+                <div
+                  key={q.questId}
+                  className={`flex flex-col justify-between rounded-lg border-2 p-3 ${
+                    q.claimed
+                      ? "border-emerald-500/40 bg-emerald-950/20"
+                      : canClaim
+                        ? "border-amber-300 bg-amber-950/35"
+                        : "border-slate-700 bg-slate-900/90"
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-black text-white">{q.title}</span>
+                      <span className="text-[11px] font-black text-sky-300">
+                        {`${q.progress}/${q.target}`}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-800">
+                      <div
+                        className="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all"
+                        style={{ width: `${qPct}%` }}
+                      />
+                    </div>
+                    <div className="mt-1.5 text-[10px] font-bold text-amber-300">
+                      {t("questsReward", { zeni: q.rewardZeni, xp: q.rewardPassXp })}
+                    </div>
+                  </div>
+                  <div className="mt-2.5">
+                    {q.claimed ? (
+                      <span className="inline-flex items-center gap-1 rounded bg-emerald-600/30 px-2.5 py-0.5 text-[10px] font-black uppercase text-emerald-300">
+                        <CheckCircle2 className="h-3 w-3" /> {t("questsClaimed")}
+                      </span>
+                    ) : canClaim ? (
+                      <button
+                        type="button"
+                        disabled={busyKey !== null}
+                        onClick={() => handleClaimQuest(q.questId, q.title)}
+                        className="ra-btn-pill ra-btn-gold w-full py-1 text-[10px]"
+                      >
+                        {busyKey === q.questId ? "..." : t("questsClaim")}
+                      </button>
+                    ) : (
+                      <span className="text-[10px] font-bold uppercase text-slate-400">
+                        {t("questsInProgress")}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Progress & Premium unlock banner */}
       <div className="mb-5 grid gap-3 lg:grid-cols-[1fr_auto]">
@@ -123,7 +211,7 @@ export function BattlePassPanel({
           ) : (
             <button
               type="button"
-              disabled={busyKey !== null || profile.ryoki < bp.premiumPrice}
+              disabled={busyKey !== null || profile.zeni < bp.premiumPrice}
               onClick={handleUpgrade}
               className="ra-btn-pill ra-btn-gold mt-2 flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs disabled:opacity-50"
             >

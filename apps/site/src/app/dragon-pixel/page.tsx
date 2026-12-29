@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Dragon Pixel — Combat Pixel Platformer | Dragon Ball FR",
   description:
-    "Jeu de combat 2D pixel art inspire de Dragon Ball FighterZ, Dragon Crystal et Warriors of the Universe : vol de ki, customisation, transformations, boutique Ryoki et arbre de competences.",
+    "Jeu de combat 2D pixel art inspire de Dragon Ball FighterZ, Dragon Crystal et Warriors of the Universe : vol de ki, customisation, transformations, boutique Zeni, Boss Raid, 2J local et arbre de competences.",
 };
 
 export default async function DragonPixelPage() {

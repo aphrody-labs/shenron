@@ -18,10 +18,12 @@ import {
 } from "../src/lib/ryoki-arena/asset-manifest";
 import {
   ARENA_MAPS,
+  BASE_SKIN_PRESETS,
   BASE_STATS,
   BATTLE_PASS_MAX_TIER,
   BATTLE_PASS_TIERS,
   BATTLE_PASS_XP_PER_TIER,
+  BOSS_RAIDS,
   COSMETIC_CATALOG,
   DAILY_LOGIN_REWARD,
   PASSIVE_SKILLS,
@@ -31,10 +33,14 @@ import {
   PVP_WIN_NET_DELTA,
   RARITY_PRICES,
   SKILL_SLOTS,
+  SPECIAL_TECHNIQUES,
   STARTING_RYOKI,
+  STARTING_ZENI,
   TORI_KYO_MIN_LEVEL,
+  ULTIMATE_TECHNIQUES,
   WEAPON_ORDER,
   battleRoyaleKillReward,
+  buildDailyQuests,
   buildDailyShopOffers,
   computeBattlePassState,
   computeStats,
@@ -42,9 +48,16 @@ import {
   evolutionRankTitle,
   evolutionUpgradeCost,
   sanitizeAppearance,
+  sanitizeClanTag,
+  sanitizeLoadout,
   sanitizeTransformation,
 } from "../src/lib/ryoki-arena/catalog";
-import { detectGamepadFamily, gamepadButtonLabels } from "../src/lib/ryoki-arena/gamepad-manager";
+import {
+  BINDABLE_ACTION_LIST,
+  DEFAULT_CONTROL_BINDINGS,
+  detectGamepadFamily,
+  gamepadButtonLabels,
+} from "../src/lib/ryoki-arena/gamepad-manager";
 
 describe("Ryoki Arena — economy, progression, daily shop, pass & real assets", () => {
   it("matches exact starting economy, daily login reward & PvP stakes", () => {
@@ -282,5 +295,45 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
     );
     expect(passRoute).toContain("try {");
     expect(passRoute).toContain("catch (");
+
+    const questsRoute = readFileSync(
+      join(srcRoot, "app", "api", "ryoki-arena", "quests", "route.ts"),
+      "utf8",
+    );
+    expect(questsRoute).toContain("claimDailyQuest");
+    expect(dbCore).toContain("bot.users");
+    expect(dbCore).toContain("notifyBotProfileSync");
+  });
+
+  it("supports V3 Zeni economy, editable base skin presets, boss raids, daily quests, loadouts & control remapping", () => {
+    expect(STARTING_ZENI).toBe(100);
+    expect(STARTING_RYOKI).toBe(STARTING_ZENI);
+    expect(BASE_SKIN_PRESETS.length).toBeGreaterThanOrEqual(7);
+    expect(BOSS_RAIDS.length).toBe(5);
+    expect(SPECIAL_TECHNIQUES.length).toBe(4);
+    expect(ULTIMATE_TECHNIQUES.length).toBe(3);
+
+    const quests = buildDailyQuests("2026-12-29");
+    expect(quests.length).toBe(3);
+    expect(quests).toEqual(buildDailyQuests("2026-12-29"));
+    for (const q of quests) {
+      expect(q.rewardZeni).toBeGreaterThan(0);
+      expect(q.rewardPassXp).toBeGreaterThan(0);
+    }
+
+    expect(sanitizeClanTag("  dbfr!@#999 ")).toBe("DBFR99");
+    expect(sanitizeLoadout({ special1: "spirit_orb", special2: "invalid", ultimate: "super_nova" })).toEqual({
+      special1: "spirit_orb",
+      special2: "rift_wave",
+      ultimate: "super_nova",
+    });
+
+    const skinApp = sanitizeAppearance({ bodyStyle: 2, faceStyle: 4 }, [], "Tester");
+    expect(skinApp.bodyStyle).toBe(2);
+    expect(skinApp.faceStyle).toBe(4);
+
+    expect(BINDABLE_ACTION_LIST.length).toBe(10);
+    expect(DEFAULT_CONTROL_BINDINGS.keyboard.light).toBe("KeyJ");
+    expect(DEFAULT_CONTROL_BINDINGS.gamepad.light).toBe(2);
   });
 });

@@ -6,7 +6,13 @@ import type { GameMode, MapId } from "@/lib/ryoki-arena/types";
 
 export const dynamic = "force-dynamic";
 
-const VALID_MODES = new Set<GameMode>(["pvp", "battle_royale", "training"]);
+const VALID_MODES = new Set<GameMode>([
+  "pvp",
+  "battle_royale",
+  "boss_raid",
+  "local_2p",
+  "training",
+]);
 const VALID_MAPS = new Set<MapId>([
   "namek_violet",
   "lava_cave",
@@ -29,6 +35,9 @@ export async function POST(req: NextRequest): Promise<Response> {
       streak?: number;
       opponentName?: string;
       mapId?: MapId;
+      bossId?: string;
+      maxCombo?: number;
+      perfectParries?: number;
     };
     if (!body.mode || !VALID_MODES.has(body.mode)) {
       return NextResponse.json({ ok: false, error: "invalid_mode" }, { status: 400 });
@@ -43,6 +52,9 @@ export async function POST(req: NextRequest): Promise<Response> {
       streak: body.streak,
       opponentName: body.opponentName,
       mapId,
+      bossId: body.bossId,
+      maxCombo: body.maxCombo,
+      perfectParries: body.perfectParries,
     });
     if (!settled.ok) {
       return NextResponse.json(

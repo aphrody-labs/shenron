@@ -3,22 +3,26 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import type { CurrentUser } from "@/lib/current-user-cache";
+import { ensureBotUserRow, notifyBotProfileSync } from "@/lib/profile-card-studio-db";
 import {
   BATTLE_PASS_PREMIUM_PRICE,
   BATTLE_PASS_TIERS,
+  BOSS_BY_ID,
   COSMETIC_BY_ID,
   DAILY_LOGIN_REWARD,
   DEFAULT_APPEARANCE,
+  DEFAULT_LOADOUT,
   DEFAULT_TRANSFORMATION,
   MAX_EVOLUTION_RANK,
   PASSIVE_SKILLS,
   PVP_LOSS_NET_DELTA,
   PVP_STAKE,
   PVP_WIN_NET_DELTA,
-  STARTING_RYOKI,
+  STARTING_ZENI,
   TORI_KYO_MIN_LEVEL,
   WEAPON_ORDER,
   battleRoyaleKillReward,
+  buildDailyQuests,
   buildDailyShopOffers,
   computeBattlePassState,
   computeStats,
@@ -26,6 +30,8 @@ import {
   evolutionMinLevel,
   evolutionUpgradeCost,
   sanitizeAppearance,
+  sanitizeClanTag,
+  sanitizeLoadout,
   sanitizeTransformation,
   sanitizeWeaponMastery,
   skillPointPurchaseCost,
@@ -117,6 +123,10 @@ export async function ensureRyokiArenaSchema(): Promise<void> {
           passive_combo_level INTEGER NOT NULL DEFAULT 0,
           passive_ki_regen_level INTEGER NOT NULL DEFAULT 0,
           passive_parry_level INTEGER NOT NULL DEFAULT 0,
+          clan_tag TEXT NOT NULL DEFAULT '',
+          loadout JSONB NOT NULL DEFAULT '{"special1":"ki_volley","special2":"rift_wave","ultimate":"hyper_beam"}'::jsonb,
+          daily_quests_state JSONB NOT NULL DEFAULT '{}'::jsonb,
+          boss_wins INTEGER NOT NULL DEFAULT 0,
           weapon_mastery JSONB NOT NULL DEFAULT '{"epee":0,"katana":0,"pistolet":0,"faux":0,"lance":0,"gants":0}'::jsonb,
           equipped_weapon TEXT NOT NULL DEFAULT 'none',
           owned_cosmetics JSONB NOT NULL DEFAULT '[]'::jsonb,
@@ -147,7 +157,11 @@ export async function ensureRyokiArenaSchema(): Promise<void> {
           ADD COLUMN IF NOT EXISTS pass_xp INTEGER NOT NULL DEFAULT 0,
           ADD COLUMN IF NOT EXISTS pass_premium BOOLEAN NOT NULL DEFAULT FALSE,
           ADD COLUMN IF NOT EXISTS pass_claimed_free JSONB NOT NULL DEFAULT '[]'::jsonb,
-          ADD COLUMN IF NOT EXISTS pass_claimed_premium JSONB NOT NULL DEFAULT '[]'::jsonb
+          ADD COLUMN IF NOT EXISTS pass_claimed_premium JSONB NOT NULL DEFAULT '[]'::jsonb,
+          ADD COLUMN IF NOT EXISTS clan_tag TEXT NOT NULL DEFAULT '',
+          ADD COLUMN IF NOT EXISTS loadout JSONB NOT NULL DEFAULT '{"special1":"ki_volley","special2":"rift_wave","ultimate":"hyper_beam"}'::jsonb,
+          ADD COLUMN IF NOT EXISTS daily_quests_state JSONB NOT NULL DEFAULT '{}'::jsonb,
+          ADD COLUMN IF NOT EXISTS boss_wins INTEGER NOT NULL DEFAULT 0
       `);
       await db.execute(sql`
         CREATE TABLE IF NOT EXISTS public.ryoki_arena_matches (
@@ -171,6 +185,114 @@ export async function ensureRyokiArenaSchema(): Promise<void> {
   await schemaReady;
 }
 
+/**
+ * Authoritative Zeni wallet backed by `bot.users.zeni` (the Discord/site leveling system)
+ * for Discord-linked accounts, with graceful fallback to local profile balance otherwise.
+ */
+async function readAuthoritativeZeni(
+  actor: RyokiActor,
+  localFallback: number,
+): Promise<{ zeni: number; linked: boolean }> {
+  if (!actor.discordId) {
+    return { zeni: Math.max(0, Math.floor(localFallback)), linked: false };
+  }
+  try {
+    await ensureBotUserRow(actor.discordId, actor.username);
+    const res = await db.execute(sql`
+      SELECT zeni, clock_timestamp() AS _fresh
+      FROM bot.users
+      WHERE id = ${actor.discordId}
+      LIMIT 1
+    `);
+    const row = rowsOf<{ zeni?: number | string | null }>(res)[0];
+    if (row) {
+      const z = Math.max(0, Math.floor(Number(row.zeni) || 0));
+      return { zeni: z, linked: true };
+    }
+  } catch {
+    // Fall back to local column if bot schema is unavailable in isolated test DB
+  }
+  return { zeni: Math.max(0, Math.floor(localFallback)), linked: false };
+}
+
+async function adjustZeni(
+  actor: RyokiActor,
+  delta: number,
+  reason: string,
+): Promise<{ ok: true; zeni: number } | { ok: false; error: "insufficient_zeni" }> {
+  if (delta === 0) {
+    const cur = await readAuthoritativeZeni(actor, 0);
+    return { ok: true, zeni: cur.zeni };
+  }
+
+  if (actor.discordId) {
+    try {
+      await ensureBotUserRow(actor.discordId, actor.username);
+      const nowMs = Date.now();
+      if (delta < 0) {
+        const cost = Math.abs(delta);
+        const deb = await db.execute(sql`
+          UPDATE bot.users
+          SET zeni = zeni - ${cost},
+              updated_at = GREATEST(COALESCE(updated_at, 0) + 1, ${nowMs})
+          WHERE id = ${actor.discordId} AND COALESCE(zeni, 0) >= ${cost}
+          RETURNING zeni
+        `);
+        const row = rowsOf<{ zeni?: number | string }>(deb)[0];
+        if (!row) return { ok: false, error: "insufficient_zeni" };
+        const nextZeni = Math.max(0, Math.floor(Number(row.zeni) || 0));
+        await db.execute(sql`
+          UPDATE public.ryoki_arena_profiles
+          SET ryoki = ${nextZeni}, updated_at = CURRENT_TIMESTAMP
+          WHERE user_id = ${actor.userId}
+        `);
+        await notifyBotProfileSync(actor.discordId, `dragon_pixel:${reason}`);
+        return { ok: true, zeni: nextZeni };
+      }
+      const cred = await db.execute(sql`
+        UPDATE bot.users
+        SET zeni = COALESCE(zeni, 0) + ${delta},
+            updated_at = GREATEST(COALESCE(updated_at, 0) + 1, ${nowMs})
+        WHERE id = ${actor.discordId}
+        RETURNING zeni
+      `);
+      const row = rowsOf<{ zeni?: number | string }>(cred)[0];
+      const nextZeni = Math.max(0, Math.floor(Number(row?.zeni) || 0));
+      await db.execute(sql`
+        UPDATE public.ryoki_arena_profiles
+        SET ryoki = ${nextZeni}, updated_at = CURRENT_TIMESTAMP
+        WHERE user_id = ${actor.userId}
+      `);
+      await notifyBotProfileSync(actor.discordId, `dragon_pixel:${reason}`);
+      return { ok: true, zeni: nextZeni };
+    } catch {
+      // Fallback to local wallet
+    }
+  }
+
+  // Local wallet fallback for non-Discord sessions
+  if (delta < 0) {
+    const cost = Math.abs(delta);
+    const deb = await db.execute(sql`
+      UPDATE public.ryoki_arena_profiles
+      SET ryoki = ryoki - ${cost}, updated_at = CURRENT_TIMESTAMP
+      WHERE user_id = ${actor.userId} AND ryoki >= ${cost}
+      RETURNING ryoki
+    `);
+    const row = rowsOf<{ ryoki?: number }>(deb)[0];
+    if (!row) return { ok: false, error: "insufficient_zeni" };
+    return { ok: true, zeni: Math.max(0, Number(row.ryoki) || 0) };
+  }
+  const cred = await db.execute(sql`
+    UPDATE public.ryoki_arena_profiles
+    SET ryoki = ryoki + ${delta}, updated_at = CURRENT_TIMESTAMP
+    WHERE user_id = ${actor.userId}
+    RETURNING ryoki
+  `);
+  const row = rowsOf<{ ryoki?: number }>(cred)[0];
+  return { ok: true, zeni: Math.max(0, Number(row?.ryoki) || 0) };
+}
+
 interface RawProfileRow {
   user_id: string;
   discord_id: string | null;
@@ -191,6 +313,10 @@ interface RawProfileRow {
   passive_combo_level?: number;
   passive_ki_regen_level?: number;
   passive_parry_level?: number;
+  clan_tag?: string;
+  loadout?: unknown;
+  daily_quests_state?: unknown;
+  boss_wins?: number;
   weapon_mastery: unknown;
   equipped_weapon: string;
   owned_cosmetics: unknown;
@@ -209,13 +335,22 @@ interface RawProfileRow {
   total_skill_points_bought: number;
 }
 
-function mapRowToProfile(row: RawProfileRow, dailyRewardJustClaimed = false): RyokiProfile {
+function mapRowToProfile(
+  row: RawProfileRow,
+  zeniBalance: number,
+  zeniLinkedToBot: boolean,
+  dailyRewardJustClaimed = false,
+): RyokiProfile {
   const today = todayUtcKey();
   const ownedCosmetics = parseJson<string[]>(row.owned_cosmetics, []).filter(
     (x) => typeof x === "string",
   );
   const dailyClaims = parseJson<string[]>(row.daily_shop_claims, []).filter(
     (x) => typeof x === "string" && x.startsWith(`daily:${today}:`),
+  );
+  const questsRaw = parseJson<Record<string, { progress?: number; claimed?: boolean }>>(
+    row.daily_quests_state,
+    {},
   );
   const claimedFree = parseJson<number[]>(row.pass_claimed_free, []).filter(
     (n) => typeof n === "number" && Number.isFinite(n),
@@ -257,7 +392,11 @@ function mapRowToProfile(row: RawProfileRow, dailyRewardJustClaimed = false): Ry
     discordId: row.discord_id,
     username: row.username,
     avatar: row.avatar,
-    ryoki: Math.max(0, Number(row.ryoki) || 0),
+    zeni: zeniBalance,
+    ryoki: zeniBalance,
+    zeniLinkedToBot,
+    clanTag: sanitizeClanTag(row.clan_tag),
+    loadout: sanitizeLoadout(parseJson(row.loadout, DEFAULT_LOADOUT)),
     level,
     xp: Math.max(0, Number(row.xp) || 0),
     xpForNextLevel: xpRequiredForLevel(level),
@@ -284,12 +423,14 @@ function mapRowToProfile(row: RawProfileRow, dailyRewardJustClaimed = false): Ry
     pvpLosses: Math.max(0, Number(row.pvp_losses) || 0),
     brKills: Math.max(0, Number(row.br_kills) || 0),
     brBestStreak: Math.max(0, Number(row.br_best_streak) || 0),
+    bossWins: Math.max(0, Number(row.boss_wins) || 0),
     lastDailyRewardDate: row.last_daily_reward_date,
     totalSkillPointsBought,
     dailyRewardJustClaimed,
     nextSkillPointCost: skillPointPurchaseCost(totalSkillPointsBought),
     dailyShopDate: today,
     dailyShopOffers: buildDailyShopOffers(today, ownedCosmetics, dailyClaims),
+    dailyQuests: buildDailyQuests(today, questsRaw),
     battlePass: computeBattlePassState({
       xp: Math.max(0, Number(row.pass_xp) || 0),
       premiumUnlocked: Boolean(row.pass_premium),
@@ -336,7 +477,7 @@ export async function getOrCreateProfile(actor: RyokiActor): Promise<RyokiProfil
         pass_xp, appearance, transformation, last_daily_reward_date
       ) VALUES (
         ${actor.userId}, ${actor.discordId}, ${actor.username}, ${actor.avatar},
-        ${STARTING_RYOKI}, 1, 0, 1, FALSE,
+        ${STARTING_ZENI}, 1, 0, 1, FALSE,
         80, ${initialAppearance}::jsonb, ${initialTransform}::jsonb, ${today}
       )
       ON CONFLICT (user_id) DO UPDATE
@@ -345,10 +486,10 @@ export async function getOrCreateProfile(actor: RyokiActor): Promise<RyokiProfil
     `);
     row = rowsOf<RawProfileRow>(insertedRes)[0];
   } else if (row.last_daily_reward_date !== today) {
+    await adjustZeni(actor, DAILY_LOGIN_REWARD, "daily_login");
     const updatedRes = await db.execute(sql`
       UPDATE public.ryoki_arena_profiles
       SET
-        ryoki = ryoki + ${DAILY_LOGIN_REWARD},
         pass_xp = pass_xp + 80,
         last_daily_reward_date = ${today},
         username = ${actor.username},
@@ -380,22 +521,39 @@ export async function getOrCreateProfile(actor: RyokiActor): Promise<RyokiProfil
   if (!row) {
     throw new Error("profile_not_found_after_upsert");
   }
-  return mapRowToProfile(row, dailyClaimed);
+
+  const wallet = await readAuthoritativeZeni(actor, Number(row.ryoki) || 0);
+  return mapRowToProfile(row, wallet.zeni, wallet.linked, dailyClaimed);
 }
 
 export async function saveCustomization(
   actor: RyokiActor,
   appearanceInput: unknown,
   transformationInput: unknown,
+  extras?: { clanTag?: unknown; loadout?: unknown },
 ): Promise<RyokiProfile> {
   const profile = await getOrCreateProfile(actor);
-  const appearance = sanitizeAppearance(appearanceInput, profile.ownedCosmetics, profile.username);
-  const transformation = sanitizeTransformation(transformationInput, profile.ownedCosmetics);
+  const appearance = sanitizeAppearance(
+    appearanceInput,
+    profile.ownedCosmetics,
+    profile.username,
+  );
+  const transformation = sanitizeTransformation(
+    transformationInput,
+    profile.ownedCosmetics,
+  );
+  const clanTag =
+    extras && "clanTag" in extras ? sanitizeClanTag(extras.clanTag) : profile.clanTag;
+  const loadout =
+    extras && "loadout" in extras ? sanitizeLoadout(extras.loadout) : profile.loadout;
+
   await db.execute(sql`
     UPDATE public.ryoki_arena_profiles
     SET
       appearance = ${JSON.stringify(appearance)}::jsonb,
       transformation = ${JSON.stringify(transformation)}::jsonb,
+      clan_tag = ${clanTag},
+      loadout = ${JSON.stringify(loadout)}::jsonb,
       updated_at = CURRENT_TIMESTAMP
     WHERE user_id = ${actor.userId}
   `);
@@ -413,13 +571,11 @@ export async function buyCosmeticOrSkillPoint(
 
   if (payload.kind === "skill_point") {
     const cost = profile.nextSkillPointCost;
-    if (profile.ryoki < cost) {
-      return { ok: false, error: "insufficient_ryoki", status: 400 };
-    }
+    const deb = await adjustZeni(actor, -cost, "buy_skill_point");
+    if (!deb.ok) return { ok: false, error: "insufficient_zeni", status: 400 };
     await db.execute(sql`
       UPDATE public.ryoki_arena_profiles
       SET
-        ryoki = ryoki - ${cost},
         skill_points = skill_points + 1,
         total_skill_points_bought = total_skill_points_bought + 1,
         updated_at = CURRENT_TIMESTAMP
@@ -432,9 +588,8 @@ export async function buyCosmeticOrSkillPoint(
     const offer = profile.dailyShopOffers.find((o) => o.offerId === payload.offerId);
     if (!offer) return { ok: false, error: "invalid_daily_offer", status: 400 };
     if (offer.purchased) return { ok: false, error: "already_purchased_today", status: 409 };
-    if (profile.ryoki < offer.price) {
-      return { ok: false, error: "insufficient_ryoki", status: 400 };
-    }
+    const deb = await adjustZeni(actor, -offer.price, `daily:${offer.kind}`);
+    if (!deb.ok) return { ok: false, error: "insufficient_zeni", status: 400 };
 
     const today = profile.dailyShopDate;
     const rawRes = await db.execute(sql`
@@ -455,7 +610,6 @@ export async function buyCosmeticOrSkillPoint(
       await db.execute(sql`
         UPDATE public.ryoki_arena_profiles
         SET
-          ryoki = ryoki - ${offer.price},
           owned_cosmetics = ${JSON.stringify(updatedOwned)}::jsonb,
           daily_shop_claims = ${JSON.stringify(nextClaims)}::jsonb,
           updated_at = CURRENT_TIMESTAMP
@@ -465,7 +619,6 @@ export async function buyCosmeticOrSkillPoint(
       await db.execute(sql`
         UPDATE public.ryoki_arena_profiles
         SET
-          ryoki = ryoki - ${offer.price},
           skill_points = skill_points + 2,
           daily_shop_claims = ${JSON.stringify(nextClaims)}::jsonb,
           updated_at = CURRENT_TIMESTAMP
@@ -475,7 +628,6 @@ export async function buyCosmeticOrSkillPoint(
       await db.execute(sql`
         UPDATE public.ryoki_arena_profiles
         SET
-          ryoki = ryoki - ${offer.price},
           pass_xp = pass_xp + 300,
           daily_shop_claims = ${JSON.stringify(nextClaims)}::jsonb,
           updated_at = CURRENT_TIMESTAMP
@@ -490,15 +642,13 @@ export async function buyCosmeticOrSkillPoint(
   if (item.rarity === "base" || profile.ownedCosmetics.includes(item.id)) {
     return { ok: false, error: "already_owned", status: 409 };
   }
-  if (profile.ryoki < item.price) {
-    return { ok: false, error: "insufficient_ryoki", status: 400 };
-  }
+  const deb = await adjustZeni(actor, -item.price, `buy:${item.id}`);
+  if (!deb.ok) return { ok: false, error: "insufficient_zeni", status: 400 };
 
   const updatedOwned = [...profile.ownedCosmetics, item.id];
   await db.execute(sql`
     UPDATE public.ryoki_arena_profiles
     SET
-      ryoki = ryoki - ${item.price},
       owned_cosmetics = ${JSON.stringify(updatedOwned)}::jsonb,
       updated_at = CURRENT_TIMESTAMP
     WHERE user_id = ${actor.userId}
@@ -521,18 +671,15 @@ export async function applySkillTreeAction(
     if (profile.evolutionRank >= MAX_EVOLUTION_RANK) {
       return { ok: false, error: "max_evolution_reached", status: 409 };
     }
-    const cost = profile.nextEvolutionCost;
-    const minLvl = profile.nextEvolutionMinLevel;
-    if (profile.level < minLvl) {
+    if (profile.level < profile.nextEvolutionMinLevel) {
       return { ok: false, error: "evolution_level_required", status: 400 };
     }
-    if (profile.ryoki < cost) {
-      return { ok: false, error: "insufficient_ryoki", status: 400 };
-    }
+    const deb = await adjustZeni(actor, -profile.nextEvolutionCost, "evolve_character");
+    if (!deb.ok) return { ok: false, error: "insufficient_zeni", status: 400 };
+
     await db.execute(sql`
       UPDATE public.ryoki_arena_profiles
       SET
-        ryoki = ryoki - ${cost},
         evolution_rank = evolution_rank + 1,
         skill_points = skill_points + 1,
         pass_xp = pass_xp + 75,
@@ -577,7 +724,6 @@ export async function applySkillTreeAction(
     return { ok: true, profile: await getOrCreateProfile(actor) };
   }
 
-  // Upgrade actions require unlocked tree + 1 skill point
   if (!profile.skillTreeUnlocked) {
     return { ok: false, error: "tree_locked", status: 400 };
   }
@@ -634,41 +780,29 @@ export async function applySkillTreeAction(
   if (body.slot === "hp") {
     await db.execute(sql`
       UPDATE public.ryoki_arena_profiles
-      SET
-        skill_points = skill_points - 1,
-        stat_hp_upgrades = stat_hp_upgrades + 1,
-        stat_competence_level = stat_competence_level + 1,
-        updated_at = CURRENT_TIMESTAMP
+      SET skill_points = skill_points - 1, stat_hp_upgrades = stat_hp_upgrades + 1,
+          stat_competence_level = stat_competence_level + 1, updated_at = CURRENT_TIMESTAMP
       WHERE user_id = ${actor.userId}
     `);
   } else if (body.slot === "force") {
     await db.execute(sql`
       UPDATE public.ryoki_arena_profiles
-      SET
-        skill_points = skill_points - 1,
-        stat_force_upgrades = stat_force_upgrades + 1,
-        stat_competence_level = stat_competence_level + 1,
-        updated_at = CURRENT_TIMESTAMP
+      SET skill_points = skill_points - 1, stat_force_upgrades = stat_force_upgrades + 1,
+          stat_competence_level = stat_competence_level + 1, updated_at = CURRENT_TIMESTAMP
       WHERE user_id = ${actor.userId}
     `);
   } else if (body.slot === "vitesse") {
     await db.execute(sql`
       UPDATE public.ryoki_arena_profiles
-      SET
-        skill_points = skill_points - 1,
-        stat_speed_upgrades = stat_speed_upgrades + 1,
-        stat_competence_level = stat_competence_level + 1,
-        updated_at = CURRENT_TIMESTAMP
+      SET skill_points = skill_points - 1, stat_speed_upgrades = stat_speed_upgrades + 1,
+          stat_competence_level = stat_competence_level + 1, updated_at = CURRENT_TIMESTAMP
       WHERE user_id = ${actor.userId}
     `);
   } else if (body.slot === "ki") {
     await db.execute(sql`
       UPDATE public.ryoki_arena_profiles
-      SET
-        skill_points = skill_points - 1,
-        stat_ki_upgrades = stat_ki_upgrades + 1,
-        stat_competence_level = stat_competence_level + 1,
-        updated_at = CURRENT_TIMESTAMP
+      SET skill_points = skill_points - 1, stat_ki_upgrades = stat_ki_upgrades + 1,
+          stat_competence_level = stat_competence_level + 1, updated_at = CURRENT_TIMESTAMP
       WHERE user_id = ${actor.userId}
     `);
   } else if (body.slot === "armes") {
@@ -685,12 +819,9 @@ export async function applySkillTreeAction(
     const nextEquipped = profile.equippedWeapon === "none" ? chosen : profile.equippedWeapon;
     await db.execute(sql`
       UPDATE public.ryoki_arena_profiles
-      SET
-        skill_points = skill_points - 1,
-        weapon_mastery = ${JSON.stringify(nextMastery)}::jsonb,
-        equipped_weapon = ${nextEquipped},
-        stat_competence_level = stat_competence_level + 1,
-        updated_at = CURRENT_TIMESTAMP
+      SET skill_points = skill_points - 1, weapon_mastery = ${JSON.stringify(nextMastery)}::jsonb,
+          equipped_weapon = ${nextEquipped}, stat_competence_level = stat_competence_level + 1,
+          updated_at = CURRENT_TIMESTAMP
       WHERE user_id = ${actor.userId}
     `);
   } else if (body.slot === "tori_kyo") {
@@ -699,11 +830,8 @@ export async function applySkillTreeAction(
     }
     await db.execute(sql`
       UPDATE public.ryoki_arena_profiles
-      SET
-        skill_points = skill_points - 1,
-        tori_kyo_level = tori_kyo_level + 1,
-        stat_competence_level = stat_competence_level + 1,
-        updated_at = CURRENT_TIMESTAMP
+      SET skill_points = skill_points - 1, tori_kyo_level = tori_kyo_level + 1,
+          stat_competence_level = stat_competence_level + 1, updated_at = CURRENT_TIMESTAMP
       WHERE user_id = ${actor.userId}
     `);
   } else {
@@ -726,19 +854,13 @@ export async function applyBattlePassAction(
   const bp = profile.battlePass;
 
   if (body.action === "upgrade_premium") {
-    if (bp.premiumUnlocked) {
-      return { ok: false, error: "already_premium", status: 409 };
-    }
-    if (profile.ryoki < BATTLE_PASS_PREMIUM_PRICE) {
-      return { ok: false, error: "insufficient_ryoki", status: 400 };
-    }
+    if (bp.premiumUnlocked) return { ok: false, error: "already_premium", status: 409 };
+    const deb = await adjustZeni(actor, -BATTLE_PASS_PREMIUM_PRICE, "pass_premium");
+    if (!deb.ok) return { ok: false, error: "insufficient_zeni", status: 400 };
+
     await db.execute(sql`
       UPDATE public.ryoki_arena_profiles
-      SET
-        ryoki = ryoki - ${BATTLE_PASS_PREMIUM_PRICE},
-        pass_premium = TRUE,
-        pass_xp = pass_xp + 150,
-        updated_at = CURRENT_TIMESTAMP
+      SET pass_premium = TRUE, pass_xp = pass_xp + 150, updated_at = CURRENT_TIMESTAMP
       WHERE user_id = ${actor.userId}
     `);
     return {
@@ -763,50 +885,92 @@ export async function applyBattlePassAction(
   const reward = body.track === "free" ? tierDef.freeReward : tierDef.premiumReward;
   const nextClaimed = [...claimedList, tierDef.tier].sort((a, b) => a - b);
 
-  let ryokiAdd = 0;
+  let zeniAdd = 0;
   let spAdd = 0;
-  let nextOwned = [...profile.ownedCosmetics];
+  const nextOwned = [...profile.ownedCosmetics];
   let summary = reward.label;
 
-  if (reward.kind === "ryoki") {
-    ryokiAdd = reward.amount ?? 50;
+  if (reward.kind === "zeni") {
+    zeniAdd = reward.amount ?? 50;
   } else if (reward.kind === "skill_points") {
     spAdd = reward.amount ?? 1;
   } else if (reward.kind === "cosmetic" && reward.itemId) {
     if (nextOwned.includes(reward.itemId)) {
       const item = COSMETIC_BY_ID.get(reward.itemId);
-      ryokiAdd = Math.max(50, Math.round((item?.price ?? 100) * 0.5));
-      summary = `${reward.label} deja possede -> +${ryokiAdd} Ryoki`;
+      zeniAdd = Math.max(50, Math.round((item?.price ?? 100) * 0.5));
+      summary = `${reward.label} -> +${zeniAdd} Zeni`;
     } else {
       nextOwned.push(reward.itemId);
     }
   }
 
+  if (zeniAdd > 0) {
+    await adjustZeni(actor, zeniAdd, `pass_tier_${tierDef.tier}`);
+  }
+
   if (body.track === "free") {
     await db.execute(sql`
       UPDATE public.ryoki_arena_profiles
-      SET
-        ryoki = ryoki + ${ryokiAdd},
-        skill_points = skill_points + ${spAdd},
-        owned_cosmetics = ${JSON.stringify(nextOwned)}::jsonb,
-        pass_claimed_free = ${JSON.stringify(nextClaimed)}::jsonb,
-        updated_at = CURRENT_TIMESTAMP
+      SET skill_points = skill_points + ${spAdd},
+          owned_cosmetics = ${JSON.stringify(nextOwned)}::jsonb,
+          pass_claimed_free = ${JSON.stringify(nextClaimed)}::jsonb,
+          updated_at = CURRENT_TIMESTAMP
       WHERE user_id = ${actor.userId}
     `);
   } else {
     await db.execute(sql`
       UPDATE public.ryoki_arena_profiles
-      SET
-        ryoki = ryoki + ${ryokiAdd},
-        skill_points = skill_points + ${spAdd},
-        owned_cosmetics = ${JSON.stringify(nextOwned)}::jsonb,
-        pass_claimed_premium = ${JSON.stringify(nextClaimed)}::jsonb,
-        updated_at = CURRENT_TIMESTAMP
+      SET skill_points = skill_points + ${spAdd},
+          owned_cosmetics = ${JSON.stringify(nextOwned)}::jsonb,
+          pass_claimed_premium = ${JSON.stringify(nextClaimed)}::jsonb,
+          updated_at = CURRENT_TIMESTAMP
       WHERE user_id = ${actor.userId}
     `);
   }
 
   return { ok: true, rewardSummary: summary, profile: await getOrCreateProfile(actor) };
+}
+
+export async function claimDailyQuest(
+  actor: RyokiActor,
+  questId: string,
+): Promise<
+  | { ok: true; rewardSummary: string; profile: RyokiProfile }
+  | { ok: false; error: string; status: number }
+> {
+  const profile = await getOrCreateProfile(actor);
+  const quest = profile.dailyQuests.find((q) => q.questId === questId);
+  if (!quest) return { ok: false, error: "invalid_quest", status: 400 };
+  if (quest.claimed) return { ok: false, error: "already_claimed", status: 409 };
+  if (quest.progress < quest.target) return { ok: false, error: "quest_incomplete", status: 400 };
+
+  await adjustZeni(actor, quest.rewardZeni, `quest:${quest.kind}`);
+
+  const today = profile.dailyShopDate;
+  const nextState: Record<string, { progress: number; claimed: boolean }> = {};
+  for (const q of profile.dailyQuests) {
+    if (q.questId.startsWith(`quest:${today}:`)) {
+      nextState[q.questId] = {
+        progress: q.progress,
+        claimed: q.questId === quest.questId ? true : q.claimed,
+      };
+    }
+  }
+
+  await db.execute(sql`
+    UPDATE public.ryoki_arena_profiles
+    SET
+      pass_xp = pass_xp + ${quest.rewardPassXp},
+      daily_quests_state = ${JSON.stringify(nextState)}::jsonb,
+      updated_at = CURRENT_TIMESTAMP
+    WHERE user_id = ${actor.userId}
+  `);
+
+  return {
+    ok: true,
+    rewardSummary: `+${quest.rewardZeni} Zeni · +${quest.rewardPassXp} XP Pass`,
+    profile: await getOrCreateProfile(actor),
+  };
 }
 
 export async function settleMatch(
@@ -817,10 +981,14 @@ export async function settleMatch(
     streak?: number;
     opponentName?: string;
     mapId: MapId;
+    bossId?: string;
+    maxCombo?: number;
+    perfectParries?: number;
   },
 ): Promise<
   | {
       ok: true;
+      zeniDelta: number;
       ryokiDelta: number;
       xpGained: number;
       passXpGained: number;
@@ -831,27 +999,28 @@ export async function settleMatch(
 > {
   const profile = await getOrCreateProfile(actor);
 
-  let ryokiDelta = 0;
+  let zeniDelta = 0;
   let xpGained = 0;
   let passXpGained = 0;
   let pvpWinsDelta = 0;
   let pvpLossesDelta = 0;
   let brKillsDelta = 0;
+  let bossWinsDelta = 0;
   let nextBestStreak = profile.brBestStreak;
   let resultLabel = body.result;
   const streak = Math.max(1, Math.min(99, Math.floor(body.streak ?? 1)));
 
   if (body.mode === "pvp") {
-    if (profile.ryoki < PVP_STAKE) {
+    if (profile.zeni < PVP_STAKE) {
       return { ok: false, error: "bankrupt_until_tomorrow", status: 403 };
     }
     if (body.result === "win") {
-      ryokiDelta = PVP_WIN_NET_DELTA;
+      zeniDelta = PVP_WIN_NET_DELTA;
       xpGained = 60;
       passXpGained = 120;
       pvpWinsDelta = 1;
     } else {
-      ryokiDelta = PVP_LOSS_NET_DELTA;
+      zeniDelta = PVP_LOSS_NET_DELTA;
       xpGained = 20;
       passXpGained = 45;
       pvpLossesDelta = 1;
@@ -861,15 +1030,49 @@ export async function settleMatch(
     if (body.result !== "kill") {
       return { ok: false, error: "invalid_result", status: 400 };
     }
-    ryokiDelta = battleRoyaleKillReward(streak);
+    zeniDelta = battleRoyaleKillReward(streak);
     xpGained = 30 + Math.min(streak * 5, 50);
     passXpGained = 35 + Math.min(streak * 5, 45);
     brKillsDelta = 1;
     if (streak > nextBestStreak) nextBestStreak = streak;
+  } else if (body.mode === "boss_raid") {
+    const boss = body.bossId ? BOSS_BY_ID.get(body.bossId) : undefined;
+    if (body.result === "win") {
+      zeniDelta = boss?.rewardZeni ?? 100;
+      xpGained = 95;
+      passXpGained = boss?.rewardPassXp ?? 130;
+      bossWinsDelta = 1;
+    } else {
+      zeniDelta = 0;
+      xpGained = 25;
+      passXpGained = 40;
+      resultLabel = "loss";
+    }
   } else {
-    xpGained = 10;
+    // Training or local_2p
+    xpGained = 15;
     passXpGained = 25;
-    ryokiDelta = 0;
+    zeniDelta = 0;
+  }
+
+  if (zeniDelta !== 0) {
+    await adjustZeni(actor, zeniDelta, `match_${body.mode}_${resultLabel}`);
+  }
+
+  // Update Daily Quests progress automatically
+  const today = profile.dailyShopDate;
+  const maxCombo = Math.max(0, Math.min(99, Math.floor(body.maxCombo ?? 0)));
+  const parries = Math.max(0, Math.min(50, Math.floor(body.perfectParries ?? 0)));
+  const nextQuests: Record<string, { progress: number; claimed: boolean }> = {};
+  for (const q of profile.dailyQuests) {
+    if (!q.questId.startsWith(`quest:${today}:`)) continue;
+    let prog = q.progress;
+    if (q.kind === "pvp_wins" && pvpWinsDelta > 0) prog += pvpWinsDelta;
+    else if (q.kind === "br_kills" && brKillsDelta > 0) prog += brKillsDelta;
+    else if (q.kind === "boss_wins" && bossWinsDelta > 0) prog += bossWinsDelta;
+    else if (q.kind === "perfect_parries" && parries > 0) prog += parries;
+    else if (q.kind === "max_combo" && maxCombo > prog) prog = maxCombo;
+    nextQuests[q.questId] = { progress: Math.min(q.target, prog), claimed: q.claimed };
   }
 
   let level = profile.level;
@@ -881,12 +1084,9 @@ export async function settleMatch(
     gainedSkillPoints += 1;
   }
 
-  const nextRyoki = Math.max(0, profile.ryoki + ryokiDelta);
-
   await db.execute(sql`
     UPDATE public.ryoki_arena_profiles
     SET
-      ryoki = ${nextRyoki},
       level = ${level},
       xp = ${xp},
       pass_xp = pass_xp + ${passXpGained},
@@ -895,6 +1095,8 @@ export async function settleMatch(
       pvp_losses = pvp_losses + ${pvpLossesDelta},
       br_kills = br_kills + ${brKillsDelta},
       br_best_streak = ${nextBestStreak},
+      boss_wins = boss_wins + ${bossWinsDelta},
+      daily_quests_state = ${JSON.stringify(nextQuests)}::jsonb,
       updated_at = CURRENT_TIMESTAMP
     WHERE user_id = ${actor.userId}
   `);
@@ -905,14 +1107,15 @@ export async function settleMatch(
     INSERT INTO public.ryoki_arena_matches (
       id, user_id, mode, result, ryoki_delta, streak, opponent_name, map_id, xp_gained
     ) VALUES (
-      ${matchId}, ${actor.userId}, ${body.mode}, ${resultLabel}, ${ryokiDelta},
+      ${matchId}, ${actor.userId}, ${body.mode}, ${resultLabel}, ${zeniDelta},
       ${body.mode === "battle_royale" ? streak : 0}, ${safeOpponent}, ${body.mapId}, ${xpGained}
     )
   `);
 
   return {
     ok: true,
-    ryokiDelta,
+    zeniDelta,
+    ryokiDelta: zeniDelta,
     xpGained,
     passXpGained,
     leveledUp: gainedSkillPoints > 0,
@@ -923,29 +1126,41 @@ export async function settleMatch(
 export async function getLeaderboard(): Promise<LeaderboardRow[]> {
   await ensureRyokiArenaSchema();
   const res = await db.execute(sql`
-    SELECT username, avatar, level, evolution_rank, ryoki, pvp_wins, br_kills, br_best_streak, clock_timestamp() AS _fresh
-    FROM public.ryoki_arena_profiles
-    ORDER BY pvp_wins DESC, br_best_streak DESC, evolution_rank DESC, ryoki DESC, level DESC
+    SELECT p.username, p.clan_tag, p.avatar, p.level, p.evolution_rank,
+           COALESCE(u.zeni, p.ryoki) AS live_zeni,
+           p.pvp_wins, p.br_kills, p.br_best_streak, p.boss_wins,
+           clock_timestamp() AS _fresh
+    FROM public.ryoki_arena_profiles p
+    LEFT JOIN bot.users u ON p.discord_id IS NOT NULL AND u.id = p.discord_id
+    ORDER BY p.pvp_wins DESC, p.boss_wins DESC, p.br_best_streak DESC, COALESCE(u.zeni, p.ryoki) DESC, p.level DESC
     LIMIT 25
   `);
   return rowsOf<{
     username: string;
+    clan_tag?: string;
     avatar: string | null;
     level: number;
     evolution_rank?: number;
-    ryoki: number;
+    live_zeni: number | string;
     pvp_wins: number;
     br_kills: number;
     br_best_streak: number;
-  }>(res).map((r, i) => ({
-    rank: i + 1,
-    username: r.username,
-    avatar: r.avatar,
-    level: Number(r.level) || 1,
-    evolutionRank: Number(r.evolution_rank) || 0,
-    ryoki: Number(r.ryoki) || 0,
-    pvpWins: Number(r.pvp_wins) || 0,
-    brKills: Number(r.br_kills) || 0,
-    brBestStreak: Number(r.br_best_streak) || 0,
-  }));
+    boss_wins?: number;
+  }>(res).map((r, i) => {
+    const z = Math.max(0, Math.floor(Number(r.live_zeni) || 0));
+    return {
+      rank: i + 1,
+      username: r.username,
+      clanTag: sanitizeClanTag(r.clan_tag),
+      avatar: r.avatar,
+      level: Number(r.level) || 1,
+      evolutionRank: Number(r.evolution_rank) || 0,
+      zeni: z,
+      ryoki: z,
+      pvpWins: Number(r.pvp_wins) || 0,
+      brKills: Number(r.br_kills) || 0,
+      brBestStreak: Number(r.br_best_streak) || 0,
+      bossWins: Number(r.boss_wins) || 0,
+    };
+  });
 }

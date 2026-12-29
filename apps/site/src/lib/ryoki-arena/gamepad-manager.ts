@@ -1,11 +1,161 @@
 // SPDX-License-Identifier: Apache-2.0
-import type { GamepadFamily, GamepadSnapshot } from "./types";
+import type { BindableAction, ControlBindings, GamepadFamily, GamepadSnapshot } from "./types";
+
+const BINDINGS_STORAGE_KEY = "dragon_pixel_control_bindings_v1";
+
+export const DEFAULT_CONTROL_BINDINGS: ControlBindings = {
+  keyboard: {
+    light: "KeyJ",
+    medium: "KeyK",
+    heavy: "KeyL",
+    special: "KeyI",
+    ultimate: "KeyO",
+    guard: "ShiftLeft",
+    charge: "KeyU",
+    superDash: "KeyE",
+    transform: "KeyT",
+    flyToggle: "KeyF",
+  },
+  gamepad: {
+    light: 2, // X / Square
+    medium: 3, // Y / Triangle
+    heavy: 1, // B / Circle
+    special: 5, // RB / R1
+    ultimate: 11, // R3 (LB+RB chord also triggers Ultimate)
+    guard: 4, // LB / L1
+    charge: 7, // RT / R2
+    superDash: 6, // LT / L2
+    transform: 8, // Select / Share (D-Pad Up also works)
+    flyToggle: 10, // L3
+  },
+};
+
+export function loadControlBindings(): ControlBindings {
+  if (typeof window === "undefined") return DEFAULT_CONTROL_BINDINGS;
+  try {
+    const raw = window.localStorage.getItem(BINDINGS_STORAGE_KEY);
+    if (!raw) return DEFAULT_CONTROL_BINDINGS;
+    const parsed = JSON.parse(raw) as Partial<ControlBindings>;
+    return {
+      keyboard: { ...DEFAULT_CONTROL_BINDINGS.keyboard, ...parsed.keyboard },
+      gamepad: { ...DEFAULT_CONTROL_BINDINGS.gamepad, ...parsed.gamepad },
+    };
+  } catch {
+    return DEFAULT_CONTROL_BINDINGS;
+  }
+}
+
+export function saveControlBindings(bindings: ControlBindings): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(BINDINGS_STORAGE_KEY, JSON.stringify(bindings));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function resetControlBindings(): ControlBindings {
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.removeItem(BINDINGS_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+  }
+  return DEFAULT_CONTROL_BINDINGS;
+}
+
+export function formatKeyCodeLabel(code: string): string {
+  if (code.startsWith("Key")) return code.slice(3);
+  if (code.startsWith("Digit")) return code.slice(5);
+  if (code === "ShiftLeft" || code === "ShiftRight") return "Shift";
+  if (code === "Space") return "Espace";
+  return code;
+}
+
+export function formatGamepadButtonIndex(index: number, family: GamepadFamily): string {
+  const map: Record<GamepadFamily, Record<number, string>> = {
+    xbox: {
+      0: "A",
+      1: "B",
+      2: "X",
+      3: "Y",
+      4: "LB",
+      5: "RB",
+      6: "LT",
+      7: "RT",
+      8: "View",
+      9: "Start",
+      10: "L3",
+      11: "R3",
+      12: "D-Haut",
+      13: "D-Bas",
+      14: "D-Gauche",
+      15: "D-Droite",
+    },
+    playstation: {
+      0: "Croix",
+      1: "Rond",
+      2: "Carre",
+      3: "Triangle",
+      4: "L1",
+      5: "R1",
+      6: "L2",
+      7: "R2",
+      8: "Share",
+      9: "Options",
+      10: "L3",
+      11: "R3",
+      12: "D-Haut",
+      13: "D-Bas",
+      14: "D-Gauche",
+      15: "D-Droite",
+    },
+    nintendo: {
+      0: "B",
+      1: "A",
+      2: "Y",
+      3: "X",
+      4: "L",
+      5: "R",
+      6: "ZL",
+      7: "ZR",
+      8: "-",
+      9: "+",
+      10: "L3",
+      11: "R3",
+      12: "D-Haut",
+      13: "D-Bas",
+      14: "D-Gauche",
+      15: "D-Droite",
+    },
+    generic: {
+      0: "Btn 0",
+      1: "Btn 1",
+      2: "Btn 2",
+      3: "Btn 3",
+      4: "L1",
+      5: "R1",
+      6: "L2",
+      7: "R2",
+      8: "Select",
+      9: "Start",
+      10: "L3",
+      11: "R3",
+      12: "D-Haut",
+      13: "D-Bas",
+      14: "D-Gauche",
+      15: "D-Droite",
+    },
+  };
+  return map[family][index] ?? `Btn ${index}`;
+}
 
 export interface GamepadCombatFrame {
   connected: boolean;
   snapshot: GamepadSnapshot;
-  moveX: number; // -1..1 deadzone-filtered
-  moveY: number; // -1..1 deadzone-filtered
+  moveX: number;
+  moveY: number;
   left: boolean;
   right: boolean;
   up: boolean;
@@ -25,6 +175,13 @@ export interface GamepadCombatFrame {
   sprintHeld: boolean;
   pausePressed: boolean;
   anyActivity: boolean;
+}
+
+export interface MenuNavEvent {
+  left: boolean;
+  right: boolean;
+  confirm: boolean;
+  cancel: boolean;
 }
 
 export function detectGamepadFamily(id: string): GamepadFamily {
@@ -59,7 +216,10 @@ export function detectGamepadFamily(id: string): GamepadFamily {
   return "generic";
 }
 
-export function gamepadButtonLabels(family: GamepadFamily): {
+export function gamepadButtonLabels(
+  family: GamepadFamily,
+  bindings: ControlBindings["gamepad"] = DEFAULT_CONTROL_BINDINGS.gamepad,
+): {
   jump: string;
   light: string;
   medium: string;
@@ -73,51 +233,19 @@ export function gamepadButtonLabels(family: GamepadFamily): {
   fly: string;
   pause: string;
 } {
-  if (family === "playstation") {
-    return {
-      jump: "Croix",
-      light: "Carre",
-      medium: "Triangle",
-      heavy: "Rond",
-      guard: "L1",
-      special: "R1",
-      dash: "L2",
-      charge: "R2",
-      ultimate: "L1+R1 / R3",
-      transform: "Share / Haut",
-      fly: "L3",
-      pause: "Options",
-    };
-  }
-  if (family === "nintendo") {
-    return {
-      jump: "B",
-      light: "Y",
-      medium: "X",
-      heavy: "A",
-      guard: "L",
-      special: "R",
-      dash: "ZL",
-      charge: "ZR",
-      ultimate: "L+R / R3",
-      transform: "- / Haut",
-      fly: "L3",
-      pause: "+",
-    };
-  }
   return {
-    jump: "A",
-    light: "X",
-    medium: "Y",
-    heavy: "B",
-    guard: "LB",
-    special: "RB",
-    dash: "LT",
-    charge: "RT",
-    ultimate: "LB+RB / R3",
-    transform: "View / Haut",
-    fly: "L3",
-    pause: "Start",
+    jump: formatGamepadButtonIndex(0, family),
+    light: formatGamepadButtonIndex(bindings.light, family),
+    medium: formatGamepadButtonIndex(bindings.medium, family),
+    heavy: formatGamepadButtonIndex(bindings.heavy, family),
+    guard: formatGamepadButtonIndex(bindings.guard, family),
+    special: formatGamepadButtonIndex(bindings.special, family),
+    dash: formatGamepadButtonIndex(bindings.superDash, family),
+    charge: formatGamepadButtonIndex(bindings.charge, family),
+    ultimate: `${formatGamepadButtonIndex(bindings.guard, family)}+${formatGamepadButtonIndex(bindings.special, family)} / ${formatGamepadButtonIndex(bindings.ultimate, family)}`,
+    transform: formatGamepadButtonIndex(bindings.transform, family),
+    fly: formatGamepadButtonIndex(bindings.flyToggle, family),
+    pause: formatGamepadButtonIndex(9, family),
   };
 }
 
@@ -128,29 +256,22 @@ function applyDeadzone(v: number): number {
   return (v - Math.sign(v) * DEADZONE) / (1 - DEADZONE);
 }
 
-/**
- * Polls the browser HTML5 Gamepad API (Standard Gamepad layout) with edge detection and haptic rumble.
- */
 export class GamepadManager {
   private prevButtons = new Map<number, boolean[]>();
+  private menuPrevButtons: boolean[] = [];
   private activeSource: "keyboard" | "gamepad" | "touch" = "keyboard";
-  private lastConnectedPadIndex: number | null = null;
   private onConnectBound: ((e: GamepadEvent) => void) | null = null;
   private onDisconnectBound: ((e: GamepadEvent) => void) | null = null;
   private listeners = new Set<(snap: GamepadSnapshot) => void>();
 
   public attach(): void {
     if (typeof window === "undefined" || this.onConnectBound) return;
-    this.onConnectBound = (e: GamepadEvent) => {
-      this.lastConnectedPadIndex = e.gamepad.index;
+    this.onConnectBound = () => {
       this.activeSource = "gamepad";
       this.emit();
     };
     this.onDisconnectBound = (e: GamepadEvent) => {
       this.prevButtons.delete(e.gamepad.index);
-      if (this.lastConnectedPadIndex === e.gamepad.index) {
-        this.lastConnectedPadIndex = null;
-      }
       this.emit();
     };
     window.addEventListener("gamepadconnected", this.onConnectBound);
@@ -184,31 +305,27 @@ export class GamepadManager {
     }
   }
 
-  private pickPad(): Gamepad | null {
+  private getConnectedPads(): Gamepad[] {
     if (typeof navigator === "undefined" || typeof navigator.getGamepads !== "function") {
-      return null;
+      return [];
     }
     const pads = navigator.getGamepads();
-    if (!pads) return null;
-    if (this.lastConnectedPadIndex !== null) {
-      const preferred = pads[this.lastConnectedPadIndex];
-      if (preferred && preferred.connected) return preferred;
-    }
+    if (!pads) return [];
+    const out: Gamepad[] = [];
     for (let i = 0; i < pads.length; i++) {
       const p = pads[i];
-      if (p && p.connected) {
-        this.lastConnectedPadIndex = p.index;
-        return p;
-      }
+      if (p && p.connected) out.push(p);
     }
-    return null;
+    return out;
   }
 
   public getSnapshot(): GamepadSnapshot {
-    const pad = this.pickPad();
+    const pads = this.getConnectedPads();
+    const pad = pads[0] ?? null;
     if (!pad) {
       return {
         connected: false,
+        connectedCount: 0,
         name: "",
         family: "generic",
         index: null,
@@ -217,6 +334,7 @@ export class GamepadManager {
     }
     return {
       connected: true,
+      connectedCount: pads.length,
       name: pad.id.replace(/\s*\(STANDARD GAMEPAD.*?\)/i, "").slice(0, 36),
       family: detectGamepadFamily(pad.id),
       index: pad.index,
@@ -229,8 +347,43 @@ export class GamepadManager {
     for (const fn of this.listeners) fn(snap);
   }
 
-  public pollCombat(): GamepadCombatFrame {
-    const pad = this.pickPad();
+  /**
+   * Detects the first pressed button index on controller 0 (used by the Remapper UI).
+   */
+  public detectAnyButtonPress(): number | null {
+    const pad = this.getConnectedPads()[0];
+    if (!pad) return null;
+    for (let i = 0; i < pad.buttons.length; i++) {
+      const b = pad.buttons[i];
+      if (b && (b.pressed || b.value > 0.6)) return i;
+    }
+    return null;
+  }
+
+  /**
+   * Polls D-Pad / A / B for Hub / Menu navigation.
+   */
+  public pollMenuNav(): MenuNavEvent {
+    const pad = this.getConnectedPads()[0];
+    if (!pad) return { left: false, right: false, confirm: false, cancel: false };
+    const cur = pad.buttons.map((b) => Boolean(b && (b.pressed || b.value > 0.5)));
+    const prev = this.menuPrevButtons;
+    this.menuPrevButtons = cur;
+    const jp = (idx: number) => Boolean(cur[idx] && !prev[idx]);
+    return {
+      left: jp(14),
+      right: jp(15),
+      confirm: jp(0),
+      cancel: jp(1),
+    };
+  }
+
+  public pollCombat(
+    slotIndex = 0,
+    bindings: ControlBindings["gamepad"] = DEFAULT_CONTROL_BINDINGS.gamepad,
+  ): GamepadCombatFrame {
+    const pads = this.getConnectedPads();
+    const pad = pads[slotIndex] ?? null;
     const snap = this.getSnapshot();
     if (!pad) {
       return {
@@ -276,34 +429,29 @@ export class GamepadManager {
     const moveX = dLeft ? -1 : dRight ? 1 : axX;
     const moveY = dUp ? -1 : dDown ? 1 : axY;
 
-    const lbHeld = isHeld(4);
-    const rbHeld = isHeld(5);
-    const lbJust = justPressed(4);
-    const rbJust = justPressed(5);
-    const ltJust = justPressed(6);
-    const rtHeld = isHeld(7);
-
-    // Ultimate: LB+RB chord OR R3 click (button 11)
+    const lbHeld = isHeld(bindings.guard);
+    const rbHeld = isHeld(bindings.special);
+    const lbJust = justPressed(bindings.guard);
+    const rbJust = justPressed(bindings.special);
     const chordUlt = (lbHeld && rbJust) || (rbHeld && lbJust);
-    const ultimatePressed = chordUlt || justPressed(11);
+    const ultimatePressed = chordUlt || justPressed(bindings.ultimate);
 
-    const lightPressed = justPressed(2); // X / Square
-    const mediumPressed = justPressed(3); // Y / Triangle
-    const heavyPressed = justPressed(1); // B / Circle
-    const jumpPressed = justPressed(0); // A / Cross
-    const specialPressed = !chordUlt && rbJust; // RB / R1
-    const guardHeld = lbHeld; // LB / L1
+    const lightPressed = justPressed(bindings.light);
+    const mediumPressed = justPressed(bindings.medium);
+    const heavyPressed = justPressed(bindings.heavy);
+    const jumpPressed = justPressed(0);
+    const specialPressed = !chordUlt && rbJust;
+    const guardHeld = lbHeld;
     const guardJustPressed = !chordUlt && lbJust;
-    const superDashPressed = ltJust; // LT / L2
-    const chargeHeld = rtHeld; // RT / R2
-    const transformPressed = justPressed(8) || justPressed(12); // Select/Share or D-Pad Up
-    const flyTogglePressed = justPressed(10); // L3 click
+    const superDashPressed = justPressed(bindings.superDash);
+    const chargeHeld = isHeld(bindings.charge);
+    const transformPressed = justPressed(bindings.transform) || justPressed(12);
+    const flyTogglePressed = justPressed(bindings.flyToggle);
     const sprintHeld = Math.abs(moveX) > 0.88;
-    const pausePressed = justPressed(9); // Start / Options
+    const pausePressed = justPressed(9);
 
     const anyActivity = Math.abs(moveX) > 0.1 || Math.abs(moveY) > 0.1 || cur.some(Boolean);
-
-    if (anyActivity && this.activeSource !== "gamepad") {
+    if (anyActivity && slotIndex === 0 && this.activeSource !== "gamepad") {
       this.activeSource = "gamepad";
       this.emit();
     }
@@ -335,8 +483,13 @@ export class GamepadManager {
     };
   }
 
-  public rumble(durationMs: number, weakMagnitude: number, strongMagnitude: number): void {
-    const pad = this.pickPad();
+  public rumble(
+    durationMs: number,
+    weakMagnitude: number,
+    strongMagnitude: number,
+    slotIndex = 0,
+  ): void {
+    const pad = this.getConnectedPads()[slotIndex];
     if (!pad) return;
     const actuator = (
       pad as unknown as {
@@ -367,3 +520,16 @@ export class GamepadManager {
 }
 
 export const sharedGamepadManager = new GamepadManager();
+
+export const BINDABLE_ACTION_LIST: readonly { id: BindableAction; label: string }[] = [
+  { id: "light", label: "Combo Rapide" },
+  { id: "medium", label: "Coup Moyen / Pied" },
+  { id: "heavy", label: "Frappe Lourde" },
+  { id: "special", label: "Technique Ki" },
+  { id: "ultimate", label: "Technique Ultime" },
+  { id: "guard", label: "Garde / Parade" },
+  { id: "charge", label: "Charger le Ki" },
+  { id: "superDash", label: "Super Dash / TP" },
+  { id: "transform", label: "Transformation" },
+  { id: "flyToggle", label: "Vol de Ki" },
+] as const;

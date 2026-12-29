@@ -2,29 +2,51 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Sparkles } from "lucide-react";
+import { Check, Dices, Flame, RotateCcw, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { HUB_BG_URL } from "@/lib/ryoki-arena/asset-manifest";
+import {
+  BODY_STYLE_OPTIONS,
+  FACE_STYLE_FRAMES,
+  HUB_BG_URL,
+} from "@/lib/ryoki-arena/asset-manifest";
 import { dragonPixelAudio } from "@/lib/ryoki-arena/audio-engine";
 import {
+  BASE_SKIN_PRESETS,
   COLOR_PALETTE,
   COSMETIC_CATALOG,
+  DEFAULT_APPEARANCE,
   RARITY_COLORS,
   RARITY_LABELS,
   SKIN_PALETTE,
+  SPECIAL_TECHNIQUES,
+  ULTIMATE_TECHNIQUES,
 } from "@/lib/ryoki-arena/catalog";
-import { drawPixelFighter, preloadDragonPixelAssets } from "@/lib/ryoki-arena/pixel-renderer";
+import {
+  drawPixelFighter,
+  preloadDragonPixelAssets,
+  subscribeAssetLoad,
+} from "@/lib/ryoki-arena/pixel-renderer";
 import type {
   AppearanceConfig,
+  BaseSkinPreset,
   CosmeticSlot,
   FighterAnimState,
+  MovesetLoadout,
   RyokiProfile,
+  SpecialTechId,
   TransformationConfig,
+  UltimateTechId,
 } from "@/lib/ryoki-arena/types";
+import { CosmeticSpritePreview } from "./CosmeticSpritePreview";
 
 interface CharacterCreatorProps {
   profile: RyokiProfile;
-  onSave: (appearance: AppearanceConfig, transformation: TransformationConfig) => Promise<void>;
+  onSave: (
+    appearance: AppearanceConfig,
+    transformation: TransformationConfig,
+    clanTag: string,
+    loadout: MovesetLoadout,
+  ) => Promise<void>;
   onClose: () => void;
 }
 
@@ -59,6 +81,8 @@ export function CharacterCreator({ profile, onSave, onClose }: CharacterCreatorP
   const [transformation, setTransformation] = useState<TransformationConfig>(
     profile.transformation,
   );
+  const [clanTag, setClanTag] = useState<string>(profile.clanTag ?? "");
+  const [loadout, setLoadout] = useState<MovesetLoadout>(profile.loadout);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -112,9 +136,75 @@ export function CharacterCreator({ profile, onSave, onClose }: CharacterCreatorP
       }
       raf = requestAnimationFrame(render);
     };
+    const unsub = subscribeAssetLoad(() => {
+      // RAF picks up loaded sprites on next frame
+    });
     raf = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      unsub();
+      cancelAnimationFrame(raf);
+    };
   }, [appearance, transformation, previewTransformed, previewPose, profile.equippedWeapon]);
+
+  function applyBasePreset(preset: BaseSkinPreset) {
+    dragonPixelAudio.playSfx("ui_select", { volume: 0.45 });
+    setAppearance((prev) => ({
+      ...prev,
+      bodyStyle: preset.bodyStyle,
+      faceStyle: preset.faceStyle,
+      skinColor: preset.skinColor,
+      irisColor: preset.irisColor,
+      hairStyle: preset.hairStyle,
+      hairColor: preset.hairColor,
+      topStyle: preset.topStyle,
+      topColor: preset.topColor,
+      bottomColor: preset.bottomColor,
+      bootsColor: preset.bootsColor,
+      glovesColor: preset.glovesColor,
+      auraColor: preset.auraColor,
+      kiBlastColor: preset.kiBlastColor,
+    }));
+  }
+
+  function randomizeBaseSkin() {
+    dragonPixelAudio.playSfx("ui_select", { volume: 0.5 });
+    const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)]!;
+    const ownedFor = (s: CosmeticSlot) =>
+      COSMETIC_CATALOG.filter((c) => c.slot === s && (c.rarity === "base" || ownedSet.has(c.id)));
+    const hair = pick(ownedFor("hair"));
+    const top = pick(ownedFor("top"));
+    const bottom = pick(ownedFor("bottom"));
+    const boots = pick(ownedFor("boots"));
+    const gloves = pick(ownedFor("gloves"));
+    const aura = pick(ownedFor("aura"));
+    setAppearance((prev) => ({
+      ...prev,
+      bodyStyle: pick([0, 1, 2] as const),
+      faceStyle: Math.floor(Math.random() * FACE_STYLE_FRAMES.length),
+      skinColor: pick(SKIN_PALETTE),
+      irisColor: pick(COLOR_PALETTE),
+      hairStyle: hair.styleKey,
+      hairColor: pick(COLOR_PALETTE),
+      topStyle: top.styleKey,
+      topColor: pick(COLOR_PALETTE),
+      bottomStyle: bottom.styleKey,
+      bottomColor: pick(COLOR_PALETTE),
+      bootsStyle: boots.styleKey,
+      bootsColor: pick(COLOR_PALETTE),
+      glovesStyle: gloves.styleKey,
+      glovesColor: pick(COLOR_PALETTE),
+      auraStyle: aura.styleKey,
+      auraColor: pick(COLOR_PALETTE),
+    }));
+  }
+
+  function resetBaseSkin() {
+    dragonPixelAudio.playSfx("ui_select", { volume: 0.45 });
+    setAppearance((prev) => ({
+      ...DEFAULT_APPEARANCE,
+      fighterName: prev.fighterName,
+    }));
+  }
 
   function applyColor(hex: string) {
     dragonPixelAudio.playSfx("ui_select", { volume: 0.35 });
@@ -155,7 +245,7 @@ export function CharacterCreator({ profile, onSave, onClose }: CharacterCreatorP
     const item = COSMETIC_CATALOG.find((c) => c.id === itemId);
     if (!item) return;
     if (item.rarity !== "base" && !ownedSet.has(item.id)) {
-      setFeedback(`${item.name} (${item.price} ${t("ryoki")})`);
+      setFeedback(`${item.name} (${item.price} ${t("zeni")})`);
       return;
     }
     dragonPixelAudio.playSfx("ui_select", { volume: 0.45 });
@@ -180,7 +270,7 @@ export function CharacterCreator({ profile, onSave, onClose }: CharacterCreatorP
     setSaving(true);
     setFeedback(null);
     try {
-      await onSave(appearance, transformation);
+      await onSave(appearance, transformation, clanTag, loadout);
       dragonPixelAudio.playSfx("buy", { volume: 0.65 });
       setFeedback(t("save"));
     } catch {
@@ -199,7 +289,7 @@ export function CharacterCreator({ profile, onSave, onClose }: CharacterCreatorP
           </h2>
           <p className="text-xs text-sky-200">{t("creatorSubtitle")}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => {
@@ -229,8 +319,53 @@ export function CharacterCreator({ profile, onSave, onClose }: CharacterCreatorP
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
-        {/* Left: Live real-sprite stage preview */}
+      {/* Editable Base Skin Presets Bar */}
+      {tab === "base" && (
+        <div className="mb-4 rounded-xl border-2 border-amber-400/60 bg-slate-950/85 p-3">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] font-black uppercase text-amber-300">
+              {t("creatorBaseSkinTitle")}
+            </span>
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                onClick={randomizeBaseSkin}
+                className="inline-flex items-center gap-1 rounded border border-sky-400/60 bg-sky-950/60 px-2.5 py-1 text-[10px] font-black uppercase text-sky-200 hover:bg-sky-900"
+              >
+                <Dices className="h-3.5 w-3.5" /> {t("creatorRandomize")}
+              </button>
+              <button
+                type="button"
+                onClick={resetBaseSkin}
+                className="inline-flex items-center gap-1 rounded border border-slate-600 bg-slate-900 px-2.5 py-1 text-[10px] font-black uppercase text-slate-200 hover:border-amber-400"
+              >
+                <RotateCcw className="h-3.5 w-3.5" /> {t("creatorResetBase")}
+              </button>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {BASE_SKIN_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => applyBasePreset(preset)}
+                className="flex items-center gap-1.5 rounded-lg border border-slate-600 bg-slate-900 px-2.5 py-1 text-[11px] font-black text-white transition hover:border-amber-300"
+              >
+                <span
+                  className="h-3.5 w-3.5 rounded-full border border-white/60"
+                  style={{
+                    background: `linear-gradient(135deg, ${preset.skinColor} 50%, ${preset.topColor} 50%)`,
+                  }}
+                />
+                {preset.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-[270px_1fr]">
+        {/* Left: Live real-sprite stage preview + Base skin controls */}
         <div className="flex flex-col items-center rounded-xl border-2 border-sky-400/70 bg-slate-950/85 p-3">
           <canvas
             ref={canvasRef}
@@ -270,29 +405,104 @@ export function CharacterCreator({ profile, onSave, onClose }: CharacterCreatorP
             {previewTransformed ? t("creatorPreviewTx") : t("creatorPreviewBase")}
           </button>
 
-          {/* Fighter Name / Transformation Name */}
-          <div className="mt-3 w-full">
-            <label className="text-[10px] font-bold uppercase text-sky-300">
-              {tab === "base" ? t("creatorNameLabel") : t("creatorTransformName")}
-            </label>
-            <input
-              type="text"
-              maxLength={tab === "base" ? 22 : 26}
-              value={tab === "base" ? appearance.fighterName : transformation.name}
-              onChange={(e) => {
-                if (tab === "base") {
-                  setAppearance((a) => ({ ...a, fighterName: e.target.value }));
-                } else {
-                  setTransformation((tr) => ({ ...tr, name: e.target.value }));
-                }
-              }}
-              className="mt-1 w-full rounded border border-sky-400/60 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white"
-            />
+          {/* Fighter Name + Clan Tag / Transformation Name */}
+          <div className="mt-3 w-full space-y-2">
+            <div>
+              <label className="text-[10px] font-bold uppercase text-sky-300">
+                {tab === "base" ? t("creatorNameLabel") : t("creatorTransformName")}
+              </label>
+              <input
+                type="text"
+                maxLength={tab === "base" ? 22 : 26}
+                value={tab === "base" ? appearance.fighterName : transformation.name}
+                onChange={(e) => {
+                  if (tab === "base") {
+                    setAppearance((a) => ({ ...a, fighterName: e.target.value }));
+                  } else {
+                    setTransformation((tr) => ({ ...tr, name: e.target.value }));
+                  }
+                }}
+                className="mt-1 w-full rounded border border-sky-400/60 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white"
+              />
+            </div>
+
+            {tab === "base" && (
+              <div>
+                <label className="text-[10px] font-bold uppercase text-sky-300">
+                  {t("creatorClanLabel")}
+                </label>
+                <input
+                  type="text"
+                  maxLength={6}
+                  placeholder={t("creatorClanPlaceholder")}
+                  value={clanTag}
+                  onChange={(e) =>
+                    setClanTag(
+                      e.target.value
+                        .toUpperCase()
+                        .replace(/[^A-Z0-9_-]/g, "")
+                        .slice(0, 6),
+                    )
+                  }
+                  className="mt-1 w-full rounded border border-sky-400/60 bg-slate-900 px-2.5 py-1.5 text-xs font-black uppercase text-amber-300"
+                />
+              </div>
+            )}
           </div>
 
-          {/* Skin & Eyes */}
+          {/* Base Skin: Body Morphology, Face Expression, Skin Tone & Eyes */}
           {tab === "base" && (
-            <div className="mt-3 w-full space-y-2">
+            <div className="mt-3 w-full space-y-2.5">
+              <div>
+                <div className="mb-1 text-[10px] font-bold uppercase text-sky-300">
+                  {t("creatorBodyLabel")}
+                </div>
+                <div className="grid grid-cols-3 gap-1">
+                  {BODY_STYLE_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        dragonPixelAudio.playSfx("ui_select", { volume: 0.35 });
+                        setAppearance((a) => ({ ...a, bodyStyle: opt.id }));
+                      }}
+                      className={`rounded border px-1.5 py-1 text-[10px] font-black uppercase ${
+                        appearance.bodyStyle === opt.id
+                          ? "border-amber-300 bg-amber-400 text-slate-950"
+                          : "border-slate-700 bg-slate-900 text-slate-300"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-1 text-[10px] font-bold uppercase text-sky-300">
+                  {t("creatorFaceLabel")}
+                </div>
+                <div className="grid grid-cols-3 gap-1">
+                  {FACE_STYLE_FRAMES.map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => {
+                        dragonPixelAudio.playSfx("ui_select", { volume: 0.35 });
+                        setAppearance((a) => ({ ...a, faceStyle: f.id }));
+                      }}
+                      className={`rounded border px-1.5 py-1 text-[10px] font-bold ${
+                        appearance.faceStyle === f.id
+                          ? "border-amber-300 bg-amber-400 text-slate-950"
+                          : "border-slate-700 bg-slate-900 text-slate-300"
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div>
                 <div className="mb-1 text-[10px] font-bold uppercase text-sky-300">
                   {t("creatorSkinLabel")}
@@ -302,7 +512,7 @@ export function CharacterCreator({ profile, onSave, onClose }: CharacterCreatorP
                     <button
                       key={hex}
                       type="button"
-                      aria-label={t("creatorSkinAria")}
+                      aria-label={t("creatorSkinAria", { hex })}
                       onClick={() => setAppearance((a) => ({ ...a, skinColor: hex }))}
                       className={`h-6 w-6 rounded border-2 ${
                         appearance.skinColor === hex
@@ -314,6 +524,7 @@ export function CharacterCreator({ profile, onSave, onClose }: CharacterCreatorP
                   ))}
                 </div>
               </div>
+
               <div>
                 <div className="mb-1 text-[10px] font-bold uppercase text-sky-300">
                   {t("creatorEyesLabel")}
@@ -323,7 +534,7 @@ export function CharacterCreator({ profile, onSave, onClose }: CharacterCreatorP
                     <button
                       key={hex}
                       type="button"
-                      aria-label={t("creatorIrisAria")}
+                      aria-label={t("creatorIrisAria", { hex })}
                       onClick={() => setAppearance((a) => ({ ...a, irisColor: hex }))}
                       className={`h-5 w-5 rounded border-2 ${
                         appearance.irisColor === hex
@@ -382,7 +593,7 @@ export function CharacterCreator({ profile, onSave, onClose }: CharacterCreatorP
           )}
         </div>
 
-        {/* Right: Slot selector, styles, and color palette */}
+        {/* Right: Slot selector, real sprite items, tint palette, and Moveset Loadout */}
         <div className="flex flex-col justify-between rounded-xl border-2 border-sky-400/50 bg-slate-950/80 p-3.5">
           <div>
             <div className="mb-3 flex flex-wrap gap-1.5">
@@ -419,7 +630,7 @@ export function CharacterCreator({ profile, onSave, onClose }: CharacterCreatorP
                     key={item.id}
                     type="button"
                     onClick={() => selectItem(item.id, item.styleKey)}
-                    className={`flex items-center justify-between rounded-lg border-2 p-2.5 text-left transition ${
+                    className={`flex items-center justify-between rounded-lg border-2 p-2 text-left transition ${
                       active
                         ? "border-lime-400 bg-lime-950/40"
                         : owned
@@ -428,25 +639,24 @@ export function CharacterCreator({ profile, onSave, onClose }: CharacterCreatorP
                     }`}
                   >
                     <div className="flex items-center gap-2">
-                      <span
-                        className="h-6 w-6 shrink-0 rounded border border-white/60"
-                        style={{
-                          background: item.secondaryColor
-                            ? `linear-gradient(135deg, ${item.previewColor} 50%, ${item.secondaryColor} 50%)`
-                            : item.previewColor,
-                        }}
+                      <CosmeticSpritePreview
+                        slot={item.slot}
+                        styleKey={item.styleKey}
+                        primaryColor={item.previewColor}
+                        secondaryColor={item.secondaryColor}
+                        size={42}
                       />
-                      <div>
-                        <div className="text-xs font-black text-white">{item.name}</div>
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-black text-white">{item.name}</div>
                         <div
                           className="text-[10px] font-bold uppercase"
                           style={{ color: RARITY_COLORS[item.rarity] }}
                         >
-                          {owned ? RARITY_LABELS[item.rarity] : `${item.price} ${t("ryoki")}`}
+                          {owned ? RARITY_LABELS[item.rarity] : `${item.price} ${t("zeni")}`}
                         </div>
                       </div>
                     </div>
-                    {active && <Check className="h-4 w-4 text-lime-400" />}
+                    {active && <Check className="h-4 w-4 shrink-0 text-lime-400" />}
                   </button>
                 );
               })}
@@ -462,12 +672,78 @@ export function CharacterCreator({ profile, onSave, onClose }: CharacterCreatorP
                     <button
                       key={hex}
                       type="button"
-                      aria-label={t("creatorColorAria")}
+                      aria-label={t("creatorColorAria", { hex })}
                       onClick={() => applyColor(hex)}
                       className="h-7 w-7 rounded border-2 border-white/60 transition hover:scale-110"
                       style={{ backgroundColor: hex }}
                     />
                   ))}
+                </div>
+              </div>
+            )}
+
+            {/* Moveset Loadout: 2 Specials + 1 Ultimate */}
+            {tab === "base" && (
+              <div className="mt-4 rounded-xl border border-purple-400/50 bg-purple-950/25 p-3">
+                <div className="mb-2 flex items-center gap-1.5 text-[11px] font-black uppercase text-amber-300">
+                  <Flame className="h-3.5 w-3.5 text-orange-400" />
+                  {t("creatorLoadoutTitle")}
+                </div>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <label className="block">
+                    <span className="text-[10px] font-bold text-sky-300">
+                      {t("creatorSpecial1")}
+                    </span>
+                    <select
+                      value={loadout.special1}
+                      onChange={(e) =>
+                        setLoadout((l) => ({ ...l, special1: e.target.value as SpecialTechId }))
+                      }
+                      className="mt-1 w-full rounded border border-slate-600 bg-slate-900 px-2 py-1 text-xs font-bold text-white"
+                    >
+                      {SPECIAL_TECHNIQUES.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {`${s.name} (${s.kiCost} ${t("ki")})`}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block">
+                    <span className="text-[10px] font-bold text-sky-300">
+                      {t("creatorSpecial2")}
+                    </span>
+                    <select
+                      value={loadout.special2}
+                      onChange={(e) =>
+                        setLoadout((l) => ({ ...l, special2: e.target.value as SpecialTechId }))
+                      }
+                      className="mt-1 w-full rounded border border-slate-600 bg-slate-900 px-2 py-1 text-xs font-bold text-white"
+                    >
+                      {SPECIAL_TECHNIQUES.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {`${s.name} (${s.kiCost} ${t("ki")})`}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block">
+                    <span className="text-[10px] font-bold text-amber-300">
+                      {t("creatorUltimate")}
+                    </span>
+                    <select
+                      value={loadout.ultimate}
+                      onChange={(e) =>
+                        setLoadout((l) => ({ ...l, ultimate: e.target.value as UltimateTechId }))
+                      }
+                      className="mt-1 w-full rounded border border-amber-400/60 bg-slate-900 px-2 py-1 text-xs font-bold text-amber-200"
+                    >
+                      {ULTIMATE_TECHNIQUES.map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                 </div>
               </div>
             )}
