@@ -1524,17 +1524,22 @@ export async function getAdminBaseCosmeticIds(): Promise<string[]> {
 export async function saveAdminBaseCosmeticIds(ids: readonly string[]): Promise<string[]> {
   await ensureRyokiArenaSchema();
   const valid = [...new Set(ids.filter((id) => typeof id === "string" && COSMETIC_BY_ID.has(id)))];
-  // Guarantee safe default "none"/"auto" options remain accessible
+  // Guarantee safe default "none"/"auto"/"bald" options remain accessible
   for (const required of [
+    "hair_bald",
     "hat_none",
     "head_none",
     "mask_none",
+    "top_none",
     "overtop_auto",
     "overtop_none",
     "overall_none",
     "design_none",
     "belt_auto",
     "belt_none",
+    "bottom_none",
+    "boots_none",
+    "gloves_none",
     "back_none",
   ]) {
     if (!valid.includes(required) && COSMETIC_BY_ID.has(required)) {

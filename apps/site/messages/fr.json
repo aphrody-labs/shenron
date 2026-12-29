@@ -20248,6 +20248,9 @@
     "adminDpBgm2": "Thème Combat 2",
     "adminDpBgm3": "Thème Combat 3",
     "creatorSaveTestDojo": "Sauvegarder & Tester au Dojo",
-    "creatorAssistAlly": "Allié Z-Assist"
+    "creatorAssistAlly": "Allié Z-Assist",
+    "adminDpAiTabStats": "Stats & IA",
+    "adminDpAiCatalogCount": "{count} éléments disponibles",
+    "adminDpAiIqRatio": "{level} / 10"
   }
 }

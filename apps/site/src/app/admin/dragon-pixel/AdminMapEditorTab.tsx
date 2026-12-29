@@ -26,11 +26,11 @@ function makeBlankMap(): ArenaMapDef {
   return {
     id: `custom_map_${Date.now().toString().slice(-4)}`,
     name: "Nouvelle Arène",
-    subtitle: "Arène créée dans le Studio Admin",
+    subtitle: "Grande arène créée dans le Studio Admin",
     rewardLabel: "Zeni x1",
     maxPlayers: 12,
-    width: 2040,
-    height: 940,
+    width: 3000,
+    height: 1200,
     skyTop: "#0f172a",
     skyMid: "#1e3a8a",
     skyBottom: "#38bdf8",
@@ -40,10 +40,17 @@ function makeBlankMap(): ArenaMapDef {
     bgAssetUrl: MAP_BACKGROUND_GALLERY[0]!.url,
     bgmKey: "battle_1",
     platforms: [
-      { x: 0, y: 820, w: 2040, h: 120 },
-      { x: 260, y: 650, w: 340, h: 28, isOneWay: true },
-      { x: 1440, y: 650, w: 340, h: 28, isOneWay: true },
-      { x: 820, y: 520, w: 400, h: 28, isOneWay: true },
+      { x: 0, y: 1080, w: 3000, h: 120 },
+      { x: 180, y: 900, w: 360, h: 28, isOneWay: true },
+      { x: 740, y: 950, w: 120, h: 130 },
+      { x: 1180, y: 880, w: 640, h: 28, isOneWay: true },
+      { x: 2140, y: 950, w: 120, h: 130 },
+      { x: 2460, y: 900, w: 360, h: 28, isOneWay: true },
+      { x: 460, y: 710, w: 420, h: 28, isOneWay: true },
+      { x: 2120, y: 710, w: 420, h: 28, isOneWay: true },
+      { x: 1080, y: 650, w: 110, h: 24, isOneWay: true, isBounce: true },
+      { x: 1810, y: 650, w: 110, h: 24, isOneWay: true, isBounce: true },
+      { x: 1220, y: 470, w: 560, h: 28, isOneWay: true },
     ],
   };
 }
@@ -469,13 +476,13 @@ export function AdminMapEditorTab({ maps, onMapsChange, onToast }: AdminMapEdito
               <input
                 type="number"
                 min={1280}
-                max={2800}
+                max={4200}
                 step={40}
                 value={draft.width}
                 onChange={(e) =>
                   setDraft((d) => ({
                     ...d,
-                    width: Math.max(1280, Math.min(2800, Number(e.target.value) || 2000)),
+                    width: Math.max(1280, Math.min(4200, Number(e.target.value) || 3000)),
                   }))
                 }
                 className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white"
@@ -488,13 +495,13 @@ export function AdminMapEditorTab({ maps, onMapsChange, onToast }: AdminMapEdito
               <input
                 type="number"
                 min={720}
-                max={1300}
+                max={1800}
                 step={20}
                 value={draft.height}
                 onChange={(e) =>
                   setDraft((d) => ({
                     ...d,
-                    height: Math.max(720, Math.min(1300, Number(e.target.value) || 920)),
+                    height: Math.max(720, Math.min(1800, Number(e.target.value) || 1200)),
                   }))
                 }
                 className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white"

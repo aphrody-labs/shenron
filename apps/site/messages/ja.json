@@ -20248,6 +20248,9 @@
     "adminDpBgm2": "バトルBGM 2",
     "adminDpBgm3": "バトルBGM 3",
     "creatorSaveTestDojo": "保存して道場でテスト",
-    "creatorAssistAlly": "Zアシスト仲間"
+    "creatorAssistAlly": "Zアシスト仲間",
+    "adminDpAiTabStats": "ステータス・AI",
+    "adminDpAiCatalogCount": "{count} 件のアイテム",
+    "adminDpAiIqRatio": "{level} / 10"
   }
 }

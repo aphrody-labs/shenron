@@ -625,38 +625,46 @@ export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighte
   const dx = -spriteW / 2;
   const dy = -spriteH + 6 * scale;
 
-  const topSpec = TOP_FRAME_MAP[appearance.topStyle];
-  const topFrame = topSpec
-    ? topSpec.topFrame
-    : resolveLayerFrame(appearance.topStyle, {}, TOP_FRAME_MAP.gi_turtle!.topFrame);
+  const topSpec =
+    appearance.topStyle === "none" ? undefined : TOP_FRAME_MAP[appearance.topStyle];
+  const topFrame =
+    appearance.topStyle === "none"
+      ? 0
+      : topSpec
+        ? topSpec.topFrame
+        : resolveLayerFrame(appearance.topStyle, {}, 0);
   const explicitOvertop = appearance.overtopStyle;
   const overtopFrame =
-    !explicitOvertop || explicitOvertop === "auto"
-      ? (topSpec?.overtopFrame ?? 0)
-      : resolveLayerFrame(explicitOvertop, {}, 0);
+    explicitOvertop === "none"
+      ? 0
+      : !explicitOvertop || explicitOvertop === "auto"
+        ? (topSpec?.overtopFrame ?? 0)
+        : resolveLayerFrame(explicitOvertop, {}, 0);
   const overtopTint =
     !explicitOvertop || explicitOvertop === "auto"
       ? appearance.topColor
       : appearance.overtopColor || appearance.topColor;
   const explicitBelt = appearance.beltStyle;
   const beltFrame =
-    !explicitBelt || explicitBelt === "auto"
-      ? (topSpec?.beltFrame ?? 0)
-      : resolveLayerFrame(explicitBelt, {}, 0);
+    explicitBelt === "none"
+      ? 0
+      : !explicitBelt || explicitBelt === "auto"
+        ? (topSpec?.beltFrame ?? 0)
+        : resolveLayerFrame(explicitBelt, {}, 0);
   const beltTint =
     !explicitBelt || explicitBelt === "auto"
       ? appearance.glovesColor
       : appearance.beltColor || appearance.glovesColor;
 
-  const hairIdx = resolveLayerFrame(hairStyle, HAIR_FRAME_INDEX, 8);
+  const hairIdx = resolveLayerFrame(hairStyle, HAIR_FRAME_INDEX, 0);
   const hatIdx = resolveLayerFrame(appearance.hatStyle, {}, 0);
   const headIdx = resolveLayerFrame(appearance.headStyle, {}, 0);
   const maskIdx = resolveLayerFrame(appearance.maskStyle, MASK_FRAME_INDEX, 0);
   const overallIdx = resolveLayerFrame(appearance.overallStyle, {}, 0);
   const designIdx = resolveLayerFrame(appearance.designStyle, {}, 0);
-  const bottomIdx = resolveLayerFrame(appearance.bottomStyle, BOTTOM_FRAME_INDEX, 2);
-  const bootsIdx = resolveLayerFrame(appearance.bootsStyle, BOOTS_FRAME_INDEX, 4);
-  const glovesIdx = resolveLayerFrame(appearance.glovesStyle, GLOVES_FRAME_INDEX, 2);
+  const bottomIdx = resolveLayerFrame(appearance.bottomStyle, BOTTOM_FRAME_INDEX, 0);
+  const bootsIdx = resolveLayerFrame(appearance.bootsStyle, BOOTS_FRAME_INDEX, 0);
+  const glovesIdx = resolveLayerFrame(appearance.glovesStyle, GLOVES_FRAME_INDEX, 0);
   const backIdx = resolveLayerFrame(appearance.backStyle, BACK_FRAME_INDEX, 0);
   const wpIdx = WEAPON_FRAME_INDEX[weapon] ?? 0;
   const faceDef = FACE_STYLE_FRAMES[appearance.faceStyle ?? 0] ?? FACE_STYLE_FRAMES[0]!;
@@ -923,14 +931,14 @@ export function drawCosmeticPreview(
     const idx = resolveLayerFrame(styleKey, {}, 0);
     if (idx > 0) drawSpriteLayer(ctx, "stand", "belt", idx, primaryColor, dx, dy, scale);
   } else if (slot === "bottom") {
-    const idx = resolveLayerFrame(styleKey, BOTTOM_FRAME_INDEX, 2);
-    drawSpriteLayer(ctx, "stand", "bottom", idx, primaryColor, dx, dy, scale);
+    const idx = resolveLayerFrame(styleKey, BOTTOM_FRAME_INDEX, 0);
+    if (idx > 0) drawSpriteLayer(ctx, "stand", "bottom", idx, primaryColor, dx, dy, scale);
   } else if (slot === "boots") {
-    const idx = resolveLayerFrame(styleKey, BOOTS_FRAME_INDEX, 4);
-    drawSpriteLayer(ctx, "stand", "feet", idx, primaryColor, dx, dy, scale);
+    const idx = resolveLayerFrame(styleKey, BOOTS_FRAME_INDEX, 0);
+    if (idx > 0) drawSpriteLayer(ctx, "stand", "feet", idx, primaryColor, dx, dy, scale);
   } else if (slot === "gloves") {
-    const idx = resolveLayerFrame(styleKey, GLOVES_FRAME_INDEX, 2);
-    drawSpriteLayer(ctx, "stand", "arms", idx, primaryColor, dx, dy, scale);
+    const idx = resolveLayerFrame(styleKey, GLOVES_FRAME_INDEX, 0);
+    if (idx > 0) drawSpriteLayer(ctx, "stand", "arms", idx, primaryColor, dx, dy, scale);
   } else if (slot === "back") {
     const idx = resolveLayerFrame(styleKey, BACK_FRAME_INDEX, 0);
     if (idx > 0) drawSpriteLayer(ctx, "stand", "back", idx, primaryColor, dx, dy, scale);

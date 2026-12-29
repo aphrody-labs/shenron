@@ -41,6 +41,7 @@ import {
   COSMETIC_CATALOG,
   COSMETIC_SLOT_LABELS,
   DAILY_LOGIN_REWARD,
+  DEFAULT_APPEARANCE,
   DEFAULT_BASE_COSMETIC_IDS,
   DEFAULT_CUSTOM_AIS,
   PASSIVE_SKILLS,
@@ -100,11 +101,11 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
 
   it("matches exact cosmetic rarity pricing across all slots including back accessories", () => {
     expect(RARITY_PRICES.base).toBe(0);
-    expect(RARITY_PRICES.commun).toBe(50);
-    expect(RARITY_PRICES.rare).toBe(100);
-    expect(RARITY_PRICES.ultra_rare).toBe(500);
-    expect(RARITY_PRICES.legendaire).toBe(1000);
-    expect(RARITY_PRICES.tori_kyo).toBe(10000);
+    expect(RARITY_PRICES.commun).toBe(250);
+    expect(RARITY_PRICES.rare).toBe(750);
+    expect(RARITY_PRICES.ultra_rare).toBe(2500);
+    expect(RARITY_PRICES.legendaire).toBe(7500);
+    expect(RARITY_PRICES.tori_kyo).toBe(25000);
 
     for (const item of COSMETIC_CATALOG) {
       expect(item.price).toBe(RARITY_PRICES[item.rarity]);
@@ -176,13 +177,13 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
     expect(TORI_KYO_MIN_LEVEL).toBe(80);
   });
 
-  it("includes all 6 weapon families and all 10 large multi-tier real-asset arena maps", () => {
+  it("includes all 6 weapon families and all 10 huge multi-tier real-asset arena maps", () => {
     expect(WEAPON_ORDER).toEqual(["epee", "katana", "pistolet", "faux", "lance", "gants"]);
     expect(ARENA_MAPS.length).toBe(10);
     for (const m of ARENA_MAPS) {
-      expect(m.width).toBeGreaterThanOrEqual(1900);
-      expect(m.height).toBeGreaterThanOrEqual(900);
-      expect(m.platforms.length).toBeGreaterThanOrEqual(6);
+      expect(m.width).toBeGreaterThanOrEqual(2900);
+      expect(m.height).toBeGreaterThanOrEqual(1150);
+      expect(m.platforms.length).toBeGreaterThanOrEqual(10);
     }
     expect(ARENA_MAPS.some((m) => m.id === "space_arena")).toBe(true);
     expect(ARENA_MAPS.some((m) => m.id === "ruins_city")).toBe(true);
@@ -231,13 +232,27 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
     expect(gamepadButtonLabels("xbox").light).toBe("X");
   });
 
-  it("prevents equipping unowned paid cosmetics", () => {
+  it("starts with a blank default character and prevents equipping unowned paid cosmetics", () => {
+    expect(DEFAULT_APPEARANCE.hairStyle).toBe("bald");
+    expect(DEFAULT_APPEARANCE.hatStyle).toBe("none");
+    expect(DEFAULT_APPEARANCE.headStyle).toBe("none");
+    expect(DEFAULT_APPEARANCE.maskStyle).toBe("none");
+    expect(DEFAULT_APPEARANCE.topStyle).toBe("none");
+    expect(DEFAULT_APPEARANCE.overtopStyle).toBe("none");
+    expect(DEFAULT_APPEARANCE.overallStyle).toBe("none");
+    expect(DEFAULT_APPEARANCE.designStyle).toBe("none");
+    expect(DEFAULT_APPEARANCE.beltStyle).toBe("none");
+    expect(DEFAULT_APPEARANCE.bottomStyle).toBe("none");
+    expect(DEFAULT_APPEARANCE.bootsStyle).toBe("none");
+    expect(DEFAULT_APPEARANCE.glovesStyle).toBe("none");
+    expect(DEFAULT_APPEARANCE.backStyle).toBe("none");
+
     const cleanApp = sanitizeAppearance(
       { topStyle: "torikyo_mantle", backStyle: "wings_dragon" },
       [],
       "Tester",
     );
-    expect(cleanApp.topStyle).toBe("gi_turtle");
+    expect(cleanApp.topStyle).toBe("none");
     expect(cleanApp.backStyle).toBe("none");
 
     const ownedApp = sanitizeAppearance(

@@ -1430,13 +1430,13 @@ export class RyokiCombatEngine {
         this.projectiles.push({
           x: attacker.x + attacker.facing * (36 + i * 18),
           y: attacker.y - 44 + (i - 1) * 14,
-          vx: attacker.facing * 650,
+          vx: attacker.facing * 680,
           vy: (i - 1) * 35,
           ownerId: attacker.id,
           color: attacker.appearance.kiBlastColor,
           radius: 13,
           damage: baseDmg * 0.48,
-          life: 1.3,
+          life: 1.9,
           kind: "blast",
         });
       }
@@ -1444,26 +1444,26 @@ export class RyokiCombatEngine {
       this.projectiles.push({
         x: attacker.x + attacker.facing * 42,
         y: attacker.y - 46,
-        vx: attacker.facing * 860,
+        vx: attacker.facing * 900,
         vy: 0,
         ownerId: attacker.id,
         color: attacker.appearance.kiBlastColor,
         radius: 14,
         damage: baseDmg * 0.95,
-        life: 1.4,
+        life: 2.0,
         kind: "shuriken",
       });
     } else if (tech === "rift_wave") {
       this.projectiles.push({
         x: attacker.x + attacker.facing * 46,
         y: attacker.y - 46,
-        vx: attacker.facing * 560,
+        vx: attacker.facing * 600,
         vy: 0,
         ownerId: attacker.id,
         color: attacker.appearance.kiBlastColor,
         radius: 24,
         damage: baseDmg * 1.15,
-        life: 1.5,
+        life: 2.1,
         guardBreak: true,
         kind: "wave",
       });
@@ -1472,13 +1472,13 @@ export class RyokiCombatEngine {
       this.projectiles.push({
         x: attacker.x + attacker.facing * 48,
         y: attacker.y - 52,
-        vx: attacker.facing * 380,
+        vx: attacker.facing * 420,
         vy: -20,
         ownerId: attacker.id,
         color: attacker.appearance.kiBlastColor,
         radius: 26,
         damage: baseDmg * 1.25,
-        life: 2.4,
+        life: 3.1,
         homing: true,
         kind: "orb",
       });
