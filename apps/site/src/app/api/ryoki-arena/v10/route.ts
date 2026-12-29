@@ -264,7 +264,7 @@ export async function POST(request: Request) {
       username: actor.username,
       level: profile.level,
       zeni: profile.zeni,
-      ownedCosmetics: profile.ownedCosmetics,
+      ownedCosmetics: Array.from(new Set([...profile.ownedCosmetics, ...profile.baseCosmeticIds])),
       discordLinked: profile.zeniLinkedToBot,
       pvpWins: profile.pvpWins,
       clanTag: profile.clanTag,

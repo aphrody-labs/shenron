@@ -20464,6 +20464,14 @@
     "v10ClonePlayerPlaceholder": "実プレイヤーをボス複製 (ユーザー名)...",
     "v10ClonePlayerBtn": "ボス複製",
     "v10BracketMatchup": "{p1} vs {p2}",
-    "v10GiftItemOpt": "{name} ({price}ゼニー)"
+    "v10GiftItemOpt": "{name} ({price}ゼニー)",
+    "creatorTxEyesLabel": "目の色（変身）",
+    "creatorClearSlot": "外す",
+    "creatorPresetDelete": "削除",
+    "creatorPresetsSynced": "アカウント同期6スロット",
+    "creatorMultiStageTitle": "多段階変身（ステージ1〜3）",
+    "creatorStageSlot": "ステージ{n}",
+    "creatorSaveStagesBtn": "ステージ保存",
+    "creatorStagesSaved": "変身ステージを保存しました！"
   }
 }

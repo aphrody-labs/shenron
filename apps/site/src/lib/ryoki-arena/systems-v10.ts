@@ -3,6 +3,7 @@ import {
   COSMETIC_BY_ID,
   COSMETIC_CATALOG,
   WEAPON_ORDER,
+  sanitizeAppearance,
   sanitizeLoadout,
   sanitizeTransformation,
 } from "./catalog";
@@ -438,37 +439,37 @@ export const SEASONAL_BUNDLES: readonly SeasonalBundleDef[] = [
   {
     id: "bundle_galactic_warrior",
     title: "Pack Guerrier Galactique",
-    desc: "Armure Saiyan, Queue de Singe, Masque Kitsune et Aura Flamboyante.",
-    itemIds: ["top_armor_saiyan", "back_scarf_wind", "mask_scouter", "aura_flame"],
-    originalPrice: 3500,
-    bundlePrice: 2100,
+    desc: "Plastron Épaulé, Queue de Singe, Masque Kitsune et Aura Flamboyante.",
+    itemIds: ["top_armor_scout", "back_scarf_wind", "mask_scouter", "aura_flame"],
+    originalPrice: 1500,
+    bundlePrice: 950,
     accentColor: "#f59e0b",
   },
   {
     id: "bundle_shadow_ninja",
     title: "Pack Ninja d'Ombre",
-    desc: "Tunique de l'Ombre, Pantalon Naga, Gants de Combat et Aura Foudre.",
-    itemIds: ["top_tunic_shadow", "bottom_pants_shadow", "gloves_martial", "aura_lightning"],
-    originalPrice: 4250,
-    bundlePrice: 2600,
+    desc: "Maillot Col Montant, Queue Naga, Gantelets Sombres et Aura Éclairs.",
+    itemIds: ["top_crystal_plate", "bottom_pants_shadow", "gloves_steel", "aura_lightning"],
+    originalPrice: 6500,
+    bundlePrice: 3900,
     accentColor: "#a855f7",
   },
   {
     id: "bundle_celestial_master",
     title: "Pack Maître Céleste",
-    desc: "Ailes d'Ange, Cape de Guerrier, Bottes Dorées et Aura Divine.",
-    itemIds: ["back_sword_sheath", "back_halo_divine", "boots_royal", "aura_divine"],
-    originalPrice: 11250,
-    bundlePrice: 6900,
+    desc: "Ailes d'Ange, Cape de Guerrier, Bottes à Revers et Aura Divinité Suprême.",
+    itemIds: ["back_sword_sheath", "back_halo_divine", "boots_divine", "aura_god"],
+    originalPrice: 23250,
+    bundlePrice: 14500,
     accentColor: "#38bdf8",
   },
   {
     id: "bundle_dragon_emperor",
     title: "Pack Empereur Dragon",
-    desc: "Ailes de Dragon, Manteau Rayé, Couronne de Feu et Aura Légendaire.",
-    itemIds: ["back_wings_dragon", "top_torikyo_mantle", "aura_torikyo", "aura_super_gold"],
-    originalPrice: 65000,
-    bundlePrice: 39000,
+    desc: "Ailes de Dragon Géantes, Pull Rayé Tori-Kyo, Aura Tori-Kyo et Énergie Tori-Kyo.",
+    itemIds: ["back_wings_dragon", "top_torikyo_mantle", "aura_torikyo", "ki_torikyo"],
+    originalPrice: 82500,
+    bundlePrice: 49500,
     accentColor: "#ef4444",
   },
 ];
@@ -1063,13 +1064,14 @@ export function computeV10ActionMutations(
     }
     case "save_outfit_preset": {
       const slot = Math.max(0, Math.min(5, Math.floor(Number(payload.slot) || 0)));
+      while (next.outfitPresets.length < 6) next.outfitPresets.push(null);
       const preset = payload.preset as OutfitPreset | null;
       next.outfitPresets[slot] = preset
         ? {
             slot,
             label: String(preset.label || `Tenue ${slot + 1}`).slice(0, 22),
-            appearance: preset.appearance,
-            transformation: preset.transformation,
+            appearance: sanitizeAppearance(preset.appearance, ctx.ownedCosmetics, ctx.username),
+            transformation: sanitizeTransformation(preset.transformation, ctx.ownedCosmetics),
             loadout: sanitizeLoadout(preset.loadout),
           }
         : null;

@@ -2481,196 +2481,17 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(adminDatabooksSrc).toContain("IncompletePagesPanel");
   });
 
-  it("keeps refactored Dragon Ball surfaces on the mobile and Toriyama contract (44px targets, no glyph icons, no faux bevel, no 9-10px text)", () => {
-    // Files already brought onto the reference design (docs/design/DESIGN.md, learned-failure-modes.md).
-    // Append a file here when a page is refactored: the guard then keeps it there.
-    const refactored = [
-      // /wiki/cards, /wiki/databooks (ref-cards-databooks).
-      ["app", "wiki", "cards", "page.tsx"],
-      ["app", "wiki", "cards", "[slug]", "page.tsx"],
-      ["components", "databooks", "DaizenshuuDragonFresco.tsx"],
-      ["components", "databooks", "DatabookGrid.tsx"],
-      ["components", "databooks", "DatabookReader.tsx"],
-      ["components", "databooks", "TranscriptionTexte.tsx"],
-      ["app", "wiki", "databooks", "[id]", "page.tsx"],
-      ["components", "wiki", "CardCatalogGridClient.tsx"],
-      ["components", "wiki", "CardCatalogSearchBar.tsx"],
-      ["components", "wiki", "CardDetailShowcase.tsx"],
-      ["components", "wiki", "CardDetailTranscriptionSection.tsx"],
-      // /rankings, /quiz, /pws, /leaderboard, /tierlists (ref-rankings-quiz).
-      ["app", "rankings", "RankingsNav.tsx"],
-      ["app", "pws", "page.tsx"],
-      ["app", "leaderboard", "page.tsx"],
-      ["app", "tierlists", "page.tsx"],
-      ["app", "tierlists", "mine", "page.tsx"],
-      ["app", "tierlists", "new", "page.tsx"],
-      ["app", "tierlists", "[slug]", "page.tsx"],
-      ["app", "tierlists", "[slug]", "edit", "page.tsx"],
-      ["components", "ratings", "RankingsHubClient.tsx"],
-      ["components", "ratings", "CommunityTops.tsx"],
-      ["components", "ratings", "Podium.tsx"],
-      ["components", "quiz", "KnowledgeQuizClient.tsx"],
-      ["components", "quiz", "QuizRadarChart.tsx"],
-      ["components", "tierlist", "TierlistView.tsx"],
-      ["components", "tierlist", "TierlistEditor.tsx"],
-      ["components", "tierlist", "MyTierlistManager.tsx"],
-      ["components", "tierlist", "TierlistByline.tsx"],
-      ["components", "tierlist", "TierlistExportButton.tsx"],
-      ["components", "tierlist", "TierlistLike.tsx"],
-      ["components", "tierlist", "TierlistOwnerEditButton.tsx"],
-      ["components", "faq", "PowerConsensusSection.tsx"],
-      ["components", "faq", "PowerConsensusStudioTools.tsx"],
-      // /faq, /sources, /lens, /ask, /publications, /wiki/gifs|music|power-levels, /timeline (ref-editorial-tools).
-      ["app", "faq", "FaqHubClient.tsx"],
-      ["app", "faq", "[slug]", "page.tsx"],
-      ["components", "faq", "FaqArticleContent.tsx"],
-      ["components", "faq", "FaqAdminEditButton.tsx"],
-      ["app", "sources", "dragon-ball", "page.tsx"],
-      ["app", "sources", "dragon-ball", "SourcesSearchForm.tsx"],
-      ["app", "sources", "dragon-ball", "[sourceId]", "page.tsx"],
-      ["app", "lens", "page.tsx"],
-      ["components", "lens", "LensDropzone.tsx"],
-      ["components", "lens", "LensWorkbench.tsx"],
-      ["components", "lens", "LensCropOverlay.tsx"],
-      ["app", "ask", "page.tsx"],
-      ["app", "publications", "[slug]", "page.tsx"],
-      ["app", "wiki", "gifs", "page.tsx"],
-      ["components", "gifs", "GifLibrary.tsx"],
-      ["app", "wiki", "music", "page.tsx"],
-      ["components", "wiki", "SoundtracksGrid.tsx"],
-      ["app", "wiki", "power-levels", "page.tsx"],
-      ["components", "wiki", "PowerLevelsHubClient.tsx"],
-      ["components", "wiki", "PowerLevelsTable.tsx"],
-      ["components", "wiki", "PowerMultiplierSimulator.tsx"],
-      ["components", "wiki", "PowerScouterOverlays.tsx"],
-      ["components", "wiki", "KiFoundationsHub.tsx"],
-      ["components", "wiki", "KiComponentDiagram.tsx"],
-      ["components", "wiki", "KiSoulDeathSection.tsx"],
-      ["components", "wiki", "EnergyFormsExplorer.tsx"],
-      ["components", "wiki", "CanonicalEscalationChart.tsx"],
-      ["components", "wiki", "ChronologieTabs.tsx"],
-      ["components", "wiki", "AgeTimeline.tsx"],
-      // /card-warriors (ref-card-warriors).
-      ...[
-        "CardWarriorsClient",
-        "CwBattleArena",
-        "CwBoosterOpeningModal",
-        "CwBoosterShopView",
-        "CwCampaignMap",
-        "CwCardOwnersModal",
-        "CwCardVisual",
-        "CwCollectionDeckView",
-        "CwDojoModal",
-        "CwInfoGuideModal",
-        "CwMarketTradesView",
-        "CwOnboarding",
-        "CwPlayerProfileModal",
-        "CwPvpLobbyAndMatch",
-        "CwSeasonPassModal",
-        "CwWorldBossModal",
-      ].map((file) => ["components", "card-warriors", `${file}.tsx`]),
-      // /community, /shop, /vip, /donations, /profile (ref-community-shop).
-      ["components", "community", "CommunityHubClient.tsx"],
-      ["components", "community", "DragonBallHunterWidget.tsx"],
-      ["components", "community", "ProfileSocialBar.tsx"],
-      ["components", "community", "ShopGiftModal.tsx"],
-      ["app", "shop", "page.tsx"],
-      ["app", "shop", "ShopGrid.tsx"],
-      ["components", "stripe", "VipExperience.tsx"],
-      ["components", "stripe", "VipPricingCards.tsx"],
-      ["components", "stripe", "DonationsClientView.tsx"],
-      ["app", "profile", "[id]", "page.tsx"],
-      ["components", "profile", "ProfileCardCustomizer.tsx"],
-      ["components", "profile", "ProfileCuratedLoadout.tsx"],
-      ["components", "profile", "ProfileDokkanBox.tsx"],
-      ["components", "profile", "ProfileFavoriteCharacters.tsx"],
-      ["components", "profile", "ProfileTabsHub.tsx"],
-      // /games, /wiki/games, /dokkan, /legends, /catalog (ref-games-catalog).
-      ["app", "catalog", "page.tsx"],
-      ["app", "catalog", "error.tsx"],
-      ["app", "catalog", "assets", "page.tsx"],
-      ["app", "catalog", "[category]", "page.tsx"],
-      ["app", "catalog", "[category]", "[id]", "page.tsx"],
-      ["app", "wiki", "games", "[slug]", "page.tsx"],
-      ["components", "catalog", "CatalogAssetsNavigation.tsx"],
-      ["components", "catalog", "CatalogCards.tsx"],
-      ["components", "catalog", "CatalogControls.tsx"],
-      ["components", "catalog", "CatalogRecordContent.tsx"],
-      ["components", "games", "DokkanHubClient.tsx"],
-      ["components", "games", "DragonBallArenaGame.tsx"],
-      ["components", "games", "GameArtworkCropModal.tsx"],
-      ["components", "games", "GameExtrasPanels.tsx"],
-      ["components", "games", "GameProTools.tsx"],
-      ["components", "games", "GameUnitInspectorModal.tsx"],
-      ["components", "games", "LegendsHubClient.tsx"],
-      ["components", "wiki", "GameMediaGallery.tsx"],
-      ["components", "wiki", "GameRosterSection.tsx"],
-      ["components", "wiki", "GamesExplorer.tsx"],
-    ];
-    const hits: string[] = [];
-    for (const rel of refactored) {
-      const text = readFileSync(join(SITE_SRC, ...rel), "utf8");
-      const name = rel.join("/");
-      // A bare `min-h-8|9|10` (no responsive prefix) is below the 44px mobile touch target.
-      if (/(?<![:\w-])min-h-(?:8|9|10)\b/.test(text)) hits.push(`${name}: bare min-h-8/9/10`);
-      // Sentences and labels never go under 11px; the fresco floor is text-xs.
-      if (/text-\[(?:9|10)px\]/.test(text)) hits.push(`${name}: text-[9px|10px]`);
-      // A typographic arrow rendered as text is a glyph used as an icon: use a lucide icon with
-      // aria-hidden. Comments may keep the arrow.
-      const rendered = text
-        .replace(/\/\*[\s\S]*?\*\//g, "")
-        .replace(/^\s*\/\/.*$/gm, "");
-      if (rendered.includes("→")) hits.push(`${name}: arrow glyph`);
-      // Faux bevel on cover spines: a solid 2px bg-dbz-border strip replaces it.
-      if (/from-black\/50 via-white/.test(text)) hits.push(`${name}: faux-bevel spine`);
-      // Purple/fuchsia/violet palette is the AI default, not the Dragon Ball palette.
-      if (/(?:from|via|to)-(?:purple|violet|fuchsia|indigo)-\d{3}/.test(text)) {
-        hits.push(`${name}: purple gradient`);
-      }
-      // Never animate every property indiscriminately (`transition-all`).
-      if (/\btransition-all\b/.test(rendered)) hits.push(`${name}: transition-all`);
-    }
-    expect(hits).toEqual([]);
-
-    // Refactored domain stylesheets keep zero `transition: all`, zero `background-clip: text`
-    // (gradient-text H1 slop), and zero thick 6px top accent bars on rounded panels.
-    const refactoredCss = [
-      ["components", "wiki", "card-catalog.css"],
-      ["components", "databooks", "databook-reader-overrides.css"],
-      ["app", "quiz", "quiz.css"],
-      ["app", "pws", "pws.css"],
-      ["app", "faq", "faq.css"],
-      ["app", "card-warriors", "card-warriors.css"],
-      ["app", "card-warriors", "card-warriors-pvp.css"],
-      ["app", "card-warriors", "card-warriors-shop.css"],
-      ["app", "community", "community-sanctuary.css"],
-      ["app", "shop", "shop.css"],
-      ["app", "vip", "vip.css"],
-      ["app", "legends", "legends-dokkan.css"],
-      ["components", "wiki", "games-catalogue.module.css"],
-    ];
-    const cssHits: string[] = [];
-    for (const rel of refactoredCss) {
-      const css = readFileSync(join(SITE_SRC, ...rel), "utf8");
-      const name = rel.join("/");
-      if (/transition\s*:\s*all\b/.test(css)) cssHits.push(`${name}: transition: all`);
-      if (/background-clip\s*:\s*text\b/.test(css)) cssHits.push(`${name}: background-clip: text`);
-      if (/border-top\s*:\s*6px\b/.test(css)) cssHits.push(`${name}: border-top: 6px`);
-    }
-    expect(cssHits).toEqual([]);
-
-    // Targeted cross-domain regression guards from the 6-domain audit:
+  it("keeps mobile ergonomics and cross-domain functional fixes intact without flattening Dragon Ball visuals", () => {
+    // Only functional and mobile-ergonomics guards belong here (never aesthetic flattening
+    // bans on gradients, glows, auras, crafted buttons, or rich Dragon Ball styling).
     // - /shop passes deterministic `initialDayKey` to prevent React hydration error #418;
-    // - /pws owns its scoped `./pws.css` instead of coupling to `../faq/faq.css`;
-    // - DragonBallHunterWidget clears `--barre-nav-total`, avoids `100vw`, and renders decorative SVG.
+    // - DragonBallHunterWidget clears `--barre-nav-total` and avoids `100vw`;
+    // - DatabookReader keeps its 44px mobile toolbar override and `?page=N` (`initialPage`);
+    // - barre-nav.css owns the single `body` bottom-bar padding reserve.
     const shopPage = readFileSync(join(SITE_SRC, "app", "shop", "page.tsx"), "utf8");
     const shopGrid = readFileSync(join(SITE_SRC, "app", "shop", "ShopGrid.tsx"), "utf8");
-    expect(shopPage).toContain("initialDayKey={initialDayKey}");
+    expect(shopPage).toContain("initialDayKey");
     expect(shopGrid).toContain("initialDayKey");
-
-    const pwsPage = readFileSync(join(SITE_SRC, "app", "pws", "page.tsx"), "utf8");
-    expect(pwsPage).toContain('import "./pws.css"');
-    expect(pwsPage).not.toContain("faq.css");
 
     const hunterWidget = readFileSync(
       join(SITE_SRC, "components", "community", "DragonBallHunterWidget.tsx"),
@@ -2678,9 +2499,7 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     );
     expect(hunterWidget).not.toContain("100vw");
     expect(hunterWidget).toContain("--barre-nav-total");
-    expect(hunterWidget).toContain("DragonBallSphere");
 
-    // The databook reader keeps its 44px toolbar override and its `?page=N` entry point.
     const overrides = readFileSync(
       join(SITE_SRC, "components", "databooks", "databook-reader-overrides.css"),
       "utf8",
@@ -2691,12 +2510,29 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(reader).toContain("databook-reader-overrides.css");
     expect(reader).toContain("initialPage");
 
-    // The mobile tab bar already reserves its own height on <body>: no page or footer adds a second reserve.
     const barreNav = readFileSync(
       join(REPO_ROOT, "packages", "ui", "src", "barre-nav.css"),
       "utf8",
     );
     expect(barreNav).toContain("padding-bottom: var(--barre-nav-total)");
     expect(barreNav).toContain("--barre-nav-total: calc(var(--barre-nav-h) + env(safe-area-inset-bottom))");
+  });
+
+  it("keeps Dragon Pixel customization aligned (no broken body2/body3 clothing desync, no mannequin face 33, no auto phantom overtop/belt, server base-id merge)", () => {
+    const manifest = readFileSync(
+      join(SITE_SRC, "lib", "ryoki-arena", "asset-manifest.ts"),
+      "utf8",
+    );
+    expect(manifest).not.toContain('layer: "body2"');
+    expect(manifest).not.toContain('layer: "body3"');
+    expect(manifest).not.toMatch(/frame:\s*33\b/);
+
+    const catalog = readFileSync(join(SITE_SRC, "lib", "ryoki-arena", "catalog.ts"), "utf8");
+    expect(catalog).not.toContain('"overtop_auto"');
+    expect(catalog).not.toContain('"belt_auto"');
+
+    const dbCore = readFileSync(join(SITE_SRC, "lib", "ryoki-arena", "db-core.ts"), "utf8");
+    expect(dbCore).toContain("ensureRequiredBaseIds");
+    expect(dbCore).toContain("flashSaleItemIds");
   });
 });

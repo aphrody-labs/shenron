@@ -279,6 +279,7 @@ export function ShopPanel({
             charging: isAuraPreview || previewPose === "charge",
             weapon: profile.equippedWeapon,
             auraIntensity: isAuraPreview ? 0.95 : 0.35,
+            showKiOrb: tryOn?.slot === "ki_color",
           });
         }
       }
@@ -657,7 +658,7 @@ export function ShopPanel({
                               type="button"
                               onClick={() => {
                                 dragonPixelAudio.playSfx("ui_select", { volume: 0.35 });
-                                setTryOn({
+                                addToFittingRoom({
                                   id: offer.offerId,
                                   itemId: offer.itemId,
                                   name: offer.title,
@@ -815,9 +816,17 @@ export function ShopPanel({
                   <div className="grid max-h-[480px] gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
                     {items.slice(0, visibleCount).map((item) => {
                       const owned = ownedSet.has(item.id);
-                      const price = effectiveCosmeticPrice(item, baseSet);
+                      const basePrice = effectiveCosmeticPrice(item, baseSet);
+                      const isFlashSale = Boolean(
+                        profile.liveConfig?.flashSaleItemIds?.includes(item.id) && basePrice > 0,
+                      );
+                      const flashPct = profile.liveConfig?.flashSaleDiscountPct ?? 30;
+                      const price = isFlashSale
+                        ? Math.max(10, Math.round((basePrice * (100 - flashPct)) / 100))
+                        : basePrice;
                       const canAfford = profile.zeni >= price;
-                      const isTrying = tryOn?.id === item.id;
+                      const isTrying =
+                        tryOn?.id === item.id || fittingStack.some((f) => f.id === item.id);
                       return (
                         <div
                           key={item.id}
@@ -832,10 +841,15 @@ export function ShopPanel({
                               rarity: item.rarity,
                             })
                           }
-                          className={`flex flex-col justify-between rounded-xl border-2 bg-slate-900/90 p-3 transition ${
+                          className={`relative flex flex-col justify-between rounded-xl border-2 bg-slate-900/90 p-3 transition ${
                             isTrying ? "border-sky-400" : "border-amber-400/50"
                           }`}
                         >
+                          {isFlashSale && (
+                            <span className="absolute -top-2 right-2 rounded-full border border-pink-300 bg-pink-600 px-2 py-0.5 text-[9px] font-black text-white shadow">
+                              {`-${flashPct}%`}
+                            </span>
+                          )}
                           <div className="flex items-center gap-3">
                             <CosmeticSpritePreview
                               slot={item.slot}
@@ -858,7 +872,7 @@ export function ShopPanel({
                                 type="button"
                                 onClick={() => {
                                   dragonPixelAudio.playSfx("ui_select", { volume: 0.35 });
-                                  setTryOn({
+                                  addToFittingRoom({
                                     id: item.id,
                                     itemId: item.id,
                                     name: item.name,

@@ -18,7 +18,9 @@ import {
   ShoppingBag,
   Sparkles,
   Star,
+  Trash2,
   User,
+  X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
@@ -62,6 +64,7 @@ import type {
   EmoteId,
   FighterAnimState,
   MovesetLoadout,
+  OutfitPreset,
   RyokiProfile,
   SpecialTechId,
   TransformationConfig,
@@ -69,6 +72,7 @@ import type {
   VoiceTone,
 } from "@/lib/ryoki-arena/types";
 import { CosmeticSpritePreview } from "./CosmeticSpritePreview";
+import { FaceSpritePreview } from "./FaceSpritePreview";
 
 interface CharacterCreatorProps {
   profile: RyokiProfile;
@@ -78,6 +82,7 @@ interface CharacterCreatorProps {
     clanTag: string,
     loadout: MovesetLoadout,
   ) => Promise<void>;
+  onProfileUpdate?: (next: RyokiProfile) => void;
   onTestInDojo: () => void;
   onOpenShop: () => void;
   onClose: () => void;
@@ -88,6 +93,7 @@ type StudioTab = "body" | "clothes" | "transform" | "loadout";
 export function CharacterCreator({
   profile,
   onSave,
+  onProfileUpdate,
   onTestInDojo,
   onOpenShop,
   onClose,
@@ -149,6 +155,7 @@ export function CharacterCreator({
   const [studioTab, setStudioTab] = useState<StudioTab>("clothes");
   const [slot, setSlot] = useState<CosmeticSlot>("hair");
   const [txSlot, setTxSlot] = useState<"hair" | "aura">("hair");
+  const [txStageIdx, setTxStageIdx] = useState<0 | 1 | 2>(0);
   const [previewTransformed, setPreviewTransformed] = useState(false);
   const [previewPose, setPreviewPose] = useState<FighterAnimState>("idle");
   const [previewFacing, setPreviewFacing] = useState<1 | -1>(1);
@@ -156,21 +163,57 @@ export function CharacterCreator({
   const [transformation, setTransformation] = useState<TransformationConfig>(
     profile.transformation,
   );
+  const [extraStages, setExtraStages] = useState<[TransformationConfig, TransformationConfig]>(
+    () => {
+      const stages = profile.v10?.multiTransformStages ?? [];
+      const s2: TransformationConfig = stages[1] ?? {
+        ...profile.transformation,
+        name: `${profile.transformation.name} II`,
+        powerMultiplier: Math.min(1.8, Number((profile.transformation.powerMultiplier + 0.15).toFixed(2))),
+        speedMultiplier: Math.min(1.4, Number((profile.transformation.speedMultiplier + 0.05).toFixed(2))),
+      };
+      const s3: TransformationConfig = stages[2] ?? {
+        ...profile.transformation,
+        name: `${profile.transformation.name} III`,
+        auraColor: "#38bdf8",
+        hairColor: "#38bdf8",
+        irisColor: "#38bdf8",
+        powerMultiplier: 1.8,
+        speedMultiplier: 1.35,
+      };
+      return [s2, s3];
+    },
+  );
   const [clanTag, setClanTag] = useState<string>(profile.clanTag ?? "");
   const [loadout, setLoadout] = useState<MovesetLoadout>(profile.loadout);
-  const [savedSlots, setSavedSlots] = useState<
-    Array<{
-      appearance: AppearanceConfig;
-      transformation: TransformationConfig;
-      loadout: MovesetLoadout;
-    } | null>
-  >([null, null, null]);
+  const [savedSlots, setSavedSlots] = useState<Array<OutfitPreset | null>>(() => {
+    const server = profile.v10?.outfitPresets ?? [];
+    return Array.from({ length: 6 }, (_, i) => server[i] ?? null);
+  });
   const [saving, setSaving] = useState(false);
+  const [savingStages, setSavingStages] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [slotSearch, setSlotSearch] = useState("");
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [favorites, setFavorites] = useState<string[]>(profile.v10?.favoriteCosmetics ?? []);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  const activeTransformation: TransformationConfig =
+    txStageIdx === 0 ? transformation : extraStages[txStageIdx - 1]!;
+
+  function updateActiveTransformation(
+    updater: (prev: TransformationConfig) => TransformationConfig,
+  ) {
+    if (txStageIdx === 0) {
+      setTransformation(updater);
+    } else {
+      setExtraStages((prev) => {
+        const next: [TransformationConfig, TransformationConfig] = [prev[0], prev[1]];
+        next[txStageIdx - 1] = updater(prev[txStageIdx - 1]!);
+        return next;
+      });
+    }
+  }
 
   const baseSet = useMemo(() => new Set(profile.baseCosmeticIds), [profile.baseCosmeticIds]);
   const ownedSet = useMemo(() => new Set(profile.ownedCosmetics), [profile.ownedCosmetics]);
@@ -180,21 +223,24 @@ export function CharacterCreator({
     () => COSMETIC_CATALOG.filter((c) => c.slot === activeSlot).length,
     [activeSlot],
   );
-  const ownedSlotItems = useMemo(
-    () =>
-      COSMETIC_CATALOG.filter(
-        (c) => c.slot === activeSlot && (baseSet.has(c.id) || ownedSet.has(c.id)),
-      ),
-    [activeSlot, baseSet, ownedSet],
-  );
+  const ownedSlotItems = useMemo(() => {
+    const raw = COSMETIC_CATALOG.filter(
+      (c) => c.slot === activeSlot && (baseSet.has(c.id) || ownedSet.has(c.id)),
+    );
+    return [...raw].sort((a, b) => {
+      const aEmpty = a.styleKey === "none" || a.styleKey === "bald" ? 0 : 1;
+      const bEmpty = b.styleKey === "none" || b.styleKey === "bald" ? 0 : 1;
+      return aEmpty - bEmpty;
+    });
+  }, [activeSlot, baseSet, ownedSet]);
   const slotItems = useMemo(() => {
     const q = slotSearch.trim().toLowerCase();
     return ownedSlotItems.filter((c) => {
-      if (onlyFavorites && !favorites.includes(c.id)) return false;
+      if (studioTab === "clothes" && onlyFavorites && !favorites.includes(c.id)) return false;
       if (!q) return true;
       return c.name.toLowerCase().includes(q) || c.id.toLowerCase().includes(q);
     });
-  }, [ownedSlotItems, slotSearch, onlyFavorites, favorites]);
+  }, [ownedSlotItems, slotSearch, onlyFavorites, favorites, studioTab]);
 
   function exportFighterPng() {
     const tier = computeRankedTier(profile.v10?.eloRating ?? 1000);
@@ -239,24 +285,46 @@ export function CharacterCreator({
 
   useEffect(() => {
     preloadDragonPixelAssets();
+    const server = profile.v10?.outfitPresets ?? [];
+    const hasServer = server.some(Boolean);
+    if (hasServer) {
+      setSavedSlots(Array.from({ length: 6 }, (_, i) => server[i] ?? null));
+      return;
+    }
     try {
       const raw = window.localStorage.getItem("dragon_pixel_outfit_slots_v1");
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length === 3) {
-          setSavedSlots(parsed);
+        if (Array.isArray(parsed)) {
+          setSavedSlots(
+            Array.from({ length: 6 }, (_, i) => {
+              const legacy = parsed[i];
+              if (!legacy?.appearance) return null;
+              return {
+                slot: i,
+                label: String(legacy.appearance.fighterName || `Tenue ${i + 1}`).slice(0, 22),
+                appearance: legacy.appearance,
+                transformation: legacy.transformation ?? profile.transformation,
+                loadout: legacy.loadout ?? profile.loadout,
+              } satisfies OutfitPreset;
+            }),
+          );
         }
       }
     } catch {
       // ignore localStorage read error
     }
-  }, []);
+  }, [profile.v10?.outfitPresets]);
 
   useEffect(() => {
     let raf = 0;
     const start = performance.now();
     const bgImg = new Image();
     bgImg.src = HUB_BG_URL;
+    const previewingAura =
+      (studioTab === "clothes" && slot === "aura") ||
+      (studioTab === "transform" && txSlot === "aura");
+    const previewingKi = studioTab === "clothes" && slot === "ki_color";
 
     const render = (now: number) => {
       const canvas = canvasRef.current;
@@ -288,7 +356,9 @@ export function CharacterCreator({
           );
           ped.addColorStop(
             0,
-            previewTransformed ? `${transformation.auraColor}55` : `${appearance.auraColor}44`,
+            previewTransformed
+              ? `${activeTransformation.auraColor}55`
+              : `${appearance.auraColor}44`,
           );
           ped.addColorStop(1, "rgba(2, 6, 23, 0)");
           ctx.fillStyle = ped;
@@ -302,11 +372,12 @@ export function CharacterCreator({
             time: elapsed,
             scale: 3.35,
             appearance,
-            transformation,
+            transformation: activeTransformation,
             transformed: previewTransformed,
-            charging: previewTransformed || previewPose === "charge",
+            charging: previewTransformed || previewPose === "charge" || previewingAura,
             weapon: profile.equippedWeapon,
-            auraIntensity: previewTransformed ? 0.95 : 0.38,
+            auraIntensity: previewTransformed || previewingAura ? 0.95 : 0.38,
+            showKiOrb: previewingKi,
             comboStep: Math.floor(elapsed * 2.5) % 3,
             attackProgress: (elapsed * 2.2) % 1,
           });
@@ -322,24 +393,58 @@ export function CharacterCreator({
     };
   }, [
     appearance,
-    transformation,
+    activeTransformation,
     previewTransformed,
     previewPose,
     previewFacing,
     profile.equippedWeapon,
+    studioTab,
+    slot,
+    txSlot,
   ]);
 
-  function saveOutfitSlot(idx: number) {
+  async function saveOutfitSlot(idx: number) {
     dragonPixelAudio.playSfx("ui_select", { volume: 0.45 });
+    const preset: OutfitPreset = {
+      slot: idx,
+      label: (appearance.fighterName || `Tenue ${idx + 1}`).slice(0, 22),
+      appearance,
+      transformation,
+      loadout,
+    };
     const next = [...savedSlots];
-    next[idx] = { appearance, transformation, loadout };
+    next[idx] = preset;
     setSavedSlots(next);
     try {
-      window.localStorage.setItem("dragon_pixel_outfit_slots_v1", JSON.stringify(next));
+      const res = await fetch("/api/ryoki-arena/v10", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "save_outfit_preset", slot: idx, preset }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; profile?: RyokiProfile };
+      if (data.ok && data.profile) onProfileUpdate?.(data.profile);
+    } catch {
+      // keep optimistic slot in UI
+    }
+    setFeedback(`${t("creatorPresetSlot", { n: idx + 1 })} — ${t("save")}`);
+  }
+
+  async function deleteOutfitSlot(idx: number) {
+    dragonPixelAudio.playSfx("ui_select", { volume: 0.35 });
+    const next = [...savedSlots];
+    next[idx] = null;
+    setSavedSlots(next);
+    try {
+      const res = await fetch("/api/ryoki-arena/v10", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "save_outfit_preset", slot: idx, preset: null }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; profile?: RyokiProfile };
+      if (data.ok && data.profile) onProfileUpdate?.(data.profile);
     } catch {
       // ignore
     }
-    setFeedback(`${t("creatorPresetSlot", { n: idx + 1 })} — ${t("save")}`);
   }
 
   function loadOutfitSlot(idx: number) {
@@ -352,43 +457,152 @@ export function CharacterCreator({
     setFeedback(t("creatorPresetSlot", { n: idx + 1 }));
   }
 
+  async function saveMultiStages() {
+    setSavingStages(true);
+    setFeedback(null);
+    try {
+      const stages: TransformationConfig[] = [transformation, extraStages[0], extraStages[1]];
+      const res = await fetch("/api/ryoki-arena/v10", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "save_multi_transform", stages }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; profile?: RyokiProfile };
+      if (!res.ok || !data.ok) throw new Error("save_stages_failed");
+      if (data.profile) onProfileUpdate?.(data.profile);
+      dragonPixelAudio.playSfx("buy", { volume: 0.55 });
+      setFeedback(t("creatorStagesSaved"));
+    } catch {
+      setFeedback(t("errorGeneric"));
+    } finally {
+      setSavingStages(false);
+    }
+  }
+
   function randomizeBaseSkin() {
     dragonPixelAudio.playSfx("ui_select", { volume: 0.5 });
-    const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)]!;
+    const pick = <T,>(arr: readonly T[]): T | undefined =>
+      arr.length > 0 ? arr[Math.floor(Math.random() * arr.length)] : undefined;
     const ownedFor = (s: CosmeticSlot) =>
       COSMETIC_CATALOG.filter((c) => c.slot === s && (baseSet.has(c.id) || ownedSet.has(c.id)));
-    const hair = pick(ownedFor("hair"));
-    const top = pick(ownedFor("top"));
-    const overtop = pick(ownedFor("overtop"));
-    const belt = pick(ownedFor("belt"));
-    const bottom = pick(ownedFor("bottom"));
-    const boots = pick(ownedFor("boots"));
-    const gloves = pick(ownedFor("gloves"));
+    const pickPreferReal = (s: CosmeticSlot, optionalChance = 1) => {
+      const all = ownedFor(s);
+      const nonEmpty = all.filter((c) => c.styleKey !== "none" && c.styleKey !== "bald");
+      if (nonEmpty.length > 0 && Math.random() < optionalChance) {
+        return pick(nonEmpty)?.styleKey ?? "none";
+      }
+      return s === "hair" ? "bald" : "none";
+    };
     const aura = pick(ownedFor("aura"));
+    const ki = pick(ownedFor("ki_color"));
     setAppearance((prev) => ({
       ...prev,
-      bodyStyle: pick([0, 1, 2] as const),
-      stanceStyle: pick([0, 1, 2, 3] as const),
+      bodyStyle: pick([0, 1, 2] as const) ?? 0,
+      stanceStyle: pick([0, 1, 2, 3] as const) ?? 0,
       faceStyle: Math.floor(Math.random() * FACE_STYLE_FRAMES.length),
-      skinColor: pick(SKIN_PALETTE),
-      irisColor: pick(COLOR_PALETTE),
-      hairStyle: hair?.styleKey ?? prev.hairStyle,
-      hairColor: pick(COLOR_PALETTE),
-      topStyle: top?.styleKey ?? prev.topStyle,
-      topColor: pick(COLOR_PALETTE),
-      overtopStyle: overtop?.styleKey ?? "auto",
-      overtopColor: pick(COLOR_PALETTE),
-      beltStyle: belt?.styleKey ?? "auto",
-      beltColor: pick(COLOR_PALETTE),
-      bottomStyle: bottom?.styleKey ?? prev.bottomStyle,
-      bottomColor: pick(COLOR_PALETTE),
-      bootsStyle: boots?.styleKey ?? prev.bootsStyle,
-      bootsColor: pick(COLOR_PALETTE),
-      glovesStyle: gloves?.styleKey ?? prev.glovesStyle,
-      glovesColor: pick(COLOR_PALETTE),
+      skinColor: pick(SKIN_PALETTE) ?? prev.skinColor,
+      irisColor: pick(COLOR_PALETTE) ?? prev.irisColor,
+      hairStyle: pickPreferReal("hair", 0.9),
+      hairColor: pick(COLOR_PALETTE) ?? prev.hairColor,
+      hatStyle: pickPreferReal("hat", 0.2),
+      hatColor: pick(COLOR_PALETTE) ?? prev.hatColor,
+      headStyle: pickPreferReal("head", 0.2),
+      headColor: pick(COLOR_PALETTE) ?? prev.headColor,
+      maskStyle: pickPreferReal("mask", 0.2),
+      maskColor: pick(COLOR_PALETTE) ?? prev.maskColor,
+      topStyle: pickPreferReal("top", 0.9),
+      topColor: pick(COLOR_PALETTE) ?? prev.topColor,
+      overtopStyle: pickPreferReal("overtop", 0.45),
+      overtopColor: pick(COLOR_PALETTE) ?? prev.overtopColor,
+      overallStyle: "none",
+      overallColor: pick(COLOR_PALETTE) ?? prev.overallColor,
+      designStyle: pickPreferReal("design", 0.25),
+      designColor: pick(COLOR_PALETTE) ?? prev.designColor,
+      beltStyle: pickPreferReal("belt", 0.65),
+      beltColor: pick(COLOR_PALETTE) ?? prev.beltColor,
+      bottomStyle: pickPreferReal("bottom", 0.95),
+      bottomColor: pick(COLOR_PALETTE) ?? prev.bottomColor,
+      bootsStyle: pickPreferReal("boots", 0.9),
+      bootsColor: pick(COLOR_PALETTE) ?? prev.bootsColor,
+      glovesStyle: pickPreferReal("gloves", 0.75),
+      glovesColor: pick(COLOR_PALETTE) ?? prev.glovesColor,
+      backStyle: pickPreferReal("back", 0.35),
+      backColor: pick(COLOR_PALETTE) ?? prev.backColor,
       auraStyle: aura?.styleKey ?? prev.auraStyle,
-      auraColor: pick(COLOR_PALETTE),
+      auraColor: pick(COLOR_PALETTE) ?? prev.auraColor,
+      kiBlastColor: ki?.styleKey ?? prev.kiBlastColor,
     }));
+  }
+
+  function isSlotEquipped(s: CosmeticSlot): boolean {
+    switch (s) {
+      case "hair":
+        return appearance.hairStyle !== "bald" && appearance.hairStyle !== "none";
+      case "hat":
+        return appearance.hatStyle !== "none";
+      case "head":
+        return appearance.headStyle !== "none";
+      case "mask":
+        return appearance.maskStyle !== "none";
+      case "top":
+        return appearance.topStyle !== "none";
+      case "overtop":
+        return appearance.overtopStyle !== "none";
+      case "overall":
+        return appearance.overallStyle !== "none";
+      case "design":
+        return appearance.designStyle !== "none";
+      case "belt":
+        return appearance.beltStyle !== "none";
+      case "bottom":
+        return appearance.bottomStyle !== "none";
+      case "boots":
+        return appearance.bootsStyle !== "none";
+      case "gloves":
+        return appearance.glovesStyle !== "none";
+      case "back":
+        return appearance.backStyle !== "none";
+      default:
+        return false;
+    }
+  }
+
+  function clearCurrentSlot() {
+    if (slot === "aura" || slot === "ki_color") return;
+    dragonPixelAudio.playSfx("ui_select", { volume: 0.35 });
+    const emptyKey = slot === "hair" ? "bald" : "none";
+    setAppearance((a) => {
+      switch (slot) {
+        case "hair":
+          return { ...a, hairStyle: emptyKey };
+        case "hat":
+          return { ...a, hatStyle: emptyKey };
+        case "head":
+          return { ...a, headStyle: emptyKey };
+        case "mask":
+          return { ...a, maskStyle: emptyKey };
+        case "top":
+          return { ...a, topStyle: emptyKey };
+        case "overtop":
+          return { ...a, overtopStyle: emptyKey };
+        case "overall":
+          return { ...a, overallStyle: emptyKey };
+        case "design":
+          return { ...a, designStyle: emptyKey };
+        case "belt":
+          return { ...a, beltStyle: emptyKey };
+        case "bottom":
+          return { ...a, bottomStyle: emptyKey };
+        case "boots":
+          return { ...a, bootsStyle: emptyKey };
+        case "gloves":
+          return { ...a, glovesStyle: emptyKey };
+        case "back":
+          return { ...a, backStyle: emptyKey };
+        default:
+          return a;
+      }
+    });
   }
 
   function resetBaseSkin() {
@@ -401,7 +615,7 @@ export function CharacterCreator({
 
   function currentSlotColor(): string {
     if (studioTab === "transform") {
-      return txSlot === "aura" ? transformation.auraColor : transformation.hairColor;
+      return txSlot === "aura" ? activeTransformation.auraColor : activeTransformation.hairColor;
     }
     switch (slot) {
       case "hair":
@@ -440,8 +654,8 @@ export function CharacterCreator({
   function applyColor(hex: string) {
     dragonPixelAudio.playSfx("ui_select", { volume: 0.35 });
     if (studioTab === "transform") {
-      if (txSlot === "aura") setTransformation((prev) => ({ ...prev, auraColor: hex }));
-      else setTransformation((prev) => ({ ...prev, hairColor: hex }));
+      if (txSlot === "aura") updateActiveTransformation((prev) => ({ ...prev, auraColor: hex }));
+      else updateActiveTransformation((prev) => ({ ...prev, hairColor: hex }));
       return;
     }
     switch (slot) {
@@ -495,7 +709,7 @@ export function CharacterCreator({
 
   function activeStyleForSlot(): string {
     if (studioTab === "transform") {
-      return txSlot === "aura" ? transformation.auraStyle : transformation.hairStyle;
+      return txSlot === "aura" ? activeTransformation.auraStyle : activeTransformation.hairStyle;
     }
     switch (slot) {
       case "hair":
@@ -537,8 +751,8 @@ export function CharacterCreator({
     dragonPixelAudio.playSfx("ui_select", { volume: 0.45 });
     setFeedback(null);
     if (studioTab === "transform") {
-      if (txSlot === "hair") setTransformation((prev) => ({ ...prev, hairStyle: styleKey }));
-      if (txSlot === "aura") setTransformation((prev) => ({ ...prev, auraStyle: styleKey }));
+      if (txSlot === "hair") updateActiveTransformation((prev) => ({ ...prev, hairStyle: styleKey }));
+      if (txSlot === "aura") updateActiveTransformation((prev) => ({ ...prev, auraStyle: styleKey }));
       return;
     }
     switch (slot) {
@@ -873,12 +1087,12 @@ export function CharacterCreator({
                 </div>
               </div>
 
-              {/* 34 Faces */}
+              {/* 28 Verified Visual Faces */}
               <div>
                 <div className="mb-2 text-[11px] font-black uppercase text-sky-300">
                   {t("creatorFaceLabel")}
                 </div>
-                <div className="grid max-h-36 grid-cols-3 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-6">
+                <div className="grid max-h-56 grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-4">
                   {FACE_STYLE_FRAMES.map((f) => (
                     <button
                       key={f.id}
@@ -887,13 +1101,19 @@ export function CharacterCreator({
                         dragonPixelAudio.playSfx("ui_select", { volume: 0.35 });
                         setAppearance((a) => ({ ...a, faceStyle: f.id }));
                       }}
-                      className={`truncate rounded-lg border px-2 py-1.5 text-[11px] font-bold transition ${
+                      className={`flex items-center gap-2 rounded-xl border-2 p-1.5 text-left transition ${
                         appearance.faceStyle === f.id
-                          ? "border-amber-300 bg-amber-400 text-slate-950"
+                          ? "border-amber-300 bg-amber-400/20 text-amber-200 shadow"
                           : "border-slate-800 bg-slate-950 text-slate-300 hover:border-sky-400"
                       }`}
                     >
-                      {f.label}
+                      <FaceSpritePreview
+                        faceId={f.id}
+                        skinColor={appearance.skinColor}
+                        irisColor={appearance.irisColor}
+                        size={42}
+                      />
+                      <span className="truncate text-[11px] font-bold">{f.label}</span>
                     </button>
                   ))}
                 </div>
@@ -1083,24 +1303,34 @@ export function CharacterCreator({
                     <span className="min-w-[68px] text-[10px] font-black uppercase tracking-wider text-slate-400">
                       {g.groupLabel}
                     </span>
-                    {g.slots.map((b) => (
-                      <button
-                        key={b.slot}
-                        type="button"
-                        onClick={() => {
-                          dragonPixelAudio.playSfx("ui_select", { volume: 0.35 });
-                          setSlot(b.slot);
-                          setSlotSearch("");
-                        }}
-                        className={`rounded-lg border-2 px-2.5 py-1 text-[11px] font-black uppercase transition ${
-                          slot === b.slot
-                            ? "border-amber-300 bg-amber-400 text-slate-950"
-                            : "border-slate-700 bg-slate-950 text-slate-200 hover:border-sky-400"
-                        }`}
-                      >
-                        {b.label}
-                      </button>
-                    ))}
+                    {g.slots.map((b) => {
+                      const equipped = isSlotEquipped(b.slot);
+                      return (
+                        <button
+                          key={b.slot}
+                          type="button"
+                          onClick={() => {
+                            dragonPixelAudio.playSfx("ui_select", { volume: 0.35 });
+                            setSlot(b.slot);
+                            setSlotSearch("");
+                          }}
+                          className={`inline-flex items-center gap-1.5 rounded-lg border-2 px-2.5 py-1 text-[11px] font-black uppercase transition ${
+                            slot === b.slot
+                              ? "border-amber-300 bg-amber-400 text-slate-950"
+                              : "border-slate-700 bg-slate-950 text-slate-200 hover:border-sky-400"
+                          }`}
+                        >
+                          {equipped && (
+                            <span
+                              className={`h-2 w-2 rounded-full ${
+                                slot === b.slot ? "bg-slate-950" : "bg-lime-400"
+                              }`}
+                            />
+                          )}
+                          <span>{b.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 ))}
               </div>
@@ -1148,6 +1378,15 @@ export function CharacterCreator({
                   {t("creatorOwnedCount", { owned: ownedSlotItems.length, total: totalInSlot })}
                 </span>
                 <div className="flex items-center gap-2">
+                  {isSlotEquipped(slot) && (
+                    <button
+                      type="button"
+                      onClick={clearCurrentSlot}
+                      className="inline-flex items-center gap-1 rounded-md border border-rose-500/60 bg-rose-950/60 px-2 py-1 text-[10px] font-black uppercase text-rose-200 hover:bg-rose-900"
+                    >
+                      <X className="h-3 w-3" /> {t("creatorClearSlot")}
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setOnlyFavorites((v) => !v)}
@@ -1187,7 +1426,8 @@ export function CharacterCreator({
               <div className="grid max-h-[360px] gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
                 {slotItems.map((item) => {
                   const isBase = baseSet.has(item.id);
-                  const active = activeStyleForSlot() === item.styleKey;
+                  const active =
+                    activeStyleForSlot().toLowerCase() === item.styleKey.toLowerCase();
                   return (
                     <button
                       key={item.id}
@@ -1251,9 +1491,43 @@ export function CharacterCreator({
             </div>
           )}
 
-          {/* TAB 3: TRANSFORMATION STUDIO */}
+          {/* TAB 3: TRANSFORMATION STUDIO (WITH MULTI-STAGE 1-3 & EYE COLOR) */}
           {studioTab === "transform" && (
             <div className="space-y-4 rounded-2xl border border-purple-500/40 bg-slate-900/80 p-4">
+              {/* Multi-Stage Transformation Selector (Stades 1-3) */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-purple-400/40 bg-purple-950/30 p-3">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10px] font-black uppercase text-purple-200">
+                    {t("creatorMultiStageTitle")}
+                  </span>
+                  {([0, 1, 2] as const).map((idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => {
+                        dragonPixelAudio.playSfx("ui_select", { volume: 0.35 });
+                        setTxStageIdx(idx);
+                      }}
+                      className={`rounded-lg border px-2.5 py-1 text-[10px] font-black uppercase ${
+                        txStageIdx === idx
+                          ? "border-amber-300 bg-amber-400 text-slate-950"
+                          : "border-purple-400/40 bg-slate-950 text-purple-200 hover:border-amber-300"
+                      }`}
+                    >
+                      {t("creatorStageSlot", { n: idx + 1 })}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  disabled={savingStages}
+                  onClick={() => void saveMultiStages()}
+                  className="inline-flex items-center gap-1 rounded-lg border border-purple-300/70 bg-purple-600/80 px-3 py-1 text-[10px] font-black uppercase text-white hover:bg-purple-500 disabled:opacity-50"
+                >
+                  <Save className="h-3 w-3" /> {savingStages ? "..." : t("creatorSaveStagesBtn")}
+                </button>
+              </div>
+
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block">
                   <span className="text-[11px] font-black uppercase text-purple-300">
@@ -1262,9 +1536,9 @@ export function CharacterCreator({
                   <input
                     type="text"
                     maxLength={26}
-                    value={transformation.name}
+                    value={activeTransformation.name}
                     onChange={(e) =>
-                      setTransformation((tr) => ({ ...tr, name: e.target.value }))
+                      updateActiveTransformation((tr) => ({ ...tr, name: e.target.value }))
                     }
                     className="mt-1 w-full rounded-lg border border-purple-400/50 bg-slate-950 px-3 py-2 text-sm font-bold text-white"
                   />
@@ -1273,16 +1547,18 @@ export function CharacterCreator({
                 <div className="space-y-2">
                   <label className="block">
                     <span className="text-[10px] font-bold uppercase text-amber-300">
-                      {t("creatorPowerVal", { val: transformation.powerMultiplier.toFixed(2) })}
+                      {t("creatorPowerVal", {
+                        val: activeTransformation.powerMultiplier.toFixed(2),
+                      })}
                     </span>
                     <input
                       type="range"
                       min={1.15}
                       max={1.8}
                       step={0.05}
-                      value={transformation.powerMultiplier}
+                      value={activeTransformation.powerMultiplier}
                       onChange={(e) =>
-                        setTransformation((tr) => ({
+                        updateActiveTransformation((tr) => ({
                           ...tr,
                           powerMultiplier: Number(e.target.value),
                         }))
@@ -1292,16 +1568,18 @@ export function CharacterCreator({
                   </label>
                   <label className="block">
                     <span className="text-[10px] font-bold uppercase text-sky-300">
-                      {t("creatorSpeedVal", { val: transformation.speedMultiplier.toFixed(2) })}
+                      {t("creatorSpeedVal", {
+                        val: activeTransformation.speedMultiplier.toFixed(2),
+                      })}
                     </span>
                     <input
                       type="range"
                       min={1.05}
                       max={1.4}
                       step={0.05}
-                      value={transformation.speedMultiplier}
+                      value={activeTransformation.speedMultiplier}
                       onChange={(e) =>
-                        setTransformation((tr) => ({
+                        updateActiveTransformation((tr) => ({
                           ...tr,
                           speedMultiplier: Number(e.target.value),
                         }))
@@ -1312,29 +1590,85 @@ export function CharacterCreator({
                 </div>
               </div>
 
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setTxSlot("hair")}
-                  className={`rounded-lg border-2 px-3 py-1.5 text-xs font-black uppercase ${
-                    txSlot === "hair"
-                      ? "border-amber-300 bg-amber-400 text-slate-950"
-                      : "border-slate-700 bg-slate-950 text-slate-200"
-                  }`}
-                >
-                  {t("slotHair")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTxSlot("aura")}
-                  className={`rounded-lg border-2 px-3 py-1.5 text-xs font-black uppercase ${
-                    txSlot === "aura"
-                      ? "border-amber-300 bg-amber-400 text-slate-950"
-                      : "border-slate-700 bg-slate-950 text-slate-200"
-                  }`}
-                >
-                  {t("slotAura")}
-                </button>
+              {/* Transformation Eye Color Picker */}
+              <div className="rounded-xl border border-slate-800 bg-slate-950/85 p-3">
+                <div className="mb-2 flex items-center justify-between text-[11px] font-black uppercase text-sky-300">
+                  <span>{t("creatorTxEyesLabel")}</span>
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 text-[10px] text-amber-300">
+                    <span>{t("creatorCustomColor")}</span>
+                    <input
+                      type="color"
+                      value={activeTransformation.irisColor}
+                      onChange={(e) =>
+                        updateActiveTransformation((tr) => ({ ...tr, irisColor: e.target.value }))
+                      }
+                      className="h-5 w-7 cursor-pointer rounded border border-white/60 bg-transparent p-0"
+                    />
+                  </label>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {COLOR_PALETTE.map((hex) => (
+                    <button
+                      key={hex}
+                      type="button"
+                      aria-label={t("creatorIrisAria", { hex })}
+                      onClick={() =>
+                        updateActiveTransformation((tr) => ({ ...tr, irisColor: hex }))
+                      }
+                      className={`h-6 w-6 rounded border-2 ${
+                        activeTransformation.irisColor.toLowerCase() === hex.toLowerCase()
+                          ? "scale-110 border-amber-300"
+                          : "border-white/50"
+                      }`}
+                      style={{ backgroundColor: hex }}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTxSlot("hair");
+                      setSlotSearch("");
+                    }}
+                    className={`rounded-lg border-2 px-3 py-1.5 text-xs font-black uppercase ${
+                      txSlot === "hair"
+                        ? "border-amber-300 bg-amber-400 text-slate-950"
+                        : "border-slate-700 bg-slate-950 text-slate-200"
+                    }`}
+                  >
+                    {t("slotHair")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTxSlot("aura");
+                      setSlotSearch("");
+                    }}
+                    className={`rounded-lg border-2 px-3 py-1.5 text-xs font-black uppercase ${
+                      txSlot === "aura"
+                        ? "border-amber-300 bg-amber-400 text-slate-950"
+                        : "border-slate-700 bg-slate-950 text-slate-200"
+                    }`}
+                  >
+                    {t("slotAura")}
+                  </button>
+                </div>
+                {ownedSlotItems.length > 8 && (
+                  <label className="flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1">
+                    <Search className="h-3.5 w-3.5 text-slate-400" />
+                    <input
+                      type="text"
+                      value={slotSearch}
+                      onChange={(e) => setSlotSearch(e.target.value)}
+                      placeholder={t("shopSearchPlaceholder")}
+                      className="w-32 bg-transparent text-xs text-white outline-none"
+                    />
+                  </label>
+                )}
               </div>
 
               {/* Transform Color Picker */}
@@ -1371,7 +1705,8 @@ export function CharacterCreator({
 
               <div className="grid max-h-[280px] gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
                 {slotItems.map((item) => {
-                  const active = activeStyleForSlot() === item.styleKey;
+                  const active =
+                    activeStyleForSlot().toLowerCase() === item.styleKey.toLowerCase();
                   return (
                     <button
                       key={item.id}
@@ -1509,29 +1844,30 @@ export function CharacterCreator({
                 </div>
               </div>
 
-              {/* 3 Saved Outfit Slots */}
+              {/* 6 Server-Synced Outfit Preset Slots */}
               <div className="rounded-xl border border-slate-800 bg-slate-950/85 p-4">
-                <div className="mb-3 flex items-center gap-1.5 text-xs font-black uppercase text-sky-300">
+                <div className="mb-1 flex items-center gap-1.5 text-xs font-black uppercase text-sky-300">
                   <Bookmark className="h-4 w-4 text-amber-300" />
                   {t("creatorPresetsTitle")}
                 </div>
-                <div className="grid gap-2.5 sm:grid-cols-3">
-                  {[0, 1, 2].map((idx) => {
+                <p className="mb-3 text-[11px] text-slate-400">{t("creatorPresetsSynced")}</p>
+                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {[0, 1, 2, 3, 4, 5].map((idx) => {
                     const slotData = savedSlots[idx];
                     return (
                       <div
                         key={idx}
                         className="rounded-xl border border-slate-800 bg-slate-900 p-3"
                       >
-                        <div className="text-xs font-black text-white">
+                        <div className="truncate text-xs font-black text-white">
                           {slotData
-                            ? slotData.appearance.fighterName
+                            ? slotData.label || slotData.appearance.fighterName
                             : t("creatorPresetSlot", { n: idx + 1 })}
                         </div>
                         <div className="mt-2 flex gap-1.5">
                           <button
                             type="button"
-                            onClick={() => saveOutfitSlot(idx)}
+                            onClick={() => void saveOutfitSlot(idx)}
                             className="flex-1 rounded-md border border-amber-400/60 bg-amber-950/60 py-1 text-[10px] font-black uppercase text-amber-200 hover:bg-amber-900"
                           >
                             {t("creatorPresetSave")}
@@ -1544,6 +1880,16 @@ export function CharacterCreator({
                           >
                             {t("creatorPresetLoad")}
                           </button>
+                          {slotData && (
+                            <button
+                              type="button"
+                              aria-label={t("creatorPresetDelete")}
+                              onClick={() => void deleteOutfitSlot(idx)}
+                              className="rounded-md border border-rose-500/60 bg-rose-950/60 px-2 py-1 text-[10px] font-black text-rose-200 hover:bg-rose-900"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          )}
                         </div>
                       </div>
                     );

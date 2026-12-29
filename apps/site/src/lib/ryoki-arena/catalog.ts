@@ -886,14 +886,12 @@ const NAMED_COSMETIC_CATALOG: readonly CosmeticItem[] = [
   { id: "mask_none", slot: "mask", name: "Sans Masque", rarity: "base", price: RARITY_PRICES.base, previewColor: "#94a3b8", styleKey: "none" },
   { id: "mask_bandana", slot: "mask", name: "Masque Crâne Blanc", rarity: "base", price: RARITY_PRICES.base, previewColor: "#f8fafc", styleKey: "bandana" },
   { id: "top_none", slot: "top", name: "Torse Nu (Sans Haut)", rarity: "base", price: RARITY_PRICES.base, previewColor: "#64748b", styleKey: "none" },
-  { id: "top_gi_turtle", slot: "top", name: "T-Shirt Manches Courtes", rarity: "base", price: RARITY_PRICES.base, previewColor: "#f97316", styleKey: "gi_turtle" },
-  { id: "top_tunic_basic", slot: "top", name: "Débardeur d'Entraînement", rarity: "base", price: RARITY_PRICES.base, previewColor: "#3b82f6", styleKey: "tunic" },
+  { id: "top_gi_turtle", slot: "top", name: "Sous-Tenue Manches Longues", rarity: "base", price: RARITY_PRICES.base, previewColor: "#f97316", styleKey: "gi_turtle" },
+  { id: "top_tunic_basic", slot: "top", name: "T-Shirt Manches Courtes", rarity: "base", price: RARITY_PRICES.base, previewColor: "#3b82f6", styleKey: "tunic" },
   { id: "overtop_none", slot: "overtop", name: "Sans Veste", rarity: "base", price: RARITY_PRICES.base, previewColor: "#64748b", styleKey: "none" },
-  { id: "overtop_auto", slot: "overtop", name: "Sur-armure Auto (Tenue)", rarity: "base", price: RARITY_PRICES.base, previewColor: "#94a3b8", styleKey: "auto" },
   { id: "overall_none", slot: "overall", name: "Sans Combinaison", rarity: "base", price: RARITY_PRICES.base, previewColor: "#64748b", styleKey: "none" },
   { id: "design_none", slot: "design", name: "Sans Emblème", rarity: "base", price: RARITY_PRICES.base, previewColor: "#64748b", styleKey: "none" },
   { id: "belt_none", slot: "belt", name: "Sans Ceinture", rarity: "base", price: RARITY_PRICES.base, previewColor: "#64748b", styleKey: "none" },
-  { id: "belt_auto", slot: "belt", name: "Ceinture Auto (Tenue)", rarity: "base", price: RARITY_PRICES.base, previewColor: "#94a3b8", styleKey: "auto" },
   { id: "bottom_none", slot: "bottom", name: "Sans Pantalon", rarity: "base", price: RARITY_PRICES.base, previewColor: "#64748b", styleKey: "none" },
   { id: "bottom_pants_gi", slot: "bottom", name: "Pantalon Arts Martiaux", rarity: "base", price: RARITY_PRICES.base, previewColor: "#f97316", styleKey: "pants_gi" },
   { id: "boots_none", slot: "boots", name: "Pieds Nus", rarity: "base", price: RARITY_PRICES.base, previewColor: "#64748b", styleKey: "none" },
@@ -907,7 +905,7 @@ const NAMED_COSMETIC_CATALOG: readonly CosmeticItem[] = [
   // COMMUN (250 Zeni)
   { id: "hair_ponytail", slot: "hair", name: "Crinière Arrière Hérissée", rarity: "commun", price: RARITY_PRICES.commun, previewColor: "#334155", styleKey: "ponytail" },
   { id: "mask_scouter", slot: "mask", name: "Masque Renard Kitsune", rarity: "commun", price: RARITY_PRICES.commun, previewColor: "#f8fafc", styleKey: "scouter" },
-  { id: "top_armor_scout", slot: "top", name: "Plastron d'Armure", rarity: "commun", price: RARITY_PRICES.commun, previewColor: "#e2e8f0", styleKey: "armor_saiyan" },
+  { id: "top_armor_scout", slot: "top", name: "Plastron Épaulé", rarity: "commun", price: RARITY_PRICES.commun, previewColor: "#e2e8f0", styleKey: "armor_saiyan" },
   { id: "bottom_pants_armor", slot: "bottom", name: "Pagne de Combat", rarity: "commun", price: RARITY_PRICES.commun, previewColor: "#f8fafc", styleKey: "pants_armor" },
   { id: "gloves_tape", slot: "gloves", name: "Bras Blindé Asymétrique", rarity: "commun", price: RARITY_PRICES.commun, previewColor: "#f8fafc", styleKey: "bandages" },
   { id: "back_scarf_wind", slot: "back", name: "Queue de Singe / Saiyan", rarity: "commun", price: RARITY_PRICES.commun, previewColor: "#8d5524", styleKey: "scarf_wind" },
@@ -920,8 +918,8 @@ const NAMED_COSMETIC_CATALOG: readonly CosmeticItem[] = [
   { id: "hair_long_wild", slot: "hair", name: "Cheveux Longs Décoiffés", rarity: "rare", price: RARITY_PRICES.rare, previewColor: "#0f172a", styleKey: "long_wild" },
   { id: "hair_cyber_crest", slot: "hair", name: "Coupe Courte Hérissée", rarity: "rare", price: RARITY_PRICES.rare, previewColor: "#22d3ee", styleKey: "cyber_crest" },
   { id: "mask_visor", slot: "mask", name: "Masque Spirale", rarity: "rare", price: RARITY_PRICES.rare, previewColor: "#f97316", styleKey: "visor" },
-  { id: "top_vest_fusion", slot: "top", name: "Kimono Croisé", rarity: "rare", price: RARITY_PRICES.rare, previewColor: "#f8fafc", secondaryColor: "#facc15", styleKey: "vest_fusion" },
-  { id: "top_crystal_plate", slot: "top", name: "Tunique Manches Longues", rarity: "rare", price: RARITY_PRICES.rare, previewColor: "#38bdf8", secondaryColor: "#1e3a8a", styleKey: "crystal_plate" },
+  { id: "top_vest_fusion", slot: "top", name: "Kimono Manches Longues", rarity: "rare", price: RARITY_PRICES.rare, previewColor: "#f8fafc", secondaryColor: "#facc15", styleKey: "vest_fusion" },
+  { id: "top_crystal_plate", slot: "top", name: "Maillot Col Montant", rarity: "rare", price: RARITY_PRICES.rare, previewColor: "#38bdf8", secondaryColor: "#1e3a8a", styleKey: "crystal_plate" },
   { id: "bottom_pants_royal", slot: "bottom", name: "Pantalon Large Ceinturé", rarity: "rare", price: RARITY_PRICES.rare, previewColor: "#312e81", styleKey: "pants_royal" },
   { id: "boots_steel", slot: "boots", name: "Bottes Sombres Hautes", rarity: "rare", price: RARITY_PRICES.rare, previewColor: "#1e293b", styleKey: "boots_armor" },
   { id: "gloves_steel", slot: "gloves", name: "Gantelets Sombres", rarity: "rare", price: RARITY_PRICES.rare, previewColor: "#94a3b8", styleKey: "gauntlets_steel" },
@@ -952,7 +950,7 @@ const NAMED_COSMETIC_CATALOG: readonly CosmeticItem[] = [
   { id: "hair_divine_spike", slot: "hair", name: "Pointes Moyennes", rarity: "legendaire", price: RARITY_PRICES.legendaire, previewColor: "#f43f5e", styleKey: "divine_spike" },
   { id: "mask_oni", slot: "mask", name: "Casque Spartiate", rarity: "legendaire", price: RARITY_PRICES.legendaire, previewColor: "#f59e0b", secondaryColor: "#dc2626", styleKey: "oni_mask" },
   { id: "mask_cyber_helm", slot: "mask", name: "Casque Chevalier", rarity: "legendaire", price: RARITY_PRICES.legendaire, previewColor: "#f8fafc", secondaryColor: "#38bdf8", styleKey: "cyber_helm" },
-  { id: "top_god_robe", slot: "top", name: "Armure Lourde Intégrale", rarity: "legendaire", price: RARITY_PRICES.legendaire, previewColor: "#312e81", secondaryColor: "#facc15", styleKey: "god_robe" },
+  { id: "top_god_robe", slot: "top", name: "Tunique Manches Amples", rarity: "legendaire", price: RARITY_PRICES.legendaire, previewColor: "#312e81", secondaryColor: "#facc15", styleKey: "god_robe" },
   { id: "boots_divine", slot: "boots", name: "Bottes à Revers", rarity: "legendaire", price: RARITY_PRICES.legendaire, previewColor: "#facc15", styleKey: "boots_divine" },
   { id: "gloves_divine", slot: "gloves", name: "Gantelets à Pointes", rarity: "legendaire", price: RARITY_PRICES.legendaire, previewColor: "#facc15", styleKey: "gauntlets_divine" },
   { id: "back_wings_dragon", slot: "back", name: "Ailes de Dragon Géantes", rarity: "legendaire", price: RARITY_PRICES.legendaire, previewColor: "#f59e0b", secondaryColor: "#dc2626", styleKey: "wings_dragon" },
@@ -1884,11 +1882,17 @@ export function sanitizeAppearance(
   const baseSet = new Set(baseCosmeticIds);
   const raw = (input && typeof input === "object" ? input : {}) as Partial<AppearanceConfig>;
   const isHex = (v: unknown, fb: string) =>
-    typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : fb;
+    typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : fb;
 
   const allowedBySlot = (slot: CosmeticItem["slot"], styleKey: string | undefined, fb: string) => {
     if (!styleKey) return fb;
-    const item = COSMETIC_CATALOG.find((c) => c.slot === slot && c.styleKey === styleKey);
+    if (styleKey === "auto") return "none";
+    const norm = slot === "ki_color" ? styleKey.toLowerCase() : styleKey;
+    const item = COSMETIC_CATALOG.find(
+      (c) =>
+        c.slot === slot &&
+        (slot === "ki_color" ? c.styleKey.toLowerCase() === norm : c.styleKey === norm),
+    );
     if (!item) return fb;
     if (baseSet.has(item.id) || owned.has(item.id)) return item.styleKey;
     return fb;

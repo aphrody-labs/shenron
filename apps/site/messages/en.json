@@ -20464,6 +20464,14 @@
     "v10ClonePlayerPlaceholder": "Clone real player as Boss (username)...",
     "v10ClonePlayerBtn": "Clone as Boss",
     "v10BracketMatchup": "{p1} vs {p2}",
-    "v10GiftItemOpt": "{name} ({price} Zeni)"
+    "v10GiftItemOpt": "{name} ({price} Zeni)",
+    "creatorTxEyesLabel": "Eye Color (Transformation)",
+    "creatorClearSlot": "Remove",
+    "creatorPresetDelete": "Del",
+    "creatorPresetsSynced": "6 cloud-synced outfit slots",
+    "creatorMultiStageTitle": "Multi-Stage Forms (Stages 1 to 3)",
+    "creatorStageSlot": "Stage {n}",
+    "creatorSaveStagesBtn": "Save Stages",
+    "creatorStagesSaved": "Transformation stages saved!"
   }
 }

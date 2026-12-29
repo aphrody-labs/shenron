@@ -20464,6 +20464,14 @@
     "v10ClonePlayerPlaceholder": "Cloner un vrai joueur en Boss (pseudo)...",
     "v10ClonePlayerBtn": "Cloner en Boss",
     "v10BracketMatchup": "{p1} vs {p2}",
-    "v10GiftItemOpt": "{name} ({price} Zeni)"
+    "v10GiftItemOpt": "{name} ({price} Zeni)",
+    "creatorTxEyesLabel": "Couleur des yeux (Transformation)",
+    "creatorClearSlot": "Retirer",
+    "creatorPresetDelete": "Suppr.",
+    "creatorPresetsSynced": "6 emplacements synchronisés sur votre compte",
+    "creatorMultiStageTitle": "Multi-Transformations (Stades 1 à 3)",
+    "creatorStageSlot": "Stade {n}",
+    "creatorSaveStagesBtn": "Sauvegarder les stades",
+    "creatorStagesSaved": "Stades de transformation sauvegardés !"
   }
 }

@@ -22,9 +22,11 @@ import {
   Upload,
   User,
   UserPlus,
+  X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { CosmeticSpritePreview } from "@/components/ryoki-arena/CosmeticSpritePreview";
+import { FaceSpritePreview } from "@/components/ryoki-arena/FaceSpritePreview";
 import {
   BODY_STYLE_OPTIONS,
   FACE_STYLE_FRAMES,
@@ -199,13 +201,55 @@ export function AdminAiStudioTab({ ais, onAisChange, onToast }: AdminAiStudioTab
   const activeSlot: CosmeticSlot = editorTab === "transform" ? txSlot : slot;
 
   const slotItems = useMemo(() => {
-    const all = COSMETIC_CATALOG.filter((c) => c.slot === activeSlot);
+    const all = COSMETIC_CATALOG.filter((c) => c.slot === activeSlot).sort((a, b) => {
+      const aEmpty = a.styleKey === "none" || a.styleKey === "bald" ? 0 : 1;
+      const bEmpty = b.styleKey === "none" || b.styleKey === "bald" ? 0 : 1;
+      return aEmpty - bEmpty;
+    });
     const q = slotSearch.trim().toLowerCase();
     if (!q) return all;
     return all.filter(
       (c) => c.name.toLowerCase().includes(q) || c.id.toLowerCase().includes(q),
     );
   }, [activeSlot, slotSearch]);
+
+  function isSlotEquipped(s: CosmeticSlot): boolean {
+    switch (s) {
+      case "hair":
+        return draft.appearance.hairStyle !== "bald" && draft.appearance.hairStyle !== "none";
+      case "hat":
+        return draft.appearance.hatStyle !== "none";
+      case "head":
+        return draft.appearance.headStyle !== "none";
+      case "mask":
+        return draft.appearance.maskStyle !== "none";
+      case "top":
+        return draft.appearance.topStyle !== "none";
+      case "overtop":
+        return draft.appearance.overtopStyle !== "none";
+      case "overall":
+        return draft.appearance.overallStyle !== "none";
+      case "design":
+        return draft.appearance.designStyle !== "none";
+      case "belt":
+        return draft.appearance.beltStyle !== "none";
+      case "bottom":
+        return draft.appearance.bottomStyle !== "none";
+      case "boots":
+        return draft.appearance.bootsStyle !== "none";
+      case "gloves":
+        return draft.appearance.glovesStyle !== "none";
+      case "back":
+        return draft.appearance.backStyle !== "none";
+      default:
+        return false;
+    }
+  }
+
+  function clearCurrentSlot() {
+    if (slot === "aura" || slot === "ki_color") return;
+    selectItem(slot === "hair" ? "bald" : "none");
+  }
 
   useEffect(() => {
     preloadDragonPixelAssets();
@@ -216,6 +260,10 @@ export function AdminAiStudioTab({ ais, onAisChange, onToast }: AdminAiStudioTab
     const start = performance.now();
     const bgImg = new Image();
     bgImg.src = HUB_BG_URL;
+    const previewingAura =
+      (editorTab === "clothes" && slot === "aura") ||
+      (editorTab === "transform" && txSlot === "aura");
+    const previewingKi = editorTab === "clothes" && slot === "ki_color";
     const render = (now: number) => {
       const c = canvasRef.current;
       if (c) {
@@ -263,9 +311,10 @@ export function AdminAiStudioTab({ ais, onAisChange, onToast }: AdminAiStudioTab
             appearance: draft.appearance,
             transformation: draft.transformation,
             transformed: previewTx,
-            charging: previewTx || previewPose === "charge",
+            charging: previewTx || previewPose === "charge" || previewingAura,
             weapon: draft.weapon,
-            auraIntensity: previewTx ? 0.95 : 0.42,
+            auraIntensity: previewTx || previewingAura ? 0.95 : 0.42,
+            showKiOrb: previewingKi,
             comboStep: Math.floor(elapsed * 2.5) % 3,
             attackProgress: (elapsed * 2.2) % 1,
           });
@@ -279,7 +328,7 @@ export function AdminAiStudioTab({ ais, onAisChange, onToast }: AdminAiStudioTab
       unsub();
       cancelAnimationFrame(raf);
     };
-  }, [draft, previewTx, previewPose, previewFacing]);
+  }, [draft, previewTx, previewPose, previewFacing, editorTab, slot, txSlot]);
 
   function currentSlotColor(): string {
     if (editorTab === "transform") {
@@ -1251,12 +1300,12 @@ export function AdminAiStudioTab({ ais, onAisChange, onToast }: AdminAiStudioTab
                 </div>
               </div>
 
-              {/* 34 Faces */}
+              {/* 28 Verified Visual Faces */}
               <div>
                 <div className="mb-2 text-[11px] font-black uppercase text-sky-300">
                   {t("creatorFaceLabel")}
                 </div>
-                <div className="grid max-h-36 grid-cols-3 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-6">
+                <div className="grid max-h-56 grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-4">
                   {FACE_STYLE_FRAMES.map((f) => (
                     <button
                       key={f.id}
@@ -1267,13 +1316,19 @@ export function AdminAiStudioTab({ ais, onAisChange, onToast }: AdminAiStudioTab
                           appearance: { ...d.appearance, faceStyle: f.id },
                         }))
                       }
-                      className={`truncate rounded-lg border px-2 py-1.5 text-[11px] font-bold transition ${
+                      className={`flex items-center gap-2 rounded-xl border-2 p-1.5 text-left transition ${
                         draft.appearance.faceStyle === f.id
-                          ? "border-amber-300 bg-amber-400 text-slate-950"
+                          ? "border-amber-300 bg-amber-400/20 text-amber-200 shadow"
                           : "border-slate-800 bg-slate-950 text-slate-300 hover:border-sky-400"
                       }`}
                     >
-                      {f.label}
+                      <FaceSpritePreview
+                        faceId={f.id}
+                        skinColor={draft.appearance.skinColor}
+                        irisColor={draft.appearance.irisColor}
+                        size={42}
+                      />
+                      <span className="truncate text-[11px] font-bold">{f.label}</span>
                     </button>
                   ))}
                 </div>
@@ -1377,23 +1432,33 @@ export function AdminAiStudioTab({ ais, onAisChange, onToast }: AdminAiStudioTab
                     <span className="min-w-[68px] text-[10px] font-black uppercase tracking-wider text-slate-400">
                       {g.groupLabel}
                     </span>
-                    {g.slots.map((b) => (
-                      <button
-                        key={b.slot}
-                        type="button"
-                        onClick={() => {
-                          setSlot(b.slot);
-                          setSlotSearch("");
-                        }}
-                        className={`rounded-lg border-2 px-2.5 py-1 text-[11px] font-black uppercase transition ${
-                          slot === b.slot
-                            ? "border-amber-300 bg-amber-400 text-slate-950"
-                            : "border-slate-700 bg-slate-950 text-slate-200 hover:border-sky-400"
-                        }`}
-                      >
-                        {b.label}
-                      </button>
-                    ))}
+                    {g.slots.map((b) => {
+                      const equipped = isSlotEquipped(b.slot);
+                      return (
+                        <button
+                          key={b.slot}
+                          type="button"
+                          onClick={() => {
+                            setSlot(b.slot);
+                            setSlotSearch("");
+                          }}
+                          className={`inline-flex items-center gap-1.5 rounded-lg border-2 px-2.5 py-1 text-[11px] font-black uppercase transition ${
+                            slot === b.slot
+                              ? "border-amber-300 bg-amber-400 text-slate-950"
+                              : "border-slate-700 bg-slate-950 text-slate-200 hover:border-sky-400"
+                          }`}
+                        >
+                          {equipped && (
+                            <span
+                              className={`h-2 w-2 rounded-full ${
+                                slot === b.slot ? "bg-slate-950" : "bg-lime-400"
+                              }`}
+                            />
+                          )}
+                          <span>{b.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 ))}
               </div>
@@ -1435,27 +1500,39 @@ export function AdminAiStudioTab({ ais, onAisChange, onToast }: AdminAiStudioTab
                 </div>
               )}
 
-              {/* Counter + Search Bar */}
+              {/* Counter + Clear + Search Bar */}
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/80 px-3 py-2 text-xs">
                 <span className="font-bold text-sky-200">
                   {t("adminDpAiCatalogCount", { count: slotItems.length })}
                 </span>
-                <label className="flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-900 px-2 py-1">
-                  <Search className="h-3.5 w-3.5 text-slate-400" />
-                  <input
-                    type="text"
-                    value={slotSearch}
-                    onChange={(e) => setSlotSearch(e.target.value)}
-                    placeholder={t("shopSearchPlaceholder")}
-                    className="w-36 bg-transparent text-xs text-white outline-none"
-                  />
-                </label>
+                <div className="flex items-center gap-2">
+                  {isSlotEquipped(slot) && (
+                    <button
+                      type="button"
+                      onClick={clearCurrentSlot}
+                      className="inline-flex items-center gap-1 rounded-md border border-rose-500/60 bg-rose-950/60 px-2 py-1 text-[10px] font-black uppercase text-rose-200 hover:bg-rose-900"
+                    >
+                      <X className="h-3 w-3" /> {t("creatorClearSlot")}
+                    </button>
+                  )}
+                  <label className="flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-900 px-2 py-1">
+                    <Search className="h-3.5 w-3.5 text-slate-400" />
+                    <input
+                      type="text"
+                      value={slotSearch}
+                      onChange={(e) => setSlotSearch(e.target.value)}
+                      placeholder={t("shopSearchPlaceholder")}
+                      className="w-36 bg-transparent text-xs text-white outline-none"
+                    />
+                  </label>
+                </div>
               </div>
 
               {/* Full Visual Sprite Grid */}
               <div className="grid max-h-[380px] gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
                 {slotItems.map((item) => {
-                  const active = activeStyleForSlot() === item.styleKey;
+                  const active =
+                    activeStyleForSlot().toLowerCase() === item.styleKey.toLowerCase();
                   return (
                     <button
                       key={item.id}
@@ -1569,29 +1646,89 @@ export function AdminAiStudioTab({ ais, onAisChange, onToast }: AdminAiStudioTab
                 </div>
               </div>
 
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setTxSlot("hair")}
-                  className={`rounded-lg border-2 px-3 py-1.5 text-xs font-black uppercase ${
-                    txSlot === "hair"
-                      ? "border-amber-300 bg-amber-400 text-slate-950"
-                      : "border-slate-700 bg-slate-950 text-slate-200"
-                  }`}
-                >
-                  {t("slotHair")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTxSlot("aura")}
-                  className={`rounded-lg border-2 px-3 py-1.5 text-xs font-black uppercase ${
-                    txSlot === "aura"
-                      ? "border-amber-300 bg-amber-400 text-slate-950"
-                      : "border-slate-700 bg-slate-950 text-slate-200"
-                  }`}
-                >
-                  {t("slotAura")}
-                </button>
+              {/* Transformation Eye Color Picker */}
+              <div className="rounded-xl border border-slate-800 bg-slate-950/85 p-3">
+                <div className="mb-2 flex items-center justify-between text-[11px] font-black uppercase text-sky-300">
+                  <span>{t("creatorTxEyesLabel")}</span>
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 text-[10px] text-amber-300">
+                    <span>{t("creatorCustomColor")}</span>
+                    <input
+                      type="color"
+                      value={draft.transformation.irisColor}
+                      onChange={(e) =>
+                        setDraft((d) => ({
+                          ...d,
+                          transformation: { ...d.transformation, irisColor: e.target.value },
+                        }))
+                      }
+                      className="h-5 w-7 cursor-pointer rounded border border-white/60 bg-transparent p-0"
+                    />
+                  </label>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {COLOR_PALETTE.map((hex) => (
+                    <button
+                      key={hex}
+                      type="button"
+                      aria-label={t("creatorIrisAria", { hex })}
+                      onClick={() =>
+                        setDraft((d) => ({
+                          ...d,
+                          transformation: { ...d.transformation, irisColor: hex },
+                        }))
+                      }
+                      className={`h-6 w-6 rounded border-2 ${
+                        draft.transformation.irisColor.toLowerCase() === hex.toLowerCase()
+                          ? "scale-110 border-amber-300"
+                          : "border-white/50"
+                      }`}
+                      style={{ backgroundColor: hex }}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTxSlot("hair");
+                      setSlotSearch("");
+                    }}
+                    className={`rounded-lg border-2 px-3 py-1.5 text-xs font-black uppercase ${
+                      txSlot === "hair"
+                        ? "border-amber-300 bg-amber-400 text-slate-950"
+                        : "border-slate-700 bg-slate-950 text-slate-200"
+                    }`}
+                  >
+                    {t("slotHair")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTxSlot("aura");
+                      setSlotSearch("");
+                    }}
+                    className={`rounded-lg border-2 px-3 py-1.5 text-xs font-black uppercase ${
+                      txSlot === "aura"
+                        ? "border-amber-300 bg-amber-400 text-slate-950"
+                        : "border-slate-700 bg-slate-950 text-slate-200"
+                    }`}
+                  >
+                    {t("slotAura")}
+                  </button>
+                </div>
+                <label className="flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1">
+                  <Search className="h-3.5 w-3.5 text-slate-400" />
+                  <input
+                    type="text"
+                    value={slotSearch}
+                    onChange={(e) => setSlotSearch(e.target.value)}
+                    placeholder={t("shopSearchPlaceholder")}
+                    className="w-36 bg-transparent text-xs text-white outline-none"
+                  />
+                </label>
               </div>
 
               {/* Transform Color Palette */}
@@ -1628,7 +1765,8 @@ export function AdminAiStudioTab({ ais, onAisChange, onToast }: AdminAiStudioTab
 
               <div className="grid max-h-[300px] gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
                 {slotItems.map((item) => {
-                  const active = activeStyleForSlot() === item.styleKey;
+                  const active =
+                    activeStyleForSlot().toLowerCase() === item.styleKey.toLowerCase();
                   return (
                     <button
                       key={item.id}

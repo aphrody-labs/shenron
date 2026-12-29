@@ -76,44 +76,76 @@ export function fighterLayerUrl(pose: SpritePoseKey, layer: SpriteLayerKey): str
 }
 
 /**
- * All 34 verified non-empty face/eye frame indices from `face.png` (0..33).
- * IDs 0..5 keep their original mappings so existing saved profiles remain identical.
+ * All 28 visually verified, properly aligned non-mannequin face/eye frames from `face.png`.
+ * Excludes frame 33 (blank mannequin outline) and forehead-shifted tall-head frames (16, 17, 19, 23, 31).
  */
-const NAMED_FACES: readonly { id: number; label: string; frame: number }[] = [
-  { id: 0, label: "Déterminé", frame: 2 },
-  { id: 1, label: "Fier", frame: 3 },
-  { id: 2, label: "Féroce", frame: 4 },
-  { id: 3, label: "Serein", frame: 6 },
-  { id: 4, label: "Souriant", frame: 9 },
-  { id: 5, label: "Ombre", frame: 21 },
-];
-
-const USED_FACE_FRAMES = new Set(NAMED_FACES.map((f) => f.frame));
-const EXTRA_FACES: { id: number; label: string; frame: number }[] = [];
-for (let frame = 0; frame < 34; frame++) {
-  if (USED_FACE_FRAMES.has(frame)) continue;
-  const id = NAMED_FACES.length + EXTRA_FACES.length;
-  EXTRA_FACES.push({ id, label: `Visage #${id + 1}`, frame });
-}
-
 export const FACE_STYLE_FRAMES: readonly { id: number; label: string; frame: number }[] = [
-  ...NAMED_FACES,
-  ...EXTRA_FACES,
-];
+  { id: 0, label: "Déterminé", frame: 0 },
+  { id: 1, label: "Fier", frame: 1 },
+  { id: 2, label: "Féroce", frame: 18 },
+  { id: 3, label: "Serein", frame: 5 },
+  { id: 4, label: "Héroïque", frame: 28 },
+  { id: 5, label: "Regard Sombre", frame: 30 },
+  { id: 6, label: "Combat Saiyan", frame: 22 },
+  { id: 7, label: "Expressif", frame: 24 },
+  { id: 8, label: "Doux", frame: 20 },
+  { id: 9, label: "Rond", frame: 25 },
+  { id: 10, label: "Résolu", frame: 26 },
+  { id: 11, label: "Sage", frame: 29 },
+  { id: 12, label: "Lumineux", frame: 6 },
+  { id: 13, label: "Démoniaque", frame: 10 },
+  { id: 14, label: "Venom Blanc", frame: 11 },
+  { id: 15, label: "Cyborg", frame: 12 },
+  { id: 16, label: "Cyclope", frame: 13 },
+  { id: 17, label: "Étoile Ki", frame: 14 },
+  { id: 18, label: "Lunettes Soleil", frame: 15 },
+  { id: 19, label: "Bandeau Blanc", frame: 2 },
+  { id: 20, label: "Lunettes Rondes", frame: 3 },
+  { id: 21, label: "Visière Spatiale", frame: 4 },
+  { id: 22, label: "Yeux Cœurs", frame: 7 },
+  { id: 23, label: "Masqué", frame: 8 },
+  { id: 24, label: "Œil Géant", frame: 9 },
+  { id: 25, label: "Masque Félin", frame: 21 },
+  { id: 26, label: "Troisième Œil", frame: 27 },
+  { id: 27, label: "Symbiote Noir", frame: 32 },
+] as const;
 
 /**
- * The 3 real WOTU character physiques:
- * 0 = Athletic (`body.png`), 1 = Bulky/Colossus (`body2.png`), 2 = Slim/Feminine (`body3.png`).
+ * The 3 real character physiques using proportional full-fighter scaling on the 100%-aligned base skeleton
+ * so EVERY garment, weapon, stance and attack animation stays pixel-perfect with zero limb detachment.
  */
 export const BODY_STYLE_OPTIONS: readonly {
   id: 0 | 1 | 2;
   label: string;
   desc: string;
   layer: "body" | "body2" | "body3";
+  scaleX: number;
+  scaleY: number;
 }[] = [
-  { id: 0, label: "Athlétique", desc: "Carrure équilibrée de combattant Z", layer: "body" },
-  { id: 1, label: "Colosse", desc: "Gabarit massif et musclé", layer: "body2" },
-  { id: 2, label: "Élancé", desc: "Silhouette fine et agile", layer: "body3" },
+  {
+    id: 0,
+    label: "Athlétique",
+    desc: "Carrure équilibrée de combattant Z",
+    layer: "body",
+    scaleX: 1.0,
+    scaleY: 1.0,
+  },
+  {
+    id: 1,
+    label: "Colosse",
+    desc: "Gabarit massif et musclé (épaules larges)",
+    layer: "body",
+    scaleX: 1.18,
+    scaleY: 1.12,
+  },
+  {
+    id: 2,
+    label: "Élancé",
+    desc: "Silhouette fine et agile",
+    layer: "body",
+    scaleX: 0.88,
+    scaleY: 0.98,
+  },
 ] as const;
 
 /**
@@ -261,6 +293,8 @@ export interface AuraAssetDef {
   h: number;
   additive?: boolean;
   lightningOverlay?: boolean;
+  /** Luminance lift multiplier for darker grayscale aura sheets so any tint stays vibrant. */
+  luminanceBoost?: number;
 }
 
 export const AURA_ASSET_URL: Record<string, AuraAssetDef> = {
@@ -270,6 +304,8 @@ export const AURA_ASSET_URL: Record<string, AuraAssetDef> = {
     loopFrames: [2, 3, 4, 5],
     w: 128,
     h: 140,
+    additive: true,
+    luminanceBoost: 1.45,
   },
   aura_flame: {
     url: "/dragon-pixel/sprites/vfx/aura_2.png",
@@ -278,6 +314,7 @@ export const AURA_ASSET_URL: Record<string, AuraAssetDef> = {
     w: 92,
     h: 103,
     additive: true,
+    luminanceBoost: 1.15,
   },
   aura_pulse: {
     url: "/dragon-pixel/sprites/vfx/aura_3.png",
@@ -311,6 +348,7 @@ export const AURA_ASSET_URL: Record<string, AuraAssetDef> = {
     w: 173,
     h: 173,
     additive: true,
+    luminanceBoost: 2.35,
   },
   aura_god: {
     url: "/dragon-pixel/sprites/vfx/aura_7.png",
@@ -319,6 +357,7 @@ export const AURA_ASSET_URL: Record<string, AuraAssetDef> = {
     w: 180,
     h: 180,
     additive: true,
+    luminanceBoost: 2.35,
   },
   aura_torikyo: {
     url: "/dragon-pixel/sprites/vfx/aura_divine.png",
@@ -326,6 +365,8 @@ export const AURA_ASSET_URL: Record<string, AuraAssetDef> = {
     loopFrames: [2, 3, 4],
     w: 180,
     h: 180,
+    additive: true,
+    luminanceBoost: 2.4,
   },
 };
 

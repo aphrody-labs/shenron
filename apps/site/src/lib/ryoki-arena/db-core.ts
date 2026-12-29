@@ -806,7 +806,14 @@ export async function buyCosmeticOrSkillPoint(
   if (baseSet.has(item.id) || profile.ownedCosmetics.includes(item.id)) {
     return { ok: false, error: "already_owned", status: 409 };
   }
-  const price = effectiveCosmeticPrice(item, baseSet);
+  const basePrice = effectiveCosmeticPrice(item, baseSet);
+  const isFlashSale = Boolean(
+    profile.liveConfig?.flashSaleItemIds?.includes(item.id) && basePrice > 0,
+  );
+  const flashPct = Math.max(0, Math.min(90, Number(profile.liveConfig?.flashSaleDiscountPct) || 0));
+  const price = isFlashSale
+    ? Math.max(10, Math.round((basePrice * (100 - flashPct)) / 100))
+    : basePrice;
   const deb = await adjustZeni(actor, -price, `buy:${item.id}`);
   if (!deb.ok) return { ok: false, error: "insufficient_zeni", status: 400 };
 
@@ -1505,6 +1512,34 @@ export async function getLeaderboard(): Promise<LeaderboardRow[]> {
 
 const ADMIN_BASE_ITEMS_KEY = "base_cosmetic_ids";
 
+const REQUIRED_FREE_BASE_IDS = [
+  "hair_bald",
+  "hat_none",
+  "head_none",
+  "mask_none",
+  "top_none",
+  "overtop_none",
+  "overall_none",
+  "design_none",
+  "belt_none",
+  "bottom_none",
+  "boots_none",
+  "gloves_none",
+  "back_none",
+  "aura_ki",
+  "ki_gold",
+] as const;
+
+function ensureRequiredBaseIds(ids: readonly string[]): string[] {
+  const valid = [...new Set(ids.filter((id) => typeof id === "string" && COSMETIC_BY_ID.has(id)))];
+  for (const required of REQUIRED_FREE_BASE_IDS) {
+    if (!valid.includes(required) && COSMETIC_BY_ID.has(required)) {
+      valid.push(required);
+    }
+  }
+  return valid;
+}
+
 export async function getAdminBaseCosmeticIds(): Promise<string[]> {
   await ensureRyokiArenaSchema();
   try {
@@ -1515,42 +1550,20 @@ export async function getAdminBaseCosmeticIds(): Promise<string[]> {
       LIMIT 1
     `);
     const row = rowsOf<{ value?: unknown }>(res)[0];
-    if (!row) return [...DEFAULT_BASE_COSMETIC_IDS];
+    if (!row) return ensureRequiredBaseIds(DEFAULT_BASE_COSMETIC_IDS);
     const parsed = parseJson<unknown[]>(row.value, []);
     const valid = parsed.filter(
       (id): id is string => typeof id === "string" && COSMETIC_BY_ID.has(id),
     );
-    return valid.length > 0 ? [...new Set(valid)] : [...DEFAULT_BASE_COSMETIC_IDS];
+    return ensureRequiredBaseIds(valid.length > 0 ? valid : DEFAULT_BASE_COSMETIC_IDS);
   } catch {
-    return [...DEFAULT_BASE_COSMETIC_IDS];
+    return ensureRequiredBaseIds(DEFAULT_BASE_COSMETIC_IDS);
   }
 }
 
 export async function saveAdminBaseCosmeticIds(ids: readonly string[]): Promise<string[]> {
   await ensureRyokiArenaSchema();
-  const valid = [...new Set(ids.filter((id) => typeof id === "string" && COSMETIC_BY_ID.has(id)))];
-  // Guarantee safe default "none"/"auto"/"bald" options remain accessible
-  for (const required of [
-    "hair_bald",
-    "hat_none",
-    "head_none",
-    "mask_none",
-    "top_none",
-    "overtop_auto",
-    "overtop_none",
-    "overall_none",
-    "design_none",
-    "belt_auto",
-    "belt_none",
-    "bottom_none",
-    "boots_none",
-    "gloves_none",
-    "back_none",
-  ]) {
-    if (!valid.includes(required) && COSMETIC_BY_ID.has(required)) {
-      valid.push(required);
-    }
-  }
+  const valid = ensureRequiredBaseIds(ids);
   await db.execute(sql`
     INSERT INTO public.ryoki_arena_admin_config (key, value, updated_at)
     VALUES (${ADMIN_BASE_ITEMS_KEY}, ${JSON.stringify(valid)}::jsonb, CURRENT_TIMESTAMP)

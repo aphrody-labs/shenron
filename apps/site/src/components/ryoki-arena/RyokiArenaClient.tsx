@@ -1775,6 +1775,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
         <CharacterCreator
           profile={profile}
           onSave={handleSaveCustomization}
+          onProfileUpdate={setProfile}
           onTestInDojo={() => {
             setSelectedMode("training");
             setScreen("fight");

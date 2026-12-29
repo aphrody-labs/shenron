@@ -38,6 +38,7 @@ import {
   BR_WORLD_BOSS_REWARD_XP,
   BR_WORLD_BOSS_REWARD_ZENI,
   COLOR_PALETTE,
+  COSMETIC_BY_ID,
   COSMETIC_CATALOG,
   COSMETIC_SLOT_LABELS,
   DAILY_LOGIN_REWARD,
@@ -491,15 +492,68 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
     expect(brRoute).toContain("heartbeatBrServer");
   });
 
-  it("exposes expanded color palettes, 3 real physiques, 4 stances, 34 faces, 100% verified clothing frames (no mannequin), custom maps & AI studio", () => {
+  it("exposes expanded color palettes, 3 proportional physiques, 4 stances, 28 verified faces, 100% WYSIWYG clothing frames, custom maps & AI studio", () => {
     expect(SKIN_PALETTE.length).toBeGreaterThanOrEqual(24);
     expect(COLOR_PALETTE.length).toBeGreaterThanOrEqual(48);
     expect(BODY_STYLE_OPTIONS.length).toBe(3);
+    for (const opt of BODY_STYLE_OPTIONS) {
+      expect(opt.layer).toBe("body");
+      expect(opt.scaleX).toBeGreaterThan(0.5);
+      expect(opt.scaleY).toBeGreaterThan(0.5);
+    }
     expect(STANCE_STYLE_OPTIONS.length).toBe(4);
-    expect(FACE_STYLE_FRAMES.length).toBe(34);
-    expect(DEFAULT_BASE_COSMETIC_IDS.length).toBeGreaterThanOrEqual(18);
+    expect(FACE_STYLE_FRAMES.length).toBe(28);
+    expect(FACE_STYLE_FRAMES[0]?.frame).toBe(0);
+    expect(FACE_STYLE_FRAMES.some((f) => f.frame === 33)).toBe(false);
+    expect(DEFAULT_BASE_COSMETIC_IDS.length).toBeGreaterThanOrEqual(15);
     expect(DEFAULT_CUSTOM_AIS.length).toBeGreaterThanOrEqual(4);
     expect(resolveLayerFrame("frame_42", {})).toBe(42);
+
+    // Every single one of the 15 slots has a free base item and all 13 wearable slots have an empty option
+    const baseIdSet = new Set(DEFAULT_BASE_COSMETIC_IDS);
+    for (const slot of Object.keys(COSMETIC_SLOT_LABELS)) {
+      const hasBase = COSMETIC_CATALOG.some((c) => c.slot === slot && baseIdSet.has(c.id));
+      expect(hasBase, `slot ${slot} must have at least one free base item`).toBe(true);
+      if (slot !== "aura" && slot !== "ki_color") {
+        const hasEmpty = COSMETIC_CATALOG.some(
+          (c) =>
+            c.slot === slot &&
+            baseIdSet.has(c.id) &&
+            (c.styleKey === "none" || c.styleKey === "bald"),
+        );
+        expect(hasEmpty, `wearable slot ${slot} must have a free none/bald option`).toBe(true);
+      }
+    }
+
+    // Legacy "auto" and uppercase hex kiBlastColor sanitize cleanly
+    const legacyApp = sanitizeAppearance(
+      { overtopStyle: "auto", beltStyle: "auto", kiBlastColor: "#FACC15" },
+      [],
+      "Tester",
+    );
+    expect(legacyApp.overtopStyle).toBe("none");
+    expect(legacyApp.beltStyle).toBe("none");
+    expect(legacyApp.kiBlastColor.toLowerCase()).toBe("#facc15");
+
+    // 100% of seasonal bundle, monthly login, and battle pass cosmetic IDs exist in COSMETIC_BY_ID
+    for (const bundle of SEASONAL_BUNDLES) {
+      for (const id of bundle.itemIds) {
+        expect(COSMETIC_BY_ID.has(id), `bundle ${bundle.id} invalid item ${id}`).toBe(true);
+      }
+    }
+    for (const rew of MONTHLY_LOGIN_REWARDS) {
+      if (rew.kind === "cosmetic" && rew.itemId) {
+        expect(COSMETIC_BY_ID.has(rew.itemId), `monthly day ${rew.day} invalid item`).toBe(true);
+      }
+    }
+    for (const tier of BATTLE_PASS_TIERS) {
+      if (tier.freeReward.kind === "cosmetic" && tier.freeReward.itemId) {
+        expect(COSMETIC_BY_ID.has(tier.freeReward.itemId)).toBe(true);
+      }
+      if (tier.premiumReward.kind === "cosmetic" && tier.premiumReward.itemId) {
+        expect(COSMETIC_BY_ID.has(tier.premiumReward.itemId)).toBe(true);
+      }
+    }
 
     // Every single valid non-empty, non-mannequin frame across all 13 character sheets is present
     for (const [slot, expectedCount] of Object.entries(FIGHTER_LAYER_FRAME_COUNTS)) {

@@ -51,6 +51,7 @@ export interface DrawFighterOptions {
   vy?: number;
   battleDamaged?: boolean;
   statusEffect?: "burn" | "slow" | "shock" | null;
+  showKiOrb?: boolean;
 }
 
 const imageCache = new Map<string, HTMLImageElement>();
@@ -171,13 +172,15 @@ function getTintedCell(
   cellH: number,
   tintHex: string | null,
   whiteFlash = false,
+  luminanceBoost = 1,
 ): HTMLCanvasElement | null {
   const img = getImage(url);
   if (!img) return null;
 
   const maxCells = Math.max(1, Math.floor(img.naturalWidth / cellW));
   const safeIdx = Math.max(0, Math.min(maxCells - 1, cellIndex));
-  const key = `${url}|${safeIdx}|${cellW}x${cellH}|${whiteFlash ? "FLASH" : (tintHex ?? "raw")}`;
+  const boostKey = luminanceBoost > 1.01 ? `|b${luminanceBoost.toFixed(2)}` : "";
+  const key = `${url}|${safeIdx}|${cellW}x${cellH}|${whiteFlash ? "FLASH" : (tintHex ?? "raw")}${boostKey}`;
   const cached = tintedCellCache.get(key);
   if (cached) return cached;
 
@@ -193,6 +196,19 @@ function getTintedCell(
   if (!octx) return null;
   octx.imageSmoothingEnabled = false;
   octx.drawImage(img, safeIdx * cellW, 0, cellW, cellH, 0, 0, cellW, cellH);
+
+  // Lift dark grayscale aura sprites before tinting so every color shines brightly
+  if (luminanceBoost > 1.01 && !whiteFlash) {
+    const imgData = octx.getImageData(0, 0, cellW, cellH);
+    const d = imgData.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3]! < 5) continue;
+      d[i] = Math.min(255, Math.round(d[i]! * luminanceBoost));
+      d[i + 1] = Math.min(255, Math.round(d[i + 1]! * luminanceBoost));
+      d[i + 2] = Math.min(255, Math.round(d[i + 2]! * luminanceBoost));
+    }
+    octx.putImageData(imgData, 0, 0);
+  }
 
   if (whiteFlash) {
     octx.globalCompositeOperation = "source-atop";
@@ -678,18 +694,27 @@ export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighte
     ctx.fill();
   }
 
-  // Real animated Aura sprite (exact cell dimensions, non-empty loop frames & normalized size)
+  // Real animated Aura sprite (exact cell dimensions, non-empty loop frames & luminance-boosted tinting)
+  const bodyDef = BODY_STYLE_OPTIONS[appearance.bodyStyle ?? 0] ?? BODY_STYLE_OPTIONS[0]!;
   if (activeAura > 0.05) {
     const auraDef = AURA_ASSET_URL[auraStyle] ?? AURA_ASSET_URL.aura_ki!;
     const loop = auraDef.loopFrames;
     const frame = loop[Math.floor(time * 12) % loop.length] ?? 0;
-    const auraCell = getTintedCell(auraDef.url, frame, auraDef.w, auraDef.h, auraColor);
+    const auraCell = getTintedCell(
+      auraDef.url,
+      frame,
+      auraDef.w,
+      auraDef.h,
+      auraColor,
+      false,
+      auraDef.luminanceBoost ?? 1,
+    );
     if (auraCell) {
       ctx.save();
       if (auraDef.additive) ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = Math.min(0.95, 0.42 + activeAura * 0.52);
-      const ah = 78 * scale;
-      const aw = ah * (auraDef.w / auraDef.h);
+      ctx.globalAlpha = Math.min(0.96, 0.48 + activeAura * 0.48);
+      const ah = 78 * scale * bodyDef.scaleY;
+      const aw = ah * (auraDef.w / auraDef.h) * (bodyDef.scaleX / bodyDef.scaleY);
       ctx.drawImage(auraCell, -aw / 2, -ah + 12 * scale, aw, ah);
       if (auraDef.lightningOverlay) {
         const rays = VFX_ASSETS.kiRays;
@@ -720,13 +745,16 @@ export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighte
     }
   }
 
-  ctx.scale(facing, 1);
+  // Apply facing + unified proportional physique scaling around feet anchor (0, 0)
+  // so ALL 16 clothing/accessory layers stay 100% pixel-aligned across all 20 poses & 4 stances!
+  ctx.scale(facing * bodyDef.scaleX, bodyDef.scaleY);
 
   const spriteW = SPRITE_CELL_SIZE * scale;
   const spriteH = SPRITE_CELL_SIZE * scale;
   const dx = -spriteW / 2;
   const dy = -spriteH + 6 * scale;
 
+  // 100% WYSIWYG independent layers: every slot renders strictly its own sheet!
   const topSpec =
     appearance.topStyle === "none" ? undefined : TOP_FRAME_MAP[appearance.topStyle];
   const topFrame =
@@ -737,26 +765,16 @@ export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighte
         : resolveLayerFrame(appearance.topStyle, {}, 0);
   const explicitOvertop = appearance.overtopStyle;
   const overtopFrame =
-    explicitOvertop === "none"
+    !explicitOvertop || explicitOvertop === "none" || explicitOvertop === "auto"
       ? 0
-      : !explicitOvertop || explicitOvertop === "auto"
-        ? (topSpec?.overtopFrame ?? 0)
-        : resolveLayerFrame(explicitOvertop, {}, 0);
-  const overtopTint =
-    !explicitOvertop || explicitOvertop === "auto"
-      ? appearance.topColor
-      : appearance.overtopColor || appearance.topColor;
+      : resolveLayerFrame(explicitOvertop, {}, 0);
+  const overtopTint = appearance.overtopColor || appearance.topColor;
   const explicitBelt = appearance.beltStyle;
   const beltFrame =
-    explicitBelt === "none"
+    !explicitBelt || explicitBelt === "none" || explicitBelt === "auto"
       ? 0
-      : !explicitBelt || explicitBelt === "auto"
-        ? (topSpec?.beltFrame ?? 0)
-        : resolveLayerFrame(explicitBelt, {}, 0);
-  const beltTint =
-    !explicitBelt || explicitBelt === "auto"
-      ? appearance.glovesColor
-      : appearance.beltColor || appearance.glovesColor;
+      : resolveLayerFrame(explicitBelt, {}, 0);
+  const beltTint = appearance.beltColor || appearance.glovesColor;
 
   const hairIdx = resolveLayerFrame(hairStyle, HAIR_FRAME_INDEX, 0);
   const hatIdx = resolveLayerFrame(appearance.hatStyle, {}, 0);
@@ -771,12 +789,10 @@ export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighte
   const wpIdx = WEAPON_FRAME_INDEX[weapon] ?? 0;
   const faceDef = FACE_STYLE_FRAMES[appearance.faceStyle ?? 0] ?? FACE_STYLE_FRAMES[0]!;
 
-  // Real body physique selection: 0 = Athletic (body.png), 1 = Colossus (body2.png), 2 = Slim/Feminine (body3.png)
-  const bodyDef = BODY_STYLE_OPTIONS[appearance.bodyStyle ?? 0] ?? BODY_STYLE_OPTIONS[0]!;
   const stanceDef = STANCE_STYLE_OPTIONS[stanceId] ?? STANCE_STYLE_OPTIONS[0]!;
   const bodyLayer: SpriteLayerKey = bodyDef.layer;
   const bodyFrame =
-    bodyLayer === "body" && (pose === "stand" || pose === "stand1" || pose === "stand2" || pose === "stand3")
+    pose === "stand" || pose === "stand1" || pose === "stand2" || pose === "stand3"
       ? stanceDef.bodyFrame
       : 0;
 
@@ -925,10 +941,47 @@ export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighte
     ctx.restore();
   }
 
+  if (opts.showKiOrb) {
+    drawKiBlastSprite(
+      ctx,
+      20 * scale,
+      -26 * scale + Math.sin(time * 6) * 3,
+      1,
+      0,
+      appearance.kiBlastColor,
+      9 * scale,
+      "blast",
+      time,
+    );
+  }
+
   ctx.restore();
 }
 
-/** #80 Export stylized Fighter Card PNG data URL */
+/**
+ * Draws a crisp zoomed-in visual preview of any face/eye style over the fighter's skin & eye color.
+ */
+export function drawFacePreview(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  faceId: number,
+  skinColor: string,
+  irisColor: string,
+): void {
+  ctx.clearRect(0, 0, size, size);
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = "#0f172a";
+  ctx.fillRect(0, 0, size, size);
+
+  const faceDef = FACE_STYLE_FRAMES[faceId] ?? FACE_STYLE_FRAMES[0]!;
+  // Zoom tightly on head area of the 64x64 sprite (head sits around x:22..42, y:18..38)
+  const scale = (size / 26) * 1.05;
+  const dx = size * 0.5 - 32 * scale;
+  const dy = size * 0.5 - 28 * scale;
+  drawSpriteLayer(ctx, "stand", "body", 0, skinColor, dx, dy, scale);
+  drawSpriteLayer(ctx, "stand", "face", faceDef.frame, null, dx, dy, scale);
+  drawSpriteLayer(ctx, "stand", "pup", faceDef.frame, irisColor, dx, dy, scale);
+}
 export function renderFighterCardDataUrl(params: {
   username: string;
   clanTag: string;
@@ -1027,7 +1080,15 @@ export function drawCosmeticPreview(
     const auraDef = AURA_ASSET_URL[styleKey] ?? AURA_ASSET_URL.aura_ki!;
     const loop = auraDef.loopFrames;
     const frame = loop[Math.floor(time * 10) % loop.length] ?? 0;
-    const cell = getTintedCell(auraDef.url, frame, auraDef.w, auraDef.h, primaryColor);
+    const cell = getTintedCell(
+      auraDef.url,
+      frame,
+      auraDef.w,
+      auraDef.h,
+      primaryColor,
+      false,
+      auraDef.luminanceBoost ?? 1,
+    );
     if (cell) {
       ctx.save();
       if (auraDef.additive) ctx.globalCompositeOperation = "lighter";
@@ -1064,15 +1125,45 @@ export function drawCosmeticPreview(
     return;
   }
 
+  // Clear empty-slot badge when "none" / "bald" / "auto"
+  if (styleKey === "none" || styleKey === "bald" || styleKey === "auto") {
+    const baseScale = (size / SPRITE_CELL_SIZE) * 1.15;
+    const bw = SPRITE_CELL_SIZE * baseScale;
+    const bh = SPRITE_CELL_SIZE * baseScale;
+    ctx.save();
+    ctx.globalAlpha = 0.22;
+    drawSpriteLayer(ctx, "stand", "body", 0, "#94a3b8", (size - bw) / 2, (size - bh) / 2, baseScale);
+    ctx.globalAlpha = 0.65;
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(size * 0.24, size * 0.76);
+    ctx.lineTo(size * 0.76, size * 0.24);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
   // Wearable character slot: draw subtle mannequin silhouette + crisp zoomed real sprite layer
-  const scale = (size / SPRITE_CELL_SIZE) * 1.48;
+  // Frame scale tuned per slot so wide wings/tails & tall hair/hats NEVER clip!
+  const zoom =
+    slot === "back"
+      ? 1.1
+      : slot === "hair" || slot === "hat" || slot === "head" || slot === "mask"
+        ? 1.32
+        : 1.44;
+  const scale = (size / SPRITE_CELL_SIZE) * zoom;
   const dw = SPRITE_CELL_SIZE * scale;
   const dh = SPRITE_CELL_SIZE * scale;
   const dx = (size - dw) / 2;
-  // Focus vertically on the relevant body area (head for hair/mask, torso for top/back, legs for bottom/boots)
   let dy = (size - dh) / 2 - size * 0.04;
-  if (slot === "hair" || slot === "mask" || slot === "hat" || slot === "head") dy = -size * 0.02;
-  else if (slot === "bottom" || slot === "boots") dy = size - dh + size * 0.04;
+  if (slot === "hair" || slot === "mask" || slot === "hat" || slot === "head") {
+    dy = (size - dh) / 2 + size * 0.1;
+  } else if (slot === "back") {
+    dy = (size - dh) / 2 - size * 0.02;
+  } else if (slot === "bottom" || slot === "boots") {
+    dy = size - dh + size * 0.04;
+  }
 
   // Subtle translucent base body so the user sees exact placement
   ctx.save();
@@ -1093,37 +1184,10 @@ export function drawCosmeticPreview(
     const idx = resolveLayerFrame(styleKey, MASK_FRAME_INDEX, 0);
     if (idx > 0) drawSpriteLayer(ctx, "stand", "mask", idx, primaryColor, dx, dy, scale);
   } else if (slot === "top") {
+    // Strictly render the standalone top layer (100% WYSIWYG with drawPixelFighter!)
     const spec = TOP_FRAME_MAP[styleKey];
-    if (spec) {
-      drawSpriteLayer(ctx, "stand", "top", spec.topFrame, primaryColor, dx, dy, scale);
-      if (spec.overtopFrame > 0) {
-        drawSpriteLayer(
-          ctx,
-          "stand",
-          "overtop",
-          spec.overtopFrame,
-          secondaryColor ?? primaryColor,
-          dx,
-          dy,
-          scale,
-        );
-      }
-      if (spec.beltFrame > 0) {
-        drawSpriteLayer(
-          ctx,
-          "stand",
-          "belt",
-          spec.beltFrame,
-          secondaryColor ?? "#facc15",
-          dx,
-          dy,
-          scale,
-        );
-      }
-    } else {
-      const idx = resolveLayerFrame(styleKey, {}, 0);
-      if (idx > 0) drawSpriteLayer(ctx, "stand", "top", idx, primaryColor, dx, dy, scale);
-    }
+    const idx = spec ? spec.topFrame : resolveLayerFrame(styleKey, {}, 0);
+    if (idx > 0) drawSpriteLayer(ctx, "stand", "top", idx, primaryColor, dx, dy, scale);
   } else if (slot === "overall") {
     const idx = resolveLayerFrame(styleKey, {}, 0);
     if (idx > 0) drawSpriteLayer(ctx, "stand", "overall", idx, primaryColor, dx, dy, scale);
