@@ -4,10 +4,14 @@ import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import type { CurrentUser } from "@/lib/current-user-cache";
 import {
+  BATTLE_PASS_PREMIUM_PRICE,
+  BATTLE_PASS_TIERS,
   COSMETIC_BY_ID,
   DAILY_LOGIN_REWARD,
   DEFAULT_APPEARANCE,
   DEFAULT_TRANSFORMATION,
+  MAX_EVOLUTION_RANK,
+  PASSIVE_SKILLS,
   PVP_LOSS_NET_DELTA,
   PVP_STAKE,
   PVP_WIN_NET_DELTA,
@@ -15,8 +19,12 @@ import {
   TORI_KYO_MIN_LEVEL,
   WEAPON_ORDER,
   battleRoyaleKillReward,
+  buildDailyShopOffers,
+  computeBattlePassState,
   computeStats,
   emptyWeaponMastery,
+  evolutionMinLevel,
+  evolutionUpgradeCost,
   sanitizeAppearance,
   sanitizeTransformation,
   sanitizeWeaponMastery,
@@ -27,6 +35,7 @@ import type {
   GameMode,
   LeaderboardRow,
   MapId,
+  PassiveSkillId,
   RyokiProfile,
   SkillSlotId,
   UnlockableWeaponId,
@@ -45,9 +54,7 @@ export function actorFromSession(session: CurrentUser | null): RyokiActor | null
   const discordId = session.discordId?.trim() || null;
   const userId = discordId ? `d:${discordId}` : `u:${session.sessionUserId}`;
   const username =
-    session.user?.username?.trim() ||
-    session.sessionUserId.slice(0, 12) ||
-    "Guerrier";
+    session.user?.username?.trim() || session.sessionUserId.slice(0, 12) || "Guerrier";
   return {
     userId,
     discordId,
@@ -80,7 +87,7 @@ function parseJson<T>(raw: unknown, fallback: T): T {
   return raw !== null && raw !== undefined ? (raw as T) : fallback;
 }
 
-function todayUtcKey(): string {
+export function todayUtcKey(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
@@ -106,11 +113,20 @@ export async function ensureRyokiArenaSchema(): Promise<void> {
           stat_ki_upgrades INTEGER NOT NULL DEFAULT 0,
           stat_competence_level INTEGER NOT NULL DEFAULT 1,
           tori_kyo_level INTEGER NOT NULL DEFAULT 0,
+          evolution_rank INTEGER NOT NULL DEFAULT 0,
+          passive_combo_level INTEGER NOT NULL DEFAULT 0,
+          passive_ki_regen_level INTEGER NOT NULL DEFAULT 0,
+          passive_parry_level INTEGER NOT NULL DEFAULT 0,
           weapon_mastery JSONB NOT NULL DEFAULT '{"epee":0,"katana":0,"pistolet":0,"faux":0,"lance":0,"gants":0}'::jsonb,
           equipped_weapon TEXT NOT NULL DEFAULT 'none',
           owned_cosmetics JSONB NOT NULL DEFAULT '[]'::jsonb,
           appearance JSONB NOT NULL DEFAULT '{}'::jsonb,
           transformation JSONB NOT NULL DEFAULT '{}'::jsonb,
+          daily_shop_claims JSONB NOT NULL DEFAULT '[]'::jsonb,
+          pass_xp INTEGER NOT NULL DEFAULT 0,
+          pass_premium BOOLEAN NOT NULL DEFAULT FALSE,
+          pass_claimed_free JSONB NOT NULL DEFAULT '[]'::jsonb,
+          pass_claimed_premium JSONB NOT NULL DEFAULT '[]'::jsonb,
           pvp_wins INTEGER NOT NULL DEFAULT 0,
           pvp_losses INTEGER NOT NULL DEFAULT 0,
           br_kills INTEGER NOT NULL DEFAULT 0,
@@ -120,6 +136,18 @@ export async function ensureRyokiArenaSchema(): Promise<void> {
           created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
           updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
         )
+      `);
+      await db.execute(sql`
+        ALTER TABLE public.ryoki_arena_profiles
+          ADD COLUMN IF NOT EXISTS evolution_rank INTEGER NOT NULL DEFAULT 0,
+          ADD COLUMN IF NOT EXISTS passive_combo_level INTEGER NOT NULL DEFAULT 0,
+          ADD COLUMN IF NOT EXISTS passive_ki_regen_level INTEGER NOT NULL DEFAULT 0,
+          ADD COLUMN IF NOT EXISTS passive_parry_level INTEGER NOT NULL DEFAULT 0,
+          ADD COLUMN IF NOT EXISTS daily_shop_claims JSONB NOT NULL DEFAULT '[]'::jsonb,
+          ADD COLUMN IF NOT EXISTS pass_xp INTEGER NOT NULL DEFAULT 0,
+          ADD COLUMN IF NOT EXISTS pass_premium BOOLEAN NOT NULL DEFAULT FALSE,
+          ADD COLUMN IF NOT EXISTS pass_claimed_free JSONB NOT NULL DEFAULT '[]'::jsonb,
+          ADD COLUMN IF NOT EXISTS pass_claimed_premium JSONB NOT NULL DEFAULT '[]'::jsonb
       `);
       await db.execute(sql`
         CREATE TABLE IF NOT EXISTS public.ryoki_arena_matches (
@@ -159,11 +187,20 @@ interface RawProfileRow {
   stat_ki_upgrades: number;
   stat_competence_level: number;
   tori_kyo_level: number;
+  evolution_rank?: number;
+  passive_combo_level?: number;
+  passive_ki_regen_level?: number;
+  passive_parry_level?: number;
   weapon_mastery: unknown;
   equipped_weapon: string;
   owned_cosmetics: unknown;
   appearance: unknown;
   transformation: unknown;
+  daily_shop_claims?: unknown;
+  pass_xp?: number;
+  pass_premium?: boolean;
+  pass_claimed_free?: unknown;
+  pass_claimed_premium?: unknown;
   pvp_wins: number;
   pvp_losses: number;
   br_kills: number;
@@ -173,8 +210,18 @@ interface RawProfileRow {
 }
 
 function mapRowToProfile(row: RawProfileRow, dailyRewardJustClaimed = false): RyokiProfile {
-  const ownedCosmetics = parseJson<string[]>(row.owned_cosmetics, []).filter((x) =>
-    typeof x === "string",
+  const today = todayUtcKey();
+  const ownedCosmetics = parseJson<string[]>(row.owned_cosmetics, []).filter(
+    (x) => typeof x === "string",
+  );
+  const dailyClaims = parseJson<string[]>(row.daily_shop_claims, []).filter(
+    (x) => typeof x === "string" && x.startsWith(`daily:${today}:`),
+  );
+  const claimedFree = parseJson<number[]>(row.pass_claimed_free, []).filter(
+    (n) => typeof n === "number" && Number.isFinite(n),
+  );
+  const claimedPremium = parseJson<number[]>(row.pass_claimed_premium, []).filter(
+    (n) => typeof n === "number" && Number.isFinite(n),
   );
   const weaponMastery = sanitizeWeaponMastery(parseJson(row.weapon_mastery, emptyWeaponMastery()));
   const equippedWeapon =
@@ -191,6 +238,7 @@ function mapRowToProfile(row: RawProfileRow, dailyRewardJustClaimed = false): Ry
     parseJson(row.transformation, DEFAULT_TRANSFORMATION),
     ownedCosmetics,
   );
+
   const level = Math.max(1, Number(row.level) || 1);
   const statHpUpgrades = Math.max(0, Number(row.stat_hp_upgrades) || 0);
   const statForceUpgrades = Math.max(0, Number(row.stat_force_upgrades) || 0);
@@ -198,6 +246,10 @@ function mapRowToProfile(row: RawProfileRow, dailyRewardJustClaimed = false): Ry
   const statKiUpgrades = Math.max(0, Number(row.stat_ki_upgrades) || 0);
   const statCompetenceLevel = Math.max(1, Number(row.stat_competence_level) || 1);
   const toriKyoLevel = Math.max(0, Number(row.tori_kyo_level) || 0);
+  const evolutionRank = Math.max(0, Math.min(MAX_EVOLUTION_RANK, Number(row.evolution_rank) || 0));
+  const passiveComboLevel = Math.max(0, Number(row.passive_combo_level) || 0);
+  const passiveKiRegenLevel = Math.max(0, Number(row.passive_ki_regen_level) || 0);
+  const passiveParryLevel = Math.max(0, Number(row.passive_parry_level) || 0);
   const totalSkillPointsBought = Math.max(0, Number(row.total_skill_points_bought) || 0);
 
   return {
@@ -217,6 +269,12 @@ function mapRowToProfile(row: RawProfileRow, dailyRewardJustClaimed = false): Ry
     statKiUpgrades,
     statCompetenceLevel,
     toriKyoLevel,
+    evolutionRank,
+    nextEvolutionCost: evolutionUpgradeCost(evolutionRank),
+    nextEvolutionMinLevel: evolutionMinLevel(evolutionRank),
+    passiveComboLevel,
+    passiveKiRegenLevel,
+    passiveParryLevel,
     weaponMastery,
     equippedWeapon,
     ownedCosmetics,
@@ -230,6 +288,14 @@ function mapRowToProfile(row: RawProfileRow, dailyRewardJustClaimed = false): Ry
     totalSkillPointsBought,
     dailyRewardJustClaimed,
     nextSkillPointCost: skillPointPurchaseCost(totalSkillPointsBought),
+    dailyShopDate: today,
+    dailyShopOffers: buildDailyShopOffers(today, ownedCosmetics, dailyClaims),
+    battlePass: computeBattlePassState({
+      xp: Math.max(0, Number(row.pass_xp) || 0),
+      premiumUnlocked: Boolean(row.pass_premium),
+      claimedFree,
+      claimedPremium,
+    }),
     stats: computeStats({
       statHpUpgrades,
       statForceUpgrades,
@@ -237,6 +303,10 @@ function mapRowToProfile(row: RawProfileRow, dailyRewardJustClaimed = false): Ry
       statKiUpgrades,
       statCompetenceLevel,
       toriKyoLevel,
+      evolutionRank,
+      passiveComboLevel,
+      passiveKiRegenLevel,
+      passiveParryLevel,
     }),
   };
 }
@@ -263,11 +333,11 @@ export async function getOrCreateProfile(actor: RyokiActor): Promise<RyokiProfil
       INSERT INTO public.ryoki_arena_profiles (
         user_id, discord_id, username, avatar,
         ryoki, level, xp, skill_points, skill_tree_unlocked,
-        appearance, transformation, last_daily_reward_date
+        pass_xp, appearance, transformation, last_daily_reward_date
       ) VALUES (
         ${actor.userId}, ${actor.discordId}, ${actor.username}, ${actor.avatar},
         ${STARTING_RYOKI}, 1, 0, 1, FALSE,
-        ${initialAppearance}::jsonb, ${initialTransform}::jsonb, ${today}
+        80, ${initialAppearance}::jsonb, ${initialTransform}::jsonb, ${today}
       )
       ON CONFLICT (user_id) DO UPDATE
       SET username = EXCLUDED.username, avatar = EXCLUDED.avatar, updated_at = CURRENT_TIMESTAMP
@@ -279,6 +349,7 @@ export async function getOrCreateProfile(actor: RyokiActor): Promise<RyokiProfil
       UPDATE public.ryoki_arena_profiles
       SET
         ryoki = ryoki + ${DAILY_LOGIN_REWARD},
+        pass_xp = pass_xp + 80,
         last_daily_reward_date = ${today},
         username = ${actor.username},
         avatar = ${actor.avatar},
@@ -318,15 +389,8 @@ export async function saveCustomization(
   transformationInput: unknown,
 ): Promise<RyokiProfile> {
   const profile = await getOrCreateProfile(actor);
-  const appearance = sanitizeAppearance(
-    appearanceInput,
-    profile.ownedCosmetics,
-    profile.username,
-  );
-  const transformation = sanitizeTransformation(
-    transformationInput,
-    profile.ownedCosmetics,
-  );
+  const appearance = sanitizeAppearance(appearanceInput, profile.ownedCosmetics, profile.username);
+  const transformation = sanitizeTransformation(transformationInput, profile.ownedCosmetics);
   await db.execute(sql`
     UPDATE public.ryoki_arena_profiles
     SET
@@ -340,7 +404,10 @@ export async function saveCustomization(
 
 export async function buyCosmeticOrSkillPoint(
   actor: RyokiActor,
-  payload: { kind: "cosmetic"; itemId: string } | { kind: "skill_point" },
+  payload:
+    | { kind: "cosmetic"; itemId: string }
+    | { kind: "skill_point" }
+    | { kind: "daily_offer"; offerId: string },
 ): Promise<{ ok: true; profile: RyokiProfile } | { ok: false; error: string; status: number }> {
   const profile = await getOrCreateProfile(actor);
 
@@ -358,6 +425,63 @@ export async function buyCosmeticOrSkillPoint(
         updated_at = CURRENT_TIMESTAMP
       WHERE user_id = ${actor.userId}
     `);
+    return { ok: true, profile: await getOrCreateProfile(actor) };
+  }
+
+  if (payload.kind === "daily_offer") {
+    const offer = profile.dailyShopOffers.find((o) => o.offerId === payload.offerId);
+    if (!offer) return { ok: false, error: "invalid_daily_offer", status: 400 };
+    if (offer.purchased) return { ok: false, error: "already_purchased_today", status: 409 };
+    if (profile.ryoki < offer.price) {
+      return { ok: false, error: "insufficient_ryoki", status: 400 };
+    }
+
+    const today = profile.dailyShopDate;
+    const rawRes = await db.execute(sql`
+      SELECT daily_shop_claims, clock_timestamp() AS _fresh
+      FROM public.ryoki_arena_profiles
+      WHERE user_id = ${actor.userId}
+      LIMIT 1
+    `);
+    const existingClaims = parseJson<string[]>(
+      rowsOf<{ daily_shop_claims?: unknown }>(rawRes)[0]?.daily_shop_claims,
+      [],
+    ).filter((c) => typeof c === "string" && c.startsWith(`daily:${today}:`));
+
+    const nextClaims = [...new Set([...existingClaims, offer.offerId])];
+
+    if (offer.kind === "cosmetic" && offer.itemId) {
+      const updatedOwned = [...new Set([...profile.ownedCosmetics, offer.itemId])];
+      await db.execute(sql`
+        UPDATE public.ryoki_arena_profiles
+        SET
+          ryoki = ryoki - ${offer.price},
+          owned_cosmetics = ${JSON.stringify(updatedOwned)}::jsonb,
+          daily_shop_claims = ${JSON.stringify(nextClaims)}::jsonb,
+          updated_at = CURRENT_TIMESTAMP
+        WHERE user_id = ${actor.userId}
+      `);
+    } else if (offer.kind === "skill_point_pack") {
+      await db.execute(sql`
+        UPDATE public.ryoki_arena_profiles
+        SET
+          ryoki = ryoki - ${offer.price},
+          skill_points = skill_points + 2,
+          daily_shop_claims = ${JSON.stringify(nextClaims)}::jsonb,
+          updated_at = CURRENT_TIMESTAMP
+        WHERE user_id = ${actor.userId}
+      `);
+    } else if (offer.kind === "pass_xp_pack") {
+      await db.execute(sql`
+        UPDATE public.ryoki_arena_profiles
+        SET
+          ryoki = ryoki - ${offer.price},
+          pass_xp = pass_xp + 300,
+          daily_shop_claims = ${JSON.stringify(nextClaims)}::jsonb,
+          updated_at = CURRENT_TIMESTAMP
+        WHERE user_id = ${actor.userId}
+      `);
+    }
     return { ok: true, profile: await getOrCreateProfile(actor) };
   }
 
@@ -387,9 +511,36 @@ export async function applySkillTreeAction(
   body:
     | { action: "unlock_tree" }
     | { action: "upgrade"; slot: SkillSlotId; weaponId?: UnlockableWeaponId }
-    | { action: "equip_weapon"; weaponId: WeaponId },
+    | { action: "equip_weapon"; weaponId: WeaponId }
+    | { action: "upgrade_passive"; passiveId: PassiveSkillId }
+    | { action: "evolve_character" },
 ): Promise<{ ok: true; profile: RyokiProfile } | { ok: false; error: string; status: number }> {
   const profile = await getOrCreateProfile(actor);
+
+  if (body.action === "evolve_character") {
+    if (profile.evolutionRank >= MAX_EVOLUTION_RANK) {
+      return { ok: false, error: "max_evolution_reached", status: 409 };
+    }
+    const cost = profile.nextEvolutionCost;
+    const minLvl = profile.nextEvolutionMinLevel;
+    if (profile.level < minLvl) {
+      return { ok: false, error: "evolution_level_required", status: 400 };
+    }
+    if (profile.ryoki < cost) {
+      return { ok: false, error: "insufficient_ryoki", status: 400 };
+    }
+    await db.execute(sql`
+      UPDATE public.ryoki_arena_profiles
+      SET
+        ryoki = ryoki - ${cost},
+        evolution_rank = evolution_rank + 1,
+        skill_points = skill_points + 1,
+        pass_xp = pass_xp + 75,
+        updated_at = CURRENT_TIMESTAMP
+      WHERE user_id = ${actor.userId}
+    `);
+    return { ok: true, profile: await getOrCreateProfile(actor) };
+  }
 
   if (body.action === "equip_weapon") {
     if (body.weaponId !== "none") {
@@ -426,12 +577,58 @@ export async function applySkillTreeAction(
     return { ok: true, profile: await getOrCreateProfile(actor) };
   }
 
-  // Upgrade action
+  // Upgrade actions require unlocked tree + 1 skill point
   if (!profile.skillTreeUnlocked) {
     return { ok: false, error: "tree_locked", status: 400 };
   }
   if (profile.skillPoints < 1) {
     return { ok: false, error: "insufficient_skill_points", status: 400 };
+  }
+
+  if (body.action === "upgrade_passive") {
+    const def = PASSIVE_SKILLS.find((p) => p.id === body.passiveId);
+    if (!def) return { ok: false, error: "invalid_passive", status: 400 };
+    if (body.passiveId === "combo_mastery") {
+      if (profile.passiveComboLevel >= def.maxLevel) {
+        return { ok: false, error: "max_passive_level", status: 409 };
+      }
+      await db.execute(sql`
+        UPDATE public.ryoki_arena_profiles
+        SET
+          skill_points = skill_points - 1,
+          passive_combo_level = passive_combo_level + 1,
+          stat_competence_level = stat_competence_level + 1,
+          updated_at = CURRENT_TIMESTAMP
+        WHERE user_id = ${actor.userId}
+      `);
+    } else if (body.passiveId === "ki_regen") {
+      if (profile.passiveKiRegenLevel >= def.maxLevel) {
+        return { ok: false, error: "max_passive_level", status: 409 };
+      }
+      await db.execute(sql`
+        UPDATE public.ryoki_arena_profiles
+        SET
+          skill_points = skill_points - 1,
+          passive_ki_regen_level = passive_ki_regen_level + 1,
+          stat_competence_level = stat_competence_level + 1,
+          updated_at = CURRENT_TIMESTAMP
+        WHERE user_id = ${actor.userId}
+      `);
+    } else if (body.passiveId === "perfect_parry") {
+      if (profile.passiveParryLevel >= def.maxLevel) {
+        return { ok: false, error: "max_passive_level", status: 409 };
+      }
+      await db.execute(sql`
+        UPDATE public.ryoki_arena_profiles
+        SET
+          skill_points = skill_points - 1,
+          passive_parry_level = passive_parry_level + 1,
+          stat_competence_level = stat_competence_level + 1,
+          updated_at = CURRENT_TIMESTAMP
+        WHERE user_id = ${actor.userId}
+      `);
+    }
+    return { ok: true, profile: await getOrCreateProfile(actor) };
   }
 
   if (body.slot === "hp") {
@@ -485,8 +682,7 @@ export async function applySkillTreeAction(
       ...profile.weaponMastery,
       [chosen]: (profile.weaponMastery[chosen] ?? 0) + 1,
     };
-    const nextEquipped =
-      profile.equippedWeapon === "none" ? chosen : profile.equippedWeapon;
+    const nextEquipped = profile.equippedWeapon === "none" ? chosen : profile.equippedWeapon;
     await db.execute(sql`
       UPDATE public.ryoki_arena_profiles
       SET
@@ -517,6 +713,102 @@ export async function applySkillTreeAction(
   return { ok: true, profile: await getOrCreateProfile(actor) };
 }
 
+export async function applyBattlePassAction(
+  actor: RyokiActor,
+  body:
+    | { action: "upgrade_premium" }
+    | { action: "claim_tier"; tier: number; track: "free" | "premium" },
+): Promise<
+  | { ok: true; rewardSummary: string; profile: RyokiProfile }
+  | { ok: false; error: string; status: number }
+> {
+  const profile = await getOrCreateProfile(actor);
+  const bp = profile.battlePass;
+
+  if (body.action === "upgrade_premium") {
+    if (bp.premiumUnlocked) {
+      return { ok: false, error: "already_premium", status: 409 };
+    }
+    if (profile.ryoki < BATTLE_PASS_PREMIUM_PRICE) {
+      return { ok: false, error: "insufficient_ryoki", status: 400 };
+    }
+    await db.execute(sql`
+      UPDATE public.ryoki_arena_profiles
+      SET
+        ryoki = ryoki - ${BATTLE_PASS_PREMIUM_PRICE},
+        pass_premium = TRUE,
+        pass_xp = pass_xp + 150,
+        updated_at = CURRENT_TIMESTAMP
+      WHERE user_id = ${actor.userId}
+    `);
+    return {
+      ok: true,
+      rewardSummary: "Pass Dragon Premium debloque (+1 Palier bonus !)",
+      profile: await getOrCreateProfile(actor),
+    };
+  }
+
+  const tierDef = BATTLE_PASS_TIERS.find((t) => t.tier === body.tier);
+  if (!tierDef) return { ok: false, error: "invalid_tier", status: 400 };
+  if (bp.tier < tierDef.tier) return { ok: false, error: "tier_not_reached", status: 400 };
+  if (body.track === "premium" && !bp.premiumUnlocked) {
+    return { ok: false, error: "premium_required", status: 403 };
+  }
+
+  const claimedList = body.track === "free" ? bp.claimedFree : bp.claimedPremium;
+  if (claimedList.includes(tierDef.tier)) {
+    return { ok: false, error: "already_claimed", status: 409 };
+  }
+
+  const reward = body.track === "free" ? tierDef.freeReward : tierDef.premiumReward;
+  const nextClaimed = [...claimedList, tierDef.tier].sort((a, b) => a - b);
+
+  let ryokiAdd = 0;
+  let spAdd = 0;
+  let nextOwned = [...profile.ownedCosmetics];
+  let summary = reward.label;
+
+  if (reward.kind === "ryoki") {
+    ryokiAdd = reward.amount ?? 50;
+  } else if (reward.kind === "skill_points") {
+    spAdd = reward.amount ?? 1;
+  } else if (reward.kind === "cosmetic" && reward.itemId) {
+    if (nextOwned.includes(reward.itemId)) {
+      const item = COSMETIC_BY_ID.get(reward.itemId);
+      ryokiAdd = Math.max(50, Math.round((item?.price ?? 100) * 0.5));
+      summary = `${reward.label} deja possede -> +${ryokiAdd} Ryoki`;
+    } else {
+      nextOwned.push(reward.itemId);
+    }
+  }
+
+  if (body.track === "free") {
+    await db.execute(sql`
+      UPDATE public.ryoki_arena_profiles
+      SET
+        ryoki = ryoki + ${ryokiAdd},
+        skill_points = skill_points + ${spAdd},
+        owned_cosmetics = ${JSON.stringify(nextOwned)}::jsonb,
+        pass_claimed_free = ${JSON.stringify(nextClaimed)}::jsonb,
+        updated_at = CURRENT_TIMESTAMP
+      WHERE user_id = ${actor.userId}
+    `);
+  } else {
+    await db.execute(sql`
+      UPDATE public.ryoki_arena_profiles
+      SET
+        ryoki = ryoki + ${ryokiAdd},
+        skill_points = skill_points + ${spAdd},
+        owned_cosmetics = ${JSON.stringify(nextOwned)}::jsonb,
+        pass_claimed_premium = ${JSON.stringify(nextClaimed)}::jsonb,
+        updated_at = CURRENT_TIMESTAMP
+      WHERE user_id = ${actor.userId}
+    `);
+  }
+
+  return { ok: true, rewardSummary: summary, profile: await getOrCreateProfile(actor) };
+}
+
 export async function settleMatch(
   actor: RyokiActor,
   body: {
@@ -527,13 +819,21 @@ export async function settleMatch(
     mapId: MapId;
   },
 ): Promise<
-  | { ok: true; ryokiDelta: number; xpGained: number; leveledUp: boolean; profile: RyokiProfile }
+  | {
+      ok: true;
+      ryokiDelta: number;
+      xpGained: number;
+      passXpGained: number;
+      leveledUp: boolean;
+      profile: RyokiProfile;
+    }
   | { ok: false; error: string; status: number }
 > {
   const profile = await getOrCreateProfile(actor);
 
   let ryokiDelta = 0;
   let xpGained = 0;
+  let passXpGained = 0;
   let pvpWinsDelta = 0;
   let pvpLossesDelta = 0;
   let brKillsDelta = 0;
@@ -546,12 +846,14 @@ export async function settleMatch(
       return { ok: false, error: "bankrupt_until_tomorrow", status: 403 };
     }
     if (body.result === "win") {
-      ryokiDelta = PVP_WIN_NET_DELTA; // staked 10, wins 30 -> net +20
+      ryokiDelta = PVP_WIN_NET_DELTA;
       xpGained = 60;
+      passXpGained = 120;
       pvpWinsDelta = 1;
     } else {
-      ryokiDelta = PVP_LOSS_NET_DELTA; // loses staked 10
+      ryokiDelta = PVP_LOSS_NET_DELTA;
       xpGained = 20;
+      passXpGained = 45;
       pvpLossesDelta = 1;
       resultLabel = "loss";
     }
@@ -561,15 +863,15 @@ export async function settleMatch(
     }
     ryokiDelta = battleRoyaleKillReward(streak);
     xpGained = 30 + Math.min(streak * 5, 50);
+    passXpGained = 35 + Math.min(streak * 5, 45);
     brKillsDelta = 1;
     if (streak > nextBestStreak) nextBestStreak = streak;
   } else {
-    // Training gives tiny XP, no Ryoki
     xpGained = 10;
+    passXpGained = 25;
     ryokiDelta = 0;
   }
 
-  // Compute level ups (+1 skill point per level reached!)
   let level = profile.level;
   let xp = profile.xp + xpGained;
   let gainedSkillPoints = 0;
@@ -587,6 +889,7 @@ export async function settleMatch(
       ryoki = ${nextRyoki},
       level = ${level},
       xp = ${xp},
+      pass_xp = pass_xp + ${passXpGained},
       skill_points = skill_points + ${gainedSkillPoints},
       pvp_wins = pvp_wins + ${pvpWinsDelta},
       pvp_losses = pvp_losses + ${pvpLossesDelta},
@@ -611,6 +914,7 @@ export async function settleMatch(
     ok: true,
     ryokiDelta,
     xpGained,
+    passXpGained,
     leveledUp: gainedSkillPoints > 0,
     profile: await getOrCreateProfile(actor),
   };
@@ -619,15 +923,16 @@ export async function settleMatch(
 export async function getLeaderboard(): Promise<LeaderboardRow[]> {
   await ensureRyokiArenaSchema();
   const res = await db.execute(sql`
-    SELECT username, avatar, level, ryoki, pvp_wins, br_kills, br_best_streak, clock_timestamp() AS _fresh
+    SELECT username, avatar, level, evolution_rank, ryoki, pvp_wins, br_kills, br_best_streak, clock_timestamp() AS _fresh
     FROM public.ryoki_arena_profiles
-    ORDER BY pvp_wins DESC, br_best_streak DESC, ryoki DESC, level DESC
+    ORDER BY pvp_wins DESC, br_best_streak DESC, evolution_rank DESC, ryoki DESC, level DESC
     LIMIT 25
   `);
   return rowsOf<{
     username: string;
     avatar: string | null;
     level: number;
+    evolution_rank?: number;
     ryoki: number;
     pvp_wins: number;
     br_kills: number;
@@ -637,6 +942,7 @@ export async function getLeaderboard(): Promise<LeaderboardRow[]> {
     username: r.username,
     avatar: r.avatar,
     level: Number(r.level) || 1,
+    evolutionRank: Number(r.evolution_rank) || 0,
     ryoki: Number(r.ryoki) || 0,
     pvpWins: Number(r.pvp_wins) || 0,
     brKills: Number(r.br_kills) || 0,

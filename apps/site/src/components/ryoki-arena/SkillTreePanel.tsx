@@ -2,15 +2,20 @@
 "use client";
 
 import { useState } from "react";
-import { Lock, ShieldCheck, Swords, Zap } from "lucide-react";
+import { ArrowUpCircle, Flame, Lock, ShieldCheck, Sparkles, Swords, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { dragonPixelAudio } from "@/lib/ryoki-arena/audio-engine";
 import {
+  MAX_EVOLUTION_RANK,
+  PASSIVE_SKILLS,
   SKILL_SLOTS,
   TORI_KYO_MIN_LEVEL,
   WEAPONS,
   WEAPON_ORDER,
+  evolutionRankTitle,
 } from "@/lib/ryoki-arena/catalog";
 import type {
+  PassiveSkillId,
   RyokiProfile,
   SkillSlotId,
   UnlockableWeaponId,
@@ -21,6 +26,8 @@ interface SkillTreePanelProps {
   profile: RyokiProfile;
   onUnlockTree: () => Promise<void>;
   onUpgradeSlot: (slot: SkillSlotId, weaponId?: UnlockableWeaponId) => Promise<void>;
+  onUpgradePassive: (passiveId: PassiveSkillId) => Promise<void>;
+  onEvolveCharacter: () => Promise<void>;
   onEquipWeapon: (weaponId: WeaponId) => Promise<void>;
   onClose: () => void;
 }
@@ -29,6 +36,8 @@ export function SkillTreePanel({
   profile,
   onUnlockTree,
   onUpgradeSlot,
+  onUpgradePassive,
+  onEvolveCharacter,
   onEquipWeapon,
   onClose,
 }: SkillTreePanelProps) {
@@ -37,14 +46,15 @@ export function SkillTreePanel({
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  async function run(action: () => Promise<void>, okText: string) {
+  async function run(action: () => Promise<void>, okText: string, sfx: "buy" | "level_up" = "buy") {
     setBusy(true);
     setFeedback(null);
     try {
       await action();
+      dragonPixelAudio.playSfx(sfx, { volume: 0.75 });
       setFeedback(okText);
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : "Action impossible.");
+      setFeedback(err instanceof Error ? err.message : t("errorGeneric"));
     } finally {
       setBusy(false);
     }
@@ -55,15 +65,28 @@ export function SkillTreePanel({
     if (slot === "force") return `${profile.stats.force} (+0,25)`;
     if (slot === "ki") return `${profile.stats.ki} Ki (+5)`;
     if (slot === "vitesse")
-      return `Niv. ${profile.stats.speed}${profile.stats.canMaxSprint ? " (Sprint Max OK)" : " (Sprint Max bloqué)"}`;
+      return `${t("levelLabel")} ${profile.stats.speed}${profile.stats.canMaxSprint ? " (Sprint Max OK)" : ""}`;
     if (slot === "armes") {
       const total = Object.values(profile.weaponMastery).reduce((s, v) => s + v, 0);
-      return `Maitrise totale : ${total}`;
+      return `${t("skillsMastery")} : ${total}`;
     }
     return profile.level >= TORI_KYO_MIN_LEVEL
-      ? `Rang ${profile.toriKyoLevel}`
-      : `Verrouille (Niv. ${TORI_KYO_MIN_LEVEL})`;
+      ? `${t("levelLabel")} ${profile.toriKyoLevel}`
+      : `${t("locked")} (${t("levelLabel")} ${TORI_KYO_MIN_LEVEL})`;
   }
+
+  function passiveLevelFor(id: PassiveSkillId): number {
+    if (id === "combo_mastery") return profile.passiveComboLevel;
+    if (id === "ki_regen") return profile.passiveKiRegenLevel;
+    return profile.passiveParryLevel;
+  }
+
+  const isMaxEvo = profile.evolutionRank >= MAX_EVOLUTION_RANK;
+  const canEvolve =
+    !isMaxEvo &&
+    !busy &&
+    profile.level >= profile.nextEvolutionMinLevel &&
+    profile.ryoki >= profile.nextEvolutionCost;
 
   return (
     <div className="ra-gold-frame rounded-xl p-4 sm:p-6">
@@ -72,9 +95,7 @@ export function SkillTreePanel({
           <h2 className="ra-gold-text text-xl font-black uppercase sm:text-2xl">
             {t("skillsTitle")}
           </h2>
-          <p className="text-xs text-slate-300">
-            {t("skillsSubtitle")}
-          </p>
+          <p className="text-xs text-slate-300">{t("skillsSubtitle")}</p>
         </div>
         <div className="flex items-center gap-2 rounded-full border-2 border-amber-400 bg-slate-950 px-4 py-1 text-sm font-black text-amber-300">
           <Zap className="h-4 w-4" />
@@ -82,13 +103,62 @@ export function SkillTreePanel({
         </div>
       </div>
 
-      {/* Base stats summary */}
-      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
+      {/* Evolving Character Stats summary */}
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-6">
         <StatBadge label={t("hp")} value={`${profile.stats.hp}`} accent="#22c55e" />
         <StatBadge label={t("force")} value={`${profile.stats.force}`} accent="#f97316" />
         <StatBadge label={t("speed")} value={`${profile.stats.speed}`} accent="#38bdf8" />
         <StatBadge label={t("ki")} value={`${profile.stats.ki}`} accent="#facc15" />
-        <StatBadge label={t("competence")} value={`${t("levelLabel")} ${profile.stats.competence}`} accent="#a855f7" />
+        <StatBadge
+          label={t("skillsCritLabel")}
+          value={`${Math.round(profile.stats.critChance * 100)}%`}
+          accent="#f43f5e"
+        />
+        <StatBadge
+          label={t("competence")}
+          value={`${t("levelLabel")} ${profile.stats.competence}`}
+          accent="#a855f7"
+        />
+      </div>
+
+      {/* Character Evolution / Awakening Upgrade Banner */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-rose-400/80 bg-gradient-to-r from-rose-950/70 via-slate-950 to-amber-950/60 p-4">
+        <div>
+          <div className="flex items-center gap-2 text-sm font-black uppercase text-amber-300">
+            <ArrowUpCircle className="h-5 w-5 text-rose-400" />
+            {t("skillsEvoTitle", {
+              rank: profile.evolutionRank,
+              title: profile.stats.evolutionTitle,
+            })}
+          </div>
+          <p className="mt-1 text-xs text-slate-200">
+            {isMaxEvo
+              ? t("skillsEvoMax")
+              : t("skillsEvoNext", { next: evolutionRankTitle(profile.evolutionRank + 1) })}
+          </p>
+          {!isMaxEvo && (
+            <div className="mt-1 text-[11px] font-bold text-sky-300">
+              {t("skillsEvoReq", {
+                need: profile.nextEvolutionMinLevel,
+                cur: profile.level,
+                cost: profile.nextEvolutionCost,
+              })}
+            </div>
+          )}
+        </div>
+        {!isMaxEvo && (
+          <button
+            type="button"
+            disabled={!canEvolve}
+            onClick={() =>
+              run(onEvolveCharacter, evolutionRankTitle(profile.evolutionRank + 1), "level_up")
+            }
+            className="ra-btn-pill ra-btn-gold flex items-center gap-1.5 px-5 py-2 text-xs disabled:opacity-45"
+          >
+            <Sparkles className="h-4 w-4" />
+            {t("skillsEvoBtn", { cost: profile.nextEvolutionCost })}
+          </button>
+        )}
       </div>
 
       {/* First point mandatory unlock gate */}
@@ -100,15 +170,13 @@ export function SkillTreePanel({
               <div className="text-sm font-black uppercase text-amber-200">
                 {t("skillsUnlockTitle")}
               </div>
-              <div className="text-xs text-amber-100/85">
-                {t("skillsUnlockDesc")}
-              </div>
+              <div className="text-xs text-amber-100/85">{t("skillsUnlockDesc")}</div>
             </div>
           </div>
           <button
             type="button"
             disabled={busy || profile.skillPoints < 1}
-            onClick={() => run(onUnlockTree, t("skillsUnlockTitle"))}
+            onClick={() => run(onUnlockTree, t("skillsUnlockTitle"), "level_up")}
             className="ra-btn-pill ra-btn-gold px-5 py-2 text-xs disabled:opacity-50"
           >
             {t("skillsUnlockBtn")}
@@ -166,23 +234,58 @@ export function SkillTreePanel({
                 disabled={!canBuy}
                 onClick={() =>
                   run(
-                    () =>
-                      onUpgradeSlot(
-                        slot.id,
-                        slot.id === "armes" ? selectedWeapon : undefined,
-                      ),
+                    () => onUpgradeSlot(slot.id, slot.id === "armes" ? selectedWeapon : undefined),
                     slot.label,
                   )
                 }
                 className="ra-btn-pill ra-btn-green mt-3 w-full py-1.5 text-[11px] disabled:opacity-40"
               >
-                {isToriLocked
-                  ? `${t("levelLabel")} ${TORI_KYO_MIN_LEVEL}`
-                  : `${t("buy")} (1 pt)`}
+                {isToriLocked ? `${t("levelLabel")} ${TORI_KYO_MIN_LEVEL}` : t("skillsBuyPt")}
               </button>
             </div>
           );
         })}
+      </div>
+
+      {/* 3 Evolving Combat Passives */}
+      <div className="mt-5">
+        <div className="mb-2 flex items-center gap-2 text-sm font-black uppercase text-amber-300">
+          <Flame className="h-4 w-4" /> {t("skillsPassivesTitle")}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {PASSIVE_SKILLS.map((ps) => {
+            const lvl = passiveLevelFor(ps.id);
+            const maxed = lvl >= ps.maxLevel;
+            const canBuy = profile.skillTreeUnlocked && profile.skillPoints >= 1 && !maxed && !busy;
+            return (
+              <div
+                key={ps.id}
+                className="flex flex-col justify-between rounded-lg border-2 bg-slate-950/85 p-3"
+                style={{ borderColor: ps.accent }}
+              >
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-black uppercase" style={{ color: ps.accent }}>
+                      {ps.label}
+                    </span>
+                    <span className="text-[11px] font-black text-white">
+                      {`${lvl}/${ps.maxLevel}`}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-300">{ps.desc}</p>
+                </div>
+                <button
+                  type="button"
+                  disabled={!canBuy}
+                  onClick={() => run(() => onUpgradePassive(ps.id), ps.label)}
+                  className="ra-btn-pill ra-btn-violet mt-3 w-full py-1 text-[11px] disabled:opacity-40"
+                >
+                  {maxed ? t("skillsMax") : t("skillsUpgradePt")}
+                </button>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {/* Weapons mastery & equip section */}
@@ -199,18 +302,20 @@ export function SkillTreePanel({
               <div
                 key={wId}
                 className={`rounded-lg border-2 p-2.5 ${
-                  equipped
-                    ? "border-lime-400 bg-lime-950/30"
-                    : "border-slate-700 bg-slate-950/70"
+                  equipped ? "border-lime-400 bg-lime-950/30" : "border-slate-700 bg-slate-950/70"
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-black text-white">{w.name}</span>
-                  <span className="text-[10px] font-bold text-amber-300">{`${t("levelLabel")} ${lvl}`}</span>
+                  <span className="text-[10px] font-bold text-amber-300">
+                    {`${t("levelLabel")} ${lvl}`}
+                  </span>
                 </div>
                 <p className="mt-1 text-[11px] text-slate-400">{w.comboName}</p>
                 <div className="mt-2 flex items-center justify-between">
-                  <span className="text-[10px] text-sky-300">{`+${w.damageBonus} ${t("skillsDamage")}`}</span>
+                  <span className="text-[10px] text-sky-300">
+                    {`+${w.damageBonus} ${t("skillsDamage")}`}
+                  </span>
                   {lvl > 0 ? (
                     <button
                       type="button"
@@ -232,7 +337,14 @@ export function SkillTreePanel({
       </div>
 
       <div className="mt-5 flex justify-end">
-        <button type="button" onClick={onClose} className="ra-btn-pill ra-btn-silver px-5 py-2 text-xs">
+        <button
+          type="button"
+          onClick={() => {
+            dragonPixelAudio.playSfx("ui_select", { volume: 0.45 });
+            onClose();
+          }}
+          className="ra-btn-pill ra-btn-silver px-5 py-2 text-xs"
+        >
           {t("back")}
         </button>
       </div>

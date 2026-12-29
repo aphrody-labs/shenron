@@ -9,6 +9,7 @@ export type CosmeticSlot =
   | "bottom"
   | "boots"
   | "gloves"
+  | "back"
   | "aura"
   | "ki_color";
 
@@ -16,11 +17,19 @@ export type WeaponId = "none" | "epee" | "katana" | "pistolet" | "faux" | "lance
 
 export type UnlockableWeaponId = Exclude<WeaponId, "none">;
 
-export type MapId = "namek_violet" | "lava_cave" | "dojo_celeste";
+export type MapId =
+  | "namek_violet"
+  | "lava_cave"
+  | "dojo_celeste"
+  | "bamboo_forest"
+  | "snow_peak"
+  | "emerald_forest";
 
 export type GameMode = "pvp" | "battle_royale" | "training";
 
 export type SkillSlotId = "vitesse" | "force" | "ki" | "hp" | "armes" | "tori_kyo";
+
+export type PassiveSkillId = "combo_mastery" | "ki_regen" | "perfect_parry";
 
 export interface CosmeticItem {
   id: string;
@@ -31,6 +40,7 @@ export interface CosmeticItem {
   previewColor: string;
   secondaryColor?: string;
   styleKey: string;
+  passExclusive?: boolean;
 }
 
 export interface WeaponDefinition {
@@ -64,6 +74,8 @@ export interface AppearanceConfig {
   bootsColor: string;
   glovesStyle: string;
   glovesColor: string;
+  backStyle: string;
+  backColor: string;
   auraStyle: string;
   auraColor: string;
   kiBlastColor: string;
@@ -76,8 +88,8 @@ export interface TransformationConfig {
   irisColor: string;
   auraStyle: string;
   auraColor: string;
-  powerMultiplier: number; // 1.25 - 1.80
-  speedMultiplier: number; // 1.10 - 1.40
+  powerMultiplier: number; // 1.15 - 1.80
+  speedMultiplier: number; // 1.05 - 1.40
   kiDrainPerSecond: number;
 }
 
@@ -88,10 +100,62 @@ export interface ComputedStats {
   ki: number;
   competence: number;
   toriKyo: number;
+  evolutionRank: number;
+  evolutionTitle: string;
+  critChance: number;
+  kiRegenPerSec: number;
+  parryBonusKi: number;
+  comboDamageBonusPct: number;
   canMaxSprint: boolean;
   walkSpeedPx: number;
   runSpeedPx: number;
   sprintSpeedPx: number;
+}
+
+export interface DailyShopOffer {
+  offerId: string;
+  kind: "cosmetic" | "skill_point_pack" | "pass_xp_pack";
+  itemId?: string;
+  title: string;
+  subtitle: string;
+  rarity: RarityTier;
+  originalPrice: number;
+  price: number;
+  discountPct: number;
+  purchased: boolean;
+  previewSlot?: CosmeticSlot;
+  previewStyleKey?: string;
+  previewColor: string;
+  secondaryColor?: string;
+}
+
+export interface PassRewardDef {
+  kind: "ryoki" | "skill_points" | "cosmetic";
+  amount?: number;
+  itemId?: string;
+  label: string;
+  portraitKey?: string;
+}
+
+export interface BattlePassTierDef {
+  tier: number;
+  xpRequired: number;
+  freeReward: PassRewardDef;
+  premiumReward: PassRewardDef;
+}
+
+export interface BattlePassState {
+  seasonId: string;
+  seasonName: string;
+  xp: number;
+  tier: number;
+  maxTier: number;
+  xpPerTier: number;
+  premiumUnlocked: boolean;
+  premiumPrice: number;
+  claimedFree: number[];
+  claimedPremium: number[];
+  claimableCount: number;
 }
 
 export interface RyokiProfile {
@@ -111,6 +175,12 @@ export interface RyokiProfile {
   statKiUpgrades: number;
   statCompetenceLevel: number;
   toriKyoLevel: number;
+  evolutionRank: number;
+  nextEvolutionCost: number;
+  nextEvolutionMinLevel: number;
+  passiveComboLevel: number;
+  passiveKiRegenLevel: number;
+  passiveParryLevel: number;
   weaponMastery: Record<UnlockableWeaponId, number>;
   equippedWeapon: WeaponId;
   ownedCosmetics: string[];
@@ -124,6 +194,9 @@ export interface RyokiProfile {
   totalSkillPointsBought: number;
   dailyRewardJustClaimed?: boolean;
   nextSkillPointCost: number;
+  dailyShopDate: string;
+  dailyShopOffers: DailyShopOffer[];
+  battlePass: BattlePassState;
   stats: ComputedStats;
 }
 
@@ -152,6 +225,9 @@ export interface ArenaMapDef {
   platformMain: string;
   platformEdge: string;
   accentColor: string;
+  bgAssetUrl: string;
+  tileAssetUrl?: string;
+  bgmKey: "battle_1" | "battle_2" | "battle_3";
   platforms: PlatformRect[];
 }
 
@@ -160,6 +236,7 @@ export interface LeaderboardRow {
   username: string;
   avatar: string | null;
   level: number;
+  evolutionRank: number;
   ryoki: number;
   pvpWins: number;
   brKills: number;
@@ -172,7 +249,9 @@ export type FighterAnimState =
   | "run"
   | "sprint"
   | "jump"
+  | "fall"
   | "fly"
+  | "crouch"
   | "light"
   | "medium"
   | "heavy"
@@ -182,6 +261,16 @@ export type FighterAnimState =
   | "guard"
   | "hit"
   | "ko";
+
+export type GamepadFamily = "xbox" | "playstation" | "nintendo" | "generic";
+
+export interface GamepadSnapshot {
+  connected: boolean;
+  name: string;
+  family: GamepadFamily;
+  index: number | null;
+  activeInput: "keyboard" | "gamepad" | "touch";
+}
 
 export interface HudFighterSnapshot {
   name: string;
@@ -198,10 +287,11 @@ export interface HudFighterSnapshot {
   weapon: WeaponId;
   appearance: AppearanceConfig;
   transformation: TransformationConfig;
+  portraitUrl?: string;
 }
 
 export interface CombatHudSnapshot {
-  phase: "ready" | "fighting" | "victory" | "defeat";
+  phase: "ready" | "fighting" | "paused" | "victory" | "defeat";
   mode: GameMode;
   timerSec: number;
   player: HudFighterSnapshot;
@@ -214,4 +304,8 @@ export interface CombatHudSnapshot {
   ryokiBalance: number;
   canSprintMax: boolean;
   muted: boolean;
+  bgmMuted: boolean;
+  parryFlash: boolean;
+  gamepad: GamepadSnapshot;
+  evolutionTitle: string;
 }

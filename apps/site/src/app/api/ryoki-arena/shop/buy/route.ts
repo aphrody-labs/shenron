@@ -13,16 +13,22 @@ export async function POST(req: NextRequest): Promise<Response> {
       return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
     }
     const body = (await req.json().catch(() => ({}))) as {
-      kind?: "cosmetic" | "skill_point";
+      kind?: "cosmetic" | "skill_point" | "daily_offer";
       itemId?: string;
+      offerId?: string;
     };
     const result =
       body.kind === "skill_point"
         ? await buyCosmeticOrSkillPoint(actor, { kind: "skill_point" })
-        : await buyCosmeticOrSkillPoint(actor, {
-            kind: "cosmetic",
-            itemId: String(body.itemId ?? ""),
-          });
+        : body.kind === "daily_offer"
+          ? await buyCosmeticOrSkillPoint(actor, {
+              kind: "daily_offer",
+              offerId: String(body.offerId ?? ""),
+            })
+          : await buyCosmeticOrSkillPoint(actor, {
+              kind: "cosmetic",
+              itemId: String(body.itemId ?? ""),
+            });
 
     if (!result.ok) {
       return NextResponse.json(

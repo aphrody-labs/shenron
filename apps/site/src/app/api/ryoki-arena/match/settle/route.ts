@@ -7,7 +7,14 @@ import type { GameMode, MapId } from "@/lib/ryoki-arena/types";
 export const dynamic = "force-dynamic";
 
 const VALID_MODES = new Set<GameMode>(["pvp", "battle_royale", "training"]);
-const VALID_MAPS = new Set<MapId>(["namek_violet", "lava_cave", "dojo_celeste"]);
+const VALID_MAPS = new Set<MapId>([
+  "namek_violet",
+  "lava_cave",
+  "dojo_celeste",
+  "bamboo_forest",
+  "snow_peak",
+  "emerald_forest",
+]);
 
 export async function POST(req: NextRequest): Promise<Response> {
   try {

@@ -1,14 +1,30 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "bun:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { publicShellJourneys } from "../src/lib/shell-nav";
 import { destinationsOf } from "../src/lib/site-map";
 import {
+  AURA_ASSET_URL,
+  BGM_URLS,
+  HUB_BG_URL,
+  MAP_ASSET_URLS,
+  RIVAL_PORTRAITS,
+  SFX_URLS,
+  SPRITE_POSES,
+  VFX_ASSETS,
+  fighterLayerUrl,
+  type SpriteLayerKey,
+} from "../src/lib/ryoki-arena/asset-manifest";
+import {
   ARENA_MAPS,
   BASE_STATS,
+  BATTLE_PASS_MAX_TIER,
+  BATTLE_PASS_TIERS,
+  BATTLE_PASS_XP_PER_TIER,
   COSMETIC_CATALOG,
   DAILY_LOGIN_REWARD,
+  PASSIVE_SKILLS,
   PVP_LOSS_NET_DELTA,
   PVP_STAKE,
   PVP_WIN_GROSS_REWARD,
@@ -19,12 +35,18 @@ import {
   TORI_KYO_MIN_LEVEL,
   WEAPON_ORDER,
   battleRoyaleKillReward,
+  buildDailyShopOffers,
+  computeBattlePassState,
   computeStats,
+  evolutionMinLevel,
+  evolutionRankTitle,
+  evolutionUpgradeCost,
   sanitizeAppearance,
   sanitizeTransformation,
 } from "../src/lib/ryoki-arena/catalog";
+import { detectGamepadFamily, gamepadButtonLabels } from "../src/lib/ryoki-arena/gamepad-manager";
 
-describe("Ryoki Arena — economy & game rules", () => {
+describe("Ryoki Arena — economy, progression, daily shop, pass & real assets", () => {
   it("matches exact starting economy, daily login reward & PvP stakes", () => {
     expect(STARTING_RYOKI).toBe(100);
     expect(DAILY_LOGIN_REWARD).toBe(100);
@@ -40,7 +62,7 @@ describe("Ryoki Arena — economy & game rules", () => {
     expect(rewards.reduce((sum, n) => sum + n, 0)).toBe(100);
   });
 
-  it("matches exact cosmetic rarity pricing", () => {
+  it("matches exact cosmetic rarity pricing across all slots including back accessories", () => {
     expect(RARITY_PRICES.base).toBe(0);
     expect(RARITY_PRICES.commun).toBe(50);
     expect(RARITY_PRICES.rare).toBe(100);
@@ -51,9 +73,12 @@ describe("Ryoki Arena — economy & game rules", () => {
     for (const item of COSMETIC_CATALOG) {
       expect(item.price).toBe(RARITY_PRICES[item.rarity]);
     }
+    expect(COSMETIC_CATALOG.some((c) => c.slot === "back" && c.id === "back_wings_dragon")).toBe(
+      true,
+    );
   });
 
-  it("matches exact Level 1 base stats and renewable upgrade increments", () => {
+  it("matches exact Level 1 base stats, evolution rank scaling, and combat passives", () => {
     const base = computeStats({
       statHpUpgrades: 0,
       statForceUpgrades: 0,
@@ -74,6 +99,7 @@ describe("Ryoki Arena — economy & game rules", () => {
     expect(base.ki).toBe(10);
     expect(base.competence).toBe(1);
     expect(base.canMaxSprint).toBe(false);
+    expect(base.evolutionTitle).toBe("Recrue");
 
     const upgraded = computeStats({
       statHpUpgrades: 3,
@@ -82,12 +108,22 @@ describe("Ryoki Arena — economy & game rules", () => {
       statKiUpgrades: 2,
       statCompetenceLevel: 8,
       toriKyoLevel: 0,
+      evolutionRank: 2,
+      passiveComboLevel: 3,
+      passiveKiRegenLevel: 2,
+      passiveParryLevel: 4,
     });
-    expect(upgraded.hp).toBe(130);
-    expect(upgraded.force).toBe(2.5);
+    expect(upgraded.hp).toBe(160); // 100 + 30 + 30 (evo 2)
+    expect(upgraded.force).toBe(3.3); // 2 + 0.5 + 0.8 (evo 2)
     expect(upgraded.speed).toBe(2);
-    expect(upgraded.ki).toBe(20);
+    expect(upgraded.ki).toBe(28); // 10 + 10 + 8 (evo 2)
     expect(upgraded.canMaxSprint).toBe(true);
+    expect(upgraded.comboDamageBonusPct).toBe(18);
+    expect(upgraded.parryBonusKi).toBe(28);
+    expect(evolutionRankTitle(2)).toBe("Elite Martiale");
+    expect(evolutionUpgradeCost(0)).toBe(150);
+    expect(evolutionMinLevel(0)).toBe(2);
+    expect(PASSIVE_SKILLS.length).toBe(3);
   });
 
   it("enforces exact 6 skill slots with Tori-Kyo gated at level 80", () => {
@@ -104,25 +140,117 @@ describe("Ryoki Arena — economy & game rules", () => {
     expect(TORI_KYO_MIN_LEVEL).toBe(80);
   });
 
-  it("includes all 6 weapon families and Namek Violet flagship map", () => {
+  it("includes all 6 weapon families and all 6 real-asset arena maps", () => {
     expect(WEAPON_ORDER).toEqual(["epee", "katana", "pistolet", "faux", "lance", "gants"]);
+    expect(ARENA_MAPS.length).toBe(6);
     expect(ARENA_MAPS.some((m) => m.id === "namek_violet")).toBe(true);
     expect(ARENA_MAPS.some((m) => m.id === "lava_cave")).toBe(true);
+    expect(ARENA_MAPS.some((m) => m.id === "bamboo_forest")).toBe(true);
+    expect(ARENA_MAPS.some((m) => m.id === "snow_peak")).toBe(true);
+  });
+
+  it("rotates deterministic Daily Shop offers with discounts and daily packs", () => {
+    const dayA1 = buildDailyShopOffers("2026-12-29", [], []);
+    const dayA2 = buildDailyShopOffers("2026-12-29", [], []);
+    const dayB = buildDailyShopOffers("2026-12-30", [], []);
+
+    expect(dayA1).toEqual(dayA2);
+    expect(dayA1.length).toBe(6); // 4 cosmetics + 2 packs
+    expect(dayA1.some((o) => o.kind === "skill_point_pack")).toBe(true);
+    expect(dayA1.some((o) => o.kind === "pass_xp_pack")).toBe(true);
+    for (const offer of dayA1) {
+      expect(offer.price).toBeLessThan(offer.originalPrice);
+      expect(offer.discountPct).toBeGreaterThanOrEqual(20);
+    }
+    expect(dayA1.slice(0, 4).map((o) => o.itemId)).not.toEqual(
+      dayB.slice(0, 4).map((o) => o.itemId),
+    );
+  });
+
+  it("computes Season 1 Battle Pass progression and claimable rewards across 20 tiers", () => {
+    expect(BATTLE_PASS_TIERS.length).toBe(BATTLE_PASS_MAX_TIER);
+    const bp = computeBattlePassState({
+      xp: BATTLE_PASS_XP_PER_TIER * 3 + 40,
+      premiumUnlocked: true,
+      claimedFree: [1],
+      claimedPremium: [1, 2],
+    });
+    expect(bp.tier).toBe(3);
+    expect(bp.claimableCount).toBe(3); // free 2,3 + premium 3
+  });
+
+  it("detects Xbox, PlayStation, Nintendo and generic gamepads with matching button labels", () => {
+    expect(detectGamepadFamily("Xbox Wireless Controller (STANDARD GAMEPAD)")).toBe("xbox");
+    expect(detectGamepadFamily("Sony Interactive Entertainment DualSense (054c)")).toBe(
+      "playstation",
+    );
+    expect(detectGamepadFamily("Nintendo Switch Pro Controller (057e)")).toBe("nintendo");
+    expect(detectGamepadFamily("USB Gamepad")).toBe("generic");
+    expect(gamepadButtonLabels("playstation").light).toBe("Carre");
+    expect(gamepadButtonLabels("xbox").light).toBe("X");
   });
 
   it("prevents equipping unowned paid cosmetics", () => {
-    const cleanApp = sanitizeAppearance({ topStyle: "torikyo_mantle" }, [], "Tester");
+    const cleanApp = sanitizeAppearance(
+      { topStyle: "torikyo_mantle", backStyle: "wings_dragon" },
+      [],
+      "Tester",
+    );
     expect(cleanApp.topStyle).toBe("gi_turtle");
+    expect(cleanApp.backStyle).toBe("none");
 
     const ownedApp = sanitizeAppearance(
-      { topStyle: "torikyo_mantle" },
-      ["top_torikyo_mantle"],
+      { topStyle: "torikyo_mantle", backStyle: "wings_dragon" },
+      ["top_torikyo_mantle", "back_wings_dragon"],
       "Tester",
     );
     expect(ownedApp.topStyle).toBe("torikyo_mantle");
+    expect(ownedApp.backStyle).toBe("wings_dragon");
 
     const cleanTx = sanitizeTransformation({ auraStyle: "aura_torikyo" }, []);
     expect(cleanTx.auraStyle).toBe("aura_flame");
+  });
+
+  it("ships every single real sprite, map, portrait, VFX and audio asset referenced in manifest", () => {
+    const publicDir = join(import.meta.dir, "..", "public");
+    const checkUrl = (url: string) => {
+      const rel = url.replace(/^\//, "");
+      expect(existsSync(join(publicDir, rel))).toBe(true);
+    };
+
+    const layers: SpriteLayerKey[] = [
+      "body",
+      "face",
+      "pup",
+      "hair",
+      "mask",
+      "top",
+      "overtop",
+      "bottom",
+      "belt",
+      "arms",
+      "feet",
+      "back",
+      "wp",
+    ];
+    for (const pose of SPRITE_POSES) {
+      for (const layer of layers) {
+        checkUrl(fighterLayerUrl(pose, layer));
+      }
+    }
+    for (const aura of Object.values(AURA_ASSET_URL)) checkUrl(aura.url);
+    for (const vfx of Object.values(VFX_ASSETS)) checkUrl(vfx.url);
+    for (const m of Object.values(MAP_ASSET_URLS)) {
+      checkUrl(m.bg);
+      if (m.tile) checkUrl(m.tile);
+    }
+    checkUrl(HUB_BG_URL);
+    for (const p of Object.values(RIVAL_PORTRAITS)) {
+      checkUrl(p.face);
+      checkUrl(p.icon);
+    }
+    for (const sfx of Object.values(SFX_URLS)) checkUrl(sfx);
+    for (const bgm of Object.values(BGM_URLS)) checkUrl(bgm);
   });
 
   it("exposes Dragon Pixel in the Jeux navigation section", () => {
@@ -147,5 +275,12 @@ describe("Ryoki Arena — economy & game rules", () => {
     );
     expect(profileRoute).toContain("try {");
     expect(profileRoute).toContain("catch (");
+
+    const passRoute = readFileSync(
+      join(srcRoot, "app", "api", "ryoki-arena", "pass", "route.ts"),
+      "utf8",
+    );
+    expect(passRoute).toContain("try {");
+    expect(passRoute).toContain("catch (");
   });
 });

@@ -2,7 +2,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionUser } from "@/lib/session";
 import { actorFromSession, applySkillTreeAction } from "@/lib/ryoki-arena/db-core";
-import type { SkillSlotId, UnlockableWeaponId, WeaponId } from "@/lib/ryoki-arena/types";
+import type {
+  PassiveSkillId,
+  SkillSlotId,
+  UnlockableWeaponId,
+  WeaponId,
+} from "@/lib/ryoki-arena/types";
 
 export const dynamic = "force-dynamic";
 
@@ -14,14 +19,22 @@ export async function POST(req: NextRequest): Promise<Response> {
       return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
     }
     const body = (await req.json().catch(() => ({}))) as {
-      action?: "unlock_tree" | "upgrade" | "equip_weapon";
+      action?: "unlock_tree" | "upgrade" | "equip_weapon" | "upgrade_passive" | "evolve_character";
       slot?: SkillSlotId;
       weaponId?: WeaponId;
+      passiveId?: PassiveSkillId;
     };
 
     let result;
     if (body.action === "unlock_tree") {
       result = await applySkillTreeAction(actor, { action: "unlock_tree" });
+    } else if (body.action === "evolve_character") {
+      result = await applySkillTreeAction(actor, { action: "evolve_character" });
+    } else if (body.action === "upgrade_passive" && body.passiveId) {
+      result = await applySkillTreeAction(actor, {
+        action: "upgrade_passive",
+        passiveId: body.passiveId,
+      });
     } else if (body.action === "equip_weapon" && body.weaponId) {
       result = await applySkillTreeAction(actor, {
         action: "equip_weapon",

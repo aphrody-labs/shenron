@@ -1,11 +1,20 @@
 // SPDX-License-Identifier: Apache-2.0
+import { RIVAL_PORTRAITS } from "./asset-manifest";
+import { dragonPixelAudio } from "./audio-engine";
 import {
   DEFAULT_APPEARANCE,
   DEFAULT_TRANSFORMATION,
   WEAPONS,
   battleRoyaleKillReward,
 } from "./catalog";
-import { drawArenaBackground, drawPixelFighter } from "./pixel-renderer";
+import { sharedGamepadManager } from "./gamepad-manager";
+import {
+  drawArenaBackground,
+  drawKiBlastSprite,
+  drawPixelFighter,
+  drawVfxSprite,
+  preloadDragonPixelAssets,
+} from "./pixel-renderer";
 import type {
   AppearanceConfig,
   ArenaMapDef,
@@ -59,12 +68,14 @@ interface FighterEntity {
   id: string;
   isPlayer: boolean;
   name: string;
+  portraitUrl?: string;
   x: number;
   y: number;
   vx: number;
   vy: number;
   facing: 1 | -1;
   onGround: boolean;
+  jumpsLeft: number;
   flying: boolean;
   hp: number;
   maxHp: number;
@@ -90,6 +101,8 @@ interface FighterEntity {
   comboDamage: number;
   hitFlash: number;
   invulnTimer: number;
+  parryWindow: number;
+  stunTimer: number;
   aiTimer: number;
   aiAction: string;
   respawnTimer: number;
@@ -109,15 +122,14 @@ interface Projectile {
   kind: "blast" | "beam" | "shuriken" | "wave";
 }
 
-interface Particle {
+interface VfxBurst {
+  kind: "hit" | "explosion" | "dash" | "vanish";
   x: number;
   y: number;
-  vx: number;
-  vy: number;
-  color: string;
-  size: number;
-  life: number;
-  maxLife: number;
+  age: number;
+  duration: number;
+  scale: number;
+  facing: 1 | -1;
 }
 
 interface FloatingText {
@@ -137,17 +149,88 @@ export interface CombatCallbacks {
 
 const AI_ROSTER: Array<{
   name: string;
+  portraitUrl: string;
+  hairStyle: string;
   hairColor: string;
+  topStyle: string;
   topColor: string;
+  backStyle: string;
+  backColor: string;
   auraColor: string;
   weapon: WeaponId;
 }> = [
-  { name: "Kaito", hairColor: "#0f172a", topColor: "#f97316", auraColor: "#38bdf8", weapon: "gants" },
-  { name: "Vexor", hairColor: "#1e293b", topColor: "#1d4ed8", auraColor: "#a855f7", weapon: "epee" },
-  { name: "Zeph", hairColor: "#facc15", topColor: "#0f172a", auraColor: "#facc15", weapon: "katana" },
-  { name: "Nora", hairColor: "#ec4899", topColor: "#6d28d9", auraColor: "#ec4899", weapon: "faux" },
-  { name: "Rax", hairColor: "#ef4444", topColor: "#334155", auraColor: "#ef4444", weapon: "pistolet" },
-  { name: "Taro", hairColor: "#f8fafc", topColor: "#f59e0b", auraColor: "#fb923c", weapon: "lance" },
+  {
+    name: "Neff",
+    portraitUrl: RIVAL_PORTRAITS.neff.face,
+    hairStyle: "spiky_base",
+    hairColor: "#0f172a",
+    topStyle: "gi_turtle",
+    topColor: "#f97316",
+    backStyle: "scarf_wind",
+    backColor: "#ef4444",
+    auraColor: "#38bdf8",
+    weapon: "gants",
+  },
+  {
+    name: "Dark Neff",
+    portraitUrl: RIVAL_PORTRAITS.dark_neff.face,
+    hairStyle: "spiky_ascended",
+    hairColor: "#f43f5e",
+    topStyle: "armor_saiyan",
+    topColor: "#1e293b",
+    backStyle: "cape_hero",
+    backColor: "#991b1b",
+    auraColor: "#a855f7",
+    weapon: "epee",
+  },
+  {
+    name: "BlackCrystal",
+    portraitUrl: RIVAL_PORTRAITS.black_crystal.face,
+    hairStyle: "divine_spike",
+    hairColor: "#facc15",
+    topStyle: "god_robe",
+    topColor: "#312e81",
+    backStyle: "wings_dragon",
+    backColor: "#f59e0b",
+    auraColor: "#ec4899",
+    weapon: "faux",
+  },
+  {
+    name: "Bushido",
+    portraitUrl: RIVAL_PORTRAITS.bushido.face,
+    hairStyle: "ponytail",
+    hairColor: "#0f172a",
+    topStyle: "vest_fusion",
+    topColor: "#0f172a",
+    backStyle: "sword_sheath",
+    backColor: "#cbd5e1",
+    auraColor: "#22d3ee",
+    weapon: "katana",
+  },
+  {
+    name: "Inazuma",
+    portraitUrl: RIVAL_PORTRAITS.inazuma.face,
+    hairStyle: "long_wild",
+    hairColor: "#38bdf8",
+    topStyle: "crystal_plate",
+    topColor: "#0284c7",
+    backStyle: "wings_energy",
+    backColor: "#38bdf8",
+    auraColor: "#60a5fa",
+    weapon: "lance",
+  },
+  {
+    name: "Ray",
+    portraitUrl: RIVAL_PORTRAITS.ray.face,
+    hairStyle: "widow",
+    hairColor: "#e2e8f0",
+    topStyle: "royal_cape",
+    topColor: "#475569",
+    backStyle: "none",
+    backColor: "#475569",
+    auraColor: "#facc15",
+    weapon: "pistolet",
+  },
 ];
 
 export class RyokiCombatEngine {
@@ -155,26 +238,36 @@ export class RyokiCombatEngine {
   private mode: GameMode;
   private callbacks: CombatCallbacks;
   private player: FighterEntity;
+  private playerStats: ComputedStats;
   private bots: FighterEntity[] = [];
   private projectiles: Projectile[] = [];
-  private particles: Particle[] = [];
-  private texts: FloatingText[] = [];
-  private feed: string[] = [];
+  private vfxBursts: VfxBurst[] = [];
+  private floats: FloatingText[] = [];
   private input: InputState = createEmptyInput();
   private prevInput: InputState = createEmptyInput();
-  private phase: "ready" | "fighting" | "victory" | "defeat" = "fighting";
-  private time = 0;
-  private hitstop = 0;
-  private shake = 0;
+  private rafId: number | null = null;
+  private lastTs = 0;
+  private elapsed = 0;
+  private timerSec = 180;
+  private phase: "ready" | "fighting" | "paused" | "victory" | "defeat" = "ready";
+  private readyTimer = 1.4;
+  private hitstopTimer = 0;
+  private shakeTime = 0;
+  private shakeMag = 0;
+  private parryFlashTimer = 0;
   private brStreak = 0;
   private brTotalEarned = 0;
+  private ryokiBalance = 0;
+  private feed: string[] = [];
   private koBanner: string | null = null;
-  private koTimer = 0;
-  private ryokiBalance: number;
-  private hudThrottle = 0;
-  private muted = false;
+  private hudAccum = 0;
+  private canvas: HTMLCanvasElement | null = null;
+  private ctx: CanvasRenderingContext2D | null = null;
+  private destroyed = false;
+  private matchSettled = false;
+  private lastTapDir: { dir: -1 | 1 | 0; at: number } = { dir: 0, at: 0 };
 
-  constructor(params: {
+  constructor(opts: {
     map: ArenaMapDef;
     mode: GameMode;
     playerName: string;
@@ -186,113 +279,130 @@ export class RyokiCombatEngine {
     ryokiBalance: number;
     callbacks: CombatCallbacks;
   }) {
-    this.map = params.map;
-    this.mode = params.mode;
-    this.callbacks = params.callbacks;
-    this.ryokiBalance = params.ryokiBalance;
+    this.map = opts.map;
+    this.mode = opts.mode;
+    this.callbacks = opts.callbacks;
+    this.playerStats = opts.stats;
+    this.ryokiBalance = opts.ryokiBalance;
 
-    this.player = {
+    preloadDragonPixelAssets(opts.map);
+    dragonPixelAudio.preloadCombatSfx();
+    dragonPixelAudio.playBgm(opts.map.bgmKey);
+    sharedGamepadManager.attach();
+
+    this.player = this.makeFighter({
       id: "player",
       isPlayer: true,
-      name: params.appearance.fighterName || params.playerName,
-      x: 280,
-      y: 440,
-      vx: 0,
-      vy: 0,
+      name: opts.playerName,
+      x: 240,
+      y: 420,
       facing: 1,
-      onGround: false,
-      flying: false,
-      hp: params.stats.hp,
-      maxHp: params.stats.hp,
-      ki: params.stats.ki,
-      maxKi: params.stats.ki,
-      force: params.stats.force,
-      speedStat: params.stats.speed,
-      walkSpeed: params.stats.walkSpeedPx,
-      runSpeed: params.stats.runSpeedPx,
-      sprintSpeed: params.stats.sprintSpeedPx,
-      canMaxSprint: params.stats.canMaxSprint,
-      speedTier: 2,
-      transformed: false,
-      weapon: params.weapon,
-      weaponMasteryLevel: params.weaponMasteryLevel,
-      appearance: params.appearance,
-      transformation: params.transformation,
-      state: "idle",
-      stateTimer: 0,
-      comboStep: 0,
-      comboWindow: 0,
-      comboCount: 0,
-      comboDamage: 0,
-      hitFlash: 0,
-      invulnTimer: 0,
-      aiTimer: 0,
-      aiAction: "idle",
-      respawnTimer: 0,
-      alive: true,
-    };
+      stats: opts.stats,
+      appearance: opts.appearance,
+      transformation: opts.transformation,
+      weapon: opts.weapon,
+      weaponMasteryLevel: opts.weaponMasteryLevel,
+    });
 
-    if (this.mode === "battle_royale") {
-      for (let i = 0; i < 4; i++) {
-        this.bots.push(this.createBot(i, 580 + i * 160));
-      }
-      this.pushFeed("Battle Royale ouvert 24/7 — Enchainez les KO !");
-    } else if (this.mode === "training") {
-      const dummy = this.createBot(0, 880);
-      dummy.name = "Mannequin Z";
-      dummy.maxHp = 9999;
-      dummy.hp = 9999;
-      this.bots.push(dummy);
-      this.pushFeed("Dojo d'entrainement — Testez vos combos FighterZ !");
-    } else {
-      const rival = this.createBot(Math.floor(Math.random() * AI_ROSTER.length), 960);
-      this.bots.push(rival);
-      this.pushFeed(`Duel 1v1 (mise : 10 Ryoki) vs ${rival.name}`);
+    const botCount = opts.mode === "battle_royale" ? 4 : 1;
+    const shuffled = [...AI_ROSTER].sort(() => Math.random() - 0.5);
+    for (let i = 0; i < botCount; i++) {
+      const r = shuffled[i % shuffled.length]!;
+      const botStats: ComputedStats = {
+        ...opts.stats,
+        hp:
+          opts.mode === "training"
+            ? Math.max(opts.stats.hp * 2.5, 320)
+            : Math.round(opts.stats.hp * (0.94 + i * 0.06)),
+        force: Number((opts.stats.force * (0.85 + i * 0.06)).toFixed(2)),
+      };
+      this.bots.push(
+        this.makeFighter({
+          id: `bot_${i}`,
+          isPlayer: false,
+          name: r.name,
+          portraitUrl: r.portraitUrl,
+          x: opts.map.width - 240 - i * 110,
+          y: 360 - (i % 2) * 80,
+          facing: -1,
+          stats: botStats,
+          appearance: {
+            ...DEFAULT_APPEARANCE,
+            fighterName: r.name,
+            hairStyle: r.hairStyle,
+            hairColor: r.hairColor,
+            topStyle: r.topStyle,
+            topColor: r.topColor,
+            bottomColor: r.topColor,
+            backStyle: r.backStyle,
+            backColor: r.backColor,
+            auraColor: r.auraColor,
+            kiBlastColor: r.auraColor,
+          },
+          transformation: {
+            ...DEFAULT_TRANSFORMATION,
+            auraColor: r.auraColor,
+            hairColor: "#facc15",
+          },
+          weapon: r.weapon,
+          weaponMasteryLevel: Math.max(1, opts.weaponMasteryLevel),
+        }),
+      );
     }
+
+    this.pushFeed(
+      opts.mode === "pvp"
+        ? `Duel 1v1 vs ${this.bots[0]?.name ?? "Rival"}`
+        : opts.mode === "battle_royale"
+          ? "Battle Royale : enchaine les K.O. pour cumuler les Ryoki !"
+          : "Dojo d'Entrainement — Teste clavier & manette librement",
+    );
+    dragonPixelAudio.playSfx("ready", { volume: 0.7 });
   }
 
-  private createBot(idx: number, x: number): FighterEntity {
-    const template = AI_ROSTER[idx % AI_ROSTER.length]!;
-    const hpScale = this.mode === "battle_royale" ? 0.75 : 1.0;
-    const maxHp = Math.round(this.player.maxHp * hpScale);
+  private makeFighter(opts: {
+    id: string;
+    isPlayer: boolean;
+    name: string;
+    portraitUrl?: string;
+    x: number;
+    y: number;
+    facing: 1 | -1;
+    stats: ComputedStats;
+    appearance: AppearanceConfig;
+    transformation: TransformationConfig;
+    weapon: WeaponId;
+    weaponMasteryLevel: number;
+  }): FighterEntity {
     return {
-      id: `bot_${idx}_${Math.random().toString(36).slice(2, 6)}`,
-      isPlayer: false,
-      name: template.name,
-      x,
-      y: 380,
+      id: opts.id,
+      isPlayer: opts.isPlayer,
+      name: opts.name,
+      portraitUrl: opts.portraitUrl,
+      x: opts.x,
+      y: opts.y,
       vx: 0,
       vy: 0,
-      facing: -1,
+      facing: opts.facing,
       onGround: false,
+      jumpsLeft: 2,
       flying: false,
-      hp: maxHp,
-      maxHp,
-      ki: this.player.maxKi,
-      maxKi: this.player.maxKi,
-      force: Math.max(1.8, this.player.force * (this.mode === "battle_royale" ? 0.72 : 0.92)),
-      speedStat: this.player.speedStat,
-      walkSpeed: 175,
-      runSpeed: 265,
-      sprintSpeed: 360,
-      canMaxSprint: false,
+      hp: opts.stats.hp,
+      maxHp: opts.stats.hp,
+      ki: Math.round(opts.stats.ki * 0.65),
+      maxKi: opts.stats.ki,
+      force: opts.stats.force,
+      speedStat: opts.stats.speed,
+      walkSpeed: opts.stats.walkSpeedPx,
+      runSpeed: opts.stats.runSpeedPx,
+      sprintSpeed: opts.stats.sprintSpeedPx,
+      canMaxSprint: opts.stats.canMaxSprint,
       speedTier: 2,
       transformed: false,
-      weapon: template.weapon,
-      weaponMasteryLevel: 1,
-      appearance: {
-        ...DEFAULT_APPEARANCE,
-        fighterName: template.name,
-        hairColor: template.hairColor,
-        topColor: template.topColor,
-        bottomColor: template.topColor,
-        auraColor: template.auraColor,
-        kiBlastColor: template.auraColor,
-      },
-      transformation: {
-        ...DEFAULT_TRANSFORMATION,
-        auraColor: template.auraColor,
-      },
+      weapon: opts.weapon,
+      weaponMasteryLevel: opts.weaponMasteryLevel,
+      appearance: opts.appearance,
+      transformation: opts.transformation,
       state: "idle",
       stateTimer: 0,
       comboStep: 0,
@@ -301,641 +411,673 @@ export class RyokiCombatEngine {
       comboDamage: 0,
       hitFlash: 0,
       invulnTimer: 0,
-      aiTimer: 0.4 + Math.random() * 0.6,
+      parryWindow: 0,
+      stunTimer: 0,
+      aiTimer: 0.35,
       aiAction: "approach",
       respawnTimer: 0,
       alive: true,
     };
   }
 
-  public setInput(next: Partial<InputState>) {
-    this.input = { ...this.input, ...next };
+  public mount(canvas: HTMLCanvasElement): void {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext("2d");
+    this.lastTs = performance.now();
+    this.emitHud();
+    const tick = (ts: number) => {
+      if (this.destroyed) return;
+      const dt = Math.min(0.05, Math.max(0.001, (ts - this.lastTs) / 1000));
+      this.lastTs = ts;
+      this.update(dt);
+      this.render();
+      this.rafId = requestAnimationFrame(tick);
+    };
+    this.rafId = requestAnimationFrame(tick);
   }
 
-  public setMuted(muted: boolean) {
-    this.muted = muted;
+  public destroy(): void {
+    this.destroyed = true;
+    if (this.rafId !== null) cancelAnimationFrame(this.rafId);
+    dragonPixelAudio.playBgm("hub");
   }
 
-  public setRyokiBalance(value: number) {
-    this.ryokiBalance = value;
-  }
-
-  public cycleSpeedTier() {
-    if (this.player.speedTier === 1) {
-      this.player.speedTier = 2;
-      this.pushFeed("Vitesse : Course");
-    } else if (this.player.speedTier === 2) {
-      if (this.player.canMaxSprint) {
-        this.player.speedTier = 3;
-        this.pushFeed("Vitesse : Sprint Max !");
-      } else {
-        this.player.speedTier = 1;
-        this.pushFeed("Vitesse : Marche (Sprint Max requis niv. 2)");
+  public setKey(key: keyof InputState, pressed: boolean, fromTouch = false): void {
+    dragonPixelAudio.unlock();
+    if (pressed) {
+      sharedGamepadManager.setActiveInput(fromTouch ? "touch" : "keyboard");
+      // Double-tap left/right for Sprint Max on keyboard
+      if ((key === "left" || key === "right") && !this.input[key]) {
+        const dir: -1 | 1 = key === "left" ? -1 : 1;
+        const now = performance.now();
+        if (this.lastTapDir.dir === dir && now - this.lastTapDir.at < 260) {
+          this.player.speedTier = this.player.canMaxSprint ? 3 : 2;
+        }
+        this.lastTapDir = { dir, at: now };
       }
-    } else {
-      this.player.speedTier = 1;
-      this.pushFeed("Vitesse : Marche");
+      if (key === "guard" && !this.input.guard && this.player.alive) {
+        this.player.parryWindow = 0.2;
+      }
+    }
+    this.input[key] = pressed;
+  }
+
+  public toggleMute(): boolean {
+    const m = dragonPixelAudio.toggleMute();
+    this.emitHud();
+    return m;
+  }
+
+  public toggleBgmMute(): boolean {
+    const m = dragonPixelAudio.toggleBgmMute();
+    this.emitHud();
+    return m;
+  }
+
+  public togglePause(): void {
+    if (this.phase === "fighting") {
+      this.phase = "paused";
+      this.emitHud();
+    } else if (this.phase === "paused") {
+      this.phase = "fighting";
+      this.emitHud();
     }
   }
 
-  public toggleFlight() {
-    if (!this.player.alive) return;
-    if (this.player.flying) {
-      this.player.flying = false;
-      this.pushFeed("Vol de ki desactive");
-    } else if (this.player.ki >= 1) {
-      this.player.flying = true;
-      this.player.vy = -120;
-      this.pushFeed("Vol de ki active !");
-    } else {
-      this.pushFeed("KI INSUFFISANT");
+  private pushFeed(msg: string): void {
+    this.feed = [msg, ...this.feed].slice(0, 4);
+  }
+
+  private addVfx(
+    kind: VfxBurst["kind"],
+    x: number,
+    y: number,
+    duration = 0.3,
+    scale = 1,
+    facing: 1 | -1 = 1,
+  ): void {
+    this.vfxBursts.push({ kind, x, y, age: 0, duration, scale, facing });
+  }
+
+  private addFloat(x: number, y: number, text: string, color: string): void {
+    this.floats.push({ x, y, vy: -52, text, color, life: 0.95 });
+  }
+
+  private shake(mag: number, duration: number): void {
+    this.shakeMag = Math.max(this.shakeMag, mag);
+    this.shakeTime = Math.max(this.shakeTime, duration);
+  }
+
+  private update(dt: number): void {
+    const gp = sharedGamepadManager.pollCombat();
+    if (gp.anyActivity) {
+      dragonPixelAudio.unlock();
     }
-  }
-
-  private pushFeed(msg: string) {
-    this.feed = [msg, ...this.feed].slice(0, 5);
-  }
-
-  private spawnParticles(x: number, y: number, color: string, count: number, speed = 180) {
-    for (let i = 0; i < count; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const sp = (0.3 + Math.random() * 0.7) * speed;
-      this.particles.push({
-        x,
-        y,
-        vx: Math.cos(a) * sp,
-        vy: Math.sin(a) * sp - 30,
-        color,
-        size: 3 + Math.floor(Math.random() * 4),
-        life: 0.25 + Math.random() * 0.35,
-        maxLife: 0.6,
-      });
-    }
-  }
-
-  private spawnText(x: number, y: number, text: string, color: string) {
-    this.texts.push({ x, y, vy: -55, text, color, life: 0.85 });
-  }
-
-  public step(rawDt: number) {
-    const dt = Math.min(rawDt, 0.05);
-    this.time += dt;
-
-    if (this.koTimer > 0) {
-      this.koTimer = Math.max(0, this.koTimer - dt);
-      if (this.koTimer === 0) this.koBanner = null;
+    if (gp.pausePressed && (this.phase === "fighting" || this.phase === "paused")) {
+      this.togglePause();
+      return;
     }
 
-    if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 28);
+    if (this.phase === "paused") {
+      this.hudAccum += dt;
+      if (this.hudAccum >= 0.12) {
+        this.hudAccum = 0;
+        this.emitHud();
+      }
+      return;
+    }
 
-    if (this.hitstop > 0) {
-      this.hitstop = Math.max(0, this.hitstop - dt);
-      this.emitHud(dt);
+    this.elapsed += dt;
+    if (this.parryFlashTimer > 0) this.parryFlashTimer = Math.max(0, this.parryFlashTimer - dt);
+    if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - dt);
+
+    if (this.hitstopTimer > 0) {
+      this.hitstopTimer = Math.max(0, this.hitstopTimer - dt);
+      return;
+    }
+
+    if (this.phase === "ready") {
+      this.readyTimer -= dt;
+      this.koBanner = this.readyTimer > 0.45 ? "PREPARE-TOI..." : "COMBAT !";
+      if (this.readyTimer <= 0) {
+        this.phase = "fighting";
+        this.koBanner = null;
+        dragonPixelAudio.playSfx("fight", { volume: 0.78 });
+      }
+      this.updatePhysics(this.player, dt);
+      for (const b of this.bots) this.updatePhysics(b, dt);
+      this.emitHud();
       return;
     }
 
     if (this.phase === "fighting") {
-      this.updatePlayerInput(dt);
+      if (this.mode !== "training") {
+        this.timerSec = Math.max(0, this.timerSec - dt);
+        if (this.timerSec <= 0) {
+          this.finishPvp(this.player.hp >= (this.bots[0]?.hp ?? 0) ? "win" : "loss");
+        }
+      }
+      this.applyPlayerInput(dt, gp);
       for (const bot of this.bots) {
-        if (this.mode !== "training") {
-          this.updateBotAi(bot, dt);
-        }
+        this.updateBot(bot, dt);
       }
     }
 
-    this.updateFighterPhysics(this.player, dt);
+    this.updateFighterTimers(this.player, dt);
+    this.updatePhysics(this.player, dt);
     for (const bot of this.bots) {
-      if (!bot.alive && this.mode === "battle_royale") {
-        bot.respawnTimer -= dt;
-        if (bot.respawnTimer <= 0) {
-          bot.hp = bot.maxHp;
-          bot.ki = bot.maxKi;
-          bot.x = 180 + Math.random() * (this.map.width - 360);
-          bot.y = 240;
-          bot.alive = true;
-          bot.state = "idle";
-          this.spawnParticles(bot.x, bot.y - 24, bot.appearance.auraColor, 12, 160);
-        }
-        continue;
-      }
-      this.updateFighterPhysics(bot, dt);
+      this.updateFighterTimers(bot, dt);
+      this.updatePhysics(bot, dt);
     }
-
     this.updateProjectiles(dt);
-    this.updateParticles(dt);
+    this.updateVfxAndFloats(dt);
 
-    // Training dummy auto-heals
-    if (this.mode === "training" && this.bots[0] && this.bots[0].hp < 1500) {
+    // Training dummy auto-recovery
+    if (this.mode === "training" && this.bots[0] && this.bots[0].hp < this.bots[0].maxHp * 0.25) {
       this.bots[0].hp = this.bots[0].maxHp;
-      this.player.ki = this.player.maxKi;
+      this.addFloat(this.bots[0].x, this.bots[0].y - 90, "HP RECHARGE", "#22c55e");
     }
 
     this.prevInput = { ...this.input };
-    this.emitHud(dt);
+    this.hudAccum += dt;
+    if (this.hudAccum >= 0.08) {
+      this.hudAccum = 0;
+      this.emitHud();
+    }
   }
 
-  private justPressed(key: keyof InputState): boolean {
-    return this.input[key] && !this.prevInput[key];
+  private justPressedKey(k: keyof InputState): boolean {
+    return this.input[k] && !this.prevInput[k];
   }
 
-  private updatePlayerInput(dt: number) {
+  private applyPlayerInput(
+    dt: number,
+    gp: ReturnType<typeof sharedGamepadManager.pollCombat>,
+  ): void {
     const p = this.player;
-    if (!p.alive) return;
+    if (!p.alive || p.stunTimer > 0) return;
 
-    if (this.justPressed("flyToggle")) {
-      this.toggleFlight();
-    }
-    if (this.justPressed("sprintToggle")) {
-      this.cycleSpeedTier();
+    const left = this.input.left || gp.left;
+    const right = this.input.right || gp.right;
+    const up = this.input.up || gp.up;
+    const down = this.input.down || gp.down;
+    const guardHeld = this.input.guard || gp.guardHeld;
+    const chargeHeld = this.input.charge || gp.chargeHeld;
+
+    if (gp.guardJustPressed) {
+      p.parryWindow = 0.2;
     }
 
-    // Transformation toggle
-    if (this.justPressed("transform")) {
+    // Toggle Flight (F or L3)
+    if (this.justPressedKey("flyToggle") || gp.flyTogglePressed) {
+      if (p.flying) {
+        p.flying = false;
+      } else if (p.ki >= 2) {
+        p.flying = true;
+        p.vy = -80;
+        dragonPixelAudio.playSfx("fly", { volume: 0.65 });
+      }
+    }
+
+    // Cycle Sprint tier (Shift/C or analog stick full tilt)
+    if (this.justPressedKey("sprintToggle")) {
+      if (p.speedTier === 1) p.speedTier = 2;
+      else if (p.speedTier === 2) p.speedTier = p.canMaxSprint ? 3 : 1;
+      else p.speedTier = 1;
+    } else if (gp.connected && Math.abs(gp.moveX) > 0.05) {
+      if (Math.abs(gp.moveX) < 0.55) p.speedTier = 1;
+      else if (gp.sprintHeld && p.canMaxSprint) p.speedTier = 3;
+      else p.speedTier = 2;
+    }
+
+    // Transform / Awakening (T or Select/D-Pad Up)
+    if (this.justPressedKey("transform") || gp.transformPressed) {
       if (p.transformed) {
         p.transformed = false;
-        this.pushFeed("Transformation desactivee");
+        this.pushFeed("Retour en forme de base");
       } else if (p.ki >= p.maxKi * 0.35) {
         p.transformed = true;
-        this.shake = 10;
-        this.spawnParticles(p.x, p.y - 30, p.transformation.auraColor, 24, 260);
-        this.spawnText(p.x, p.y - 90, p.transformation.name.toUpperCase(), p.transformation.auraColor);
-        this.pushFeed(`${p.transformation.name} active !`);
-      } else {
-        this.pushFeed("KI INSUFFISANT (35% requis)");
-      }
-    }
-
-    // Super Dash homing toward nearest alive enemy
-    if (this.justPressed("superDash")) {
-      const target = this.findNearestEnemy(p);
-      if (target && p.ki >= 1.5) {
-        p.ki = Math.max(0, p.ki - 1.5);
-        const dx = target.x - p.x;
-        const dy = target.y - p.y;
-        const dist = Math.max(1, Math.hypot(dx, dy));
-        p.vx = (dx / dist) * 680;
-        p.vy = (dy / dist) * 480;
-        p.facing = dx >= 0 ? 1 : -1;
-        p.flying = true;
-        this.spawnParticles(p.x, p.y - 24, p.appearance.auraColor, 14, 200);
-      } else if (p.ki < 1.5) {
-        this.pushFeed("KI INSUFFISANT");
-      }
-    }
-
-    // Active attack lock
-    if (p.stateTimer > 0 && (p.state === "hit" || p.state === "ultimate")) {
-      return;
-    }
-
-    // Ki Charge
-    if (this.input.charge && !this.input.guard) {
-      p.state = "charge";
-      p.vx *= 0.78;
-      p.ki = Math.min(p.maxKi, p.ki + (4.2 + p.maxKi * 0.14) * dt);
-      if (Math.random() < 0.35) {
-        this.spawnParticles(
-          p.x + (Math.random() - 0.5) * 32,
-          p.y - 10,
-          p.transformed ? p.transformation.auraColor : p.appearance.auraColor,
-          1,
-          90,
+        p.ki = Math.max(0, p.ki - p.maxKi * 0.15);
+        this.addVfx("explosion", p.x, p.y - 52, 0.45, 1.1);
+        this.addFloat(
+          p.x,
+          p.y - 115,
+          p.transformation.name.toUpperCase(),
+          p.transformation.auraColor,
         );
+        this.pushFeed(`Eveil : ${p.transformation.name} !`);
+        this.shake(8, 0.22);
+        dragonPixelAudio.playSfx("transform", { volume: 0.85 });
+        sharedGamepadManager.rumble(260, 0.55, 0.85);
+      } else {
+        this.addFloat(p.x, p.y - 95, "KI INSUFFISANT (35%)", "#f97316");
       }
-      return;
     }
 
-    // Guard / Z-Vanish
-    if (this.input.guard) {
-      if (this.justPressed("guard") && p.ki >= 2) {
-        const threat = this.findNearestEnemy(p);
-        if (threat && Math.hypot(threat.x - p.x, threat.y - p.y) < 160) {
-          // Z-Vanish behind enemy!
-          p.ki = Math.max(0, p.ki - 2);
-          this.spawnParticles(p.x, p.y - 28, "#f8fafc", 10, 180);
-          p.x = Math.max(40, Math.min(this.map.width - 40, threat.x - threat.facing * 58));
-          p.y = threat.y;
-          p.facing = threat.facing;
-          p.invulnTimer = 0.28;
-          this.spawnText(p.x, p.y - 78, "VANISH!", "#38bdf8");
+    // Super Dash OR Vanish Teleport (E or LT/L2)
+    if ((this.justPressedKey("superDash") || gp.superDashPressed) && p.stateTimer <= 0) {
+      const target = this.closestAliveBot(p);
+      if (target) {
+        // Holding opposite or down direction + >= 15 Ki performs Vanish Teleport behind rival!
+        if ((down || (left && target.x > p.x) || (right && target.x < p.x)) && p.ki >= 15) {
+          p.ki -= 15;
+          this.addVfx("vanish", p.x, p.y - 45, 0.25, 0.9, p.facing);
+          const behindX = Math.max(
+            60,
+            Math.min(this.map.width - 60, target.x - target.facing * 72),
+          );
+          p.x = behindX;
+          p.y = target.y;
+          p.facing = target.x >= p.x ? 1 : -1;
+          p.vx = p.facing * 120;
+          p.vy = 0;
+          p.invulnTimer = 0.22;
+          this.addVfx("vanish", p.x, p.y - 45, 0.28, 1.0, p.facing);
+          this.addFloat(p.x, p.y - 100, "TELEPORTATION !", "#c084fc");
+          dragonPixelAudio.playSfx("teleport", { volume: 0.8 });
+          sharedGamepadManager.rumble(90, 0.35, 0.45);
+        } else if (p.ki >= 6) {
+          p.ki -= 6;
+          const dx = target.x - p.x;
+          const dy = target.y - p.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          p.vx = (dx / dist) * 690;
+          p.vy = (dy / dist) * 520;
+          p.facing = dx >= 0 ? 1 : -1;
+          p.flying = true;
+          p.state = "sprint";
+          p.stateTimer = 0.2;
+          this.addVfx("dash", p.x, p.y - 45, 0.25, 1.0, p.facing);
+          dragonPixelAudio.playSfx("dash", { volume: 0.75 });
+          sharedGamepadManager.rumble(70, 0.25, 0.35);
         }
       }
-      p.state = "guard";
-      p.vx *= 0.7;
-      return;
     }
 
-    // Attacks (FighterZ-style auto-combo chain: L -> L -> L -> H, M -> M -> S)
-    if (this.justPressed("light")) {
-      this.performMelee(p, "light");
+    // Combat actions (Gamepad + Keyboard compatible moveset)
+    const ult = this.justPressedKey("ultimate") || gp.ultimatePressed;
+    const spec = this.justPressedKey("special") || gp.specialPressed;
+    const heavy = this.justPressedKey("heavy") || gp.heavyPressed;
+    const med = this.justPressedKey("medium") || gp.mediumPressed;
+    const light = this.justPressedKey("light") || gp.lightPressed;
+
+    const canCancel = p.stateTimer <= 0 || (p.state === "light" && p.stateTimer < 0.09);
+
+    if (ult && p.stateTimer <= 0.05) {
+      this.performUltimate(p);
       return;
     }
-    if (this.justPressed("medium")) {
-      this.performMelee(p, "medium");
-      return;
-    }
-    if (this.justPressed("heavy")) {
-      this.performMelee(p, "heavy");
-      return;
-    }
-    if (this.justPressed("special")) {
+    if (spec && canCancel) {
       this.performSpecial(p);
       return;
     }
-    if (this.justPressed("ultimate")) {
-      this.performUltimate(p);
+    if (heavy && canCancel) {
+      this.performMelee(p, "heavy", up, down);
+      return;
+    }
+    if (med && canCancel) {
+      this.performMelee(p, "medium", up, down);
+      return;
+    }
+    if (light && canCancel) {
+      this.performMelee(p, "light", up, down);
+      return;
+    }
+
+    if (p.stateTimer > 0) return;
+
+    // Guard
+    if (guardHeld) {
+      p.state = "guard";
+      p.vx *= 0.72;
+      return;
+    }
+
+    // Charge Ki
+    if (chargeHeld) {
+      if (p.state !== "charge") {
+        dragonPixelAudio.playSfx("charge_start", { volume: 0.55, minGapMs: 450 });
+      }
+      p.state = "charge";
+      p.vx *= 0.78;
+      const regen = (9.5 + this.playerStats.kiRegenPerSec * 2.2) * dt;
+      p.ki = Math.min(p.maxKi, p.ki + regen);
       return;
     }
 
     // Movement
     const speedMult = p.transformed ? p.transformation.speedMultiplier : 1;
     const weaponSpd = p.weapon !== "none" ? WEAPONS[p.weapon].speedBonus : 0;
-    const activeSpeed =
-      (p.speedTier === 3 && p.canMaxSprint
-        ? p.sprintSpeed
-        : p.speedTier === 2
-          ? p.runSpeed
-          : p.walkSpeed) *
-        speedMult +
-      weaponSpd;
+    const baseMove =
+      p.speedTier === 3 ? p.sprintSpeed : p.speedTier === 2 ? p.runSpeed : p.walkSpeed;
+    const moveSpd = (baseMove + weaponSpd) * speedMult;
 
-    let moveX = 0;
-    if (this.input.left) moveX -= 1;
-    if (this.input.right) moveX += 1;
-
-    if (moveX !== 0) {
-      p.vx = moveX * activeSpeed;
-      p.facing = moveX > 0 ? 1 : -1;
-      if (p.stateTimer <= 0) {
-        p.state = p.flying
-          ? "fly"
-          : p.speedTier === 3 && p.canMaxSprint
-            ? "sprint"
-            : p.speedTier === 2
-              ? "run"
-              : "walk";
-      }
+    if (left && !right) {
+      p.vx = -moveSpd;
+      p.facing = -1;
+      p.state = p.flying
+        ? "fly"
+        : p.speedTier === 3
+          ? "sprint"
+          : p.speedTier === 2
+            ? "run"
+            : "walk";
+    } else if (right && !left) {
+      p.vx = moveSpd;
+      p.facing = 1;
+      p.state = p.flying
+        ? "fly"
+        : p.speedTier === 3
+          ? "sprint"
+          : p.speedTier === 2
+            ? "run"
+            : "walk";
     } else {
-      p.vx *= p.onGround ? 0.75 : 0.92;
-      if (p.stateTimer <= 0) p.state = p.flying ? "fly" : "idle";
+      p.vx *= p.onGround ? 0.76 : 0.92;
+      if (Math.abs(p.vx) < 8) p.vx = 0;
+      if (p.flying) p.state = "fly";
+      else if (down && p.onGround) p.state = "crouch";
+      else if (p.onGround) p.state = "idle";
+      else p.state = p.vy < 0 ? "jump" : "fall";
     }
 
+    // Jump / Double Jump / Flight vertical movement
+    const jumpTrig = this.justPressedKey("up") || gp.jumpPressed;
     if (p.flying) {
-      if (this.input.up) p.vy = -activeSpeed * 0.75;
-      else if (this.input.down) p.vy = activeSpeed * 0.75;
-      else p.vy *= 0.8;
-      p.ki = Math.max(0, p.ki - 0.55 * dt);
-      if (p.ki <= 0) {
-        p.flying = false;
-        this.pushFeed("KI INSUFFISANT (atterrissage)");
-      }
-    } else if (this.justPressed("up") && p.onGround) {
-      p.vy = -610;
+      if (up || gp.jumpPressed) p.vy = -moveSpd * 0.85;
+      else if (down) p.vy = moveSpd * 0.85;
+      else p.vy *= 0.84;
+    } else if (jumpTrig && p.jumpsLeft > 0) {
+      p.vy = p.jumpsLeft === 2 ? -640 : -570;
       p.onGround = false;
+      p.jumpsLeft -= 1;
       p.state = "jump";
+      dragonPixelAudio.playSfx("dash", { volume: 0.4, pitchJitter: 0.08 });
     }
   }
 
-  private performMelee(attacker: FighterEntity, kind: "light" | "medium" | "heavy") {
-    const weaponDef = attacker.weapon !== "none" ? WEAPONS[attacker.weapon] : null;
-    const masteryBonus = attacker.weaponMasteryLevel * 0.45;
-    const mult = attacker.transformed ? attacker.transformation.powerMultiplier : 1;
-    const baseDmg =
-      kind === "light" ? attacker.force * 1.15 : kind === "medium" ? attacker.force * 1.65 : attacker.force * 2.4;
-    const damage = Math.max(
-      1,
-      Math.round((baseDmg + (weaponDef ? weaponDef.damageBonus + masteryBonus : 0)) * mult),
-    );
-    const range = (weaponDef ? weaponDef.range : 58) + (kind === "heavy" ? 18 : 0);
+  private performMelee(
+    attacker: FighterEntity,
+    tier: "light" | "medium" | "heavy",
+    upHeld = false,
+    downHeld = false,
+  ): void {
+    const wp = attacker.weapon !== "none" ? WEAPONS[attacker.weapon] : null;
+    const range = (wp ? wp.range : 58) + (tier === "heavy" ? 18 : tier === "medium" ? 10 : 0);
+    const duration = tier === "light" ? 0.17 : tier === "medium" ? 0.24 : 0.34;
+    attacker.state = tier;
+    attacker.stateTimer = duration;
 
-    attacker.state = kind;
-    attacker.stateTimer = kind === "light" ? 0.16 : kind === "medium" ? 0.24 : 0.34;
-    attacker.comboStep = attacker.comboWindow > 0 ? (attacker.comboStep + 1) % 4 : 1;
-    attacker.comboWindow = 0.7;
-    attacker.vx = attacker.facing * (kind === "heavy" ? 170 : 95);
+    if (tier === "light") {
+      attacker.comboStep = attacker.comboWindow > 0 ? (attacker.comboStep + 1) % 3 : 0;
+      attacker.comboWindow = 0.55;
+    }
+
+    // Forward lunge on attack
+    attacker.vx = attacker.facing * (tier === "heavy" ? 260 : tier === "medium" ? 190 : 125);
+    dragonPixelAudio.playSfx(wp ? "swoosh" : "dash", {
+      volume: 0.45,
+      pitchJitter: 0.1,
+    });
 
     const targets = attacker.isPlayer ? this.bots : [this.player];
-    for (const t of targets) {
-      if (!t.alive || t.invulnTimer > 0) continue;
-      const dx = (t.x - attacker.x) * attacker.facing;
-      const dy = Math.abs(t.y - attacker.y);
-      if (dx >= -18 && dx <= range + 34 && dy <= 76) {
-        const kb = kind === "heavy" ? 420 : kind === "medium" ? 210 : 110;
-        const launchY = kind === "heavy" ? -280 : -90;
-        this.applyDamage(attacker, t, damage, kb, launchY);
+    const mult = attacker.transformed ? attacker.transformation.powerMultiplier : 1;
+    const masteryBonus = 1 + attacker.weaponMasteryLevel * 0.08;
+    const wpDmg = wp ? wp.damageBonus : 0;
+    const tierMul = tier === "light" ? 1 : tier === "medium" ? 1.55 : 2.35;
+
+    for (const target of targets) {
+      if (!target.alive || target.invulnTimer > 0) continue;
+      const dx = target.x - attacker.x;
+      const dy = Math.abs(target.y - attacker.y);
+      if (Math.sign(dx || attacker.facing) !== attacker.facing && Math.abs(dx) > 22) continue;
+      if (Math.abs(dx) <= range && dy <= 76) {
+        let rawDmg = (attacker.force * 3.4 + wpDmg * 2.6) * tierMul * mult * masteryBonus;
+        // Combo mastery passive bonus
+        if (
+          attacker.isPlayer &&
+          attacker.comboCount >= 2 &&
+          this.playerStats.comboDamageBonusPct > 0
+        ) {
+          rawDmg *= 1 + this.playerStats.comboDamageBonusPct / 100;
+        }
+        // Evolution / Tori-Kyo critical strike
+        const isCrit = attacker.isPlayer && Math.random() < this.playerStats.critChance;
+        if (isCrit) rawDmg *= 1.45;
+
+        const knockX = attacker.facing * (tier === "heavy" ? 410 : tier === "medium" ? 240 : 120);
+        const knockY =
+          tier === "medium" && upHeld
+            ? -440
+            : tier === "medium" && downHeld
+              ? 60
+              : tier === "heavy"
+                ? -240
+                : -95;
+
+        this.applyDamage(attacker, target, rawDmg, knockX, knockY, tier === "heavy", isCrit, tier);
       }
     }
   }
 
-  private performSpecial(attacker: FighterEntity) {
-    const cost = 2;
+  private performSpecial(attacker: FighterEntity): void {
+    const cost = 8;
     if (attacker.ki < cost) {
-      if (attacker.isPlayer) this.pushFeed("KI INSUFFISANT");
+      if (attacker.isPlayer) this.addFloat(attacker.x, attacker.y - 95, "KI BAS", "#facc15");
       return;
     }
     attacker.ki -= cost;
     attacker.state = "special";
-    attacker.stateTimer = 0.22;
+    attacker.stateTimer = 0.28;
+
+    const wp = attacker.weapon !== "none" ? WEAPONS[attacker.weapon] : null;
+    const kind: Projectile["kind"] =
+      attacker.weapon === "katana" ? "shuriken" : attacker.weapon === "faux" ? "wave" : "blast";
     const mult = attacker.transformed ? attacker.transformation.powerMultiplier : 1;
-    const weaponDef = attacker.weapon !== "none" ? WEAPONS[attacker.weapon] : null;
-    const isShuriken = attacker.weapon === "katana";
-    const isWave = attacker.weapon === "faux";
-    const color = weaponDef?.hasProjectile
-      ? weaponDef.accentColor
-      : attacker.transformed
-        ? attacker.transformation.auraColor
-        : attacker.appearance.kiBlastColor;
+    const dmg = (attacker.force * 4.5 + (wp ? wp.damageBonus * 2 : 0)) * mult;
+
     this.projectiles.push({
-      x: attacker.x + attacker.facing * 26,
-      y: attacker.y - 42,
-      vx: attacker.facing * (attacker.weapon === "pistolet" ? 760 : 560),
+      x: attacker.x + attacker.facing * 42,
+      y: attacker.y - 46,
+      vx: attacker.facing * (kind === "shuriken" ? 760 : 620),
       vy: 0,
       ownerId: attacker.id,
-      color,
-      radius: isWave ? 22 : isShuriken ? 10 : 12,
-      damage: Math.max(2, Math.round((attacker.force * 2.2 + (attacker.weaponMasteryLevel * 0.6)) * mult)),
-      life: 1.6,
-      kind: isShuriken ? "shuriken" : isWave ? "wave" : "blast",
+      color: attacker.appearance.kiBlastColor,
+      radius: kind === "wave" ? 22 : 15,
+      damage: dmg,
+      life: 1.5,
+      kind,
     });
+
+    dragonPixelAudio.playSfx("kiblast", { volume: 0.65, pitchJitter: 0.06 });
+    if (attacker.isPlayer) sharedGamepadManager.rumble(80, 0.3, 0.4);
   }
 
-  private performUltimate(attacker: FighterEntity) {
-    const cost = Math.min(attacker.maxKi, 6);
+  private performUltimate(attacker: FighterEntity): void {
+    const cost = Math.max(15, Math.round(attacker.maxKi * 0.45));
     if (attacker.ki < cost) {
-      if (attacker.isPlayer) this.pushFeed("KI INSUFFISANT (Ultime)");
+      if (attacker.isPlayer)
+        this.addFloat(attacker.x, attacker.y - 95, `ULTIME : ${cost} KI`, "#f43f5e");
       return;
     }
     attacker.ki -= cost;
     attacker.state = "ultimate";
-    attacker.stateTimer = 0.45;
-    attacker.vx = 0;
-    this.shake = 12;
+    attacker.stateTimer = 0.52;
     const mult = attacker.transformed ? attacker.transformation.powerMultiplier : 1;
-    const color = attacker.transformed
-      ? attacker.transformation.auraColor
-      : attacker.appearance.kiBlastColor;
+    const dmg = attacker.force * 10.5 * mult * (1 + attacker.weaponMasteryLevel * 0.06);
+
     this.projectiles.push({
-      x: attacker.x + attacker.facing * 36,
-      y: attacker.y - 44,
+      x: attacker.x + attacker.facing * 54,
+      y: attacker.y - 48,
       vx: attacker.facing * 820,
       vy: 0,
       ownerId: attacker.id,
-      color,
+      color: attacker.transformed
+        ? attacker.transformation.auraColor
+        : attacker.appearance.kiBlastColor,
       radius: 34,
-      damage: Math.max(8, Math.round((attacker.force * 5.2 + attacker.weaponMasteryLevel * 1.4) * mult)),
-      life: 1.1,
+      damage: dmg,
+      life: 1.4,
       kind: "beam",
     });
-    if (attacker.isPlayer) {
-      this.spawnText(attacker.x, attacker.y - 96, "ULTIME !", color);
-    }
+
+    this.addFloat(attacker.x, attacker.y - 110, "TECHNIQUE ULTIME !", "#fde047");
+    this.shake(10, 0.28);
+    dragonPixelAudio.playSfx("beam", { volume: 0.85 });
+    if (attacker.isPlayer) sharedGamepadManager.rumble(320, 0.65, 0.95);
   }
 
   private applyDamage(
     attacker: FighterEntity,
     target: FighterEntity,
-    rawDmg: number,
-    knockbackX: number,
-    launchY: number,
-  ) {
-    const guarded = target.state === "guard";
-    const dmg = guarded ? Math.max(1, Math.round(rawDmg * 0.25)) : rawDmg;
-    target.hp = Math.max(0, target.hp - dmg);
-    target.hitFlash = 0.14;
-    target.vx = attacker.facing * (guarded ? knockbackX * 0.3 : knockbackX);
-    if (!guarded) {
-      target.vy = launchY;
-      target.onGround = false;
-      target.state = "hit";
-      target.stateTimer = 0.2;
-      this.hitstop = Math.min(0.06, 0.025 + dmg * 0.002);
-      this.shake = Math.min(12, 3 + dmg * 0.4);
-      attacker.comboCount += 1;
-      attacker.comboDamage += dmg;
-      attacker.comboWindow = 1.6;
+    amount: number,
+    knockX: number,
+    knockY: number,
+    guardBreak: boolean,
+    isCrit: boolean,
+    tier: "light" | "medium" | "heavy" | "special" | "ultimate",
+  ): void {
+    // Perfect Parry check!
+    if (target.state === "guard" && target.parryWindow > 0 && tier !== "ultimate") {
+      const bonusKi = target.isPlayer ? this.playerStats.parryBonusKi : 10;
+      target.ki = Math.min(target.maxKi, target.ki + bonusKi);
+      target.parryWindow = 0;
+      attacker.stunTimer = 0.65;
+      attacker.state = "hit";
+      attacker.stateTimer = 0.45;
+      attacker.vx = -attacker.facing * 240;
+      if (target.isPlayer) {
+        this.parryFlashTimer = 0.35;
+        sharedGamepadManager.rumble(140, 0.4, 0.8);
+      }
+      this.hitstopTimer = 0.06;
+      this.addVfx("hit", target.x + target.facing * 18, target.y - 48, 0.28, 1.3);
+      this.addFloat(target.x, target.y - 108, `PARADE PARFAITE +${bonusKi} KI`, "#22c55e");
+      dragonPixelAudio.playSfx("block_strong", { volume: 0.85 });
+      return;
     }
 
-    // Small ki gain on hit (FighterZ loop)
-    attacker.ki = Math.min(attacker.maxKi, attacker.ki + 0.65);
+    // Standard Guard
+    if (target.state === "guard" && !guardBreak) {
+      const chip = Math.max(1, Math.round(amount * 0.2));
+      target.hp = Math.max(1, target.hp - chip);
+      target.vx = knockX * 0.35;
+      this.addVfx("hit", target.x, target.y - 48, 0.2, 0.75);
+      this.addFloat(target.x, target.y - 84, `BLOQUE -${chip}`, "#38bdf8");
+      dragonPixelAudio.playSfx("block", { volume: 0.65, pitchJitter: 0.06 });
+      if (target.isPlayer) sharedGamepadManager.rumble(55, 0.25, 0.25);
+      return;
+    }
 
-    this.spawnParticles(
+    const dmg = Math.max(1, Math.round(amount));
+    target.hp = Math.max(0, target.hp - dmg);
+    target.hitFlash = 0.14;
+    target.state = target.hp <= 0 ? "ko" : "hit";
+    target.stateTimer = target.hp <= 0 ? 1.5 : 0.24;
+    target.vx = knockX;
+    target.vy = knockY;
+    target.onGround = false;
+
+    attacker.comboCount += 1;
+    attacker.comboDamage += dmg;
+    attacker.comboWindow = 1.2;
+    attacker.ki = Math.min(attacker.maxKi, attacker.ki + (tier === "light" ? 3 : 5));
+
+    const hitX = (attacker.x + target.x) * 0.5;
+    const hitY = target.y - 48;
+    if (tier === "ultimate" || tier === "heavy") {
+      this.addVfx("explosion", target.x, hitY, 0.42, tier === "ultimate" ? 1.35 : 0.85);
+      this.hitstopTimer = tier === "ultimate" ? 0.065 : 0.04;
+      this.shake(tier === "ultimate" ? 11 : 6, 0.2);
+    } else {
+      this.addVfx("hit", hitX, hitY, 0.24, isCrit ? 1.25 : 0.95);
+    }
+
+    if (guardBreak && target.state === "hit") {
+      this.addFloat(target.x, target.y - 110, "BRISE-GARDE !", "#f43f5e");
+    }
+    this.addFloat(
       target.x,
-      target.y - 38,
-      guarded ? "#93c5fd" : attacker.transformed ? attacker.transformation.auraColor : "#facc15",
-      guarded ? 5 : 10,
-      200,
-    );
-    this.spawnText(
-      target.x + (Math.random() - 0.5) * 20,
-      target.y - 76,
-      guarded ? `PARÉ -${dmg}` : `-${dmg}`,
-      guarded ? "#bae6fd" : "#fef08a",
+      target.y - 88,
+      isCrit ? `CRIT -${dmg} !` : `-${dmg}`,
+      isCrit ? "#fde047" : target.isPlayer ? "#fb7185" : "#f97316",
     );
 
-    if (target.hp <= 0 && target.alive) {
+    // Real hit SFX
+    const sfx =
+      tier === "ultimate"
+        ? "explosion_mega"
+        : attacker.weapon === "epee" || attacker.weapon === "katana" || attacker.weapon === "faux"
+          ? "hit_sword"
+          : tier === "heavy"
+            ? "hit_heavy"
+            : tier === "medium"
+              ? "hit_medium"
+              : "hit_light";
+    dragonPixelAudio.playSfx(sfx, { volume: 0.72, pitchJitter: 0.08 });
+
+    if (attacker.isPlayer || target.isPlayer) {
+      sharedGamepadManager.rumble(
+        tier === "ultimate" ? 280 : tier === "heavy" ? 140 : 65,
+        tier === "light" ? 0.2 : 0.5,
+        tier === "ultimate" ? 0.95 : tier === "heavy" ? 0.7 : 0.3,
+      );
+    }
+
+    if (target.hp <= 0) {
       this.handleKo(attacker, target);
     }
   }
 
-  private handleKo(attacker: FighterEntity, victim: FighterEntity) {
+  private handleKo(attacker: FighterEntity, victim: FighterEntity): void {
     victim.alive = false;
     victim.state = "ko";
-    this.shake = 16;
-    this.spawnParticles(victim.x, victim.y - 32, "#f97316", 32, 320);
+    this.addVfx("explosion", victim.x, victim.y - 45, 0.55, 1.5);
+    this.shake(12, 0.35);
+    dragonPixelAudio.playSfx("ko", { volume: 0.9 });
+    sharedGamepadManager.rumble(420, 0.8, 1.0);
 
-    if (this.mode === "battle_royale") {
-      if (attacker.isPlayer) {
-        this.brStreak += 1;
-        const reward = battleRoyaleKillReward(this.brStreak);
-        this.brTotalEarned += reward;
-        this.koBanner = `KO x${this.brStreak} ! +${reward} Ryoki`;
-        this.koTimer = 2.0;
-        this.pushFeed(`KO sur ${victim.name} — Serie x${this.brStreak} (+${reward} Ryoki)`);
-        this.callbacks.onBrKill(this.brStreak, reward, victim.name);
-      } else if (victim.isPlayer) {
-        this.brStreak = 0;
+    if (victim.isPlayer) {
+      if (this.mode === "pvp") {
+        this.finishPvp("loss");
+      } else if (this.mode === "battle_royale") {
         this.phase = "defeat";
-        this.koBanner = "K.O. — Serie reinitialisee";
-        this.koTimer = 3.0;
+        this.koBanner = `ELIMINE — SERIE MAX : ${this.brStreak}`;
+        this.pushFeed(`Tu es tombe apres ${this.brStreak} K.O. (+${this.brTotalEarned} Ryoki)`);
+      } else {
+        victim.alive = true;
+        victim.hp = victim.maxHp;
+        victim.x = 240;
+        victim.y = 380;
       }
-      victim.respawnTimer = 2.8;
       return;
     }
 
     if (this.mode === "pvp") {
-      if (victim.isPlayer) {
-        this.phase = "defeat";
-        this.koBanner = "DEFAITE (-10 Ryoki)";
-        this.callbacks.onMatchEnd("loss", attacker.name);
-      } else {
-        this.phase = "victory";
-        this.koBanner = "VICTOIRE ! (+30 Ryoki)";
-        this.callbacks.onMatchEnd("win", victim.name);
-      }
+      this.finishPvp("win");
+    } else if (this.mode === "battle_royale" && attacker.isPlayer) {
+      this.brStreak += 1;
+      const reward = battleRoyaleKillReward(this.brStreak);
+      this.brTotalEarned += reward;
+      this.ryokiBalance += reward;
+      this.pushFeed(`K.O. sur ${victim.name} ! Serie x${this.brStreak} (+${reward} Ryoki)`);
+      this.addFloat(victim.x, victim.y - 110, `+${reward} RYOKI`, "#fde047");
+      this.callbacks.onBrKill(this.brStreak, reward, victim.name);
+      victim.respawnTimer = 2.8;
     }
   }
 
-  private updateBotAi(bot: FighterEntity, dt: number) {
-    if (!bot.alive) return;
-    const target = this.player;
-    if (!target.alive) return;
-    const dx = target.x - bot.x;
-    const dy = target.y - bot.y;
-    const dist = Math.hypot(dx, dy);
-    bot.facing = dx >= 0 ? 1 : -1;
-
-    bot.aiTimer -= dt;
-    if (bot.aiTimer <= 0) {
-      bot.aiTimer = 0.25 + Math.random() * 0.45;
-      if (dist > 280) {
-        bot.aiAction = Math.random() < 0.35 && bot.ki >= 2 ? "special" : "approach";
-      } else if (dist > 95) {
-        bot.aiAction = Math.random() < 0.5 ? "approach" : Math.random() < 0.6 ? "special" : "charge";
-      } else {
-        const roll = Math.random();
-        bot.aiAction = roll < 0.4 ? "light" : roll < 0.65 ? "medium" : roll < 0.8 ? "heavy" : "guard";
-      }
-    }
-
-    if (bot.stateTimer > 0) return;
-
-    if (bot.aiAction === "approach") {
-      bot.vx = bot.facing * bot.runSpeed * 0.82;
-      if (dy < -90 && bot.onGround) {
-        bot.vy = -590;
-        bot.onGround = false;
-      }
-      bot.state = "run";
-    } else if (bot.aiAction === "light" || bot.aiAction === "medium" || bot.aiAction === "heavy") {
-      this.performMelee(bot, bot.aiAction);
-      bot.aiAction = "approach";
-    } else if (bot.aiAction === "special") {
-      this.performSpecial(bot);
-      bot.aiAction = "approach";
-    } else if (bot.aiAction === "charge") {
-      bot.state = "charge";
-      bot.vx *= 0.7;
-      bot.ki = Math.min(bot.maxKi, bot.ki + 3 * dt);
-    } else if (bot.aiAction === "guard") {
-      bot.state = "guard";
-      bot.vx *= 0.7;
-    }
+  private finishPvp(result: "win" | "loss"): void {
+    if (this.matchSettled) return;
+    this.matchSettled = true;
+    this.phase = result === "win" ? "victory" : "defeat";
+    this.koBanner = result === "win" ? "VICTOIRE K.O. !" : "DEFAITE...";
+    const opp = this.bots[0]?.name ?? "Rival";
+    this.callbacks.onMatchEnd(result, opp);
+    this.emitHud();
   }
 
-  private updateFighterPhysics(f: FighterEntity, dt: number) {
-    if (f.hitFlash > 0) f.hitFlash = Math.max(0, f.hitFlash - dt);
-    if (f.invulnTimer > 0) f.invulnTimer = Math.max(0, f.invulnTimer - dt);
-    if (f.stateTimer > 0) f.stateTimer = Math.max(0, f.stateTimer - dt);
-    if (f.comboWindow > 0) {
-      f.comboWindow = Math.max(0, f.comboWindow - dt);
-      if (f.comboWindow === 0) {
-        f.comboCount = 0;
-        f.comboDamage = 0;
-      }
-    }
-
-    // Transformation ki drain
-    if (f.transformed && f.alive) {
-      f.ki = Math.max(0, f.ki - f.transformation.kiDrainPerSecond * dt);
-      if (f.ki <= 0) {
-        f.transformed = false;
-        if (f.isPlayer) this.pushFeed("Transformation terminee (Ki vide)");
-      }
-    } else if (f.alive) {
-      f.ki = Math.min(f.maxKi, f.ki + 0.35 * dt);
-    }
-
-    const prevY = f.y;
-    if (!f.flying) {
-      f.vy += 1450 * dt;
-    }
-    f.x += f.vx * dt;
-    f.y += f.vy * dt;
-
-    // Horizontal bounds
-    f.x = Math.max(30, Math.min(this.map.width - 30, f.x));
-    f.y = Math.max(70, f.y);
-
-    // Platform collision
-    f.onGround = false;
-    for (const plat of this.map.platforms) {
-      if (f.x >= plat.x - 14 && f.x <= plat.x + plat.w + 14) {
-        if (f.vy >= 0 && prevY <= plat.y + 12 && f.y >= plat.y) {
-          f.y = plat.y;
-          f.vy = 0;
-          f.onGround = true;
-          f.flying = false;
-          break;
-        }
-      }
-    }
-
-    // Lava hazard bounce
-    if (this.map.hazardY && f.y >= this.map.hazardY && f.alive) {
-      f.y = this.map.hazardY;
-      f.vy = -560;
-      f.hp = Math.max(1, f.hp - 4);
-      f.hitFlash = 0.2;
-      this.spawnParticles(f.x, f.y, "#f97316", 12, 220);
-      this.spawnText(f.x, f.y - 60, "LAVE -4", "#fb923c");
-    }
-
-    if (f.y > this.map.height - 16) {
-      f.y = this.map.height - 16;
-      f.vy = 0;
-      f.onGround = true;
-    }
-  }
-
-  private updateProjectiles(dt: number) {
-    for (let i = this.projectiles.length - 1; i >= 0; i--) {
-      const pr = this.projectiles[i]!;
-      pr.x += pr.vx * dt;
-      pr.y += pr.vy * dt;
-      pr.life -= dt;
-      if (pr.life <= 0 || pr.x < -60 || pr.x > this.map.width + 60) {
-        this.projectiles.splice(i, 1);
-        continue;
-      }
-
-      const targets = pr.ownerId === "player" ? this.bots : [this.player];
-      let hit = false;
-      for (const t of targets) {
-        if (!t.alive || t.invulnTimer > 0) continue;
-        if (Math.hypot(pr.x - t.x, pr.y - (t.y - 36)) <= pr.radius + 26) {
-          const attacker =
-            pr.ownerId === "player"
-              ? this.player
-              : this.bots.find((b) => b.id === pr.ownerId) ?? this.player;
-          this.applyDamage(attacker, t, pr.damage, pr.kind === "beam" ? 480 : 180, -140);
-          hit = true;
-          break;
-        }
-      }
-      if (hit && pr.kind !== "beam") {
-        this.projectiles.splice(i, 1);
-      }
-    }
-  }
-
-  private updateParticles(dt: number) {
-    for (let i = this.particles.length - 1; i >= 0; i--) {
-      const pt = this.particles[i]!;
-      pt.x += pt.vx * dt;
-      pt.y += pt.vy * dt;
-      pt.vy += 260 * dt;
-      pt.life -= dt;
-      if (pt.life <= 0) this.particles.splice(i, 1);
-    }
-    for (let i = this.texts.length - 1; i >= 0; i--) {
-      const tx = this.texts[i]!;
-      tx.y += tx.vy * dt;
-      tx.life -= dt;
-      if (tx.life <= 0) this.texts.splice(i, 1);
-    }
-  }
-
-  private findNearestEnemy(from: FighterEntity): FighterEntity | null {
+  private closestAliveBot(from: FighterEntity): FighterEntity | null {
     let best: FighterEntity | null = null;
     let bestDist = Infinity;
     for (const b of this.bots) {
@@ -949,20 +1091,324 @@ export class RyokiCombatEngine {
     return best;
   }
 
-  private emitHud(dt: number) {
-    this.hudThrottle += dt;
-    if (this.hudThrottle < 0.08) return;
-    this.hudThrottle = 0;
-    const opp = this.findNearestEnemy(this.player) ?? this.bots[0] ?? this.player;
+  private updateBot(bot: FighterEntity, dt: number): void {
+    if (!bot.alive) {
+      if (this.mode === "battle_royale" && bot.respawnTimer > 0) {
+        bot.respawnTimer -= dt;
+        if (bot.respawnTimer <= 0) {
+          bot.alive = true;
+          bot.hp = bot.maxHp;
+          bot.ki = bot.maxKi * 0.6;
+          bot.x = 180 + Math.random() * (this.map.width - 360);
+          bot.y = 180;
+          bot.vx = 0;
+          bot.vy = 0;
+          bot.state = "idle";
+          this.addVfx("vanish", bot.x, bot.y - 45, 0.35, 1.0);
+        }
+      }
+      return;
+    }
+    if (this.mode === "training" || bot.stunTimer > 0 || bot.stateTimer > 0) return;
+
+    const target = this.player;
+    const dx = target.x - bot.x;
+    const dy = target.y - bot.y;
+    const dist = Math.hypot(dx, dy);
+    bot.facing = dx >= 0 ? 1 : -1;
+
+    bot.aiTimer -= dt;
+    if (bot.aiTimer <= 0) {
+      bot.aiTimer = 0.28 + Math.random() * 0.34;
+      const r = Math.random();
+      if (dist < 82) {
+        if (r < 0.35) bot.aiAction = "light";
+        else if (r < 0.62) bot.aiAction = "medium";
+        else if (r < 0.8) bot.aiAction = "heavy";
+        else bot.aiAction = "guard";
+      } else if (dist < 360) {
+        if (r < 0.5) bot.aiAction = "approach";
+        else if (r < 0.78 && bot.ki >= 8) bot.aiAction = "special";
+        else if (r < 0.9 && bot.ki < bot.maxKi * 0.6) bot.aiAction = "charge";
+        else bot.aiAction = "jump";
+      } else {
+        if (bot.ki >= bot.maxKi * 0.55 && r < 0.25) bot.aiAction = "ultimate";
+        else bot.aiAction = "approach";
+      }
+      if (!bot.transformed && bot.hp < bot.maxHp * 0.5 && bot.ki >= bot.maxKi * 0.4) {
+        bot.transformed = true;
+        this.addVfx("explosion", bot.x, bot.y - 50, 0.38, 0.95);
+        dragonPixelAudio.playSfx("transform", { volume: 0.55 });
+      }
+    }
+
+    if (bot.aiAction === "light") {
+      this.performMelee(bot, "light");
+      bot.aiAction = "approach";
+    } else if (bot.aiAction === "medium") {
+      this.performMelee(bot, "medium");
+      bot.aiAction = "approach";
+    } else if (bot.aiAction === "heavy") {
+      this.performMelee(bot, "heavy");
+      bot.aiAction = "approach";
+    } else if (bot.aiAction === "special") {
+      this.performSpecial(bot);
+      bot.aiAction = "approach";
+    } else if (bot.aiAction === "ultimate") {
+      this.performUltimate(bot);
+      bot.aiAction = "approach";
+    } else if (bot.aiAction === "guard") {
+      bot.state = "guard";
+      bot.vx *= 0.75;
+    } else if (bot.aiAction === "charge") {
+      bot.state = "charge";
+      bot.vx *= 0.8;
+      bot.ki = Math.min(bot.maxKi, bot.ki + 10 * dt);
+    } else if (bot.aiAction === "jump") {
+      if (bot.onGround) {
+        bot.vy = -610;
+        bot.onGround = false;
+      }
+      bot.aiAction = "approach";
+    } else {
+      const spd = bot.runSpeed * (bot.transformed ? 1.16 : 0.92);
+      bot.vx = bot.facing * spd;
+      bot.state = bot.onGround ? "run" : "jump";
+      if (dy < -80 && bot.onGround && Math.random() < 0.08) {
+        bot.vy = -620;
+        bot.onGround = false;
+      }
+    }
+  }
+
+  private updateFighterTimers(f: FighterEntity, dt: number): void {
+    if (f.stateTimer > 0) {
+      f.stateTimer = Math.max(0, f.stateTimer - dt);
+      if (f.stateTimer === 0 && f.alive) f.state = f.onGround ? "idle" : "fall";
+    }
+    if (f.hitFlash > 0) f.hitFlash = Math.max(0, f.hitFlash - dt);
+    if (f.invulnTimer > 0) f.invulnTimer = Math.max(0, f.invulnTimer - dt);
+    if (f.parryWindow > 0) f.parryWindow = Math.max(0, f.parryWindow - dt);
+    if (f.stunTimer > 0) f.stunTimer = Math.max(0, f.stunTimer - dt);
+    if (f.comboWindow > 0) {
+      f.comboWindow = Math.max(0, f.comboWindow - dt);
+      if (f.comboWindow === 0) {
+        f.comboCount = 0;
+        f.comboDamage = 0;
+      }
+    }
+
+    if (f.alive) {
+      const baseRegen = f.isPlayer ? this.playerStats.kiRegenPerSec : 1.5;
+      if (f.transformed) {
+        f.ki = Math.max(0, f.ki - f.transformation.kiDrainPerSecond * dt);
+        if (f.ki <= 0) f.transformed = false;
+      } else {
+        f.ki = Math.min(f.maxKi, f.ki + baseRegen * dt);
+      }
+      if (f.flying) {
+        f.ki = Math.max(0, f.ki - 1.1 * dt);
+        if (f.ki <= 0.2) f.flying = false;
+      }
+    }
+  }
+
+  private updatePhysics(f: FighterEntity, dt: number): void {
+    const prevY = f.y;
+    if (!f.flying) {
+      f.vy += 1550 * dt;
+    }
+    f.x += f.vx * dt;
+    f.y += f.vy * dt;
+
+    f.x = Math.max(36, Math.min(this.map.width - 36, f.x));
+    if (f.y < 60) {
+      f.y = 60;
+      if (f.vy < 0) f.vy = 0;
+    }
+
+    f.onGround = false;
+    for (const plat of this.map.platforms) {
+      const withinX = f.x + 18 >= plat.x && f.x - 18 <= plat.x + plat.w;
+      const descending = f.vy >= 0 && prevY <= plat.y + 12 && f.y >= plat.y;
+      const dropThrough = f.isPlayer && (this.input.down || false) && plat.isOneWay;
+      if (withinX && descending && !dropThrough) {
+        f.y = plat.y;
+        f.vy = 0;
+        f.onGround = true;
+        f.jumpsLeft = 2;
+        break;
+      }
+    }
+
+    // Hazard lava check
+    if (this.map.hazardType === "lava" && this.map.hazardY && f.y >= this.map.hazardY + 12) {
+      f.y = this.map.hazardY - 12;
+      f.vy = -560;
+      if (f.alive && f.invulnTimer <= 0) {
+        f.hp = Math.max(1, f.hp - 12);
+        f.invulnTimer = 0.65;
+        this.addVfx("explosion", f.x, this.map.hazardY, 0.3, 0.8);
+        this.addFloat(f.x, f.y - 60, "LAVE -12", "#f97316");
+        dragonPixelAudio.playSfx("explosion", { volume: 0.55 });
+      }
+    } else if (f.y > this.map.height - 8) {
+      f.y = this.map.height - 8;
+      f.vy = 0;
+      f.onGround = true;
+      f.jumpsLeft = 2;
+    }
+  }
+
+  private updateProjectiles(dt: number): void {
+    const alive: Projectile[] = [];
+    for (const pr of this.projectiles) {
+      pr.x += pr.vx * dt;
+      pr.y += pr.vy * dt;
+      pr.life -= dt;
+      if (pr.life <= 0 || pr.x < -60 || pr.x > this.map.width + 60) continue;
+
+      const attacker =
+        pr.ownerId === "player" ? this.player : this.bots.find((b) => b.id === pr.ownerId);
+      const targets = pr.ownerId === "player" ? this.bots : [this.player];
+      let hit = false;
+      for (const t of targets) {
+        if (!t.alive || t.invulnTimer > 0) continue;
+        if (Math.abs(pr.x - t.x) < pr.radius + 24 && Math.abs(pr.y - (t.y - 44)) < pr.radius + 36) {
+          if (attacker) {
+            this.applyDamage(
+              attacker,
+              t,
+              pr.damage,
+              Math.sign(pr.vx || 1) * (pr.kind === "beam" ? 480 : 210),
+              pr.kind === "beam" ? -260 : -110,
+              pr.kind === "beam",
+              false,
+              pr.kind === "beam" ? "ultimate" : "special",
+            );
+          }
+          hit = true;
+          break;
+        }
+      }
+      if (!hit) alive.push(pr);
+    }
+    this.projectiles = alive;
+  }
+
+  private updateVfxAndFloats(dt: number): void {
+    this.vfxBursts = this.vfxBursts.filter((v) => {
+      v.age += dt;
+      return v.age < v.duration;
+    });
+    this.floats = this.floats.filter((fl) => {
+      fl.y += fl.vy * dt;
+      fl.life -= dt;
+      return fl.life > 0;
+    });
+  }
+
+  private render(): void {
+    const ctx = this.ctx;
+    const canvas = this.canvas;
+    if (!ctx || !canvas) return;
+
+    ctx.save();
+    if (this.shakeTime > 0) {
+      const sx = (Math.random() * 2 - 1) * this.shakeMag;
+      const sy = (Math.random() * 2 - 1) * this.shakeMag;
+      ctx.translate(sx, sy);
+    }
+
+    drawArenaBackground(ctx, this.map, this.elapsed);
+
+    // Draw bots then player
+    for (const bot of this.bots) {
+      if (!bot.alive && bot.state !== "ko") continue;
+      drawPixelFighter(ctx, {
+        x: bot.x,
+        y: bot.y,
+        facing: bot.facing,
+        state: bot.state,
+        time: this.elapsed,
+        scale: 2.05,
+        appearance: bot.appearance,
+        transformation: bot.transformation,
+        transformed: bot.transformed,
+        charging: bot.state === "charge",
+        weapon: bot.weapon,
+        hitFlash: bot.hitFlash > 0,
+        comboStep: bot.comboStep,
+      });
+      this.drawOverheadBar(ctx, bot);
+    }
+
+    drawPixelFighter(ctx, {
+      x: this.player.x,
+      y: this.player.y,
+      facing: this.player.facing,
+      state: this.player.state,
+      time: this.elapsed,
+      scale: 2.1,
+      appearance: this.player.appearance,
+      transformation: this.player.transformation,
+      transformed: this.player.transformed,
+      charging: this.player.state === "charge",
+      weapon: this.player.weapon,
+      hitFlash: this.player.hitFlash > 0,
+      comboStep: this.player.comboStep,
+    });
+
+    // Real sprite projectiles
+    for (const pr of this.projectiles) {
+      drawKiBlastSprite(ctx, pr.x, pr.y, pr.vx, pr.vy, pr.color, pr.radius, pr.kind, this.elapsed);
+    }
+
+    // Real sprite VFX bursts
+    for (const v of this.vfxBursts) {
+      drawVfxSprite(ctx, v.kind, v.x, v.y, v.age / v.duration, v.scale, v.facing);
+    }
+
+    // Floating combat numbers
+    for (const fl of this.floats) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, fl.life * 1.6);
+      ctx.font = "900 18px ui-monospace, Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#020617";
+      ctx.strokeText(fl.text, fl.x, fl.y);
+      ctx.fillStyle = fl.color;
+      ctx.fillText(fl.text, fl.x, fl.y);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  private drawOverheadBar(ctx: CanvasRenderingContext2D, f: FighterEntity): void {
+    const bw = 64;
+    const bx = f.x - bw / 2;
+    const by = f.y - 118;
+    ctx.fillStyle = "rgba(2, 6, 23, 0.85)";
+    ctx.fillRect(bx - 1, by - 1, bw + 2, 8);
+    const ratio = Math.max(0, Math.min(1, f.hp / f.maxHp));
+    ctx.fillStyle = ratio > 0.45 ? "#22c55e" : ratio > 0.2 ? "#f59e0b" : "#ef4444";
+    ctx.fillRect(bx, by, bw * ratio, 6);
+  }
+
+  private emitHud(): void {
+    const opp = this.closestAliveBot(this.player) ?? this.bots[0]!;
+    const aliveBots = this.bots.filter((b) => b.alive).length;
     this.callbacks.onHudUpdate({
       phase: this.phase,
       mode: this.mode,
-      timerSec: Math.floor(this.time),
+      timerSec: Math.ceil(this.timerSec),
       player: {
         name: this.player.name,
-        hp: this.player.hp,
+        hp: Math.ceil(this.player.hp),
         maxHp: this.player.maxHp,
-        ki: this.player.ki,
+        ki: Math.floor(this.player.ki),
         maxKi: this.player.maxKi,
         transformed: this.player.transformed,
         transformationName: this.player.transformation.name,
@@ -976,9 +1422,9 @@ export class RyokiCombatEngine {
       },
       opponent: {
         name: opp.name,
-        hp: opp.hp,
+        hp: Math.ceil(opp.hp),
         maxHp: opp.maxHp,
-        ki: opp.ki,
+        ki: Math.floor(opp.ki),
         maxKi: opp.maxKi,
         transformed: opp.transformed,
         transformationName: opp.transformation.name,
@@ -989,115 +1435,20 @@ export class RyokiCombatEngine {
         weapon: opp.weapon,
         appearance: opp.appearance,
         transformation: opp.transformation,
+        portraitUrl: opp.portraitUrl,
       },
-      aliveBots: this.bots.filter((b) => b.alive).length,
+      aliveBots,
       brStreak: this.brStreak,
       brTotalEarned: this.brTotalEarned,
       lastFeed: this.feed,
       koBanner: this.koBanner,
       ryokiBalance: this.ryokiBalance,
       canSprintMax: this.player.canMaxSprint,
-      muted: this.muted,
+      muted: dragonPixelAudio.isMuted(),
+      bgmMuted: dragonPixelAudio.isBgmMuted(),
+      parryFlash: this.parryFlashTimer > 0,
+      gamepad: sharedGamepadManager.getSnapshot(),
+      evolutionTitle: this.playerStats.evolutionTitle,
     });
-  }
-
-  public render(ctx: CanvasRenderingContext2D) {
-    ctx.save();
-    if (this.shake > 0.2) {
-      ctx.translate(
-        (Math.random() - 0.5) * this.shake * 1.4,
-        (Math.random() - 0.5) * this.shake * 1.4,
-      );
-    }
-
-    drawArenaBackground(ctx, this.map, this.time);
-
-    // Bots
-    for (const b of this.bots) {
-      if (!b.alive && b.respawnTimer <= 1.2 && this.mode === "battle_royale") continue;
-      drawPixelFighter(ctx, {
-        x: b.x,
-        y: b.y,
-        facing: b.facing,
-        state: b.state,
-        time: this.time,
-        appearance: b.appearance,
-        transformation: b.transformation,
-        transformed: b.transformed,
-        charging: b.state === "charge",
-        flying: b.flying,
-        weapon: b.weapon,
-        hitFlash: b.hitFlash,
-        hpRatio: b.hp / Math.max(1, b.maxHp),
-        kiRatio: b.ki / Math.max(1, b.maxKi),
-        label: b.name,
-        labelColor: "#f8fafc",
-      });
-    }
-
-    // Player
-    drawPixelFighter(ctx, {
-      x: this.player.x,
-      y: this.player.y,
-      facing: this.player.facing,
-      state: this.player.state,
-      time: this.time,
-      appearance: this.player.appearance,
-      transformation: this.player.transformation,
-      transformed: this.player.transformed,
-      charging: this.player.state === "charge",
-      flying: this.player.flying,
-      weapon: this.player.weapon,
-      hitFlash: this.player.hitFlash,
-      hpRatio: this.player.hp / Math.max(1, this.player.maxHp),
-      kiRatio: this.player.ki / Math.max(1, this.player.maxKi),
-      label: this.player.name,
-      labelColor: "#4ade80",
-    });
-
-    // Projectiles
-    for (const pr of this.projectiles) {
-      ctx.save();
-      ctx.fillStyle = pr.color;
-      if (pr.kind === "beam") {
-        ctx.fillRect(pr.x - 140, pr.y - pr.radius, 180, pr.radius * 2);
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(pr.x - 130, pr.y - pr.radius * 0.45, 160, pr.radius * 0.9);
-      } else if (pr.kind === "shuriken") {
-        ctx.translate(pr.x, pr.y);
-        ctx.rotate(this.time * 22);
-        ctx.fillRect(-10, -3, 20, 6);
-        ctx.fillRect(-3, -10, 6, 20);
-      } else {
-        ctx.fillRect(pr.x - pr.radius, pr.y - pr.radius, pr.radius * 2, pr.radius * 2);
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(pr.x - pr.radius * 0.45, pr.y - pr.radius * 0.45, pr.radius * 0.9, pr.radius * 0.9);
-      }
-      ctx.restore();
-    }
-
-    // Particles
-    for (const pt of this.particles) {
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
-      ctx.fillStyle = pt.color;
-      ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size);
-      ctx.restore();
-    }
-
-    // Floating combat text
-    ctx.font = "bold 18px monospace";
-    ctx.textAlign = "center";
-    for (const tx of this.texts) {
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, tx.life * 2);
-      ctx.fillStyle = "#000000";
-      ctx.fillText(tx.text, Math.round(tx.x) + 2, Math.round(tx.y) + 2);
-      ctx.fillStyle = tx.color;
-      ctx.fillText(tx.text, Math.round(tx.x), Math.round(tx.y));
-      ctx.restore();
-    }
-
-    ctx.restore();
   }
 }

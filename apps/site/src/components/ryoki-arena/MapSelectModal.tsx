@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
-import { useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { dragonPixelAudio } from "@/lib/ryoki-arena/audio-engine";
 import { ARENA_MAPS } from "@/lib/ryoki-arena/catalog";
-import { drawArenaBackground } from "@/lib/ryoki-arena/pixel-renderer";
 import type { MapId } from "@/lib/ryoki-arena/types";
 
 interface MapSelectModalProps {
@@ -27,20 +26,9 @@ export function MapSelectModal({
     ARENA_MAPS.findIndex((m) => m.id === selectedMapId),
   );
   const current = ARENA_MAPS[index]!;
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    ctx.save();
-    ctx.scale(canvas.width / current.width, canvas.height / current.height);
-    drawArenaBackground(ctx, current, 0.5);
-    ctx.restore();
-  }, [current]);
 
   function cycle(delta: number) {
+    dragonPixelAudio.playSfx("ui_select", { volume: 0.45 });
     const nextIdx = (index + delta + ARENA_MAPS.length) % ARENA_MAPS.length;
     onSelect(ARENA_MAPS[nextIdx]!.id);
   }
@@ -49,7 +37,7 @@ export function MapSelectModal({
     <div className="mx-auto max-w-2xl rounded-xl border-4 border-red-700 bg-[#fde6c4] p-5 text-slate-900 shadow-2xl">
       <div className="mb-3 flex items-center justify-center">
         <div className="rounded-lg border-4 border-red-800 bg-white px-6 py-1.5 text-lg font-black uppercase tracking-wider text-slate-900 shadow">
-          {t("mapTitle")}
+          {`${t("mapTitle")} (${index + 1}/${ARENA_MAPS.length})`}
         </div>
       </div>
 
@@ -63,18 +51,18 @@ export function MapSelectModal({
           </span>
         </div>
 
-        <canvas
-          ref={canvasRef}
-          width={560}
-          height={240}
-          className="ra-pixel-canvas w-full rounded border-2 border-slate-700"
-        />
-
-        <div className="mt-2 text-center">
-          <div className="text-lg font-black uppercase" style={{ color: current.accentColor }}>
-            {current.name}
+        <div className="relative h-56 w-full overflow-hidden rounded border-2 border-slate-700 bg-slate-900">
+          <img
+            src={current.bgAssetUrl}
+            alt={current.name}
+            className="ra-pixel-canvas h-full w-full object-cover"
+          />
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/95 via-slate-950/45 to-transparent p-3 text-center">
+            <div className="text-lg font-black uppercase" style={{ color: current.accentColor }}>
+              {current.name}
+            </div>
+            <div className="text-xs text-slate-200">{current.subtitle}</div>
           </div>
-          <div className="text-xs text-slate-300">{current.subtitle}</div>
         </div>
 
         <button
@@ -95,11 +83,46 @@ export function MapSelectModal({
         </button>
       </div>
 
+      {/* Quick map dots */}
+      <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+        {ARENA_MAPS.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            onClick={() => {
+              dragonPixelAudio.playSfx("ui_select", { volume: 0.4 });
+              onSelect(m.id);
+            }}
+            className={`rounded-full border-2 px-2.5 py-0.5 text-[10px] font-black uppercase ${
+              m.id === current.id
+                ? "border-red-800 bg-amber-400 text-slate-950"
+                : "border-slate-500 bg-white/80 text-slate-700"
+            }`}
+          >
+            {m.name}
+          </button>
+        ))}
+      </div>
+
       <div className="mt-5 flex items-center justify-between">
-        <button type="button" onClick={onBack} className="ra-btn-pill ra-btn-silver px-6 py-2 text-xs">
+        <button
+          type="button"
+          onClick={() => {
+            dragonPixelAudio.playSfx("ui_select", { volume: 0.4 });
+            onBack();
+          }}
+          className="ra-btn-pill ra-btn-silver px-6 py-2 text-xs"
+        >
           {t("back")}
         </button>
-        <button type="button" onClick={onConfirm} className="ra-btn-pill ra-btn-green px-7 py-2 text-xs">
+        <button
+          type="button"
+          onClick={() => {
+            dragonPixelAudio.playSfx("ui_select", { volume: 0.6 });
+            onConfirm();
+          }}
+          className="ra-btn-pill ra-btn-green px-7 py-2 text-xs"
+        >
           {t("launch")}
         </button>
       </div>

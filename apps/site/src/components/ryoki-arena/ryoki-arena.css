@@ -10,11 +10,10 @@
   image-rendering: crisp-edges;
 }
 
-.ra-title-bg {
-  background:
-    radial-gradient(circle at 22% 18%, rgba(253, 224, 71, 0.25), transparent 34%),
-    radial-gradient(circle at 80% 15%, rgba(244, 114, 182, 0.35), transparent 36%),
-    linear-gradient(180deg, #3b1d5a 0%, #6b21a8 38%, #c084fc 70%, #1e293b 100%);
+.ra-hub-backdrop {
+  background-size: cover;
+  background-position: center;
+  image-rendering: pixelated;
 }
 
 .ra-gold-frame {
@@ -35,7 +34,9 @@
   box-shadow:
     inset 0 2px 0 rgba(255, 255, 255, 0.45),
     0 4px 0 #1e1b4b;
-  transition: transform 0.1s ease, filter 0.1s ease;
+  transition:
+    transform 0.1s ease,
+    filter 0.1s ease;
 }
 
 .ra-btn-pill:hover:not(:disabled) {
