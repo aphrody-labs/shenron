@@ -4,10 +4,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Award,
+  Check,
   Clock,
   Coins,
   Eye,
+  Filter,
   Flame,
+  FlipHorizontal2,
   PlusCircle,
   RotateCcw,
   ShoppingBag,
@@ -26,7 +29,9 @@ import {
 } from "@/lib/ryoki-arena/pixel-renderer";
 import type {
   AppearanceConfig,
+  CosmeticItem,
   CosmeticSlot,
+  FighterAnimState,
   RarityTier,
   RyokiProfile,
 } from "@/lib/ryoki-arena/types";
@@ -37,11 +42,13 @@ interface ShopPanelProps {
   onBuyCosmetic: (itemId: string) => Promise<void>;
   onBuyDailyOffer: (offerId: string) => Promise<void>;
   onBuySkillPoint: () => Promise<void>;
+  onEquipCosmetic: (item: CosmeticItem) => Promise<void>;
   onClose: () => void;
 }
 
 interface TryOnItem {
   id: string;
+  itemId?: string;
   name: string;
   slot: CosmeticSlot;
   styleKey: string;
@@ -107,16 +114,36 @@ export function ShopPanel({
   onBuyCosmetic,
   onBuyDailyOffer,
   onBuySkillPoint,
+  onEquipCosmetic,
   onClose,
 }: ShopPanelProps) {
   const t = useTranslations("ryokiArena");
   const [tab, setTab] = useState<"daily" | "catalog">("daily");
   const [filter, setFilter] = useState<"all" | RarityTier>("all");
+  const [slotFilter, setSlotFilter] = useState<"all" | CosmeticSlot>("all");
+  const [onlyUnowned, setOnlyUnowned] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(() => formatUtcCountdown());
   const [tryOn, setTryOn] = useState<TryOnItem | null>(null);
+  const [previewPose, setPreviewPose] = useState<FighterAnimState>("idle");
+  const [previewFacing, setPreviewFacing] = useState<1 | -1>(1);
   const stageRef = useRef<HTMLCanvasElement | null>(null);
+
+  const slotLabel = useMemo(
+    (): Record<CosmeticSlot, string> => ({
+      hair: t("slotHair"),
+      mask: t("slotMask"),
+      top: t("slotTop"),
+      bottom: t("slotBottom"),
+      boots: t("slotBoots"),
+      gloves: t("slotGloves"),
+      back: t("slotBack"),
+      aura: t("slotAura"),
+      ki_color: t("slotKi"),
+    }),
+    [t],
+  );
 
   const rarityFilters: Array<{ id: "all" | RarityTier; label: string }> = useMemo(
     () => [
@@ -126,6 +153,16 @@ export function ShopPanel({
       { id: "ultra_rare", label: t("shopFilterUltra") },
       { id: "legendaire", label: t("shopFilterLegendaire") },
       { id: "tori_kyo", label: t("shopFilterToriKyo") },
+    ],
+    [t],
+  );
+
+  const stagePoses: Array<{ state: FighterAnimState; label: string }> = useMemo(
+    () => [
+      { state: "idle", label: t("poseIdle") },
+      { state: "run", label: t("poseRun") },
+      { state: "charge", label: t("poseCharge") },
+      { state: "light", label: t("poseLight") },
     ],
     [t],
   );
@@ -162,52 +199,80 @@ export function ShopPanel({
             ctx.fillStyle = "#0f172a";
             ctx.fillRect(0, 0, canvas.width, canvas.height);
           }
+          const isAuraPreview = tryOn?.slot === "aura" || tryOn?.slot === "ki_color";
           drawPixelFighter(ctx, {
             x: canvas.width / 2,
             y: canvas.height - 24,
-            facing: 1,
-            state: tryOn?.slot === "aura" || tryOn?.slot === "ki_color" ? "charge" : "idle",
+            facing: previewFacing,
+            state: isAuraPreview ? "charge" : previewPose,
             time: (now - start) / 1000,
             scale: 2.75,
             appearance: previewAppearance,
             transformation: profile.transformation,
             transformed: false,
-            charging: tryOn?.slot === "aura",
+            charging: isAuraPreview || previewPose === "charge",
             weapon: profile.equippedWeapon,
-            auraIntensity: tryOn?.slot === "aura" ? 0.95 : 0.35,
+            auraIntensity: isAuraPreview ? 0.95 : 0.35,
           });
         }
       }
       raf = requestAnimationFrame(render);
     };
     const unsub = subscribeAssetLoad(() => {
-      // RAF loop already picks up newly loaded images on the next frame
+      // RAF loop picks up loaded sprites automatically
     });
     raf = requestAnimationFrame(render);
     return () => {
       unsub();
       cancelAnimationFrame(raf);
     };
-  }, [previewAppearance, profile.transformation, profile.equippedWeapon, tryOn?.slot]);
+  }, [
+    previewAppearance,
+    profile.transformation,
+    profile.equippedWeapon,
+    tryOn?.slot,
+    previewPose,
+    previewFacing,
+  ]);
 
   const ownedSet = useMemo(() => new Set(profile.ownedCosmetics), [profile.ownedCosmetics]);
+  const totalPaidCount = useMemo(
+    () => COSMETIC_CATALOG.filter((item) => item.rarity !== "base").length,
+    [],
+  );
   const items = useMemo(
     () =>
       COSMETIC_CATALOG.filter((item) => {
         if (item.rarity === "base") return false;
-        if (filter === "all") return true;
-        return item.rarity === filter;
+        if (filter !== "all" && item.rarity !== filter) return false;
+        if (slotFilter !== "all" && item.slot !== slotFilter) return false;
+        if (onlyUnowned && ownedSet.has(item.id)) return false;
+        return true;
       }),
-    [filter],
+    [filter, slotFilter, onlyUnowned, ownedSet],
   );
 
-  async function handleBuy(itemId: string) {
-    setBusyId(itemId);
+  async function handleBuy(item: CosmeticItem) {
+    setBusyId(item.id);
     setMessage(null);
     try {
-      await onBuyCosmetic(itemId);
+      await onBuyCosmetic(item.id);
       dragonPixelAudio.playSfx("buy", { volume: 0.75 });
-      setMessage(t("owned"));
+      setMessage(`${item.name} — ${t("owned")}`);
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : t("errorGeneric"));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleEquip(item: CosmeticItem) {
+    setBusyId(`equip_${item.id}`);
+    setMessage(null);
+    try {
+      await onEquipCosmetic(item);
+      dragonPixelAudio.playSfx("ui_select", { volume: 0.6 });
+      setMessage(t("shopEquippedToast", { name: item.name }));
     } catch (err) {
       setMessage(err instanceof Error ? err.message : t("errorGeneric"));
     } finally {
@@ -242,6 +307,12 @@ export function ShopPanel({
       setBusyId(null);
     }
   }
+
+  const tryOnCatalogItem = useMemo(
+    () => (tryOn?.itemId ? COSMETIC_CATALOG.find((c) => c.id === tryOn.itemId) : undefined),
+    [tryOn?.itemId],
+  );
+  const canEquipTryOn = Boolean(tryOnCatalogItem && ownedSet.has(tryOnCatalogItem.id));
 
   return (
     <div className="ra-gold-frame rounded-xl p-4 sm:p-6">
@@ -288,7 +359,7 @@ export function ShopPanel({
               tab === "catalog" ? "ra-btn-violet" : "ra-btn-silver"
             }`}
           >
-            <Tag className="h-4 w-4" /> {t("shopCatalogTab", { count: items.length })}
+            <Tag className="h-4 w-4" /> {t("shopCatalogTab", { count: totalPaidCount })}
           </button>
         </div>
 
@@ -305,19 +376,47 @@ export function ShopPanel({
       )}
 
       {/* Main layout: Left sticky Live Try-On Fitting Room + Right visual shop items */}
-      <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
+      <div className="grid gap-4 lg:grid-cols-[248px_1fr]">
         {/* Live Fitting Room */}
         <div className="flex flex-col items-center rounded-xl border-2 border-sky-400/70 bg-slate-950/90 p-3 text-center lg:sticky lg:top-4 lg:self-start">
-          <div className="mb-2 flex items-center gap-1.5 text-xs font-black uppercase text-amber-300">
-            <Eye className="h-4 w-4 text-sky-300" />
-            {t("shopTryOnTitle")}
+          <div className="mb-2 flex w-full items-center justify-between">
+            <span className="flex items-center gap-1.5 text-xs font-black uppercase text-amber-300">
+              <Eye className="h-4 w-4 text-sky-300" />
+              {t("shopTryOnTitle")}
+            </span>
+            <button
+              type="button"
+              onClick={() => setPreviewFacing((f) => (f === 1 ? -1 : 1))}
+              className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-slate-200 hover:border-sky-400"
+            >
+              <FlipHorizontal2 className="h-3 w-3" /> {t("shopFlipPreview")}
+            </button>
           </div>
+
           <canvas
             ref={stageRef}
             width={208}
             height={224}
             className="ra-pixel-canvas w-full rounded-lg border-2 border-amber-400/70"
           />
+
+          <div className="mt-2 flex flex-wrap justify-center gap-1">
+            {stagePoses.map((p) => (
+              <button
+                key={p.state}
+                type="button"
+                onClick={() => setPreviewPose(p.state)}
+                className={`rounded border px-2 py-0.5 text-[10px] font-black uppercase ${
+                  previewPose === p.state
+                    ? "border-amber-300 bg-amber-400 text-slate-950"
+                    : "border-slate-700 bg-slate-900 text-slate-300"
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+
           {tryOn ? (
             <div className="mt-2.5 w-full rounded-lg border border-amber-400/50 bg-slate-900 p-2">
               <div className="text-xs font-black text-white">{tryOn.name}</div>
@@ -325,15 +424,27 @@ export function ShopPanel({
                 className="text-[10px] font-bold uppercase"
                 style={{ color: RARITY_COLORS[tryOn.rarity] }}
               >
-                {`${RARITY_LABELS[tryOn.rarity]} · ${tryOn.slot}`}
+                {`${RARITY_LABELS[tryOn.rarity]} · ${slotLabel[tryOn.slot]}`}
               </div>
-              <button
-                type="button"
-                onClick={() => setTryOn(null)}
-                className="mt-2 inline-flex items-center gap-1 rounded border border-slate-600 bg-slate-800 px-2.5 py-1 text-[10px] font-bold text-slate-200 hover:border-amber-400"
-              >
-                <RotateCcw className="h-3 w-3" /> {t("shopTryOnReset")}
-              </button>
+              <div className="mt-2 flex flex-wrap justify-center gap-1.5">
+                {canEquipTryOn && tryOnCatalogItem && (
+                  <button
+                    type="button"
+                    disabled={busyId !== null}
+                    onClick={() => handleEquip(tryOnCatalogItem)}
+                    className="ra-btn-pill ra-btn-green inline-flex items-center gap-1 px-2.5 py-1 text-[10px]"
+                  >
+                    <Check className="h-3 w-3" /> {t("shopEquipNow")}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setTryOn(null)}
+                  className="inline-flex items-center gap-1 rounded border border-slate-600 bg-slate-800 px-2.5 py-1 text-[10px] font-bold text-slate-200 hover:border-amber-400"
+                >
+                  <RotateCcw className="h-3 w-3" /> {t("shopTryOnReset")}
+                </button>
+              </div>
             </div>
           ) : (
             <p className="mt-2.5 text-[11px] text-slate-300">{t("shopTryOnHint")}</p>
@@ -355,6 +466,9 @@ export function ShopPanel({
                 {profile.dailyShopOffers.map((offer) => {
                   const canAfford = profile.zeni >= offer.price;
                   const isTrying = tryOn?.id === offer.offerId;
+                  const catItem = offer.itemId
+                    ? COSMETIC_CATALOG.find((c) => c.id === offer.itemId)
+                    : undefined;
                   return (
                     <div
                       key={offer.offerId}
@@ -362,6 +476,7 @@ export function ShopPanel({
                         if (offer.kind === "cosmetic" && offer.previewSlot && offer.previewStyleKey) {
                           setTryOn({
                             id: offer.offerId,
+                            itemId: offer.itemId,
                             name: offer.title,
                             slot: offer.previewSlot,
                             styleKey: offer.previewStyleKey,
@@ -413,7 +528,9 @@ export function ShopPanel({
                             className="text-[11px] font-bold uppercase"
                             style={{ color: RARITY_COLORS[offer.rarity] }}
                           >
-                            {offer.subtitle}
+                            {offer.kind === "cosmetic" && offer.previewSlot
+                              ? `${RARITY_LABELS[offer.rarity]} · ${slotLabel[offer.previewSlot]}`
+                              : offer.subtitle}
                           </div>
                           {offer.kind === "cosmetic" && offer.previewSlot && offer.previewStyleKey && (
                             <button
@@ -422,6 +539,7 @@ export function ShopPanel({
                                 dragonPixelAudio.playSfx("ui_select", { volume: 0.35 });
                                 setTryOn({
                                   id: offer.offerId,
+                                  itemId: offer.itemId,
                                   name: offer.title,
                                   slot: offer.previewSlot!,
                                   styleKey: offer.previewStyleKey!,
@@ -447,9 +565,21 @@ export function ShopPanel({
                           </span>
                         </div>
                         {offer.purchased ? (
-                          <span className="rounded bg-emerald-600/30 px-2.5 py-1 text-[10px] font-black uppercase text-emerald-300">
-                            {t("owned")}
-                          </span>
+                          <div className="flex items-center gap-1.5">
+                            {catItem && ownedSet.has(catItem.id) && (
+                              <button
+                                type="button"
+                                disabled={busyId !== null}
+                                onClick={() => handleEquip(catItem)}
+                                className="rounded border border-sky-400/60 bg-sky-950/70 px-2 py-1 text-[10px] font-black uppercase text-sky-200 hover:bg-sky-900"
+                              >
+                                {t("shopEquipNow")}
+                              </button>
+                            )}
+                            <span className="rounded bg-emerald-600/30 px-2.5 py-1 text-[10px] font-black uppercase text-emerald-300">
+                              {t("owned")}
+                            </span>
+                          </div>
                         ) : (
                           <button
                             type="button"
@@ -491,7 +621,7 @@ export function ShopPanel({
               </div>
 
               {/* Rarity filter tabs */}
-              <div className="mb-4 flex flex-wrap gap-2">
+              <div className="mb-2.5 flex flex-wrap gap-1.5">
                 {rarityFilters.map((f) => (
                   <button
                     key={f.id}
@@ -506,87 +636,140 @@ export function ShopPanel({
                 ))}
               </div>
 
-              <div className="grid max-h-[480px] gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
-                {items.map((item) => {
-                  const owned = ownedSet.has(item.id);
-                  const canAfford = profile.zeni >= item.price;
-                  const isTrying = tryOn?.id === item.id;
-                  return (
-                    <div
-                      key={item.id}
-                      onMouseEnter={() =>
-                        setTryOn({
-                          id: item.id,
-                          name: item.name,
-                          slot: item.slot,
-                          styleKey: item.styleKey,
-                          color: item.previewColor,
-                          rarity: item.rarity,
-                        })
-                      }
-                      className={`flex flex-col justify-between rounded-xl border-2 bg-slate-900/90 p-3 transition ${
-                        isTrying ? "border-sky-400" : "border-amber-400/50"
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <CosmeticSpritePreview
-                          slot={item.slot}
-                          styleKey={item.styleKey}
-                          primaryColor={item.previewColor}
-                          secondaryColor={item.secondaryColor}
-                          size={64}
-                        />
-                        <div className="min-w-0">
-                          <div className="truncate text-sm font-black text-white">{item.name}</div>
-                          <div
-                            className="text-[11px] font-bold uppercase"
-                            style={{ color: RARITY_COLORS[item.rarity] }}
-                          >
-                            {`${RARITY_LABELS[item.rarity]} · ${item.slot}`}
+              {/* Slot filter + Only unowned toggle */}
+              <div className="mb-4 flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-200">
+                  <Filter className="h-3.5 w-3.5 text-sky-300" />
+                  <select
+                    value={slotFilter}
+                    onChange={(e) => setSlotFilter(e.target.value as "all" | CosmeticSlot)}
+                    className="bg-transparent text-xs font-bold text-white outline-none"
+                  >
+                    <option value="all" className="bg-slate-900">
+                      {t("slotAll")}
+                    </option>
+                    {(Object.keys(slotLabel) as CosmeticSlot[]).map((s) => (
+                      <option key={s} value={s} className="bg-slate-900">
+                        {slotLabel[s]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setOnlyUnowned((v) => !v)}
+                  className={`rounded-lg border px-3 py-1 text-[11px] font-black uppercase transition ${
+                    onlyUnowned
+                      ? "border-emerald-400 bg-emerald-950/70 text-emerald-300"
+                      : "border-slate-700 bg-slate-900 text-slate-300 hover:border-amber-400"
+                  }`}
+                >
+                  {t("shopOnlyUnowned")}
+                </button>
+              </div>
+
+              {items.length === 0 ? (
+                <div className="rounded-xl border border-slate-700 bg-slate-950/70 p-8 text-center text-xs text-slate-400">
+                  {t("shopEmptyFilter")}
+                </div>
+              ) : (
+                <div className="grid max-h-[480px] gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
+                  {items.map((item) => {
+                    const owned = ownedSet.has(item.id);
+                    const canAfford = profile.zeni >= item.price;
+                    const isTrying = tryOn?.id === item.id;
+                    return (
+                      <div
+                        key={item.id}
+                        onMouseEnter={() =>
+                          setTryOn({
+                            id: item.id,
+                            itemId: item.id,
+                            name: item.name,
+                            slot: item.slot,
+                            styleKey: item.styleKey,
+                            color: item.previewColor,
+                            rarity: item.rarity,
+                          })
+                        }
+                        className={`flex flex-col justify-between rounded-xl border-2 bg-slate-900/90 p-3 transition ${
+                          isTrying ? "border-sky-400" : "border-amber-400/50"
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <CosmeticSpritePreview
+                            slot={item.slot}
+                            styleKey={item.styleKey}
+                            primaryColor={item.previewColor}
+                            secondaryColor={item.secondaryColor}
+                            size={64}
+                          />
+                          <div className="min-w-0">
+                            <div className="truncate text-sm font-black text-white">
+                              {item.name}
+                            </div>
+                            <div
+                              className="text-[11px] font-bold uppercase"
+                              style={{ color: RARITY_COLORS[item.rarity] }}
+                            >
+                              {`${RARITY_LABELS[item.rarity]} · ${slotLabel[item.slot]}`}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                dragonPixelAudio.playSfx("ui_select", { volume: 0.35 });
+                                setTryOn({
+                                  id: item.id,
+                                  itemId: item.id,
+                                  name: item.name,
+                                  slot: item.slot,
+                                  styleKey: item.styleKey,
+                                  color: item.previewColor,
+                                  rarity: item.rarity,
+                                });
+                              }}
+                              className="mt-1 inline-flex items-center gap-1 rounded border border-sky-400/60 bg-sky-950/60 px-2 py-0.5 text-[10px] font-bold text-sky-200 hover:bg-sky-900"
+                            >
+                              <Eye className="h-3 w-3" />
+                              {isTrying ? t("shopTryActive") : t("shopTryBtn")}
+                            </button>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              dragonPixelAudio.playSfx("ui_select", { volume: 0.35 });
-                              setTryOn({
-                                id: item.id,
-                                name: item.name,
-                                slot: item.slot,
-                                styleKey: item.styleKey,
-                                color: item.previewColor,
-                                rarity: item.rarity,
-                              });
-                            }}
-                            className="mt-1 inline-flex items-center gap-1 rounded border border-sky-400/60 bg-sky-950/60 px-2 py-0.5 text-[10px] font-bold text-sky-200 hover:bg-sky-900"
-                          >
-                            <Eye className="h-3 w-3" />
-                            {isTrying ? t("shopTryActive") : t("shopTryBtn")}
-                          </button>
+                        </div>
+                        <div className="mt-3 flex items-center justify-between border-t border-slate-800 pt-2">
+                          <span className="text-xs font-black text-amber-300">
+                            {`${item.price} ${t("zeni")}`}
+                          </span>
+                          {owned ? (
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={busyId !== null}
+                                onClick={() => handleEquip(item)}
+                                className="rounded border border-sky-400/60 bg-sky-950/70 px-2 py-1 text-[10px] font-black uppercase text-sky-200 hover:bg-sky-900"
+                              >
+                                {t("shopEquipNow")}
+                              </button>
+                              <span className="rounded bg-emerald-600/30 px-2 py-1 text-[10px] font-black uppercase text-emerald-300">
+                                {t("owned")}
+                              </span>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={busyId !== null || !canAfford}
+                              onClick={() => handleBuy(item)}
+                              className="ra-btn-pill ra-btn-green px-3 py-1 text-[11px] disabled:opacity-40"
+                            >
+                              {busyId === item.id ? "..." : t("buy")}
+                            </button>
+                          )}
                         </div>
                       </div>
-                      <div className="mt-3 flex items-center justify-between border-t border-slate-800 pt-2">
-                        <span className="text-xs font-black text-amber-300">
-                          {`${item.price} ${t("zeni")}`}
-                        </span>
-                        {owned ? (
-                          <span className="rounded bg-emerald-600/30 px-2.5 py-1 text-[10px] font-black uppercase text-emerald-300">
-                            {t("owned")}
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={busyId !== null || !canAfford}
-                            onClick={() => handleBuy(item.id)}
-                            className="ra-btn-pill ra-btn-green px-3 py-1 text-[11px] disabled:opacity-40"
-                          >
-                            {busyId === item.id ? "..." : t("buy")}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>

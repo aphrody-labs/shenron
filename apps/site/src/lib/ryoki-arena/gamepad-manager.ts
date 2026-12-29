@@ -96,7 +96,7 @@ export function formatGamepadButtonIndex(index: number, family: GamepadFamily): 
     playstation: {
       0: "Croix",
       1: "Rond",
-      2: "Carre",
+      2: "Carré",
       3: "Triangle",
       4: "L1",
       5: "R1",

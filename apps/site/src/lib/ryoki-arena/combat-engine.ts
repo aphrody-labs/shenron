@@ -408,7 +408,7 @@ export class RyokiCombatEngine {
           },
           transformation: {
             ...DEFAULT_TRANSFORMATION,
-            name: "Eveil J2",
+            name: "Éveil J2",
             auraColor: "#a855f7",
             hairColor: "#facc15",
           },
@@ -469,8 +469,8 @@ export class RyokiCombatEngine {
         opts.mode === "pvp"
           ? `Duel 1v1 vs ${this.bots[0]?.name ?? "Rival"}`
           : opts.mode === "battle_royale"
-            ? "Battle Royale : enchaine les K.O. pour cumuler les Zeni !"
-            : "Dojo d'Entrainement — Teste clavier & manette librement",
+            ? "Battle Royale : enchaîne les K.O. pour cumuler les Zeni !"
+            : "Dojo d'Entraînement — Teste clavier & manette librement",
       );
     }
 
@@ -625,6 +625,36 @@ export class RyokiCombatEngine {
     }
   }
 
+  public trainingReset(): void {
+    if (this.mode !== "training") return;
+    this.player.hp = this.player.maxHp;
+    this.player.ki = this.player.maxKi;
+    this.player.x = 280;
+    this.player.y = 420;
+    this.player.vx = 0;
+    this.player.vy = 0;
+    this.player.facing = 1;
+    this.player.comboCount = 0;
+    this.player.comboDamage = 0;
+    this.addVfx("vanish", this.player.x, this.player.y - 45, 0.3, 1.0);
+    const dummy = this.bots[0];
+    if (dummy) {
+      dummy.alive = true;
+      dummy.hp = dummy.maxHp;
+      dummy.ki = dummy.maxKi;
+      dummy.x = this.map.width - 280;
+      dummy.y = 420;
+      dummy.vx = 0;
+      dummy.vy = 0;
+      dummy.facing = -1;
+      dummy.state = "idle";
+      this.addVfx("vanish", dummy.x, dummy.y - 45, 0.3, 1.0);
+    }
+    this.addFloat(this.player.x, this.player.y - 105, "DOJO RÉINITIALISÉ", "#38bdf8");
+    dragonPixelAudio.playSfx("teleport", { volume: 0.6 });
+    this.emitHud();
+  }
+
   private getTelemetry(): CombatTelemetry {
     return {
       maxCombo: this.maxComboAchieved,
@@ -699,7 +729,7 @@ export class RyokiCombatEngine {
 
     if (this.phase === "ready") {
       this.readyTimer -= dt;
-      this.koBanner = this.readyTimer > 0.45 ? "PREPARE-TOI..." : "COMBAT !";
+      this.koBanner = this.readyTimer > 0.45 ? "PRÉPARE-TOI..." : "COMBAT !";
       if (this.readyTimer <= 0) {
         this.phase = "fighting";
         this.koBanner = null;
@@ -755,7 +785,7 @@ export class RyokiCombatEngine {
 
     if (this.mode === "training" && this.bots[0] && this.bots[0].hp < this.bots[0].maxHp * 0.25) {
       this.bots[0].hp = this.bots[0].maxHp;
-      this.addFloat(this.bots[0].x, this.bots[0].y - 90, "HP RECHARGE", "#22c55e");
+      this.addFloat(this.bots[0].x, this.bots[0].y - 90, "HP RECHARGÉS", "#22c55e");
     }
 
     this.prevInput = { ...this.input };
@@ -837,7 +867,7 @@ export class RyokiCombatEngine {
           p.vy = 0;
           p.invulnTimer = 0.22;
           this.addVfx("vanish", p.x, p.y - 45, 0.28, 1.0, p.facing);
-          this.addFloat(p.x, p.y - 100, "TELEPORTATION !", "#c084fc");
+          this.addFloat(p.x, p.y - 100, "TÉLÉPORTATION !", "#c084fc");
           dragonPixelAudio.playSfx("teleport", { volume: 0.8 });
           if (padSlot >= 0) sharedGamepadManager.rumble(90, 0.35, 0.45, padSlot);
         } else if (p.ki >= 6) {
@@ -1125,7 +1155,7 @@ export class RyokiCombatEngine {
           kind: "beam",
         });
       }
-      this.addFloat(attacker.x, attacker.y - 115, "TEMPETE METEOR !", "#fde047");
+      this.addFloat(attacker.x, attacker.y - 115, "TEMPÊTE MÉTÉORE !", "#fde047");
     } else {
       this.projectiles.push({
         x: attacker.x + attacker.facing * 54,
@@ -1191,7 +1221,7 @@ export class RyokiCombatEngine {
       target.hp = Math.max(1, target.hp - chip);
       target.vx = knockX * 0.35;
       this.addVfx("hit", target.x, target.y - 48, 0.2, 0.75);
-      this.addFloat(target.x, target.y - 84, `BLOQUE -${chip}`, "#38bdf8");
+      this.addFloat(target.x, target.y - 84, `BLOQUÉ -${chip}`, "#38bdf8");
       dragonPixelAudio.playSfx("block", { volume: 0.65, pitchJitter: 0.06 });
       if (target.isPlayer) sharedGamepadManager.rumble(55, 0.25, 0.25, 0);
       return;
@@ -1212,6 +1242,15 @@ export class RyokiCombatEngine {
     if (attacker.isPlayer && attacker.comboCount > this.maxComboAchieved) {
       this.maxComboAchieved = attacker.comboCount;
     }
+    if (attacker.isPlayer) {
+      if (attacker.comboCount === 5) {
+        this.addFloat(attacker.x, attacker.y - 122, "SUPER COMBO !", "#38bdf8");
+      } else if (attacker.comboCount === 8) {
+        this.addFloat(attacker.x, attacker.y - 122, "HYPER COMBO !", "#facc15");
+      } else if (attacker.comboCount === 12) {
+        this.addFloat(attacker.x, attacker.y - 122, "LÉGENDAIRE !", "#f43f5e");
+      }
+    }
     attacker.ki = Math.min(attacker.maxKi, attacker.ki + (tier === "light" ? 3 : 5));
 
     // Boss Raid Phase 2 Rage trigger at <= 50% HP!
@@ -1222,7 +1261,7 @@ export class RyokiCombatEngine {
       target.invulnTimer = 0.8;
       this.addVfx("explosion", target.x, target.y - 50, 0.55, 1.6);
       this.addFloat(target.x, target.y - 125, "PHASE 2 : RAGE !", "#f43f5e");
-      this.pushFeed(`${target.name} dechaine sa Phase 2 !`);
+      this.pushFeed(`${target.name} déchaîne sa Phase 2 !`);
       this.shake(12, 0.35);
       dragonPixelAudio.playSfx("transform", { volume: 0.9 });
       sharedGamepadManager.rumble(320, 0.7, 0.95, 0);
@@ -1287,8 +1326,8 @@ export class RyokiCombatEngine {
         this.finishMatch("loss");
       } else if (this.mode === "battle_royale") {
         this.phase = "defeat";
-        this.koBanner = `ELIMINE — SERIE MAX : ${this.brStreak}`;
-        this.pushFeed(`Tu es tombe apres ${this.brStreak} K.O. (+${this.brTotalEarned} Zeni)`);
+        this.koBanner = `ÉLIMINÉ — SÉRIE MAX : ${this.brStreak}`;
+        this.pushFeed(`Tu es tombé après ${this.brStreak} K.O. (+${this.brTotalEarned} Zeni)`);
       } else {
         victim.alive = true;
         victim.hp = victim.maxHp;
@@ -1307,7 +1346,7 @@ export class RyokiCombatEngine {
         const reward = battleRoyaleKillReward(this.brStreak);
         this.brTotalEarned += reward;
         this.zeniBalance += reward;
-        this.pushFeed(`K.O. sur ${victim.name} ! Serie x${this.brStreak} (+${reward} Zeni)`);
+        this.pushFeed(`K.O. sur ${victim.name} ! Série x${this.brStreak} (+${reward} Zeni)`);
         this.addFloat(victim.x, victim.y - 110, `+${reward} ZENI`, "#fde047");
         this.callbacks.onBrKill(this.brStreak, reward, victim.name, this.getTelemetry());
       }
@@ -1323,7 +1362,7 @@ export class RyokiCombatEngine {
     if (this.mode === "local_2p") {
       this.koBanner = result === "win" ? "VICTOIRE JOUEUR 1 !" : "VICTOIRE JOUEUR 2 !";
     } else {
-      this.koBanner = result === "win" ? "VICTOIRE K.O. !" : "DEFAITE...";
+      this.koBanner = result === "win" ? "VICTOIRE K.O. !" : "DÉFAITE...";
     }
     const opp = this.bots[0]?.name ?? "Rival";
     this.callbacks.onMatchEnd(result, opp, this.getTelemetry());
@@ -1489,7 +1528,19 @@ export class RyokiCombatEngine {
     f.x += f.vx * dt;
     f.y += f.vy * dt;
 
-    f.x = Math.max(36, Math.min(this.map.width - 36, f.x));
+    // FighterZ-style Wall Bounce on heavy knockback against arena walls
+    if (f.state === "hit" && Math.abs(f.vx) >= 340 && (f.x <= 38 || f.x >= this.map.width - 38)) {
+      f.x = f.x <= 38 ? 42 : this.map.width - 42;
+      f.vx = -f.vx * 0.52;
+      f.vy = -265;
+      f.stateTimer = Math.max(f.stateTimer, 0.34);
+      this.addVfx("hit", f.x, f.y - 46, 0.28, 1.35);
+      this.addFloat(f.x, f.y - 102, "REBOND MUR !", "#38bdf8");
+      this.shake(7, 0.16);
+      dragonPixelAudio.playSfx("hit_heavy", { volume: 0.75 });
+    } else {
+      f.x = Math.max(36, Math.min(this.map.width - 36, f.x));
+    }
     if (f.y < 60) {
       f.y = 60;
       if (f.vy < 0) f.vy = 0;
@@ -1528,8 +1579,43 @@ export class RyokiCombatEngine {
   }
 
   private updateProjectiles(dt: number): void {
+    // Projectile-vs-projectile Ki Clash!
+    const deadIndices = new Set<number>();
+    for (let i = 0; i < this.projectiles.length; i++) {
+      if (deadIndices.has(i)) continue;
+      const a = this.projectiles[i]!;
+      for (let j = i + 1; j < this.projectiles.length; j++) {
+        if (deadIndices.has(j)) continue;
+        const b = this.projectiles[j]!;
+        if (a.ownerId === b.ownerId) continue;
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        if (dist <= a.radius + b.radius) {
+          const cx = (a.x + b.x) * 0.5;
+          const cy = (a.y + b.y) * 0.5;
+          this.addVfx("explosion", cx, cy, 0.35, 1.1);
+          this.addFloat(cx, cy - 30, "CLASH !", "#38bdf8");
+          this.shake(5, 0.14);
+          dragonPixelAudio.playSfx("block_strong", { volume: 0.72 });
+          if (a.damage > b.damage * 1.55) {
+            a.damage *= 0.7;
+            deadIndices.add(j);
+          } else if (b.damage > a.damage * 1.55) {
+            b.damage *= 0.7;
+            deadIndices.add(i);
+            break;
+          } else {
+            deadIndices.add(i);
+            deadIndices.add(j);
+            break;
+          }
+        }
+      }
+    }
+
     const alive: Projectile[] = [];
-    for (const pr of this.projectiles) {
+    for (let idx = 0; idx < this.projectiles.length; idx++) {
+      if (deadIndices.has(idx)) continue;
+      const pr = this.projectiles[idx]!;
       const attacker =
         pr.ownerId === "player" ? this.player : this.bots.find((b) => b.id === pr.ownerId);
       const targets = attacker ? this.opponentsOf(attacker) : [this.player];
@@ -1639,6 +1725,9 @@ export class RyokiCombatEngine {
       invulnBlink: this.player.invulnTimer > 0.25,
       comboStep: this.player.comboStep,
     });
+    if (this.mode === "local_2p" || this.mode === "battle_royale") {
+      this.drawOverheadBar(ctx, this.player);
+    }
 
     for (const pr of this.projectiles) {
       drawKiBlastSprite(ctx, pr.x, pr.y, pr.vx, pr.vy, pr.color, pr.radius, pr.kind, this.elapsed);
@@ -1665,14 +1754,51 @@ export class RyokiCombatEngine {
   }
 
   private drawOverheadBar(ctx: CanvasRenderingContext2D, f: FighterEntity): void {
-    const bw = f.isBoss ? 86 : 64;
-    const bx = f.x - bw / 2;
-    const by = f.y - (f.isBoss ? 136 : 118);
-    ctx.fillStyle = "rgba(2, 6, 23, 0.85)";
-    ctx.fillRect(bx - 1, by - 1, bw + 2, 8);
-    const ratio = Math.max(0, Math.min(1, f.hp / f.maxHp));
-    ctx.fillStyle = f.isBoss ? "#f43f5e" : ratio > 0.45 ? "#22c55e" : ratio > 0.2 ? "#f59e0b" : "#ef4444";
-    ctx.fillRect(bx, by, bw * ratio, 6);
+    const bw = f.isBoss ? 90 : 66;
+    const bx = Math.round(f.x - bw / 2);
+    const by = Math.round(f.y - (f.isBoss ? 142 : 122));
+
+    // Compact fighter tag above the bar (J1 / J2 / Boss / Bot name)
+    const label = f.isPlayer
+      ? this.mode === "local_2p"
+        ? "J1"
+        : f.name
+      : f.isPlayer2
+        ? "J2"
+        : f.name;
+    ctx.save();
+    ctx.font = "900 11px ui-monospace, Consolas, monospace";
+    ctx.textAlign = "center";
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#020617";
+    ctx.strokeText(label, f.x, by - 5);
+    ctx.fillStyle = f.isPlayer
+      ? "#fde047"
+      : f.isPlayer2
+        ? "#38bdf8"
+        : f.isBoss
+          ? "#fb7185"
+          : "#f8fafc";
+    ctx.fillText(label, f.x, by - 5);
+
+    // HP bar + slim Ki bar underneath
+    ctx.fillStyle = "rgba(2, 6, 23, 0.88)";
+    ctx.fillRect(bx - 1, by - 1, bw + 2, 11);
+    const hpRatio = Math.max(0, Math.min(1, f.hp / f.maxHp));
+    ctx.fillStyle = f.isBoss
+      ? "#f43f5e"
+      : f.isPlayer
+        ? "#22c55e"
+        : hpRatio > 0.45
+          ? "#22c55e"
+          : hpRatio > 0.2
+            ? "#f59e0b"
+            : "#ef4444";
+    ctx.fillRect(bx, by, bw * hpRatio, 6);
+    const kiRatio = Math.max(0, Math.min(1, f.ki / f.maxKi));
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(bx, by + 7, bw * kiRatio, 2);
+    ctx.restore();
   }
 
   private emitHud(): void {

@@ -14,12 +14,14 @@ import {
   Music,
   Pause,
   Play,
+  RotateCcw,
   Shield,
   ShoppingBag,
   Skull,
   Sliders,
   Sparkles,
   Swords,
+  Target,
   Trophy,
   UserCog,
   Users,
@@ -58,6 +60,7 @@ import type {
   BossRaidDef,
   CombatHudSnapshot,
   ControlBindings,
+  CosmeticItem,
   GameMode,
   GamepadSnapshot,
   LeaderboardRow,
@@ -116,6 +119,8 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
   const [selectedMode, setSelectedMode] = useState<GameMode>("pvp");
   const [selectedMapId, setSelectedMapId] = useState<MapId>("namek_violet");
   const [selectedBoss, setSelectedBoss] = useState<BossRaidDef>(BOSS_RAIDS[0]!);
+  const [rematchNonce, setRematchNonce] = useState(0);
+  const [lastMatchZeniDelta, setLastMatchZeniDelta] = useState<number | null>(null);
   const [hubPadIdx, setHubPadIdx] = useState<number>(0);
   const [bindings, setBindings] = useState<ControlBindings>(DEFAULT_CONTROL_BINDINGS);
   const [hud, setHud] = useState<CombatHudSnapshot | null>(null);
@@ -133,6 +138,34 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
   const portraitRef = useRef<HTMLCanvasElement | null>(null);
   const combatPortraitRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<RyokiCombatEngine | null>(null);
+
+  const translateApiError = useCallback(
+    (code?: string): string => {
+      switch (code) {
+        case "insufficient_zeni":
+        case "insufficient_ryoki":
+          return t("errInsufficientZeni");
+        case "already_owned":
+        case "already_purchased_today":
+          return t("owned");
+        case "already_claimed":
+          return t("errAlreadyClaimed");
+        case "quest_not_completed":
+          return t("questsInProgress");
+        case "level_too_low":
+          return t("errLevelTooLow");
+        case "no_skill_points":
+          return t("errNoSkillPoints");
+        case "not_unlocked":
+          return t("errNotUnlocked");
+        case "max_level":
+          return t("skillsMax");
+        default:
+          return t("errorGeneric");
+      }
+    },
+    [t],
+  );
 
   const loadProfile = useCallback(async () => {
     setLoading(true);
@@ -280,6 +313,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
 
   useEffect(() => {
     if (screen !== "fight" || !profile) return;
+    setLastMatchZeniDelta(null);
     const map = MAP_BY_ID.get(selectedMapId) ?? ARENA_MAPS[0]!;
     const masteryLvl =
       profile.equippedWeapon !== "none" ? (profile.weaponMastery[profile.equippedWeapon] ?? 0) : 0;
@@ -329,6 +363,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
           if (data.ok && data.profile) {
             setProfile(data.profile);
             const delta = data.zeniDelta ?? data.ryokiDelta ?? 0;
+            setLastMatchZeniDelta(delta);
             const sign = delta >= 0 ? "+" : "";
             setBannerMsg(
               `${sign}${delta} ${t("zeni")} · +${data.xpGained ?? 0} XP · +${data.passXpGained ?? 0} XP Pass`,
@@ -462,7 +497,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
       engine.destroy();
       engineRef.current = null;
     };
-  }, [screen, selectedMapId, selectedMode, selectedBoss, bindings, username, t]);
+  }, [screen, selectedMapId, selectedMode, selectedBoss, rematchNonce, bindings, username, t]);
 
   async function handleSaveCustomization(
     appearance: AppearanceConfig,
@@ -475,9 +510,42 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ appearance, transformation, clanTag, loadout }),
     });
-    const data = await safeJson<{ ok?: boolean; profile?: RyokiProfile }>(res);
-    if (!res.ok || !data.ok || !data.profile) throw new Error(t("errorGeneric"));
+    const data = await safeJson<{ ok?: boolean; error?: string; profile?: RyokiProfile }>(res);
+    if (!res.ok || !data.ok || !data.profile) throw new Error(translateApiError(data.error));
     setProfile(data.profile);
+  }
+
+  async function handleEquipFromShop(item: CosmeticItem) {
+    if (!profile) return;
+    const next = { ...profile.appearance };
+    if (item.slot === "hair") {
+      next.hairStyle = item.styleKey;
+      next.hairColor = item.previewColor;
+    } else if (item.slot === "mask") {
+      next.maskStyle = item.styleKey;
+      next.maskColor = item.previewColor;
+    } else if (item.slot === "top") {
+      next.topStyle = item.styleKey;
+      next.topColor = item.previewColor;
+    } else if (item.slot === "bottom") {
+      next.bottomStyle = item.styleKey;
+      next.bottomColor = item.previewColor;
+    } else if (item.slot === "boots") {
+      next.bootsStyle = item.styleKey;
+      next.bootsColor = item.previewColor;
+    } else if (item.slot === "gloves") {
+      next.glovesStyle = item.styleKey;
+      next.glovesColor = item.previewColor;
+    } else if (item.slot === "back") {
+      next.backStyle = item.styleKey;
+      next.backColor = item.previewColor;
+    } else if (item.slot === "aura") {
+      next.auraStyle = item.styleKey;
+      next.auraColor = item.previewColor;
+    } else if (item.slot === "ki_color") {
+      next.kiBlastColor = item.styleKey;
+    }
+    await handleSaveCustomization(next, profile.transformation, profile.clanTag, profile.loadout);
   }
 
   async function handleBuyCosmetic(itemId: string) {
@@ -488,7 +556,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
     });
     const data = await safeJson<{ ok?: boolean; error?: string; profile?: RyokiProfile }>(res);
     if (!res.ok || !data.ok || !data.profile) {
-      throw new Error(data.error === "already_owned" ? t("owned") : t("errorGeneric"));
+      throw new Error(translateApiError(data.error));
     }
     setProfile(data.profile);
   }
@@ -501,7 +569,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
     });
     const data = await safeJson<{ ok?: boolean; error?: string; profile?: RyokiProfile }>(res);
     if (!res.ok || !data.ok || !data.profile) {
-      throw new Error(data.error === "already_purchased_today" ? t("owned") : t("errorGeneric"));
+      throw new Error(translateApiError(data.error));
     }
     setProfile(data.profile);
   }
@@ -512,9 +580,9 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ kind: "skill_point" }),
     });
-    const data = await safeJson<{ ok?: boolean; profile?: RyokiProfile }>(res);
+    const data = await safeJson<{ ok?: boolean; error?: string; profile?: RyokiProfile }>(res);
     if (!res.ok || !data.ok || !data.profile) {
-      throw new Error(t("errorGeneric"));
+      throw new Error(translateApiError(data.error));
     }
     setProfile(data.profile);
   }
@@ -525,9 +593,9 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    const data = await safeJson<{ ok?: boolean; profile?: RyokiProfile }>(res);
+    const data = await safeJson<{ ok?: boolean; error?: string; profile?: RyokiProfile }>(res);
     if (!res.ok || !data.ok || !data.profile) {
-      throw new Error(t("errorGeneric"));
+      throw new Error(translateApiError(data.error));
     }
     setProfile(data.profile);
   }
@@ -540,11 +608,12 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
     });
     const data = await safeJson<{
       ok?: boolean;
+      error?: string;
       rewardSummary?: string;
       profile?: RyokiProfile;
     }>(res);
     if (!res.ok || !data.ok || !data.profile) {
-      throw new Error(t("errorGeneric"));
+      throw new Error(translateApiError(data.error));
     }
     setProfile(data.profile);
     return data.rewardSummary ?? t("passActive");
@@ -558,11 +627,12 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
     });
     const data = await safeJson<{
       ok?: boolean;
+      error?: string;
       rewardSummary?: string;
       profile?: RyokiProfile;
     }>(res);
     if (!res.ok || !data.ok || !data.profile) {
-      throw new Error(t("errorGeneric"));
+      throw new Error(translateApiError(data.error));
     }
     setProfile(data.profile);
     return data.rewardSummary ?? t("passDone");
@@ -576,12 +646,13 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
     });
     const data = await safeJson<{
       ok?: boolean;
+      error?: string;
       rewardZeni?: number;
       rewardPassXp?: number;
       profile?: RyokiProfile;
     }>(res);
     if (!res.ok || !data.ok || !data.profile) {
-      throw new Error(t("errorGeneric"));
+      throw new Error(translateApiError(data.error));
     }
     setProfile(data.profile);
     return t("questsReward", {
@@ -1027,6 +1098,69 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                   }}
                 />
               </div>
+
+              {/* Quick Daily Missions strip on the Hub */}
+              {profile.dailyQuests && profile.dailyQuests.length > 0 && (
+                <div className="rounded-xl border border-sky-400/50 bg-slate-950/85 p-3">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 text-[11px] font-black uppercase text-sky-300">
+                      <Target className="h-3.5 w-3.5 text-amber-300" />
+                      {t("hubDailyQuestsShort")}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setScreen("pass")}
+                      className="text-[10px] font-bold text-amber-300 underline-offset-2 hover:underline"
+                    >
+                      {t("hubOpenPassQuests")}
+                    </button>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    {profile.dailyQuests.map((q) => {
+                      const canClaim = !q.claimed && q.progress >= q.target;
+                      return (
+                        <div
+                          key={q.questId}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5"
+                        >
+                          <div className="min-w-0">
+                            <div className="truncate text-[11px] font-bold text-white">
+                              {q.title}
+                            </div>
+                            <div className="text-[10px] font-bold text-amber-300">
+                              {`${q.progress}/${q.target} · +${q.rewardZeni} ${t("zeni")}`}
+                            </div>
+                          </div>
+                          {canClaim ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void handleClaimQuest(q.questId)
+                                  .then((msg) => {
+                                    dragonPixelAudio.playSfx("level_up", { volume: 0.75 });
+                                    setBannerMsg(`${q.title} : ${msg}`);
+                                  })
+                                  .catch((err) => {
+                                    setBannerMsg(
+                                      err instanceof Error ? err.message : t("errorGeneric"),
+                                    );
+                                  });
+                              }}
+                              className="ra-btn-pill ra-btn-gold shrink-0 px-2.5 py-0.5 text-[9px]"
+                            >
+                              {t("questsClaim")}
+                            </button>
+                          ) : q.claimed ? (
+                            <span className="shrink-0 text-[9px] font-black uppercase text-emerald-400">
+                              {t("questsClaimed")}
+                            </span>
+                          ) : null}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -1082,6 +1216,10 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
         <CharacterCreator
           profile={profile}
           onSave={handleSaveCustomization}
+          onTestInDojo={() => {
+            setSelectedMode("training");
+            setScreen("fight");
+          }}
           onClose={() => setScreen("hub")}
         />
       )}
@@ -1093,6 +1231,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
           onBuyCosmetic={handleBuyCosmetic}
           onBuyDailyOffer={handleBuyDailyOffer}
           onBuySkillPoint={handleBuySkillPoint}
+          onEquipCosmetic={handleEquipFromShop}
           onClose={() => setScreen("hub")}
         />
       )}
@@ -1245,7 +1384,11 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                     ? t("hudBrStreak", { streak: hud.brStreak, earned: hud.brTotalEarned })
                     : hud.mode === "local_2p"
                       ? t("hudLocal2pInfo")
-                      : hud.mode.toUpperCase()}
+                      : hud.mode === "boss_raid"
+                        ? t("hudModeBoss")
+                        : hud.mode === "training"
+                          ? t("hudModeTraining")
+                          : t("hudModePvp")}
                 </div>
                 {hud.player.comboCount >= 2 && (
                   <div className="mt-0.5 rounded bg-orange-500 px-2 py-0.5 text-[10px] font-black text-slate-950">
@@ -1322,15 +1465,38 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
 
             {(hud?.phase === "paused" || hud?.phase === "victory" || hud?.phase === "defeat") && (
               <div className="absolute inset-0 flex items-center justify-center bg-slate-950/75 p-4">
-                <div className="ra-gold-frame max-w-sm rounded-xl p-6 text-center">
+                <div className="ra-gold-frame max-w-md rounded-xl p-6 text-center">
                   <div className="ra-gold-text text-2xl font-black uppercase">
                     {hud.phase === "paused"
                       ? t("hudPauseTitle")
-                      : hud.phase === "victory"
-                        ? t("hudVictoryTitle")
-                        : t("hudDefeatTitle")}
+                      : hud.mode === "local_2p"
+                        ? hud.phase === "victory"
+                          ? t("hudVictoryP1")
+                          : t("hudVictoryP2")
+                        : hud.phase === "victory"
+                          ? t("hudVictoryTitle")
+                          : t("hudDefeatTitle")}
                   </div>
-                  <div className="mt-4 flex flex-wrap justify-center gap-3">
+
+                  {hud.phase !== "paused" && (
+                    <div className="mt-3 flex flex-wrap justify-center gap-2 text-[11px] font-bold">
+                      <span className="rounded-lg border border-orange-400/50 bg-slate-900 px-2.5 py-1 text-orange-300">
+                        {t("hudSummaryCombo", { count: hud.maxCombo })}
+                      </span>
+                      <span className="rounded-lg border border-emerald-400/50 bg-slate-900 px-2.5 py-1 text-emerald-300">
+                        {t("hudSummaryParry", { count: hud.perfectParries })}
+                      </span>
+                      {lastMatchZeniDelta !== null && (
+                        <span className="rounded-lg border border-amber-400/60 bg-amber-950/50 px-2.5 py-1 text-amber-300">
+                          {t("hudSummaryZeni", {
+                            delta: `${lastMatchZeniDelta >= 0 ? "+" : ""}${lastMatchZeniDelta}`,
+                          })}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="mt-4 flex flex-wrap justify-center gap-2.5">
                     {hud.phase === "paused" && (
                       <button
                         type="button"
@@ -1341,20 +1507,29 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                       </button>
                     )}
                     {hud.phase !== "paused" && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setScreen(selectedMode === "boss_raid" ? "boss_select" : "map_select");
-                        }}
-                        className="ra-btn-pill ra-btn-gold flex items-center gap-1.5 px-5 py-2 text-xs"
-                      >
-                        <MapIcon className="h-4 w-4" /> {t("replay")}
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setRematchNonce((n) => n + 1)}
+                          className="ra-btn-pill ra-btn-green flex items-center gap-1.5 px-4 py-2 text-xs"
+                        >
+                          <RotateCcw className="h-4 w-4" /> {t("hudRematchBtn")}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setScreen(selectedMode === "boss_raid" ? "boss_select" : "map_select");
+                          }}
+                          className="ra-btn-pill ra-btn-gold flex items-center gap-1.5 px-4 py-2 text-xs"
+                        >
+                          <MapIcon className="h-4 w-4" /> {t("hudChangeArenaBtn")}
+                        </button>
+                      </>
                     )}
                     <button
                       type="button"
                       onClick={() => setScreen("hub")}
-                      className="ra-btn-pill ra-btn-silver px-5 py-2 text-xs"
+                      className="ra-btn-pill ra-btn-silver px-4 py-2 text-xs"
                     >
                       {t("hudBackHub")}
                     </button>
@@ -1363,6 +1538,13 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
               </div>
             )}
           </div>
+
+          {/* Live Combat Feed line */}
+          {hud?.lastFeed?.[0] && (
+            <div className="rounded-lg border border-amber-400/40 bg-slate-950/90 px-3 py-1.5 text-center text-xs font-bold text-amber-200">
+              {hud.lastFeed[0]}
+            </div>
+          )}
 
           {/* Dynamic Gamepad / Keyboard Combat Controls Strip */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-700 bg-slate-950/90 px-3 py-2 text-[11px] text-slate-300">
@@ -1387,15 +1569,40 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                 <>
                   <span className="font-black text-amber-300">{t("hudKbPrefix")}</span>
                   <span>{t("hudKbMove")}</span>
-                  <span>{t("hudKbMelee")}</span>
-                  <span>{t("hudKbKiUlt")}</span>
-                  <span>{t("hudKbParry")}</span>
-                  <span>{t("hudKbChargeDash")}</span>
-                  <span>{t("hudKbTransformFly")}</span>
+                  <span>
+                    {`${formatKeyCodeLabel(bindings.keyboard.light)}/${formatKeyCodeLabel(bindings.keyboard.medium)}/${formatKeyCodeLabel(bindings.keyboard.heavy)}`}
+                  </span>
+                  <span>
+                    {t("hudPadKi", { btn: formatKeyCodeLabel(bindings.keyboard.special) })}
+                  </span>
+                  <span>
+                    {t("hudPadUlt", { btn: formatKeyCodeLabel(bindings.keyboard.ultimate) })}
+                  </span>
+                  <span>
+                    {t("hudPadParry", { btn: formatKeyCodeLabel(bindings.keyboard.guard) })}
+                  </span>
+                  <span>
+                    {t("hudPadCharge", { btn: formatKeyCodeLabel(bindings.keyboard.charge) })}
+                  </span>
+                  <span>
+                    {t("hudPadDash", { btn: formatKeyCodeLabel(bindings.keyboard.superDash) })}
+                  </span>
+                  <span>
+                    {t("hudPadTransform", { btn: formatKeyCodeLabel(bindings.keyboard.transform) })}
+                  </span>
                 </>
               )}
             </div>
             <div className="flex items-center gap-2">
+              {selectedMode === "training" && (
+                <button
+                  type="button"
+                  onClick={() => engineRef.current?.trainingReset()}
+                  className="inline-flex items-center gap-1 rounded border border-sky-400/60 bg-sky-950/60 px-2.5 py-1 text-[10px] font-black uppercase text-sky-200 hover:bg-sky-900"
+                >
+                  <RotateCcw className="h-3 w-3" /> {t("hudDojoResetBtn")}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setShowTouch((v) => !v)}

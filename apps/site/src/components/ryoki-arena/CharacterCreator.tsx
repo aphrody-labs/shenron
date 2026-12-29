@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Dices, Flame, RotateCcw, Sparkles } from "lucide-react";
+import { Check, Dices, Flame, Play, RotateCcw, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   BODY_STYLE_OPTIONS,
@@ -47,32 +47,44 @@ interface CharacterCreatorProps {
     clanTag: string,
     loadout: MovesetLoadout,
   ) => Promise<void>;
+  onTestInDojo: () => void;
   onClose: () => void;
 }
 
-const SLOT_BUTTONS: Array<{ slot: CosmeticSlot; label: string }> = [
-  { slot: "hair", label: "Cheveux" },
-  { slot: "mask", label: "Masque" },
-  { slot: "top", label: "Haut / Armure" },
-  { slot: "bottom", label: "Pantalon" },
-  { slot: "boots", label: "Bottes" },
-  { slot: "gloves", label: "Gants" },
-  { slot: "back", label: "Dos / Cape / Ailes" },
-  { slot: "aura", label: "Aura" },
-  { slot: "ki_color", label: "Couleur Ki" },
-];
-
-const PREVIEW_POSES: Array<{ state: FighterAnimState; label: string }> = [
-  { state: "idle", label: "Garde" },
-  { state: "run", label: "Course" },
-  { state: "charge", label: "Charge" },
-  { state: "light", label: "Poing" },
-  { state: "medium", label: "Pied" },
-  { state: "special", label: "Ki" },
-];
-
-export function CharacterCreator({ profile, onSave, onClose }: CharacterCreatorProps) {
+export function CharacterCreator({
+  profile,
+  onSave,
+  onTestInDojo,
+  onClose,
+}: CharacterCreatorProps) {
   const t = useTranslations("ryokiArena");
+
+  const slotButtons: Array<{ slot: CosmeticSlot; label: string }> = useMemo(
+    () => [
+      { slot: "hair", label: t("slotHair") },
+      { slot: "mask", label: t("slotMask") },
+      { slot: "top", label: t("slotTop") },
+      { slot: "bottom", label: t("slotBottom") },
+      { slot: "boots", label: t("slotBoots") },
+      { slot: "gloves", label: t("slotGloves") },
+      { slot: "back", label: t("slotBack") },
+      { slot: "aura", label: t("slotAura") },
+      { slot: "ki_color", label: t("slotKi") },
+    ],
+    [t],
+  );
+
+  const previewPoses: Array<{ state: FighterAnimState; label: string }> = useMemo(
+    () => [
+      { state: "idle", label: t("poseIdle") },
+      { state: "run", label: t("poseRun") },
+      { state: "charge", label: t("poseCharge") },
+      { state: "light", label: t("poseLight") },
+      { state: "medium", label: t("poseMedium") },
+      { state: "special", label: t("poseSpecial") },
+    ],
+    [t],
+  );
   const [tab, setTab] = useState<"base" | "transformation">("base");
   const [slot, setSlot] = useState<CosmeticSlot>("hair");
   const [previewTransformed, setPreviewTransformed] = useState(false);
@@ -266,13 +278,14 @@ export function CharacterCreator({ profile, onSave, onClose }: CharacterCreatorP
     else if (slot === "ki_color") setAppearance((a) => ({ ...a, kiBlastColor: styleKey }));
   }
 
-  async function handleSave() {
+  async function handleSave(andTestDojo = false) {
     setSaving(true);
     setFeedback(null);
     try {
       await onSave(appearance, transformation, clanTag, loadout);
       dragonPixelAudio.playSfx("buy", { volume: 0.65 });
       setFeedback(t("save"));
+      if (andTestDojo) onTestInDojo();
     } catch {
       setFeedback(t("errorGeneric"));
     } finally {
@@ -375,7 +388,7 @@ export function CharacterCreator({ profile, onSave, onClose }: CharacterCreatorP
           />
 
           <div className="mt-2.5 flex flex-wrap justify-center gap-1">
-            {PREVIEW_POSES.map((p) => (
+            {previewPoses.map((p) => (
               <button
                 key={p.state}
                 type="button"
@@ -597,7 +610,7 @@ export function CharacterCreator({ profile, onSave, onClose }: CharacterCreatorP
         <div className="flex flex-col justify-between rounded-xl border-2 border-sky-400/50 bg-slate-950/80 p-3.5">
           <div>
             <div className="mb-3 flex flex-wrap gap-1.5">
-              {SLOT_BUTTONS.filter(
+              {slotButtons.filter(
                 (b) => tab === "base" || b.slot === "hair" || b.slot === "aura",
               ).map((b) => (
                 <button
@@ -707,6 +720,9 @@ export function CharacterCreator({ profile, onSave, onClose }: CharacterCreatorP
                         </option>
                       ))}
                     </select>
+                    <p className="mt-1 text-[10px] text-slate-300">
+                      {SPECIAL_TECHNIQUES.find((s) => s.id === loadout.special1)?.desc}
+                    </p>
                   </label>
                   <label className="block">
                     <span className="text-[10px] font-bold text-sky-300">
@@ -725,6 +741,9 @@ export function CharacterCreator({ profile, onSave, onClose }: CharacterCreatorP
                         </option>
                       ))}
                     </select>
+                    <p className="mt-1 text-[10px] text-slate-300">
+                      {SPECIAL_TECHNIQUES.find((s) => s.id === loadout.special2)?.desc}
+                    </p>
                   </label>
                   <label className="block">
                     <span className="text-[10px] font-bold text-amber-300">
@@ -743,6 +762,9 @@ export function CharacterCreator({ profile, onSave, onClose }: CharacterCreatorP
                         </option>
                       ))}
                     </select>
+                    <p className="mt-1 text-[10px] text-amber-200/80">
+                      {ULTIMATE_TECHNIQUES.find((u) => u.id === loadout.ultimate)?.desc}
+                    </p>
                   </label>
                 </div>
               </div>
@@ -760,7 +782,15 @@ export function CharacterCreator({ profile, onSave, onClose }: CharacterCreatorP
             <button
               type="button"
               disabled={saving}
-              onClick={handleSave}
+              onClick={() => handleSave(true)}
+              className="ra-btn-pill ra-btn-violet flex items-center gap-1.5 px-4 py-2 text-xs disabled:opacity-50"
+            >
+              <Play className="h-3.5 w-3.5" /> {t("creatorTestDojo")}
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => handleSave(false)}
               className="ra-btn-pill ra-btn-green px-6 py-2 text-xs disabled:opacity-50"
             >
               {saving ? t("saving") : t("save")}

@@ -33,7 +33,7 @@ export const PVP_LOSS_NET_DELTA = -PVP_STAKE; // -10 Zeni
 export const TORI_KYO_MIN_LEVEL = 80;
 
 export const BATTLE_PASS_SEASON_ID = "s1_dragon_pixel";
-export const BATTLE_PASS_SEASON_NAME = "Saison 1 : Eveil Dragon Pixel";
+export const BATTLE_PASS_SEASON_NAME = "Saison 1 : Éveil Dragon Pixel";
 export const BATTLE_PASS_MAX_TIER = 20;
 export const BATTLE_PASS_XP_PER_TIER = 150;
 export const BATTLE_PASS_PREMIUM_PRICE = 500;
@@ -52,8 +52,20 @@ export const RARITY_LABELS: Record<RarityTier, string> = {
   commun: "Commun",
   rare: "Rare",
   ultra_rare: "Ultra Rare",
-  legendaire: "Legendaire",
+  legendaire: "Légendaire",
   tori_kyo: "Tori-Kyo",
+};
+
+export const COSMETIC_SLOT_LABELS: Record<CosmeticItem["slot"], string> = {
+  hair: "Cheveux",
+  mask: "Masque",
+  top: "Haut / Armure",
+  bottom: "Pantalon",
+  boots: "Bottes",
+  gloves: "Gants",
+  back: "Dos / Cape / Ailes",
+  aura: "Aura",
+  ki_color: "Couleur Ki",
 };
 
 export const RARITY_COLORS: Record<RarityTier, string> = {
@@ -83,13 +95,13 @@ export function skillPointPurchaseCost(totalAlreadyBought: number): number {
 export const EVOLUTION_TITLES: readonly string[] = [
   "Recrue",
   "Guerrier Z",
-  "Elite Martiale",
+  "Élite Martiale",
   "Super Combattant",
-  "Maitre du Ki",
+  "Maître du Ki",
   "Champion Arena",
-  "Eveil Divin",
+  "Éveil Divin",
   "Souverain Cristal",
-  "Legende Galactique",
+  "Légende Galactique",
   "Transcendant",
   "Tori-Kyo Absolu",
 ] as const;
@@ -120,22 +132,22 @@ export const PASSIVE_SKILLS: readonly {
 }[] = [
   {
     id: "combo_mastery",
-    label: "Maitrise Combo",
-    desc: "+6% degats par niveau sur les enchainements de 3+ coups",
+    label: "Maîtrise Combo",
+    desc: "+6 % dégâts par niveau sur les enchaînements de 3+ coups",
     maxLevel: 10,
     accent: "#fb923c",
   },
   {
     id: "ki_regen",
     label: "Flux de Ki",
-    desc: "+0,6 Ki/s passif en combat et charge acceleree",
+    desc: "+0,6 Ki/s passif en combat et charge accélérée",
     maxLevel: 10,
     accent: "#38bdf8",
   },
   {
     id: "perfect_parry",
     label: "Garde Parfaite",
-    desc: "+4 Ki bonus et contre-etourdissement prolonge sur parade",
+    desc: "+4 Ki bonus et contre-étourdissement prolongé sur parade",
     maxLevel: 10,
     accent: "#22c55e",
   },
@@ -147,23 +159,23 @@ export const SPECIAL_TECHNIQUES: readonly {
   desc: string;
   kiCost: number;
 }[] = [
-  { id: "ki_volley", name: "Salve Ki (x3)", desc: "Rafale de 3 tirs d'energie rapides", kiCost: 8 },
+  { id: "ki_volley", name: "Salve Ki (x3)", desc: "Rafale de 3 tirs d'énergie rapides", kiCost: 8 },
   {
     id: "shuriken_seal",
     name: "Shuriken Sceau",
-    desc: "Projectiles ultra-rapides a longue portee",
+    desc: "Projectiles ultra-rapides à longue portée",
     kiCost: 7,
   },
   {
     id: "rift_wave",
     name: "Onde de Faille",
-    desc: "Large croissant d'energie qui traverse la garde",
+    desc: "Large croissant d'énergie qui brise la garde",
     kiCost: 10,
   },
   {
     id: "spirit_orb",
     name: "Orbe Spirituel",
-    desc: "Sphere d'energie lourde a tete chercheuse lente",
+    desc: "Sphère d'énergie lourde à tête chercheuse lente",
     kiCost: 11,
   },
 ] as const;
@@ -173,16 +185,16 @@ export const ULTIMATE_TECHNIQUES: readonly {
   name: string;
   desc: string;
 }[] = [
-  { id: "hyper_beam", name: "Rayon Hyper Ki", desc: "Faisceau massif brise-garde a haute vitesse" },
+  { id: "hyper_beam", name: "Rayon Hyper Ki", desc: "Faisceau massif brise-garde à haute vitesse" },
   {
     id: "super_nova",
     name: "Super Nova",
-    desc: "Orbe geante explosive a degats de zone massifs",
+    desc: "Orbe géante explosive à dégâts de zone massifs",
   },
   {
     id: "thunder_storm",
-    name: "Tempete Meteor",
-    desc: "Salve de 5 rayons concentres en eventail",
+    name: "Tempête Météore",
+    desc: "Salve de 5 rayons concentrés en éventail",
   },
 ] as const;
 
@@ -339,7 +351,7 @@ export const BASE_SKIN_PRESETS: readonly BaseSkinPreset[] = [
   },
   {
     id: "prince",
-    name: "Elite",
+    name: "Élite",
     bodyStyle: 0,
     faceStyle: 1,
     skinColor: "#fbd3b6",
@@ -424,7 +436,7 @@ export const BASE_SKIN_PRESETS: readonly BaseSkinPreset[] = [
   },
   {
     id: "demon",
-    name: "Demon",
+    name: "Démon",
     bodyStyle: 0,
     faceStyle: 5,
     skinColor: "#f87171",
@@ -467,7 +479,7 @@ export const DEFAULT_APPEARANCE: AppearanceConfig = {
 };
 
 export const DEFAULT_TRANSFORMATION: TransformationConfig = {
-  name: "Super Eveil",
+  name: "Super Éveil",
   hairStyle: "spiky_ascended",
   hairColor: "#facc15",
   irisColor: "#14b8a6",
@@ -490,10 +502,10 @@ export const WEAPON_ORDER: readonly UnlockableWeaponId[] = [
 export const WEAPONS: Record<UnlockableWeaponId, WeaponDefinition> = {
   epee: {
     id: "epee",
-    name: "Epee",
-    shortName: "Epee",
+    name: "Épée",
+    shortName: "Épée",
     description: "Lame lourde du futur : grands arcs tranchants et combo Brise-Garde.",
-    comboName: "Tranche Celeste",
+    comboName: "Tranche Céleste",
     range: 74,
     damageBonus: 1.5,
     speedBonus: 0,
@@ -504,8 +516,8 @@ export const WEAPONS: Record<UnlockableWeaponId, WeaponDefinition> = {
     id: "katana",
     name: "Katana, Shuriken & Kunai (Sceau)",
     shortName: "Katana",
-    description: "Enchainements rapides au sabre, shuriken et kunai a sceau d'energie.",
-    comboName: "Tempete de Sceaux",
+    description: "Enchaînements rapides au sabre, shuriken et kunai à sceau d'énergie.",
+    comboName: "Tempête de Sceaux",
     range: 68,
     damageBonus: 1.1,
     speedBonus: 22,
@@ -518,7 +530,7 @@ export const WEAPONS: Record<UnlockableWeaponId, WeaponDefinition> = {
     id: "pistolet",
     name: "Pistolet Ki",
     shortName: "Pistolet",
-    description: "Tirs rapides concentres en energie a moyenne et longue portee.",
+    description: "Tirs rapides concentrés en énergie à moyenne et longue portée.",
     comboName: "Salve Astrale",
     range: 56,
     damageBonus: 0.9,
@@ -532,8 +544,8 @@ export const WEAPONS: Record<UnlockableWeaponId, WeaponDefinition> = {
     id: "faux",
     name: "Faux",
     shortName: "Faux",
-    description: "Grande portee en croissant d'energie et projection de faille dimensionnelle.",
-    comboName: "Faille Rosee",
+    description: "Grande portée en croissant d'énergie et projection de faille dimensionnelle.",
+    comboName: "Faille Rosée",
     range: 88,
     damageBonus: 2.0,
     speedBonus: -10,
@@ -546,8 +558,8 @@ export const WEAPONS: Record<UnlockableWeaponId, WeaponDefinition> = {
     id: "lance",
     name: "Lance",
     shortName: "Lance",
-    description: "Estoc perforant et controle aerien longue distance.",
-    comboName: "Percee Divine",
+    description: "Estoc perforant et contrôle aérien longue distance.",
+    comboName: "Percée Divine",
     range: 92,
     damageBonus: 1.6,
     speedBonus: 8,
@@ -558,8 +570,8 @@ export const WEAPONS: Record<UnlockableWeaponId, WeaponDefinition> = {
     id: "gants",
     name: "Gants de boxe",
     shortName: "Gants",
-    description: "Rafale de coups rapproches et multiplicateur de combo accelere.",
-    comboName: "Meteore Poings",
+    description: "Rafale de coups rapprochés et multiplicateur de combo accéléré.",
+    comboName: "Météore Poings",
     range: 54,
     damageBonus: 1.3,
     speedBonus: 28,
@@ -571,73 +583,73 @@ export const WEAPONS: Record<UnlockableWeaponId, WeaponDefinition> = {
 export const COSMETIC_CATALOG: readonly CosmeticItem[] = [
   // BASE (free at character creation)
   { id: "hair_spiky_base", slot: "hair", name: "Pointes Classiques", rarity: "base", price: 0, previewColor: "#0f172a", styleKey: "spiky_base" },
-  { id: "hair_spiky_ascended", slot: "hair", name: "Pointes Eveillees", rarity: "base", price: 0, previewColor: "#facc15", styleKey: "spiky_ascended" },
+  { id: "hair_spiky_ascended", slot: "hair", name: "Pointes Éveillées", rarity: "base", price: 0, previewColor: "#facc15", styleKey: "spiky_ascended" },
   { id: "hair_widow", slot: "hair", name: "Coupe Prince", rarity: "base", price: 0, previewColor: "#1e293b", styleKey: "widow" },
-  { id: "hair_bald", slot: "hair", name: "Crane Rase", rarity: "base", price: 0, previewColor: "#f1c27d", styleKey: "bald" },
+  { id: "hair_bald", slot: "hair", name: "Crâne Rasé", rarity: "base", price: 0, previewColor: "#f1c27d", styleKey: "bald" },
   { id: "mask_none", slot: "mask", name: "Sans Masque", rarity: "base", price: 0, previewColor: "#94a3b8", styleKey: "none" },
   { id: "mask_bandana", slot: "mask", name: "Bandeau de Combat", rarity: "base", price: 0, previewColor: "#ef4444", styleKey: "bandana" },
   { id: "top_gi_turtle", slot: "top", name: "Kimono Classique", rarity: "base", price: 0, previewColor: "#f97316", styleKey: "gi_turtle" },
-  { id: "top_tunic_basic", slot: "top", name: "Tunique d'Entrainement", rarity: "base", price: 0, previewColor: "#3b82f6", styleKey: "tunic" },
+  { id: "top_tunic_basic", slot: "top", name: "Tunique d'Entraînement", rarity: "base", price: 0, previewColor: "#3b82f6", styleKey: "tunic" },
   { id: "bottom_pants_gi", slot: "bottom", name: "Pantalon Arts Martiaux", rarity: "base", price: 0, previewColor: "#f97316", styleKey: "pants_gi" },
   { id: "boots_classic", slot: "boots", name: "Bottes Simples", rarity: "base", price: 0, previewColor: "#1d4ed8", styleKey: "boots_classic" },
   { id: "gloves_wrist", slot: "gloves", name: "Poignets Tissus", rarity: "base", price: 0, previewColor: "#1d4ed8", styleKey: "wrist_bands" },
   { id: "back_none", slot: "back", name: "Aucun Accessoire", rarity: "base", price: 0, previewColor: "#64748b", styleKey: "none" },
   { id: "aura_ki", slot: "aura", name: "Aura Ki Basique", rarity: "base", price: 0, previewColor: "#38bdf8", styleKey: "aura_ki" },
-  { id: "ki_gold", slot: "ki_color", name: "Energie Doree", rarity: "base", price: 0, previewColor: "#facc15", styleKey: "#facc15" },
+  { id: "ki_gold", slot: "ki_color", name: "Énergie Dorée", rarity: "base", price: 0, previewColor: "#facc15", styleKey: "#facc15" },
 
   // COMMUN (50 Zeni)
   { id: "hair_ponytail", slot: "hair", name: "Queue de Cheval", rarity: "commun", price: 50, previewColor: "#334155", styleKey: "ponytail" },
-  { id: "mask_scouter", slot: "mask", name: "Detecteur Classique", rarity: "commun", price: 50, previewColor: "#22c55e", styleKey: "scouter" },
-  { id: "top_armor_scout", slot: "top", name: "Armure d'Eclaireur", rarity: "commun", price: 50, previewColor: "#e2e8f0", styleKey: "armor_saiyan" },
-  { id: "bottom_pants_armor", slot: "bottom", name: "Jambieres Tactiques", rarity: "commun", price: 50, previewColor: "#1e293b", styleKey: "pants_armor" },
+  { id: "mask_scouter", slot: "mask", name: "Détecteur Classique", rarity: "commun", price: 50, previewColor: "#22c55e", styleKey: "scouter" },
+  { id: "top_armor_scout", slot: "top", name: "Armure d'Éclaireur", rarity: "commun", price: 50, previewColor: "#e2e8f0", styleKey: "armor_saiyan" },
+  { id: "bottom_pants_armor", slot: "bottom", name: "Jambières Tactiques", rarity: "commun", price: 50, previewColor: "#1e293b", styleKey: "pants_armor" },
   { id: "gloves_tape", slot: "gloves", name: "Bandages Martiaux", rarity: "commun", price: 50, previewColor: "#f8fafc", styleKey: "bandages" },
-  { id: "back_scarf_wind", slot: "back", name: "Echarpe du Vent", rarity: "commun", price: 50, previewColor: "#ef4444", styleKey: "scarf_wind" },
-  { id: "ki_azure", slot: "ki_color", name: "Energie Azur", rarity: "commun", price: 50, previewColor: "#38bdf8", styleKey: "#38bdf8" },
+  { id: "back_scarf_wind", slot: "back", name: "Écharpe du Vent", rarity: "commun", price: 50, previewColor: "#ef4444", styleKey: "scarf_wind" },
+  { id: "ki_azure", slot: "ki_color", name: "Énergie Azur", rarity: "commun", price: 50, previewColor: "#38bdf8", styleKey: "#38bdf8" },
 
   // RARE (100 Zeni)
-  { id: "hair_long_wild", slot: "hair", name: "Criniere Sauvage", rarity: "rare", price: 100, previewColor: "#0f172a", styleKey: "long_wild" },
-  { id: "hair_cyber_crest", slot: "hair", name: "Crete Cyber", rarity: "rare", price: 100, previewColor: "#22d3ee", styleKey: "cyber_crest" },
-  { id: "mask_visor", slot: "mask", name: "Visiere Tactique", rarity: "rare", price: 100, previewColor: "#ef4444", styleKey: "visor" },
+  { id: "hair_long_wild", slot: "hair", name: "Crinière Sauvage", rarity: "rare", price: 100, previewColor: "#0f172a", styleKey: "long_wild" },
+  { id: "hair_cyber_crest", slot: "hair", name: "Crête Cyber", rarity: "rare", price: 100, previewColor: "#22d3ee", styleKey: "cyber_crest" },
+  { id: "mask_visor", slot: "mask", name: "Visière Tactique", rarity: "rare", price: 100, previewColor: "#ef4444", styleKey: "visor" },
   { id: "top_vest_fusion", slot: "top", name: "Gilet de Fusion", rarity: "rare", price: 100, previewColor: "#0f172a", secondaryColor: "#facc15", styleKey: "vest_fusion" },
   { id: "top_crystal_plate", slot: "top", name: "Cuirasse Cristal", rarity: "rare", price: 100, previewColor: "#38bdf8", secondaryColor: "#1e3a8a", styleKey: "crystal_plate" },
   { id: "bottom_pants_royal", slot: "bottom", name: "Pantalon Royal", rarity: "rare", price: 100, previewColor: "#312e81", styleKey: "pants_royal" },
-  { id: "boots_steel", slot: "boots", name: "Bottes Renforcees", rarity: "rare", price: 100, previewColor: "#e2e8f0", styleKey: "boots_armor" },
+  { id: "boots_steel", slot: "boots", name: "Bottes Renforcées", rarity: "rare", price: 100, previewColor: "#e2e8f0", styleKey: "boots_armor" },
   { id: "gloves_steel", slot: "gloves", name: "Gantelets Acier", rarity: "rare", price: 100, previewColor: "#94a3b8", styleKey: "gauntlets_steel" },
   { id: "back_cape_hero", slot: "back", name: "Cape de Guerrier", rarity: "rare", price: 100, previewColor: "#dc2626", styleKey: "cape_hero" },
   { id: "back_sword_sheath", slot: "back", name: "Fourreau Dorsal", rarity: "rare", price: 100, previewColor: "#cbd5e1", styleKey: "sword_sheath" },
   { id: "aura_flame", slot: "aura", name: "Aura Flamme Ardente", rarity: "rare", price: 100, previewColor: "#facc15", styleKey: "aura_flame" },
-  { id: "ki_violet", slot: "ki_color", name: "Energie Namek Violet", rarity: "rare", price: 100, previewColor: "#a855f7", styleKey: "#a855f7" },
+  { id: "ki_violet", slot: "ki_color", name: "Énergie Namek Violet", rarity: "rare", price: 100, previewColor: "#a855f7", styleKey: "#a855f7" },
 
   // ULTRA RARE (500 Zeni)
   { id: "hair_ssj3", slot: "hair", name: "Chevelure Cascade", rarity: "ultra_rare", price: 500, previewColor: "#facc15", styleKey: "cascade" },
-  { id: "hair_flame_crown", slot: "hair", name: "Couronne Ardent", rarity: "ultra_rare", price: 500, previewColor: "#f97316", styleKey: "flame_crown" },
+  { id: "hair_flame_crown", slot: "hair", name: "Couronne Ardente", rarity: "ultra_rare", price: 500, previewColor: "#f97316", styleKey: "flame_crown" },
   { id: "mask_shadow", slot: "mask", name: "Masque de l'Ombre", rarity: "ultra_rare", price: 500, previewColor: "#0f172a", secondaryColor: "#ec4899", styleKey: "shadow_mask" },
   { id: "mask_dragon_fang", slot: "mask", name: "Crocs du Dragon", rarity: "ultra_rare", price: 500, previewColor: "#f59e0b", secondaryColor: "#7c2d12", styleKey: "dragon_fang" },
   { id: "top_royal_cape", slot: "top", name: "Armure & Cape Royale", rarity: "ultra_rare", price: 500, previewColor: "#f8fafc", secondaryColor: "#dc2626", styleKey: "royal_cape" },
   { id: "bottom_pants_shadow", slot: "bottom", name: "Pantalon de l'Ombre", rarity: "ultra_rare", price: 500, previewColor: "#111827", styleKey: "pants_shadow" },
   { id: "boots_cyber", slot: "boots", name: "Bottes Cyber-Ki", rarity: "ultra_rare", price: 500, previewColor: "#06b6d4", styleKey: "boots_cyber" },
-  { id: "back_wings_energy", slot: "back", name: "Ailes d'Energie", rarity: "ultra_rare", price: 500, previewColor: "#38bdf8", secondaryColor: "#c084fc", styleKey: "wings_energy" },
-  { id: "aura_lightning", slot: "aura", name: "Aura Eclairs", rarity: "ultra_rare", price: 500, previewColor: "#60a5fa", styleKey: "aura_lightning" },
-  { id: "ki_rose", slot: "ki_color", name: "Energie Rosee", rarity: "ultra_rare", price: 500, previewColor: "#ec4899", styleKey: "#ec4899" },
+  { id: "back_wings_energy", slot: "back", name: "Ailes d'Énergie", rarity: "ultra_rare", price: 500, previewColor: "#38bdf8", secondaryColor: "#c084fc", styleKey: "wings_energy" },
+  { id: "aura_lightning", slot: "aura", name: "Aura Éclairs", rarity: "ultra_rare", price: 500, previewColor: "#60a5fa", styleKey: "aura_lightning" },
+  { id: "ki_rose", slot: "ki_color", name: "Énergie Rosée", rarity: "ultra_rare", price: 500, previewColor: "#ec4899", styleKey: "#ec4899" },
 
   // LEGENDAIRE (1 000 Zeni)
   { id: "hair_divine_spike", slot: "hair", name: "Couronne Divine", rarity: "legendaire", price: 1000, previewColor: "#f43f5e", styleKey: "divine_spike" },
-  { id: "mask_oni", slot: "mask", name: "Masque Demoniaque", rarity: "legendaire", price: 1000, previewColor: "#111827", secondaryColor: "#f59e0b", styleKey: "oni_mask" },
-  { id: "mask_cyber_helm", slot: "mask", name: "Casque Neo-Saiyan", rarity: "legendaire", price: 1000, previewColor: "#f8fafc", secondaryColor: "#38bdf8", styleKey: "cyber_helm" },
+  { id: "mask_oni", slot: "mask", name: "Masque Démoniaque", rarity: "legendaire", price: 1000, previewColor: "#111827", secondaryColor: "#f59e0b", styleKey: "oni_mask" },
+  { id: "mask_cyber_helm", slot: "mask", name: "Casque Néo-Saiyan", rarity: "legendaire", price: 1000, previewColor: "#f8fafc", secondaryColor: "#38bdf8", styleKey: "cyber_helm" },
   { id: "top_god_robe", slot: "top", name: "Tenue du Dieu", rarity: "legendaire", price: 1000, previewColor: "#312e81", secondaryColor: "#facc15", styleKey: "god_robe" },
   { id: "boots_divine", slot: "boots", name: "Bottes Divines", rarity: "legendaire", price: 1000, previewColor: "#facc15", styleKey: "boots_divine" },
   { id: "gloves_divine", slot: "gloves", name: "Gantelets Divins", rarity: "legendaire", price: 1000, previewColor: "#facc15", styleKey: "gauntlets_divine" },
   { id: "back_wings_dragon", slot: "back", name: "Ailes de Dragon", rarity: "legendaire", price: 1000, previewColor: "#f59e0b", secondaryColor: "#dc2626", styleKey: "wings_dragon" },
   { id: "back_halo_divine", slot: "back", name: "Halo Divin", rarity: "legendaire", price: 1000, previewColor: "#fde047", styleKey: "halo_divine" },
   { id: "aura_galaxy", slot: "aura", name: "Aura Cosmique", rarity: "legendaire", price: 1000, previewColor: "#c084fc", styleKey: "aura_galaxy" },
-  { id: "ki_crimson", slot: "ki_color", name: "Energie Ecarlate", rarity: "legendaire", price: 1000, previewColor: "#ef4444", styleKey: "#ef4444" },
+  { id: "ki_crimson", slot: "ki_color", name: "Énergie Écarlate", rarity: "legendaire", price: 1000, previewColor: "#ef4444", styleKey: "#ef4444" },
 
   // TORI-KYO (10 000 Zeni)
   { id: "hair_torikyo", slot: "hair", name: "Chevelure Tori-Kyo", rarity: "tori_kyo", price: 10000, previewColor: "#f8fafc", secondaryColor: "#f43f5e", styleKey: "torikyo" },
   { id: "top_torikyo_mantle", slot: "top", name: "Manteau Tori-Kyo", rarity: "tori_kyo", price: 10000, previewColor: "#0f172a", secondaryColor: "#facc15", styleKey: "torikyo_mantle" },
-  { id: "back_mantle_supreme", slot: "back", name: "Manteau Dragon Supreme", rarity: "tori_kyo", price: 10000, previewColor: "#f43f5e", secondaryColor: "#fde047", styleKey: "mantle_supreme" },
-  { id: "aura_torikyo", slot: "aura", name: "Aura Tori-Kyo Supreme", rarity: "tori_kyo", price: 10000, previewColor: "#f43f5e", styleKey: "aura_torikyo" },
-  { id: "ki_torikyo", slot: "ki_color", name: "Energie Tori-Kyo", rarity: "tori_kyo", price: 10000, previewColor: "#f8fafc", styleKey: "#f8fafc" },
+  { id: "back_mantle_supreme", slot: "back", name: "Manteau Dragon Suprême", rarity: "tori_kyo", price: 10000, previewColor: "#f43f5e", secondaryColor: "#fde047", styleKey: "mantle_supreme" },
+  { id: "aura_torikyo", slot: "aura", name: "Aura Tori-Kyo Suprême", rarity: "tori_kyo", price: 10000, previewColor: "#f43f5e", styleKey: "aura_torikyo" },
+  { id: "ki_torikyo", slot: "ki_color", name: "Énergie Tori-Kyo", rarity: "tori_kyo", price: 10000, previewColor: "#f8fafc", styleKey: "#f8fafc" },
 ] as const;
 
 export const COSMETIC_BY_ID = new Map(COSMETIC_CATALOG.map((c) => [c.id, c]));
@@ -649,19 +661,19 @@ export const SKILL_SLOTS: readonly {
   accent: string;
   minLevel?: number;
 }[] = [
-  { id: "vitesse", label: "Vitesse", shortDesc: "+1 Vitesse (debloque le Sprint Max au niv. 2)", accent: "#38bdf8" },
-  { id: "force", label: "Force", shortDesc: "+0,25 Force par achat (degats hors combo)", accent: "#f97316" },
-  { id: "ki", label: "Ki", shortDesc: "+5 Ki max (speciaux, vol & ultimes)", accent: "#facc15" },
+  { id: "vitesse", label: "Vitesse", shortDesc: "+1 Vitesse (débloque le Sprint Max au niv. 2)", accent: "#38bdf8" },
+  { id: "force", label: "Force", shortDesc: "+0,25 Force par achat (dégâts hors combo)", accent: "#f97316" },
+  { id: "ki", label: "Ki", shortDesc: "+5 Ki max (spéciaux, vol & ultimes)", accent: "#facc15" },
   { id: "hp", label: "HP", shortDesc: "1 Rune de vie (+10 HP max)", accent: "#22c55e" },
-  { id: "armes", label: "Armes", shortDesc: "Debloque & maitrise les 6 armes et combos", accent: "#a855f7" },
-  { id: "tori_kyo", label: "Tori-Kyo", shortDesc: "Eveil ultime (disponible au niv. 80)", accent: "#f43f5e", minLevel: TORI_KYO_MIN_LEVEL },
+  { id: "armes", label: "Armes", shortDesc: "Débloque & maîtrise les 6 armes et combos", accent: "#a855f7" },
+  { id: "tori_kyo", label: "Tori-Kyo", shortDesc: "Éveil ultime (disponible au niv. 80)", accent: "#f43f5e", minLevel: TORI_KYO_MIN_LEVEL },
 ] as const;
 
 export const ARENA_MAPS: readonly ArenaMapDef[] = [
   {
     id: "namek_violet",
     name: "Namek Violet",
-    subtitle: "Plaines cristallines et plateaux celestes",
+    subtitle: "Plaines cristallines et plateaux célestes",
     rewardLabel: "Zeni x1",
     maxPlayers: 10,
     width: 1280,
@@ -714,8 +726,8 @@ export const ARENA_MAPS: readonly ArenaMapDef[] = [
   },
   {
     id: "dojo_celeste",
-    name: "Foret Crepuscule",
-    subtitle: "Clairiere nocturne et dalles antiques",
+    name: "Forêt Crépuscule",
+    subtitle: "Clairière nocturne et dalles antiques",
     rewardLabel: "Zeni x1",
     maxPlayers: 8,
     width: 1280,
@@ -737,8 +749,8 @@ export const ARENA_MAPS: readonly ArenaMapDef[] = [
   },
   {
     id: "bamboo_forest",
-    name: "Foret de Bambou",
-    subtitle: "Arene Dragon Heroes aux rochers moussus",
+    name: "Forêt de Bambou",
+    subtitle: "Arène Dragon Heroes aux rochers moussus",
     rewardLabel: "Zeni x1",
     maxPlayers: 10,
     width: 1280,
@@ -762,8 +774,8 @@ export const ARENA_MAPS: readonly ArenaMapDef[] = [
   },
   {
     id: "snow_peak",
-    name: "Pic Glace",
-    subtitle: "Sommet enneige de Crystalverse",
+    name: "Pic Glacé",
+    subtitle: "Sommet enneigé de Crystalverse",
     rewardLabel: "Zeni x1",
     maxPlayers: 8,
     width: 1280,
@@ -785,7 +797,7 @@ export const ARENA_MAPS: readonly ArenaMapDef[] = [
   },
   {
     id: "emerald_forest",
-    name: "Vallee Emeraude",
+    name: "Vallée Émeraude",
     subtitle: "Plaines verdoyantes pour duels rapides",
     rewardLabel: "Zeni x1",
     maxPlayers: 10,
@@ -814,7 +826,7 @@ export const BOSS_RAIDS: readonly BossRaidDef[] = [
   {
     id: "boss_neff",
     name: "Neff",
-    title: "Gardien de la Vallee",
+    title: "Gardien de la Vallée",
     difficulty: "Normal",
     portraitKey: "neff",
     mapId: "emerald_forest",
@@ -854,7 +866,7 @@ export const BOSS_RAIDS: readonly BossRaidDef[] = [
   {
     id: "boss_inazuma",
     name: "Inazuma",
-    title: "Foudre du Pic Glace",
+    title: "Foudre du Pic Glacé",
     difficulty: "Extreme",
     portraitKey: "inazuma",
     mapId: "snow_peak",
@@ -916,25 +928,25 @@ export const BOSS_RAIDS: readonly BossRaidDef[] = [
 export const BOSS_BY_ID = new Map(BOSS_RAIDS.map((b) => [b.id, b]));
 
 export const BATTLE_PASS_TIERS: readonly BattlePassTierDef[] = [
-  { tier: 1, xpRequired: 150, freeReward: { kind: "zeni", amount: 50, label: "+50 Zeni" }, premiumReward: { kind: "cosmetic", itemId: "back_scarf_wind", label: "Echarpe du Vent", portraitKey: "neff" } },
-  { tier: 2, xpRequired: 300, freeReward: { kind: "skill_points", amount: 1, label: "+1 Pt Competence" }, premiumReward: { kind: "zeni", amount: 100, label: "+100 Zeni" } },
-  { tier: 3, xpRequired: 450, freeReward: { kind: "zeni", amount: 60, label: "+60 Zeni" }, premiumReward: { kind: "cosmetic", itemId: "mask_scouter", label: "Detecteur Classique" } },
-  { tier: 4, xpRequired: 600, freeReward: { kind: "zeni", amount: 75, label: "+75 Zeni" }, premiumReward: { kind: "skill_points", amount: 2, label: "+2 Pts Competence" } },
+  { tier: 1, xpRequired: 150, freeReward: { kind: "zeni", amount: 50, label: "+50 Zeni" }, premiumReward: { kind: "cosmetic", itemId: "back_scarf_wind", label: "Écharpe du Vent", portraitKey: "neff" } },
+  { tier: 2, xpRequired: 300, freeReward: { kind: "skill_points", amount: 1, label: "+1 Pt Compétence" }, premiumReward: { kind: "zeni", amount: 100, label: "+100 Zeni" } },
+  { tier: 3, xpRequired: 450, freeReward: { kind: "zeni", amount: 60, label: "+60 Zeni" }, premiumReward: { kind: "cosmetic", itemId: "mask_scouter", label: "Détecteur Classique" } },
+  { tier: 4, xpRequired: 600, freeReward: { kind: "zeni", amount: 75, label: "+75 Zeni" }, premiumReward: { kind: "skill_points", amount: 2, label: "+2 Pts Compétence" } },
   { tier: 5, xpRequired: 750, freeReward: { kind: "cosmetic", itemId: "back_cape_hero", label: "Cape de Guerrier", portraitKey: "bushido" }, premiumReward: { kind: "cosmetic", itemId: "top_crystal_plate", label: "Cuirasse Cristal", portraitKey: "inazuma" } },
   { tier: 6, xpRequired: 900, freeReward: { kind: "zeni", amount: 80, label: "+80 Zeni" }, premiumReward: { kind: "zeni", amount: 140, label: "+140 Zeni" } },
-  { tier: 7, xpRequired: 1050, freeReward: { kind: "skill_points", amount: 1, label: "+1 Pt Competence" }, premiumReward: { kind: "cosmetic", itemId: "hair_cyber_crest", label: "Crete Cyber" } },
+  { tier: 7, xpRequired: 1050, freeReward: { kind: "skill_points", amount: 1, label: "+1 Pt Compétence" }, premiumReward: { kind: "cosmetic", itemId: "hair_cyber_crest", label: "Crête Cyber" } },
   { tier: 8, xpRequired: 1200, freeReward: { kind: "zeni", amount: 100, label: "+100 Zeni" }, premiumReward: { kind: "cosmetic", itemId: "aura_flame", label: "Aura Flamme Ardente" } },
-  { tier: 9, xpRequired: 1350, freeReward: { kind: "skill_points", amount: 1, label: "+1 Pt Competence" }, premiumReward: { kind: "zeni", amount: 160, label: "+160 Zeni" } },
-  { tier: 10, xpRequired: 1500, freeReward: { kind: "cosmetic", itemId: "back_sword_sheath", label: "Fourreau Dorsal", portraitKey: "ray" }, premiumReward: { kind: "cosmetic", itemId: "back_wings_energy", label: "Ailes d'Energie", portraitKey: "dark_neff" } },
-  { tier: 11, xpRequired: 1650, freeReward: { kind: "zeni", amount: 100, label: "+100 Zeni" }, premiumReward: { kind: "skill_points", amount: 2, label: "+2 Pts Competence" } },
-  { tier: 12, xpRequired: 1800, freeReward: { kind: "skill_points", amount: 1, label: "+1 Pt Competence" }, premiumReward: { kind: "cosmetic", itemId: "mask_dragon_fang", label: "Crocs du Dragon" } },
+  { tier: 9, xpRequired: 1350, freeReward: { kind: "skill_points", amount: 1, label: "+1 Pt Compétence" }, premiumReward: { kind: "zeni", amount: 160, label: "+160 Zeni" } },
+  { tier: 10, xpRequired: 1500, freeReward: { kind: "cosmetic", itemId: "back_sword_sheath", label: "Fourreau Dorsal", portraitKey: "ray" }, premiumReward: { kind: "cosmetic", itemId: "back_wings_energy", label: "Ailes d'Énergie", portraitKey: "dark_neff" } },
+  { tier: 11, xpRequired: 1650, freeReward: { kind: "zeni", amount: 100, label: "+100 Zeni" }, premiumReward: { kind: "skill_points", amount: 2, label: "+2 Pts Compétence" } },
+  { tier: 12, xpRequired: 1800, freeReward: { kind: "skill_points", amount: 1, label: "+1 Pt Compétence" }, premiumReward: { kind: "cosmetic", itemId: "mask_dragon_fang", label: "Crocs du Dragon" } },
   { tier: 13, xpRequired: 1950, freeReward: { kind: "zeni", amount: 120, label: "+120 Zeni" }, premiumReward: { kind: "zeni", amount: 200, label: "+200 Zeni" } },
-  { tier: 14, xpRequired: 2100, freeReward: { kind: "skill_points", amount: 2, label: "+2 Pts Competence" }, premiumReward: { kind: "cosmetic", itemId: "boots_cyber", label: "Bottes Cyber-Ki" } },
-  { tier: 15, xpRequired: 2250, freeReward: { kind: "cosmetic", itemId: "aura_lightning", label: "Aura Eclairs" }, premiumReward: { kind: "cosmetic", itemId: "top_royal_cape", label: "Armure & Cape Royale" } },
-  { tier: 16, xpRequired: 2400, freeReward: { kind: "zeni", amount: 150, label: "+150 Zeni" }, premiumReward: { kind: "skill_points", amount: 2, label: "+2 Pts Competence" } },
-  { tier: 17, xpRequired: 2550, freeReward: { kind: "skill_points", amount: 2, label: "+2 Pts Competence" }, premiumReward: { kind: "cosmetic", itemId: "back_halo_divine", label: "Halo Divin" } },
+  { tier: 14, xpRequired: 2100, freeReward: { kind: "skill_points", amount: 2, label: "+2 Pts Compétence" }, premiumReward: { kind: "cosmetic", itemId: "boots_cyber", label: "Bottes Cyber-Ki" } },
+  { tier: 15, xpRequired: 2250, freeReward: { kind: "cosmetic", itemId: "aura_lightning", label: "Aura Éclairs" }, premiumReward: { kind: "cosmetic", itemId: "top_royal_cape", label: "Armure & Cape Royale" } },
+  { tier: 16, xpRequired: 2400, freeReward: { kind: "zeni", amount: 150, label: "+150 Zeni" }, premiumReward: { kind: "skill_points", amount: 2, label: "+2 Pts Compétence" } },
+  { tier: 17, xpRequired: 2550, freeReward: { kind: "skill_points", amount: 2, label: "+2 Pts Compétence" }, premiumReward: { kind: "cosmetic", itemId: "back_halo_divine", label: "Halo Divin" } },
   { tier: 18, xpRequired: 2700, freeReward: { kind: "zeni", amount: 200, label: "+200 Zeni" }, premiumReward: { kind: "cosmetic", itemId: "aura_galaxy", label: "Aura Cosmique" } },
-  { tier: 19, xpRequired: 2850, freeReward: { kind: "skill_points", amount: 2, label: "+2 Pts Competence" }, premiumReward: { kind: "zeni", amount: 350, label: "+350 Zeni" } },
+  { tier: 19, xpRequired: 2850, freeReward: { kind: "skill_points", amount: 2, label: "+2 Pts Compétence" }, premiumReward: { kind: "zeni", amount: 350, label: "+350 Zeni" } },
   { tier: 20, xpRequired: 3000, freeReward: { kind: "cosmetic", itemId: "top_god_robe", label: "Tenue du Dieu", portraitKey: "black_crystal" }, premiumReward: { kind: "cosmetic", itemId: "back_wings_dragon", label: "Ailes de Dragon", portraitKey: "black_crystal" } },
 ] as const;
 
@@ -985,10 +997,10 @@ const DAILY_QUEST_TEMPLATES: readonly {
   rewardPassXp: number;
 }[] = [
   { kind: "pvp_wins", title: "Gagner 1 duel PvP", target: 1, rewardZeni: 75, rewardPassXp: 100 },
-  { kind: "br_kills", title: "Reussir 3 K.O. en Battle Royale", target: 3, rewardZeni: 90, rewardPassXp: 110 },
+  { kind: "br_kills", title: "Réussir 3 K.O. en Battle Royale", target: 3, rewardZeni: 90, rewardPassXp: 110 },
   { kind: "boss_wins", title: "Vaincre 1 Boss Raid", target: 1, rewardZeni: 120, rewardPassXp: 130 },
-  { kind: "perfect_parries", title: "Reussir 2 Parades Parfaites", target: 2, rewardZeni: 85, rewardPassXp: 100 },
-  { kind: "max_combo", title: "Enchainer un combo de 6+ hits", target: 6, rewardZeni: 80, rewardPassXp: 95 },
+  { kind: "perfect_parries", title: "Réussir 2 Parades Parfaites", target: 2, rewardZeni: 85, rewardPassXp: 100 },
+  { kind: "max_combo", title: "Enchaîner un combo de 6+ hits", target: 6, rewardZeni: 80, rewardPassXp: 95 },
 ] as const;
 
 export function buildDailyQuests(
@@ -1055,7 +1067,7 @@ export function buildDailyShopOffers(
       kind: "cosmetic",
       itemId: item.id,
       title: item.name,
-      subtitle: `${RARITY_LABELS[item.rarity]} · ${item.slot}`,
+      subtitle: `${RARITY_LABELS[item.rarity]} · ${COSMETIC_SLOT_LABELS[item.slot]}`,
       rarity: item.rarity,
       originalPrice: item.price,
       price: discountedPrice,
@@ -1072,8 +1084,8 @@ export function buildDailyShopOffers(
   offers.push({
     offerId: spPackId,
     kind: "skill_point_pack",
-    title: "Pack +2 Pts Competence",
-    subtitle: "Offre quotidienne limitee (1/jour)",
+    title: "Pack +2 Pts Compétence",
+    subtitle: "Offre quotidienne limitée (1/jour)",
     rarity: "rare",
     originalPrice: 140,
     price: 95,
@@ -1088,7 +1100,7 @@ export function buildDailyShopOffers(
     offerId: passPackId,
     kind: "pass_xp_pack",
     title: "Boost Pass +300 XP (2 Paliers)",
-    subtitle: "Accelere ta progression Saison 1 (1/jour)",
+    subtitle: "Accélère ta progression Saison 1 (1/jour)",
     rarity: "ultra_rare",
     originalPrice: 180,
     price: 120,

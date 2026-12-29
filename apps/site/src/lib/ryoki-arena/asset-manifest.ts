@@ -63,17 +63,17 @@ export function fighterLayerUrl(pose: SpritePoseKey, layer: SpriteLayerKey): str
  * Verified non-empty face/eye frame indices from `face.png` and `pup.png`.
  */
 export const FACE_STYLE_FRAMES: readonly { id: number; label: string; frame: number }[] = [
-  { id: 0, label: "Determine", frame: 2 },
+  { id: 0, label: "Déterminé", frame: 2 },
   { id: 1, label: "Fier", frame: 3 },
-  { id: 2, label: "Feroce", frame: 4 },
+  { id: 2, label: "Féroce", frame: 4 },
   { id: 3, label: "Serein", frame: 6 },
   { id: 4, label: "Souriant", frame: 9 },
   { id: 5, label: "Ombre", frame: 21 },
 ] as const;
 
 export const BODY_STYLE_OPTIONS: readonly { id: 0 | 1 | 2; label: string }[] = [
-  { id: 0, label: "Athletique" },
-  { id: 1, label: "Elance" },
+  { id: 0, label: "Athlétique" },
+  { id: 1, label: "Élancé" },
   { id: 2, label: "Classique" },
 ] as const;
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { publicShellJourneys } from "../src/lib/shell-nav";
 import { destinationsOf } from "../src/lib/site-map";
@@ -25,6 +25,7 @@ import {
   BATTLE_PASS_XP_PER_TIER,
   BOSS_RAIDS,
   COSMETIC_CATALOG,
+  COSMETIC_SLOT_LABELS,
   DAILY_LOGIN_REWARD,
   PASSIVE_SKILLS,
   PVP_LOSS_NET_DELTA,
@@ -133,7 +134,7 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
     expect(upgraded.canMaxSprint).toBe(true);
     expect(upgraded.comboDamageBonusPct).toBe(18);
     expect(upgraded.parryBonusKi).toBe(28);
-    expect(evolutionRankTitle(2)).toBe("Elite Martiale");
+    expect(evolutionRankTitle(2)).toBe("Élite Martiale");
     expect(evolutionUpgradeCost(0)).toBe(150);
     expect(evolutionMinLevel(0)).toBe(2);
     expect(PASSIVE_SKILLS.length).toBe(3);
@@ -199,7 +200,7 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
     );
     expect(detectGamepadFamily("Nintendo Switch Pro Controller (057e)")).toBe("nintendo");
     expect(detectGamepadFamily("USB Gamepad")).toBe("generic");
-    expect(gamepadButtonLabels("playstation").light).toBe("Carre");
+    expect(gamepadButtonLabels("playstation").light).toBe("Carré");
     expect(gamepadButtonLabels("xbox").light).toBe("X");
   });
 
@@ -335,5 +336,47 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
     expect(BINDABLE_ACTION_LIST.length).toBe(10);
     expect(DEFAULT_CONTROL_BINDINGS.keyboard.light).toBe("KeyJ");
     expect(DEFAULT_CONTROL_BINDINGS.gamepad.light).toBe(2);
+  });
+
+  it("validates every Dragon Pixel i18n key, placeholder and clean localized slot labels", () => {
+    expect(Object.keys(COSMETIC_SLOT_LABELS).length).toBe(9);
+    const daily = buildDailyShopOffers("2026-12-29", [], []);
+    for (const offer of daily) {
+      expect(offer.subtitle).not.toMatch(/·\s*(hair|mask|top|bottom|boots|gloves|back|aura|ki_color)\b/);
+    }
+
+    const siteRoot = join(import.meta.dir, "..");
+    const catalogs = {
+      fr: JSON.parse(readFileSync(join(siteRoot, "messages", "fr.json"), "utf8")).ryokiArena as Record<string, string>,
+      en: JSON.parse(readFileSync(join(siteRoot, "messages", "en.json"), "utf8")).ryokiArena as Record<string, string>,
+      ja: JSON.parse(readFileSync(join(siteRoot, "messages", "ja.json"), "utf8")).ryokiArena as Record<string, string>,
+    };
+
+    const compDir = join(siteRoot, "src", "components", "ryoki-arena");
+    const tsxFiles = [
+      join(siteRoot, "src", "app", "dragon-pixel", "page.tsx"),
+      ...readdirSync(compDir)
+        .filter((f) => f.endsWith(".tsx"))
+        .map((f) => join(compDir, f)),
+    ];
+
+    const callRe = /\bt\(\s*"([a-zA-Z0-9_]+)"\s*(?:,\s*\{([^}]*)\})?\s*\)/g;
+    for (const file of tsxFiles) {
+      const src = readFileSync(file, "utf8");
+      let m: RegExpExecArray | null;
+      while ((m = callRe.exec(src)) !== null) {
+        const key = m[1]!;
+        const argObj = m[2] ?? "";
+        for (const lang of ["fr", "en", "ja"] as const) {
+          const val = catalogs[lang][key];
+          expect(typeof val, `${file} missing ${lang}.ryokiArena.${key}`).toBe("string");
+          for (const [, v] of val.matchAll(/\{([a-zA-Z0-9_]+)\}/g)) {
+            expect(new RegExp(`\\b${v}\\b`).test(argObj), `${file} t("${key}") missing {${v}}`).toBe(
+              true,
+            );
+          }
+        }
+      }
+    }
   });
 });
