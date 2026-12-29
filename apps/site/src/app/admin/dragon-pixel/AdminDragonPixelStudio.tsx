@@ -5,10 +5,12 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Check,
   Coins,
+  Cpu,
   Dices,
   ExternalLink,
   Gift,
   Layers,
+  Map as MapIcon,
   Pause,
   Play,
   Plus,
@@ -30,20 +32,33 @@ import {
   effectiveCosmeticPrice,
 } from "@/lib/ryoki-arena/catalog";
 import { preloadDragonPixelAssets } from "@/lib/ryoki-arena/pixel-renderer";
-import type { CosmeticSlot, DragonPixelPromoCode } from "@/lib/ryoki-arena/types";
+import type {
+  ArenaMapDef,
+  CosmeticSlot,
+  CustomAiFighterDef,
+  DragonPixelPromoCode,
+} from "@/lib/ryoki-arena/types";
 import { CosmeticSpritePreview } from "@/components/ryoki-arena/CosmeticSpritePreview";
+import { AdminAiStudioTab } from "./AdminAiStudioTab";
+import { AdminMapEditorTab } from "./AdminMapEditorTab";
 import "@/components/ryoki-arena/ryoki-arena.css";
 
 interface AdminDragonPixelStudioProps {
   initialBaseIds: string[];
   initialPromoCodes: DragonPixelPromoCode[];
+  initialMaps: ArenaMapDef[];
+  initialAis: CustomAiFighterDef[];
 }
 
 const ALL_SLOTS: readonly CosmeticSlot[] = [
   "hair",
+  "hat",
+  "head",
   "mask",
   "top",
   "overtop",
+  "overall",
+  "design",
   "belt",
   "bottom",
   "boots",
@@ -65,9 +80,13 @@ function randomPromoCode(): string {
 export function AdminDragonPixelStudio({
   initialBaseIds,
   initialPromoCodes,
+  initialMaps,
+  initialAis,
 }: AdminDragonPixelStudioProps) {
   const t = useTranslations("ryokiArena");
-  const [tab, setTab] = useState<"base" | "codes">("base");
+  const [tab, setTab] = useState<"base" | "maps" | "ais" | "codes">("base");
+  const [maps, setMaps] = useState<ArenaMapDef[]>(initialMaps);
+  const [ais, setAis] = useState<CustomAiFighterDef[]>(initialAis);
 
   // Base items state
   const [baseIds, setBaseIds] = useState<string[]>(initialBaseIds);
@@ -101,9 +120,13 @@ export function AdminDragonPixelStudio({
   const slotLabel = useMemo(
     (): Record<CosmeticSlot, string> => ({
       hair: t("slotHair"),
+      hat: t("slotHat"),
+      head: t("slotHead"),
       mask: t("slotMask"),
       top: t("slotTop"),
       overtop: t("slotOvertop"),
+      overall: t("slotOverall"),
+      design: t("slotDesign"),
       belt: t("slotBelt"),
       bottom: t("slotBottom"),
       boots: t("slotBoots"),
@@ -310,6 +333,26 @@ export function AdminDragonPixelStudio({
           >
             <Layers className="h-4 w-4" />
             {t("adminDpTabBase", { count: baseIds.length })}
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("maps")}
+            className={`ra-btn-pill inline-flex items-center gap-1.5 px-4 py-2 text-xs ${
+              tab === "maps" ? "ra-btn-gold" : "ra-btn-silver"
+            }`}
+          >
+            <MapIcon className="h-4 w-4" />
+            {t("adminDpTabMaps", { count: maps.length })}
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("ais")}
+            className={`ra-btn-pill inline-flex items-center gap-1.5 px-4 py-2 text-xs ${
+              tab === "ais" ? "ra-btn-gold" : "ra-btn-silver"
+            }`}
+          >
+            <Cpu className="h-4 w-4" />
+            {t("adminDpTabAis", { count: ais.length })}
           </button>
           <button
             type="button"
@@ -520,7 +563,17 @@ export function AdminDragonPixelStudio({
         </div>
       )}
 
-      {/* TAB 2: PROMO / GIFT CODES MANAGER */}
+      {/* TAB 2: VISUAL MAP EDITOR */}
+      {tab === "maps" && (
+        <AdminMapEditorTab maps={maps} onMapsChange={setMaps} onToast={setToast} />
+      )}
+
+      {/* TAB 3: AI FIGHTER & BOSS STUDIO */}
+      {tab === "ais" && (
+        <AdminAiStudioTab ais={ais} onAisChange={setAis} onToast={setToast} />
+      )}
+
+      {/* TAB 4: PROMO / GIFT CODES MANAGER */}
       {tab === "codes" && (
         <div className="grid gap-5 lg:grid-cols-[1.15fr_1fr]">
           {/* Left: Create Code Studio */}

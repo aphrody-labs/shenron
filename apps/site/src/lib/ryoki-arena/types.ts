@@ -4,9 +4,13 @@ export type RarityTier = "base" | "commun" | "rare" | "ultra_rare" | "legendaire
 
 export type CosmeticSlot =
   | "hair"
+  | "hat"
+  | "head"
   | "mask"
   | "top"
   | "overtop"
+  | "overall"
+  | "design"
   | "belt"
   | "bottom"
   | "boots"
@@ -25,7 +29,12 @@ export type MapId =
   | "dojo_celeste"
   | "bamboo_forest"
   | "snow_peak"
-  | "emerald_forest";
+  | "emerald_forest"
+  | "space_arena"
+  | "ruins_city"
+  | "desert_dunes"
+  | "martial_temple"
+  | (string & {});
 
 export type GameMode =
   | "pvp"
@@ -140,17 +149,26 @@ export interface WeaponDefinition {
 export interface AppearanceConfig {
   fighterName: string;
   bodyStyle: 0 | 1 | 2;
+  stanceStyle: 0 | 1 | 2 | 3;
   faceStyle: number;
   skinColor: string;
   irisColor: string;
   hairStyle: string;
   hairColor: string;
+  hatStyle: string;
+  hatColor: string;
+  headStyle: string;
+  headColor: string;
   maskStyle: string;
   maskColor: string;
   topStyle: string;
   topColor: string;
   overtopStyle: string;
   overtopColor: string;
+  overallStyle: string;
+  overallColor: string;
+  designStyle: string;
+  designColor: string;
   beltStyle: string;
   beltColor: string;
   bottomStyle: string;
@@ -290,6 +308,10 @@ export interface RyokiProfile {
   isAdmin: boolean;
   /** Cosmetic item IDs currently configured as free base items by Admin Studio. */
   baseCosmeticIds: string[];
+  /** Live arena maps (built-in + Admin Studio custom/modified maps). */
+  customMaps?: ArenaMapDef[];
+  /** Live custom AI fighters & bosses configured in Admin Studio. */
+  customAis?: CustomAiFighterDef[];
   /** Real Zeni balance synced with the leveling system (`bot.users.zeni` when Discord-linked). */
   zeni: number;
   /** Backwards-compatible alias of `zeni`. */
@@ -347,7 +369,31 @@ export interface PlatformRect {
   w: number;
   h: number;
   isOneWay?: boolean;
+  isBounce?: boolean;
   hasCrystals?: "blue" | "red" | "purple";
+}
+
+export type AiRole = "pvp_bot" | "br_bot" | "boss" | "rival";
+
+export interface CustomAiFighterDef {
+  id: string;
+  name: string;
+  title: string;
+  role: AiRole;
+  /** Tactical intelligence level from 1 (novice) to 10 (Ultra Instinct). */
+  aiLevel: number;
+  hp: number;
+  force: number;
+  speed: number;
+  ki: number;
+  weapon: WeaponId;
+  appearance: AppearanceConfig;
+  transformation: TransformationConfig;
+  loadout: MovesetLoadout;
+  mapId?: MapId;
+  rewardZeni?: number;
+  rewardPassXp?: number;
+  active: boolean;
 }
 
 export interface BrServerRoomSnapshot {

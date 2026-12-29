@@ -7,13 +7,16 @@ import { destinationsOf } from "../src/lib/site-map";
 import {
   AURA_ASSET_URL,
   BGM_URLS,
+  BODY_STYLE_OPTIONS,
   FACE_STYLE_FRAMES,
+  FIGHTER_LAYER_EXCLUDED_FRAMES,
   FIGHTER_LAYER_FRAME_COUNTS,
   HUB_BG_URL,
   MAP_ASSET_URLS,
   RIVAL_PORTRAITS,
   SFX_URLS,
   SPRITE_POSES,
+  STANCE_STYLE_OPTIONS,
   VFX_ASSETS,
   fighterLayerUrl,
   resolveLayerFrame,
@@ -39,6 +42,7 @@ import {
   COSMETIC_SLOT_LABELS,
   DAILY_LOGIN_REWARD,
   DEFAULT_BASE_COSMETIC_IDS,
+  DEFAULT_CUSTOM_AIS,
   PASSIVE_SKILLS,
   PVP_LOSS_NET_DELTA,
   PVP_STAKE,
@@ -65,7 +69,9 @@ import {
   evolutionUpgradeCost,
   getBrServerWorldClock,
   sanitizeAppearance,
+  sanitizeArenaMap,
   sanitizeClanTag,
+  sanitizeCustomAi,
   sanitizeLoadout,
   sanitizeTransformation,
 } from "../src/lib/ryoki-arena/catalog";
@@ -170,13 +176,18 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
     expect(TORI_KYO_MIN_LEVEL).toBe(80);
   });
 
-  it("includes all 6 weapon families and all 6 real-asset arena maps", () => {
+  it("includes all 6 weapon families and all 10 large multi-tier real-asset arena maps", () => {
     expect(WEAPON_ORDER).toEqual(["epee", "katana", "pistolet", "faux", "lance", "gants"]);
-    expect(ARENA_MAPS.length).toBe(6);
-    expect(ARENA_MAPS.some((m) => m.id === "namek_violet")).toBe(true);
-    expect(ARENA_MAPS.some((m) => m.id === "lava_cave")).toBe(true);
-    expect(ARENA_MAPS.some((m) => m.id === "bamboo_forest")).toBe(true);
-    expect(ARENA_MAPS.some((m) => m.id === "snow_peak")).toBe(true);
+    expect(ARENA_MAPS.length).toBe(10);
+    for (const m of ARENA_MAPS) {
+      expect(m.width).toBeGreaterThanOrEqual(1900);
+      expect(m.height).toBeGreaterThanOrEqual(900);
+      expect(m.platforms.length).toBeGreaterThanOrEqual(6);
+    }
+    expect(ARENA_MAPS.some((m) => m.id === "space_arena")).toBe(true);
+    expect(ARENA_MAPS.some((m) => m.id === "ruins_city")).toBe(true);
+    expect(ARENA_MAPS.some((m) => m.id === "desert_dunes")).toBe(true);
+    expect(ARENA_MAPS.some((m) => m.id === "martial_temple")).toBe(true);
   });
 
   it("rotates deterministic Daily Shop offers with discounts and daily packs", () => {
@@ -250,12 +261,18 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
 
     const layers: SpriteLayerKey[] = [
       "body",
+      "body2",
+      "body3",
       "face",
       "pup",
       "hair",
+      "hat",
+      "head",
       "mask",
       "top",
       "overtop",
+      "overall",
+      "design",
       "bottom",
       "belt",
       "arms",
@@ -427,41 +444,74 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
     expect(brRoute).toContain("heartbeatBrServer");
   });
 
-  it("exposes expanded color palettes, all 34 faces, 100% of character texture frames, admin unlock-all & promo code routes", () => {
+  it("exposes expanded color palettes, 3 real physiques, 4 stances, 34 faces, 100% verified clothing frames (no mannequin), custom maps & AI studio", () => {
     expect(SKIN_PALETTE.length).toBeGreaterThanOrEqual(24);
     expect(COLOR_PALETTE.length).toBeGreaterThanOrEqual(48);
+    expect(BODY_STYLE_OPTIONS.length).toBe(3);
+    expect(STANCE_STYLE_OPTIONS.length).toBe(4);
     expect(FACE_STYLE_FRAMES.length).toBe(34);
-    expect(DEFAULT_BASE_COSMETIC_IDS.length).toBeGreaterThanOrEqual(14);
+    expect(DEFAULT_BASE_COSMETIC_IDS.length).toBeGreaterThanOrEqual(18);
+    expect(DEFAULT_CUSTOM_AIS.length).toBeGreaterThanOrEqual(4);
     expect(resolveLayerFrame("frame_42", {})).toBe(42);
 
-    // Every single non-empty frame across all 9 character creation sheets is present in COSMETIC_CATALOG
+    // Every single valid non-empty, non-mannequin frame across all 13 character sheets is present
     for (const [slot, expectedCount] of Object.entries(FIGHTER_LAYER_FRAME_COUNTS)) {
+      const excludedCount =
+        (FIGHTER_LAYER_EXCLUDED_FRAMES[slot as keyof typeof FIGHTER_LAYER_FRAME_COUNTS] ?? [])
+          .length;
       const slotItems = COSMETIC_CATALOG.filter((c) => c.slot === slot);
-      expect(slotItems.length, `slot ${slot} must cover all ${expectedCount} frames`).toBeGreaterThanOrEqual(
-        expectedCount,
-      );
+      expect(
+        slotItems.length,
+        `slot ${slot} must cover all ${expectedCount - excludedCount} verified frames`,
+      ).toBeGreaterThanOrEqual(expectedCount - excludedCount);
     }
+
+    // Verify custom map & AI sanitizers
+    const mapTest = sanitizeArenaMap({
+      id: "arena_test",
+      name: "Arena Test",
+      width: 2100,
+      height: 940,
+      platforms: [{ x: 0, y: 820, w: 2100, h: 120 }],
+    });
+    expect(mapTest?.id).toBe("arena_test");
+    expect(mapTest?.width).toBe(2100);
+
+    const aiTest = sanitizeCustomAi({
+      id: "ai_test",
+      name: "Vegeta IA",
+      role: "boss",
+      aiLevel: 9,
+      hp: 400,
+      force: 5,
+      speed: 6,
+      ki: 50,
+    });
+    expect(aiTest?.aiLevel).toBe(9);
+    expect(aiTest?.hp).toBe(400);
 
     const srcRoot = join(import.meta.dir, "..", "src");
     const dbCore = readFileSync(join(srcRoot, "lib", "ryoki-arena", "db-core.ts"), "utf8");
     expect(dbCore).toContain("roleAdmin");
-    expect(dbCore).toContain("getAdminBaseCosmeticIds");
-    expect(dbCore).toContain("saveAdminBaseCosmeticIds");
+    expect(dbCore).toContain("saveAdminMap");
+    expect(dbCore).toContain("saveAdminAi");
     expect(dbCore).toContain("redeemPromoCode");
 
-    expect(existsSync(join(srcRoot, "app", "api", "ryoki-arena", "redeem", "route.ts"))).toBe(true);
-    expect(existsSync(join(srcRoot, "app", "api", "admin", "dragon-pixel", "route.ts"))).toBe(true);
-    expect(existsSync(join(srcRoot, "app", "admin", "dragon-pixel", "page.tsx"))).toBe(true);
-    expect(
-      existsSync(join(srcRoot, "app", "admin", "dragon-pixel", "AdminDragonPixelStudio.tsx")),
-    ).toBe(true);
+    expect(existsSync(join(srcRoot, "app", "admin", "dragon-pixel", "AdminMapEditorTab.tsx"))).toBe(
+      true,
+    );
+    expect(existsSync(join(srcRoot, "app", "admin", "dragon-pixel", "AdminAiStudioTab.tsx"))).toBe(
+      true,
+    );
   });
 
   it("validates every Dragon Pixel i18n key, placeholder and clean localized slot labels", () => {
-    expect(Object.keys(COSMETIC_SLOT_LABELS).length).toBe(11);
+    expect(Object.keys(COSMETIC_SLOT_LABELS).length).toBe(15);
     const daily = buildDailyShopOffers("2026-12-29", [], []);
     for (const offer of daily) {
-      expect(offer.subtitle).not.toMatch(/·\s*(hair|mask|top|overtop|belt|bottom|boots|gloves|back|aura|ki_color)\b/);
+      expect(offer.subtitle).not.toMatch(
+        /·\s*(hair|hat|head|mask|top|overtop|overall|design|belt|bottom|boots|gloves|back|aura|ki_color)\b/,
+      );
     }
 
     const siteRoot = join(import.meta.dir, "..");
@@ -472,10 +522,12 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
     };
 
     const compDir = join(siteRoot, "src", "components", "ryoki-arena");
+    const adminDir = join(siteRoot, "src", "app", "admin", "dragon-pixel");
     const tsxFiles = [
       join(siteRoot, "src", "app", "dragon-pixel", "page.tsx"),
-      join(siteRoot, "src", "app", "admin", "dragon-pixel", "page.tsx"),
-      join(siteRoot, "src", "app", "admin", "dragon-pixel", "AdminDragonPixelStudio.tsx"),
+      ...readdirSync(adminDir)
+        .filter((f) => f.endsWith(".tsx"))
+        .map((f) => join(adminDir, f)),
       ...readdirSync(compDir)
         .filter((f) => f.endsWith(".tsx"))
         .map((f) => join(compDir, f)),

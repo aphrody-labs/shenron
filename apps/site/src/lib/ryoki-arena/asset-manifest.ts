@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
-import type { MapId, WeaponId } from "./types";
+import type { WeaponId } from "./types";
 
 export type SpritePoseKey =
   | "stand"
+  | "stand1"
+  | "stand2"
+  | "stand3"
   | "walk"
   | "run"
   | "jump"
@@ -16,16 +19,24 @@ export type SpritePoseKey =
   | "kick1"
   | "throw"
   | "hurt"
+  | "hurt_up"
+  | "hurt_down"
   | "fallen";
 
 export type SpriteLayerKey =
   | "body"
+  | "body2"
+  | "body3"
   | "face"
   | "pup"
   | "hair"
+  | "hat"
+  | "head"
   | "mask"
   | "top"
   | "overtop"
+  | "overall"
+  | "design"
   | "bottom"
   | "belt"
   | "arms"
@@ -35,6 +46,9 @@ export type SpriteLayerKey =
 
 export const SPRITE_POSES: readonly SpritePoseKey[] = [
   "stand",
+  "stand1",
+  "stand2",
+  "stand3",
   "walk",
   "run",
   "jump",
@@ -48,6 +62,8 @@ export const SPRITE_POSES: readonly SpritePoseKey[] = [
   "kick1",
   "throw",
   "hurt",
+  "hurt_up",
+  "hurt_down",
   "fallen",
 ] as const;
 
@@ -86,19 +102,61 @@ export const FACE_STYLE_FRAMES: readonly { id: number; label: string; frame: num
 ];
 
 /**
- * Exact verified non-empty frame counts (1..count) for every character creation sprite sheet.
+ * The 3 real WOTU character physiques:
+ * 0 = Athletic (`body.png`), 1 = Bulky/Colossus (`body2.png`), 2 = Slim/Feminine (`body3.png`).
+ */
+export const BODY_STYLE_OPTIONS: readonly {
+  id: 0 | 1 | 2;
+  label: string;
+  desc: string;
+  layer: "body" | "body2" | "body3";
+}[] = [
+  { id: 0, label: "Athlétique", desc: "Carrure équilibrée de combattant Z", layer: "body" },
+  { id: 1, label: "Colosse", desc: "Gabarit massif et musclé", layer: "body2" },
+  { id: 2, label: "Élancé", desc: "Silhouette fine et agile", layer: "body3" },
+] as const;
+
+/**
+ * The 4 real WOTU standing stances (`stand`, `stand1`, `stand2`, `stand3`).
+ */
+export const STANCE_STYLE_OPTIONS: readonly {
+  id: 0 | 1 | 2 | 3;
+  label: string;
+  pose: "stand" | "stand1" | "stand2" | "stand3";
+  bodyFrame: number;
+}[] = [
+  { id: 0, label: "Neutre", pose: "stand", bodyFrame: 0 },
+  { id: 1, label: "Garde Martiale", pose: "stand1", bodyFrame: 1 },
+  { id: 2, label: "Bras Croisés", pose: "stand2", bodyFrame: 2 },
+  { id: 3, label: "Lévitation", pose: "stand3", bodyFrame: 3 },
+] as const;
+
+/**
+ * Exact pixel-verified valid frame max indices (`1..count`) for every character creation sheet.
+ * Frame `0` (empty) and frame `stripLength - 1` (artist reference mannequin outline) are excluded!
  */
 export const FIGHTER_LAYER_FRAME_COUNTS = {
-  hair: 100,
-  mask: 88,
-  top: 20,
-  overtop: 48,
-  belt: 38,
-  bottom: 32,
-  boots: 25,
-  gloves: 39,
-  back: 34,
+  hair: 99,
+  hat: 58,
+  head: 29,
+  mask: 87,
+  top: 19,
+  overtop: 47,
+  overall: 44,
+  design: 18,
+  belt: 37,
+  bottom: 31,
+  boots: 24,
+  gloves: 38,
+  back: 33,
 } as const;
+
+/** Frames proven completely transparent inside a layer's `1..count` range. */
+export const FIGHTER_LAYER_EXCLUDED_FRAMES: Partial<
+  Record<keyof typeof FIGHTER_LAYER_FRAME_COUNTS, readonly number[]>
+> = {
+  head: [20],
+};
 
 export function resolveLayerFrame(
   styleKey: string | undefined,
@@ -114,15 +172,6 @@ export function resolveLayerFrame(
   return fallback;
 }
 
-export const BODY_STYLE_OPTIONS: readonly { id: 0 | 1 | 2; label: string }[] = [
-  { id: 0, label: "Athlétique" },
-  { id: 1, label: "Élancé" },
-  { id: 2, label: "Classique" },
-] as const;
-
-/**
- * Verified non-empty frame indices in the real WOTU `s_plr_custom_*` pixel sheets.
- */
 export const HAIR_FRAME_INDEX: Record<string, number> = {
   spiky_base: 8,
   spiky_ascended: 20,
@@ -230,6 +279,14 @@ export const AURA_ASSET_URL: Record<string, AuraAssetDef> = {
     h: 103,
     additive: true,
   },
+  aura_pulse: {
+    url: "/dragon-pixel/sprites/vfx/aura_3.png",
+    frames: 9,
+    loopFrames: [2, 3, 4],
+    w: 64,
+    h: 64,
+    additive: true,
+  },
   aura_lightning: {
     url: "/dragon-pixel/sprites/vfx/aura_white_4.png",
     frames: 4,
@@ -245,6 +302,22 @@ export const AURA_ASSET_URL: Record<string, AuraAssetDef> = {
     loopFrames: [1, 2, 3, 4, 5],
     w: 120,
     h: 136,
+    additive: true,
+  },
+  aura_berserker: {
+    url: "/dragon-pixel/sprites/vfx/aura_5.png",
+    frames: 9,
+    loopFrames: [1, 2, 3, 4, 5, 6],
+    w: 173,
+    h: 173,
+    additive: true,
+  },
+  aura_god: {
+    url: "/dragon-pixel/sprites/vfx/aura_7.png",
+    frames: 9,
+    loopFrames: [2, 3, 4],
+    w: 180,
+    h: 180,
     additive: true,
   },
   aura_torikyo: {
@@ -263,6 +336,47 @@ export const VFX_ASSETS = {
   chargeDust: { url: "/dragon-pixel/sprites/vfx/charge_dust.png", frames: 11, w: 256, h: 200 },
   guardShield: { url: "/dragon-pixel/sprites/vfx/guard_shield.png", frames: 4, w: 64, h: 64 },
   kiRays: { url: "/dragon-pixel/sprites/vfx/ki_rays.png", frames: 6, w: 32, h: 32 },
+  comboFirePunch1: {
+    url: "/dragon-pixel/sprites/vfx/combofire_punch1.png",
+    frames: 5,
+    w: 96,
+    h: 96,
+  },
+  comboFirePunch2: {
+    url: "/dragon-pixel/sprites/vfx/combofire_punch2.png",
+    frames: 5,
+    w: 96,
+    h: 96,
+  },
+  comboFirePunch3: {
+    url: "/dragon-pixel/sprites/vfx/combofire_punch3.png",
+    frames: 5,
+    w: 96,
+    h: 96,
+  },
+  comboFireKick1: {
+    url: "/dragon-pixel/sprites/vfx/combofire_kick1.png",
+    frames: 5,
+    w: 96,
+    h: 96,
+  },
+  comboGiantPunch: {
+    url: "/dragon-pixel/sprites/vfx/combo_giantpunch.png",
+    frames: 5,
+    w: 120,
+    h: 64,
+  },
+  comboKicks: {
+    url: "/dragon-pixel/sprites/vfx/combokicks.png",
+    frames: 4,
+    w: 64,
+    h: 64,
+  },
+  slashAqua: { url: "/dragon-pixel/sprites/vfx/slash_aqua.png", frames: 6, w: 110, h: 110 },
+  slashPink: { url: "/dragon-pixel/sprites/vfx/slash_pink.png", frames: 6, w: 110, h: 110 },
+  slashGold: { url: "/dragon-pixel/sprites/vfx/slash_gold.png", frames: 6, w: 96, h: 96 },
+  kiWaveBlue: { url: "/dragon-pixel/sprites/vfx/ki_wave_blue.png", frames: 4, w: 96, h: 128 },
+  kiWaveYellow: { url: "/dragon-pixel/sprites/vfx/ki_wave_yellow.png", frames: 4, w: 64, h: 96 },
   kiBlastSheet: {
     url: "/dragon-pixel/sprites/vfx/kiblast_sheet.png",
     cols: 4,
@@ -299,7 +413,7 @@ export const VFX_ASSETS = {
   },
 } as const;
 
-export const MAP_ASSET_URLS: Record<MapId, { bg: string; tile?: string }> = {
+export const MAP_ASSET_URLS: Record<string, { bg: string; tile?: string }> = {
   namek_violet: { bg: "/dragon-pixel/maps/namek_violet.png" },
   lava_cave: {
     bg: "/dragon-pixel/maps/lava_cave.png",
@@ -310,9 +424,54 @@ export const MAP_ASSET_URLS: Record<MapId, { bg: string; tile?: string }> = {
     bg: "/dragon-pixel/maps/bamboo_forest.png",
     tile: "/dragon-pixel/maps/bamboo_tiles.png",
   },
-  snow_peak: { bg: "/dragon-pixel/maps/snow_peak.png" },
+  snow_peak: {
+    bg: "/dragon-pixel/maps/snow_peak.png",
+    tile: "/dragon-pixel/maps/tile_snow.png",
+  },
   emerald_forest: { bg: "/dragon-pixel/maps/emerald_forest.png" },
+  space_arena: {
+    bg: "/dragon-pixel/maps/space_arena.png",
+    tile: "/dragon-pixel/maps/tile_space.png",
+  },
+  ruins_city: {
+    bg: "/dragon-pixel/maps/ruins_city.png",
+    tile: "/dragon-pixel/maps/tile_city.png",
+  },
+  desert_dunes: { bg: "/dragon-pixel/maps/desert_dunes.png" },
+  martial_temple: {
+    bg: "/dragon-pixel/maps/martial_temple.png",
+    tile: "/dragon-pixel/maps/tile_training.png",
+  },
 };
+
+/** All selectable real map backgrounds & tile textures for the Admin Map Editor. */
+export const MAP_BACKGROUND_GALLERY: readonly { label: string; url: string }[] = [
+  { label: "Namek Violet", url: "/dragon-pixel/maps/namek_violet.png" },
+  { label: "Caverne de Lave", url: "/dragon-pixel/maps/lava_cave.png" },
+  { label: "Forêt Crépuscule", url: "/dragon-pixel/maps/dojo_celeste.png" },
+  { label: "Forêt de Bambou", url: "/dragon-pixel/maps/bamboo_forest.png" },
+  { label: "Pic Glacé", url: "/dragon-pixel/maps/snow_peak.png" },
+  { label: "Vallée Émeraude", url: "/dragon-pixel/maps/emerald_forest.png" },
+  { label: "Espace Cosmique", url: "/dragon-pixel/maps/space_arena.png" },
+  { label: "Cité en Ruines", url: "/dragon-pixel/maps/ruins_city.png" },
+  { label: "Désert Aride", url: "/dragon-pixel/maps/desert_dunes.png" },
+  { label: "Temple Martial", url: "/dragon-pixel/maps/martial_temple.png" },
+  { label: "Salle d'Entraînement", url: "/dragon-pixel/maps/training_room.png" },
+  { label: "Ville du Lac", url: "/dragon-pixel/maps/lake_city.png" },
+  { label: "Île Tropicale", url: "/dragon-pixel/maps/beach_island.png" },
+  { label: "Planète Umak", url: "/dragon-pixel/maps/planet_umak.png" },
+  { label: "Super Monde", url: "/dragon-pixel/maps/super_world.png" },
+] as const;
+
+export const MAP_TILE_GALLERY: readonly { label: string; url: string }[] = [
+  { label: "Aucune (Bloc dégradé)", url: "" },
+  { label: "Roche Volcanique", url: "/dragon-pixel/maps/lava_tile.png" },
+  { label: "Pierre & Bambou", url: "/dragon-pixel/maps/bamboo_tiles.png" },
+  { label: "Glace Polaire", url: "/dragon-pixel/maps/tile_snow.png" },
+  { label: "Métal Spatial", url: "/dragon-pixel/maps/tile_space.png" },
+  { label: "Béton Ruines", url: "/dragon-pixel/maps/tile_city.png" },
+  { label: "Dalles Dojo", url: "/dragon-pixel/maps/tile_training.png" },
+] as const;
 
 export const HUB_BG_URL = "/dragon-pixel/maps/hub_bg.png";
 

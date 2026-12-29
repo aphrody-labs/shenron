@@ -1,0 +1,624 @@
+// SPDX-License-Identifier: Apache-2.0
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Layers, Map as MapIcon, Plus, Save, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { MAP_BACKGROUND_GALLERY, MAP_TILE_GALLERY } from "@/lib/ryoki-arena/asset-manifest";
+import { ARENA_MAPS } from "@/lib/ryoki-arena/catalog";
+import {
+  drawArenaBackdrop,
+  drawArenaWorldPlatforms,
+  preloadDragonPixelAssets,
+} from "@/lib/ryoki-arena/pixel-renderer";
+import type { ArenaMapDef, PlatformRect } from "@/lib/ryoki-arena/types";
+
+interface AdminMapEditorTabProps {
+  maps: ArenaMapDef[];
+  onMapsChange: (maps: ArenaMapDef[]) => void;
+  onToast: (msg: string) => void;
+}
+
+const CANVAS_W = 860;
+const CANVAS_H = 440;
+
+function makeBlankMap(): ArenaMapDef {
+  return {
+    id: `custom_map_${Date.now().toString().slice(-4)}`,
+    name: "Nouvelle Arène",
+    subtitle: "Arène créée dans le Studio Admin",
+    rewardLabel: "Zeni x1",
+    maxPlayers: 12,
+    width: 2040,
+    height: 940,
+    skyTop: "#0f172a",
+    skyMid: "#1e3a8a",
+    skyBottom: "#38bdf8",
+    platformMain: "#1e293b",
+    platformEdge: "#38bdf8",
+    accentColor: "#facc15",
+    bgAssetUrl: MAP_BACKGROUND_GALLERY[0]!.url,
+    bgmKey: "battle_1",
+    platforms: [
+      { x: 0, y: 820, w: 2040, h: 120 },
+      { x: 260, y: 650, w: 340, h: 28, isOneWay: true },
+      { x: 1440, y: 650, w: 340, h: 28, isOneWay: true },
+      { x: 820, y: 520, w: 400, h: 28, isOneWay: true },
+    ],
+  };
+}
+
+export function AdminMapEditorTab({ maps, onMapsChange, onToast }: AdminMapEditorTabProps) {
+  const t = useTranslations("ryokiArena");
+  const [draft, setDraft] = useState<ArenaMapDef>(() => ({
+    ...(maps[0] ?? ARENA_MAPS[0]!),
+    platforms: (maps[0] ?? ARENA_MAPS[0]!).platforms.map((p) => ({ ...p })),
+  }));
+  const [selectedPlatIdx, setSelectedPlatIdx] = useState<number>(0);
+  const [drawMode, setDrawMode] = useState<"solid" | "oneway" | "bounce">("oneway");
+  const [dragStart, setDragStart] = useState<{ x: number; y: number } | null>(null);
+  const [dragNow, setDragNow] = useState<{ x: number; y: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    preloadDragonPixelAssets(draft);
+  }, [draft.bgAssetUrl, draft.tileAssetUrl]);
+
+  useEffect(() => {
+    let raf = 0;
+    const start = performance.now();
+    const render = (now: number) => {
+      const c = canvasRef.current;
+      if (c) {
+        const ctx = c.getContext("2d");
+        if (ctx) {
+          const elapsed = (now - start) / 1000;
+          ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+          drawArenaBackdrop(ctx, draft, elapsed, 0, 0, CANVAS_W, CANVAS_H);
+
+          const sx = CANVAS_W / draft.width;
+          const sy = CANVAS_H / draft.height;
+          ctx.save();
+          ctx.scale(sx, sy);
+          drawArenaWorldPlatforms(ctx, draft, elapsed);
+
+          // Highlight selected platform
+          const sel = draft.platforms[selectedPlatIdx];
+          if (sel) {
+            ctx.strokeStyle = "#fde047";
+            ctx.lineWidth = 6;
+            ctx.strokeRect(sel.x, sel.y, sel.w, sel.h);
+          }
+
+          // Live drag rectangle preview
+          if (dragStart && dragNow) {
+            const rx = Math.min(dragStart.x, dragNow.x);
+            const ry = Math.min(dragStart.y, dragNow.y);
+            const rw = Math.max(40, Math.abs(dragNow.x - dragStart.x));
+            const rh = Math.max(20, Math.abs(dragNow.y - dragStart.y));
+            ctx.fillStyle =
+              drawMode === "bounce"
+                ? "rgba(34, 211, 238, 0.45)"
+                : drawMode === "oneway"
+                  ? "rgba(250, 204, 21, 0.35)"
+                  : "rgba(34, 197, 94, 0.4)";
+            ctx.fillRect(rx, ry, rw, rh);
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 4;
+            ctx.strokeRect(rx, ry, rw, rh);
+          }
+          ctx.restore();
+        }
+      }
+      raf = requestAnimationFrame(render);
+    };
+    raf = requestAnimationFrame(render);
+    return () => cancelAnimationFrame(raf);
+  }, [draft, selectedPlatIdx, dragStart, dragNow, drawMode]);
+
+  function clientToWorld(e: React.MouseEvent<HTMLCanvasElement>): { x: number; y: number } {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / Math.max(1, rect.width);
+    const ny = (e.clientY - rect.top) / Math.max(1, rect.height);
+    return {
+      x: Math.max(0, Math.min(draft.width, Math.round((nx * draft.width) / 10) * 10)),
+      y: Math.max(60, Math.min(draft.height, Math.round((ny * draft.height) / 10) * 10)),
+    };
+  }
+
+  function onCanvasMouseDown(e: React.MouseEvent<HTMLCanvasElement>) {
+    const pt = clientToWorld(e);
+    // Check if clicking an existing platform first
+    const hitIdx = draft.platforms.findIndex(
+      (p) => pt.x >= p.x && pt.x <= p.x + p.w && pt.y >= p.y && pt.y <= p.y + p.h,
+    );
+    if (hitIdx >= 0 && !e.shiftKey) {
+      setSelectedPlatIdx(hitIdx);
+      return;
+    }
+    setDragStart(pt);
+    setDragNow(pt);
+  }
+
+  function onCanvasMouseMove(e: React.MouseEvent<HTMLCanvasElement>) {
+    if (!dragStart) return;
+    setDragNow(clientToWorld(e));
+  }
+
+  function onCanvasMouseUp() {
+    if (!dragStart || !dragNow) {
+      setDragStart(null);
+      setDragNow(null);
+      return;
+    }
+    const rx = Math.min(dragStart.x, dragNow.x);
+    const ry = Math.min(dragStart.y, dragNow.y);
+    const rw = Math.abs(dragNow.x - dragStart.x);
+    const rh = Math.abs(dragNow.y - dragStart.y);
+    if (rw >= 35) {
+      const nextPlat: PlatformRect = {
+        x: rx,
+        y: ry,
+        w: Math.max(60, rw),
+        h: drawMode === "solid" ? Math.max(36, rh) : Math.max(24, Math.min(40, rh || 28)),
+        isOneWay: drawMode !== "solid" ? true : undefined,
+        isBounce: drawMode === "bounce" ? true : undefined,
+      };
+      setDraft((d) => {
+        const nextPlats = [...d.platforms, nextPlat];
+        setSelectedPlatIdx(nextPlats.length - 1);
+        return { ...d, platforms: nextPlats };
+      });
+    }
+    setDragStart(null);
+    setDragNow(null);
+  }
+
+  function updateSelectedPlat(patch: Partial<PlatformRect>) {
+    setDraft((d) => ({
+      ...d,
+      platforms: d.platforms.map((p, idx) => (idx === selectedPlatIdx ? { ...p, ...patch } : p)),
+    }));
+  }
+
+  function deleteSelectedPlat() {
+    if (draft.platforms.length <= 1) return;
+    setDraft((d) => {
+      const next = d.platforms.filter((_, idx) => idx !== selectedPlatIdx);
+      setSelectedPlatIdx(Math.max(0, selectedPlatIdx - 1));
+      return { ...d, platforms: next };
+    });
+  }
+
+  async function handleSaveMap() {
+    setBusy(true);
+    try {
+      const res = await fetch("/api/admin/dragon-pixel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "save_map", map: draft }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        map?: ArenaMapDef;
+        maps?: ArenaMapDef[];
+      };
+      if (!res.ok || !data.ok || !data.maps) throw new Error("save_failed");
+      onMapsChange(data.maps);
+      if (data.map) setDraft(data.map);
+      onToast(t("adminDpMapSaved", { name: draft.name }));
+    } catch {
+      onToast(t("errorGeneric"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDeleteMap() {
+    setBusy(true);
+    try {
+      const res = await fetch("/api/admin/dragon-pixel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "delete_map", id: draft.id }),
+      });
+      const data = (await res.json()) as { ok?: boolean; maps?: ArenaMapDef[] };
+      if (!res.ok || !data.ok || !data.maps) throw new Error("delete_failed");
+      onMapsChange(data.maps);
+      const fallback = data.maps[0] ?? ARENA_MAPS[0]!;
+      setDraft({ ...fallback, platforms: fallback.platforms.map((p) => ({ ...p })) });
+      setSelectedPlatIdx(0);
+      onToast(t("adminDpMapDeleted", { name: draft.name }));
+    } catch {
+      onToast(t("errorGeneric"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const selPlat = draft.platforms[selectedPlatIdx] ?? null;
+
+  return (
+    <div className="ra-wotu-studio space-y-5 rounded-2xl p-4 sm:p-6">
+      {/* Header & Map Selector */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="ra-gold-text flex items-center gap-2 text-lg font-black uppercase sm:text-xl">
+            <MapIcon className="h-5 w-5 text-amber-300" />
+            {t("adminDpMapTitle")}
+          </h2>
+          <p className="text-xs text-sky-200">{t("adminDpMapDesc")}</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              const nm = makeBlankMap();
+              setDraft(nm);
+              setSelectedPlatIdx(0);
+            }}
+            className="ra-btn-pill ra-btn-violet inline-flex items-center gap-1.5 px-4 py-1.5 text-xs"
+          >
+            <Plus className="h-4 w-4" />
+            {t("adminDpMapNew")}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void handleSaveMap()}
+            className="ra-btn-pill ra-btn-green inline-flex items-center gap-1.5 px-5 py-1.5 text-xs disabled:opacity-50"
+          >
+            <Save className="h-4 w-4" />
+            {busy ? "..." : t("adminDpMapSave")}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void handleDeleteMap()}
+            className="inline-flex items-center gap-1 rounded-full border border-rose-500/70 bg-rose-950/70 px-3.5 py-1.5 text-xs font-black uppercase text-rose-200 hover:bg-rose-900 disabled:opacity-45"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            {t("adminDpMapDelete")}
+          </button>
+        </div>
+      </div>
+
+      {/* Existing Map Pills */}
+      <div className="flex flex-wrap gap-1.5">
+        {maps.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            onClick={() => {
+              setDraft({ ...m, platforms: m.platforms.map((p) => ({ ...p })) });
+              setSelectedPlatIdx(0);
+            }}
+            className={`rounded-lg border-2 px-3 py-1 text-xs font-black uppercase transition ${
+              draft.id === m.id
+                ? "border-amber-300 bg-amber-400 text-slate-950"
+                : "border-slate-700 bg-slate-950 text-slate-200 hover:border-sky-400"
+            }`}
+          >
+            {t("adminDpMapPill", { name: m.name, width: m.width, height: m.height })}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid gap-5 xl:grid-cols-[1fr_360px]">
+        {/* Interactive Visual Map Canvas */}
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-400/40 bg-slate-950/90 px-3 py-2 text-xs">
+            <span className="font-bold text-amber-200">{t("adminDpMapCanvasHint")}</span>
+            <div className="flex gap-1.5">
+              {(["solid", "oneway", "bounce"] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setDrawMode(mode)}
+                  className={`rounded-md border px-2.5 py-1 text-[10px] font-black uppercase ${
+                    drawMode === mode
+                      ? "border-amber-300 bg-amber-400 text-slate-950"
+                      : "border-slate-700 bg-slate-900 text-slate-200"
+                  }`}
+                >
+                  {mode === "solid"
+                    ? t("adminDpPlatSolid")
+                    : mode === "oneway"
+                      ? t("adminDpPlatOneWay")
+                      : t("adminDpPlatBounce")}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <canvas
+            ref={canvasRef}
+            width={CANVAS_W}
+            height={CANVAS_H}
+            onMouseDown={onCanvasMouseDown}
+            onMouseMove={onCanvasMouseMove}
+            onMouseUp={onCanvasMouseUp}
+            onMouseLeave={onCanvasMouseUp}
+            className="ra-pixel-canvas w-full cursor-crosshair rounded-xl border-2 border-amber-400/70 bg-slate-950 shadow-xl"
+          />
+
+          {/* Selected Platform Inspector */}
+          {selPlat && (
+            <div className="rounded-xl border border-amber-400/50 bg-slate-950/90 p-3.5">
+              <div className="mb-2.5 flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-xs font-black uppercase text-amber-300">
+                  <Layers className="h-4 w-4" />
+                  {t("adminDpPlatSelected", { n: selectedPlatIdx + 1, total: draft.platforms.length })}
+                </span>
+                <button
+                  type="button"
+                  disabled={draft.platforms.length <= 1}
+                  onClick={deleteSelectedPlat}
+                  className="inline-flex items-center gap-1 rounded border border-rose-500/60 bg-rose-950/60 px-2.5 py-1 text-[10px] font-black uppercase text-rose-200 hover:bg-rose-900 disabled:opacity-35"
+                >
+                  <Trash2 className="h-3 w-3" /> {t("adminDpPlatRemove")}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {(["x", "y", "w", "h"] as const).map((field) => (
+                  <label key={field} className="block">
+                    <span className="text-[10px] font-black uppercase text-sky-300">
+                      {field.toUpperCase()}
+                    </span>
+                    <input
+                      type="number"
+                      step={10}
+                      value={selPlat[field]}
+                      onChange={(e) =>
+                        updateSelectedPlat({ [field]: Math.max(0, Number(e.target.value) || 0) })
+                      }
+                      className="mt-0.5 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs font-bold text-white"
+                    />
+                  </label>
+                ))}
+              </div>
+
+              <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 font-bold text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(selPlat.isOneWay)}
+                    onChange={(e) => updateSelectedPlat({ isOneWay: e.target.checked || undefined })}
+                  />
+                  <span>{t("adminDpPlatOneWay")}</span>
+                </label>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 font-bold text-cyan-300">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(selPlat.isBounce)}
+                    onChange={(e) => updateSelectedPlat({ isBounce: e.target.checked || undefined })}
+                  />
+                  <span>{t("adminDpPlatBounce")}</span>
+                </label>
+                <select
+                  value={selPlat.hasCrystals ?? ""}
+                  onChange={(e) =>
+                    updateSelectedPlat({
+                      hasCrystals: (e.target.value || undefined) as PlatformRect["hasCrystals"],
+                    })
+                  }
+                  className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs font-bold text-white"
+                >
+                  <option value="">{t("adminDpCrystalNone")}</option>
+                  <option value="blue">{t("adminDpCrystalBlue")}</option>
+                  <option value="red">{t("adminDpCrystalRed")}</option>
+                  <option value="purple">{t("adminDpCrystalPurple")}</option>
+                </select>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Right: Map Properties Panel */}
+        <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/90 p-4 text-xs">
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <label className="block">
+              <span className="text-[10px] font-black uppercase text-amber-300">
+                {t("adminDpMapIdLabel")}
+              </span>
+              <input
+                type="text"
+                value={draft.id}
+                onChange={(e) =>
+                  setDraft((d) => ({
+                    ...d,
+                    id: e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, "_"),
+                  }))
+                }
+                className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 font-mono text-xs text-amber-200"
+              />
+            </label>
+            <label className="block">
+              <span className="text-[10px] font-black uppercase text-sky-300">
+                {t("adminDpMapNameLabel")}
+              </span>
+              <input
+                type="text"
+                value={draft.name}
+                onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
+                className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white"
+              />
+            </label>
+          </div>
+
+          <label className="block">
+            <span className="text-[10px] font-black uppercase text-sky-300">
+              {t("adminDpDescLabel")}
+            </span>
+            <input
+              type="text"
+              value={draft.subtitle}
+              onChange={(e) => setDraft((d) => ({ ...d, subtitle: e.target.value }))}
+              className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+            />
+          </label>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <label className="block">
+              <span className="text-[10px] font-black uppercase text-sky-300">
+                {t("adminDpMapWidth")}
+              </span>
+              <input
+                type="number"
+                min={1280}
+                max={2800}
+                step={40}
+                value={draft.width}
+                onChange={(e) =>
+                  setDraft((d) => ({
+                    ...d,
+                    width: Math.max(1280, Math.min(2800, Number(e.target.value) || 2000)),
+                  }))
+                }
+                className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white"
+              />
+            </label>
+            <label className="block">
+              <span className="text-[10px] font-black uppercase text-sky-300">
+                {t("adminDpMapHeight")}
+              </span>
+              <input
+                type="number"
+                min={720}
+                max={1300}
+                step={20}
+                value={draft.height}
+                onChange={(e) =>
+                  setDraft((d) => ({
+                    ...d,
+                    height: Math.max(720, Math.min(1300, Number(e.target.value) || 920)),
+                  }))
+                }
+                className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white"
+              />
+            </label>
+          </div>
+
+          <label className="block">
+            <span className="text-[10px] font-black uppercase text-amber-300">
+              {t("adminDpMapBgLabel")}
+            </span>
+            <select
+              value={draft.bgAssetUrl}
+              onChange={(e) => setDraft((d) => ({ ...d, bgAssetUrl: e.target.value }))}
+              className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white"
+            >
+              {MAP_BACKGROUND_GALLERY.map((bg) => (
+                <option key={bg.url} value={bg.url}>
+                  {bg.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="block">
+            <span className="text-[10px] font-black uppercase text-sky-300">
+              {t("adminDpMapTileLabel")}
+            </span>
+            <select
+              value={draft.tileAssetUrl ?? ""}
+              onChange={(e) =>
+                setDraft((d) => ({ ...d, tileAssetUrl: e.target.value || undefined }))
+              }
+              className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white"
+            >
+              {MAP_TILE_GALLERY.map((tl) => (
+                <option key={tl.url || "none"} value={tl.url}>
+                  {tl.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <label className="block">
+              <span className="text-[10px] font-black uppercase text-rose-300">
+                {t("adminDpMapHazardLabel")}
+              </span>
+              <select
+                value={draft.hazardType ?? ""}
+                onChange={(e) => {
+                  const v = e.target.value as "" | "lava" | "void";
+                  setDraft((d) => ({
+                    ...d,
+                    hazardType: v || undefined,
+                    hazardY: v ? d.hazardY ?? d.height - 75 : undefined,
+                  }));
+                }}
+                className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-bold text-white"
+              >
+                <option value="">{t("adminDpHazardNone")}</option>
+                <option value="lava">{t("adminDpHazardLava")}</option>
+                <option value="void">{t("adminDpHazardVoid")}</option>
+              </select>
+            </label>
+
+            <label className="block">
+              <span className="text-[10px] font-black uppercase text-purple-300">
+                {t("adminDpMapBgmLabel")}
+              </span>
+              <select
+                value={draft.bgmKey}
+                onChange={(e) =>
+                  setDraft((d) => ({
+                    ...d,
+                    bgmKey: e.target.value as ArenaMapDef["bgmKey"],
+                  }))
+                }
+                className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-bold text-white"
+              >
+                <option value="battle_1">{t("adminDpBgm1")}</option>
+                <option value="battle_2">{t("adminDpBgm2")}</option>
+                <option value="battle_3">{t("adminDpBgm3")}</option>
+              </select>
+            </label>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 pt-1">
+            <label className="flex flex-col items-center gap-1 rounded border border-slate-800 bg-slate-900 p-1.5">
+              <span className="text-[9px] font-bold uppercase text-slate-300">
+                {t("adminDpMapColorMain")}
+              </span>
+              <input
+                type="color"
+                value={draft.platformMain}
+                onChange={(e) => setDraft((d) => ({ ...d, platformMain: e.target.value }))}
+                className="h-6 w-10 cursor-pointer rounded bg-transparent"
+              />
+            </label>
+            <label className="flex flex-col items-center gap-1 rounded border border-slate-800 bg-slate-900 p-1.5">
+              <span className="text-[9px] font-bold uppercase text-slate-300">
+                {t("adminDpMapColorEdge")}
+              </span>
+              <input
+                type="color"
+                value={draft.platformEdge}
+                onChange={(e) => setDraft((d) => ({ ...d, platformEdge: e.target.value }))}
+                className="h-6 w-10 cursor-pointer rounded bg-transparent"
+              />
+            </label>
+            <label className="flex flex-col items-center gap-1 rounded border border-slate-800 bg-slate-900 p-1.5">
+              <span className="text-[9px] font-bold uppercase text-slate-300">
+                {t("adminDpMapColorAccent")}
+              </span>
+              <input
+                type="color"
+                value={draft.accentColor}
+                onChange={(e) => setDraft((d) => ({ ...d, accentColor: e.target.value }))}
+                className="h-6 w-10 cursor-pointer rounded bg-transparent"
+              />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -20,6 +20,7 @@ import {
   DAILY_LOGIN_REWARD,
   DEFAULT_APPEARANCE,
   DEFAULT_BASE_COSMETIC_IDS,
+  DEFAULT_CUSTOM_AIS,
   DEFAULT_LOADOUT,
   DEFAULT_TRANSFORMATION,
   MAX_EVOLUTION_RANK,
@@ -42,8 +43,11 @@ import {
   evolutionMinLevel,
   evolutionUpgradeCost,
   getBrServerWorldClock,
+  mergeArenaMaps,
   sanitizeAppearance,
+  sanitizeArenaMap,
   sanitizeClanTag,
+  sanitizeCustomAi,
   sanitizeLoadout,
   sanitizeTransformation,
   sanitizeWeaponMastery,
@@ -51,7 +55,9 @@ import {
   xpRequiredForLevel,
 } from "./catalog";
 import type {
+  ArenaMapDef,
   BrServerRoomSnapshot,
+  CustomAiFighterDef,
   DragonPixelPromoCode,
   GameMode,
   LeaderboardRow,
@@ -236,6 +242,20 @@ export async function ensureRyokiArenaSchema(): Promise<void> {
           user_id TEXT NOT NULL,
           redeemed_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
           PRIMARY KEY (code, user_id)
+        )
+      `);
+      await db.execute(sql`
+        CREATE TABLE IF NOT EXISTS public.ryoki_arena_admin_maps (
+          id TEXT PRIMARY KEY,
+          data JSONB NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
+      await db.execute(sql`
+        CREATE TABLE IF NOT EXISTS public.ryoki_arena_admin_ais (
+          id TEXT PRIMARY KEY,
+          data JSONB NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
         )
       `);
     })().catch((err) => {
@@ -643,11 +663,13 @@ export async function getOrCreateProfile(actor: RyokiActor): Promise<RyokiProfil
     throw new Error("profile_not_found_after_upsert");
   }
 
-  const [wallet, baseCosmeticIds] = await Promise.all([
+  const [wallet, baseCosmeticIds, customMaps, customAis] = await Promise.all([
     readAuthoritativeZeni(actor, Number(row.ryoki) || 0),
     getAdminBaseCosmeticIds(),
+    listAdminMaps(),
+    listAdminAis(),
   ]);
-  return mapRowToProfile(
+  const prof = mapRowToProfile(
     row,
     wallet.zeni,
     wallet.linked,
@@ -655,6 +677,9 @@ export async function getOrCreateProfile(actor: RyokiActor): Promise<RyokiProfil
     actor.isAdmin,
     dailyClaimed,
   );
+  prof.customMaps = mergeArenaMaps(customMaps);
+  prof.customAis = customAis;
+  return prof;
 }
 
 export async function saveCustomization(
@@ -1500,7 +1525,18 @@ export async function saveAdminBaseCosmeticIds(ids: readonly string[]): Promise<
   await ensureRyokiArenaSchema();
   const valid = [...new Set(ids.filter((id) => typeof id === "string" && COSMETIC_BY_ID.has(id)))];
   // Guarantee safe default "none"/"auto" options remain accessible
-  for (const required of ["mask_none", "overtop_auto", "overtop_none", "belt_auto", "belt_none", "back_none"]) {
+  for (const required of [
+    "hat_none",
+    "head_none",
+    "mask_none",
+    "overtop_auto",
+    "overtop_none",
+    "overall_none",
+    "design_none",
+    "belt_auto",
+    "belt_none",
+    "back_none",
+  ]) {
     if (!valid.includes(required) && COSMETIC_BY_ID.has(required)) {
       valid.push(required);
     }
@@ -1756,4 +1792,101 @@ export async function redeemPromoCode(
     unlockedCosmetics: promo.rewardCosmetics.map((id) => COSMETIC_BY_ID.get(id)?.name ?? id),
     profile: await getOrCreateProfile(actor),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Admin Studio: Custom / Modified Maps & Custom AI Fighters
+// ---------------------------------------------------------------------------
+
+export async function listAdminMaps(): Promise<ArenaMapDef[]> {
+  await ensureRyokiArenaSchema();
+  try {
+    const res = await db.execute(sql`
+      SELECT data, clock_timestamp() AS _fresh
+      FROM public.ryoki_arena_admin_maps
+      ORDER BY updated_at DESC
+    `);
+    return rowsOf<{ data?: unknown }>(res)
+      .map((r) => sanitizeArenaMap(parseJson(r.data, null)))
+      .filter((m): m is ArenaMapDef => m !== null);
+  } catch {
+    return [];
+  }
+}
+
+export async function saveAdminMap(
+  input: unknown,
+): Promise<{ ok: true; map: ArenaMapDef; maps: ArenaMapDef[] } | { ok: false; error: string }> {
+  await ensureRyokiArenaSchema();
+  const clean = sanitizeArenaMap(input);
+  if (!clean) return { ok: false, error: "invalid_map" };
+  await db.execute(sql`
+    INSERT INTO public.ryoki_arena_admin_maps (id, data, updated_at)
+    VALUES (${clean.id}, ${JSON.stringify(clean)}::jsonb, CURRENT_TIMESTAMP)
+    ON CONFLICT (id) DO UPDATE
+    SET data = EXCLUDED.data, updated_at = CURRENT_TIMESTAMP
+  `);
+  const maps = mergeArenaMaps(await listAdminMaps());
+  return { ok: true, map: clean, maps };
+}
+
+export async function deleteAdminMap(id: string): Promise<ArenaMapDef[]> {
+  await ensureRyokiArenaSchema();
+  const cleanId = id.trim().toLowerCase().slice(0, 40);
+  if (cleanId) {
+    await db.execute(sql`
+      DELETE FROM public.ryoki_arena_admin_maps
+      WHERE id = ${cleanId}
+    `);
+  }
+  return mergeArenaMaps(await listAdminMaps());
+}
+
+export async function listAdminAis(): Promise<CustomAiFighterDef[]> {
+  await ensureRyokiArenaSchema();
+  try {
+    const res = await db.execute(sql`
+      SELECT data, clock_timestamp() AS _fresh
+      FROM public.ryoki_arena_admin_ais
+      ORDER BY updated_at DESC
+    `);
+    const rows = rowsOf<{ data?: unknown }>(res)
+      .map((r) => sanitizeCustomAi(parseJson(r.data, null)))
+      .filter((a): a is CustomAiFighterDef => a !== null);
+    if (rows.length === 0) return [...DEFAULT_CUSTOM_AIS];
+    const byId = new Map<string, CustomAiFighterDef>();
+    for (const d of DEFAULT_CUSTOM_AIS) byId.set(d.id, d);
+    for (const r of rows) byId.set(r.id, r);
+    return [...byId.values()];
+  } catch {
+    return [...DEFAULT_CUSTOM_AIS];
+  }
+}
+
+export async function saveAdminAi(
+  input: unknown,
+): Promise<{ ok: true; ai: CustomAiFighterDef; ais: CustomAiFighterDef[] } | { ok: false; error: string }> {
+  await ensureRyokiArenaSchema();
+  const clean = sanitizeCustomAi(input);
+  if (!clean) return { ok: false, error: "invalid_ai" };
+  await db.execute(sql`
+    INSERT INTO public.ryoki_arena_admin_ais (id, data, updated_at)
+    VALUES (${clean.id}, ${JSON.stringify(clean)}::jsonb, CURRENT_TIMESTAMP)
+    ON CONFLICT (id) DO UPDATE
+    SET data = EXCLUDED.data, updated_at = CURRENT_TIMESTAMP
+  `);
+  const ais = await listAdminAis();
+  return { ok: true, ai: clean, ais };
+}
+
+export async function deleteAdminAi(id: string): Promise<CustomAiFighterDef[]> {
+  await ensureRyokiArenaSchema();
+  const cleanId = id.trim().toLowerCase().slice(0, 40);
+  if (cleanId) {
+    await db.execute(sql`
+      DELETE FROM public.ryoki_arena_admin_ais
+      WHERE id = ${cleanId}
+    `);
+  }
+  return listAdminAis();
 }

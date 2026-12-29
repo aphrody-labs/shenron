@@ -18,7 +18,8 @@ import {
 } from "./catalog";
 import { DEFAULT_CONTROL_BINDINGS, sharedGamepadManager } from "./gamepad-manager";
 import {
-  drawArenaBackground,
+  drawArenaBackdrop,
+  drawArenaWorldPlatforms,
   drawKiBlastSprite,
   drawPixelFighter,
   drawVfxSprite,
@@ -34,6 +35,7 @@ import type {
   CombatTelemetry,
   ComputedStats,
   ControlBindings,
+  CustomAiFighterDef,
   FighterAnimState,
   GameMode,
   MovesetLoadout,
@@ -133,6 +135,7 @@ interface FighterEntity {
   transformation: TransformationConfig;
   state: FighterAnimState;
   stateTimer: number;
+  stateDuration: number;
   comboStep: number;
   comboWindow: number;
   comboCount: number;
@@ -141,8 +144,10 @@ interface FighterEntity {
   invulnTimer: number;
   parryWindow: number;
   stunTimer: number;
+  aiLevel: number;
   aiTimer: number;
   aiAction: string;
+  aiComboQueue: Array<"light" | "medium" | "heavy" | "special">;
   respawnTimer: number;
   alive: boolean;
 }
@@ -367,11 +372,18 @@ export class RyokiCombatEngine {
   private destroyed = false;
   private matchSettled = false;
   private lastTapDir: { dir: -1 | 1 | 0; at: number } = { dir: 0, at: 0 };
+  private cameraX = 0;
+  private cameraY = 0;
+  private readonly viewW = 1280;
+  private readonly viewH = 720;
+  private customAis: CustomAiFighterDef[] = [];
 
   constructor(opts: {
     map: ArenaMapDef;
     mode: GameMode;
     boss?: BossRaidDef | null;
+    customAi?: CustomAiFighterDef | null;
+    customAis?: CustomAiFighterDef[];
     tournamentRound?: TournamentRoundDef | null;
     p2FighterId?: AssistId | "mirror";
     brServerName?: string;
@@ -389,6 +401,7 @@ export class RyokiCombatEngine {
   }) {
     this.map = opts.map;
     this.mode = opts.mode;
+    this.customAis = (opts.customAis ?? []).filter((a) => a.active);
     this.bossDef = opts.boss ?? (opts.mode === "boss_raid" ? BOSS_RAIDS[0]! : null);
     this.tournamentRoundDef =
       opts.tournamentRound ?? (opts.mode === "tournament" ? TOURNAMENT_ROUNDS[0]! : null);
@@ -405,13 +418,14 @@ export class RyokiCombatEngine {
     dragonPixelAudio.playBgm(opts.map.bgmKey);
     sharedGamepadManager.attach();
 
+    const p1Spawn = this.findSafeSpawn(0.22);
     this.player = this.makeFighter({
       id: "player",
       isPlayer: true,
       name: opts.playerName,
       clanTag: opts.clanTag,
-      x: 240,
-      y: 420,
+      x: p1Spawn.x,
+      y: p1Spawn.y,
       facing: 1,
       stats: opts.stats,
       appearance: opts.appearance,
@@ -420,6 +434,8 @@ export class RyokiCombatEngine {
       weaponMasteryLevel: opts.weaponMasteryLevel,
       loadout: resolvedLoadout,
     });
+    this.cameraX = Math.max(0, Math.min(Math.max(0, opts.map.width - this.viewW), p1Spawn.x - this.viewW * 0.35));
+    this.cameraY = Math.max(0, Math.min(Math.max(0, opts.map.height - this.viewH), p1Spawn.y - this.viewH * 0.65));
 
     if (opts.mode === "tournament" && this.tournamentRoundDef) {
       const tr = this.tournamentRoundDef;
@@ -437,9 +453,9 @@ export class RyokiCombatEngine {
           bossPhase: tr.round === 4 ? 1 : undefined,
           name: `${tr.name}`,
           portraitUrl: RIVAL_PORTRAITS[oppDef.portraitKey].face,
-          x: opts.map.width - 240,
-          y: 380,
+          ...this.findSafeSpawn(0.78),
           facing: -1,
+          aiLevel: Math.min(10, 4 + tr.round),
           stats: oppStats,
           appearance: {
             ...DEFAULT_APPEARANCE,
@@ -556,8 +572,7 @@ export class RyokiCombatEngine {
           isPlayer2: true,
           name: p2Def ? `${p2Def.name} (J2)` : "Joueur 2",
           portraitUrl: p2Def ? RIVAL_PORTRAITS[p2Def.portraitKey].face : RIVAL_PORTRAITS.dark_neff.face,
-          x: opts.map.width - 240,
-          y: 420,
+          ...this.findSafeSpawn(0.78),
           facing: -1,
           stats: opts.stats,
           appearance: p2Appearance,
@@ -575,8 +590,46 @@ export class RyokiCombatEngine {
       this.pushFeed("2 Joueurs Local : Manette 1 vs Manette 2 (ou Clavier vs Manette) !");
     } else {
       const botCount = opts.mode === "battle_royale" ? 4 : 1;
+      const matchingCustom = this.customAis.filter((a) =>
+        opts.mode === "battle_royale"
+          ? a.role === "br_bot" || a.role === "pvp_bot" || a.role === "rival"
+          : a.role === "pvp_bot" || a.role === "rival",
+      );
+      const shuffledCustom = [...matchingCustom].sort(() => Math.random() - 0.5);
       const shuffled = [...AI_ROSTER].sort(() => Math.random() - 0.5);
       for (let i = 0; i < botCount; i++) {
+        const spawnRatio = opts.mode === "battle_royale" ? 0.38 + i * 0.16 : 0.78;
+        const sp = this.findSafeSpawn(spawnRatio);
+        const cAi = shuffledCustom[i];
+        if (cAi && opts.mode !== "training") {
+          const customStats: ComputedStats = {
+            ...opts.stats,
+            hp: cAi.hp,
+            force: cAi.force,
+            speed: cAi.speed,
+            ki: cAi.ki,
+            runSpeedPx: 295 + Math.min(Math.max(0, cAi.speed - 1), 12) * 14,
+            sprintSpeedPx: 440 + Math.min(Math.max(0, cAi.speed - 2), 12) * 18,
+          };
+          this.bots.push(
+            this.makeFighter({
+              id: `bot_${i}`,
+              isPlayer: false,
+              name: cAi.name,
+              x: sp.x,
+              y: sp.y,
+              facing: -1,
+              aiLevel: cAi.aiLevel,
+              stats: customStats,
+              appearance: cAi.appearance,
+              transformation: cAi.transformation,
+              weapon: cAi.weapon,
+              weaponMasteryLevel: Math.max(1, Math.floor(cAi.aiLevel / 3)),
+              loadout: cAi.loadout,
+            }),
+          );
+          continue;
+        }
         const r = shuffled[i % shuffled.length]!;
         const botStats: ComputedStats = {
           ...opts.stats,
@@ -592,9 +645,10 @@ export class RyokiCombatEngine {
             isPlayer: false,
             name: r.name,
             portraitUrl: r.portraitUrl,
-            x: opts.map.width - 240 - i * 110,
-            y: 360 - (i % 2) * 80,
+            x: sp.x,
+            y: sp.y,
             facing: -1,
+            aiLevel: opts.mode === "battle_royale" ? 5 + (i % 3) : 6,
             stats: botStats,
             appearance: {
               ...DEFAULT_APPEARANCE,
@@ -632,6 +686,26 @@ export class RyokiCombatEngine {
     dragonPixelAudio.playSfx("ready", { volume: 0.7 });
   }
 
+  private findSafeSpawn(ratioX: number): { x: number; y: number } {
+    const targetX = Math.max(90, Math.min(this.map.width - 90, Math.round(this.map.width * ratioX)));
+    const safePlats = this.map.platforms.filter((p) => !p.isBounce && p.w >= 110);
+    let best = safePlats[0] ?? this.map.platforms[0];
+    let bestScore = Infinity;
+    for (const p of safePlats) {
+      const cx = p.x + p.w * 0.5;
+      const dx = Math.abs(cx - targetX);
+      // Prefer lower solid platforms near targetX
+      const score = dx + (p.isOneWay ? 180 : 0);
+      if (score < bestScore) {
+        bestScore = score;
+        best = p;
+      }
+    }
+    if (!best) return { x: targetX, y: Math.max(140, this.map.height - 160) };
+    const clampedX = Math.max(best.x + 36, Math.min(best.x + best.w - 36, targetX));
+    return { x: clampedX, y: best.y - 2 };
+  }
+
   private makeFighter(opts: {
     id: string;
     isPlayer: boolean;
@@ -641,6 +715,7 @@ export class RyokiCombatEngine {
     isWorldBoss?: boolean;
     bossTitle?: string;
     bossPhase?: 1 | 2;
+    aiLevel?: number;
     name: string;
     clanTag?: string;
     portraitUrl?: string;
@@ -697,6 +772,7 @@ export class RyokiCombatEngine {
       transformation: opts.transformation,
       state: "idle",
       stateTimer: 0,
+      stateDuration: 0.25,
       comboStep: 0,
       comboWindow: 0,
       comboCount: 0,
@@ -705,8 +781,10 @@ export class RyokiCombatEngine {
       invulnTimer: 0,
       parryWindow: 0,
       stunTimer: 0,
-      aiTimer: 0.35,
+      aiLevel: opts.aiLevel ?? (opts.isBoss ? 8 : opts.isMinion ? 3 : 6),
+      aiTimer: 0.25,
       aiAction: "approach",
+      aiComboQueue: [],
       respawnTimer: 0,
       alive: true,
     };
@@ -791,10 +869,12 @@ export class RyokiCombatEngine {
 
   public trainingReset(): void {
     if (this.mode !== "training") return;
+    const p1Sp = this.findSafeSpawn(0.26);
+    const p2Sp = this.findSafeSpawn(0.74);
     this.player.hp = this.player.maxHp;
     this.player.ki = this.player.maxKi;
-    this.player.x = 280;
-    this.player.y = 420;
+    this.player.x = p1Sp.x;
+    this.player.y = p1Sp.y;
     this.player.vx = 0;
     this.player.vy = 0;
     this.player.facing = 1;
@@ -806,8 +886,8 @@ export class RyokiCombatEngine {
       dummy.alive = true;
       dummy.hp = dummy.maxHp;
       dummy.ki = dummy.maxKi;
-      dummy.x = this.map.width - 280;
-      dummy.y = 420;
+      dummy.x = p2Sp.x;
+      dummy.y = p2Sp.y;
       dummy.vx = 0;
       dummy.vy = 0;
       dummy.facing = -1;
@@ -1272,6 +1352,7 @@ export class RyokiCombatEngine {
     const duration = tier === "light" ? 0.17 : tier === "medium" ? 0.24 : 0.34;
     attacker.state = tier;
     attacker.stateTimer = duration;
+    attacker.stateDuration = duration;
 
     if (tier === "light") {
       attacker.comboStep = attacker.comboWindow > 0 ? (attacker.comboStep + 1) % 3 : 0;
@@ -1338,6 +1419,7 @@ export class RyokiCombatEngine {
     attacker.ki -= cost;
     attacker.state = "special";
     attacker.stateTimer = 0.28;
+    attacker.stateDuration = 0.28;
 
     const wp = attacker.weapon !== "none" ? WEAPONS[attacker.weapon] : null;
     const mult = attacker.transformed ? attacker.transformation.powerMultiplier : 1;
@@ -1417,6 +1499,7 @@ export class RyokiCombatEngine {
     attacker.ki -= cost;
     attacker.state = "ultimate";
     attacker.stateTimer = 0.52;
+    attacker.stateDuration = 0.52;
     const mult = attacker.transformed ? attacker.transformation.powerMultiplier : 1;
     const dmg = attacker.force * 10.5 * mult * (1 + attacker.weaponMasteryLevel * 0.06);
     const col = attacker.transformed ? attacker.transformation.auraColor : attacker.appearance.kiBlastColor;
@@ -1762,15 +1845,17 @@ export class RyokiCombatEngine {
       if (this.mode === "battle_royale" && bot.respawnTimer > 0) {
         bot.respawnTimer -= dt;
         if (bot.respawnTimer <= 0) {
+          const sp = this.findSafeSpawn(0.2 + Math.random() * 0.6);
           bot.alive = true;
           bot.hp = bot.maxHp;
           bot.ki = bot.maxKi * 0.6;
-          bot.x = 180 + Math.random() * (this.map.width - 360);
-          bot.y = 180;
+          bot.x = sp.x;
+          bot.y = sp.y;
           bot.vx = 0;
           bot.vy = 0;
           bot.invulnTimer = 1.2;
           bot.state = "idle";
+          bot.aiComboQueue = [];
           this.addVfx("vanish", bot.x, bot.y - 45, 0.35, 1.0);
         }
       }
@@ -1788,44 +1873,157 @@ export class RyokiCombatEngine {
         bot.state = "guard";
         return;
       }
-      // trainingAiMode === "fight": falls through to active AI
     }
     if (bot.stunTimer > 0 || bot.stateTimer > 0) return;
 
     const target = this.closestOpponent(bot);
     if (!target) return;
+    bot.downHeld = false;
+
+    const isRageBoss = Boolean(bot.isBoss && bot.bossPhase === 2);
+    // Intelligence level 1..10 drives reaction speed, defense, combo length & platform awareness
+    const iq = Math.max(1, Math.min(10, bot.aiLevel + (isRageBoss ? 2 : 0)));
     const dx = target.x - bot.x;
     const dy = target.y - bot.y;
     const dist = Math.hypot(dx, dy);
     bot.facing = dx >= 0 ? 1 : -1;
 
-    const isRageBoss = Boolean(bot.isBoss && bot.bossPhase === 2);
+    // 1. Hazard Avoidance: never fall passively into lava/void!
+    if (this.map.hazardType && this.map.hazardY && bot.y > this.map.hazardY - 125) {
+      const centerDir: 1 | -1 = bot.x < this.map.width * 0.5 ? 1 : -1;
+      bot.vx = centerDir * bot.runSpeed * 1.15;
+      if (bot.jumpsLeft > 0 && bot.vy > -180) {
+        bot.vy = -660;
+        bot.jumpsLeft -= 1;
+        bot.onGround = false;
+      } else if (bot.ki > 3) {
+        bot.flying = true;
+        bot.vy = -340;
+      }
+      bot.state = bot.flying ? "fly" : "jump";
+      return;
+    }
+
+    // 2. Incoming Projectile Threat Reaction (scales with iq >= 4)
+    if (iq >= 4) {
+      const threat = this.projectiles.find((pr) => {
+        if (pr.ownerId === bot.id) return false;
+        const pdx = bot.x - pr.x;
+        const pdy = Math.abs(bot.y - 44 - pr.y);
+        return Math.sign(pr.vx || 1) === Math.sign(pdx || 1) && Math.abs(pdx) < 160 + iq * 12 && pdy < 68;
+      });
+      if (threat && Math.random() < iq * 0.085) {
+        if (!threat.guardBreak && Math.random() < 0.6) {
+          bot.state = "guard";
+          bot.vx *= 0.4;
+          if (iq >= 7) bot.parryWindow = 0.2;
+          bot.aiTimer = 0.16;
+          return;
+        }
+        if (bot.onGround) {
+          bot.vy = -650;
+          bot.onGround = false;
+          bot.jumpsLeft = 1;
+          return;
+        }
+      }
+    }
+
+    // 3. Execute queued combo follow-up cleanly when in melee range!
+    if (bot.aiComboQueue.length > 0 && dist < 115 && Math.abs(dy) < 82) {
+      const nextMove = bot.aiComboQueue.shift()!;
+      if (nextMove === "special") {
+        this.performSpecial(bot, isRageBoss ? bot.loadout.special2 : bot.loadout.special1);
+      } else {
+        this.performMelee(bot, nextMove);
+      }
+      return;
+    } else if (dist > 150) {
+      bot.aiComboQueue = [];
+    }
+
+    // 4. Tactical Decision Tick (faster & smarter at higher iq)
     bot.aiTimer -= dt;
     if (bot.aiTimer <= 0) {
-      bot.aiTimer = (isRageBoss ? 0.18 : 0.28) + Math.random() * (isRageBoss ? 0.2 : 0.32);
+      const minTick = Math.max(0.08, 0.42 - iq * 0.032);
+      bot.aiTimer = minTick + Math.random() * Math.max(0.08, 0.34 - iq * 0.024);
       const r = Math.random();
-      if (dist < 84) {
-        if (r < 0.36) bot.aiAction = "light";
-        else if (r < 0.64) bot.aiAction = "medium";
-        else if (r < 0.84) bot.aiAction = "heavy";
-        else bot.aiAction = "guard";
-      } else if (dist < 380) {
-        if (r < 0.48) bot.aiAction = "approach";
-        else if (r < 0.8 && bot.ki >= 10) bot.aiAction = "special";
-        else if (r < 0.9 && bot.ki < bot.maxKi * 0.6) bot.aiAction = "charge";
-        else bot.aiAction = "jump";
-      } else {
-        if (bot.ki >= bot.maxKi * 0.5 && r < (isRageBoss ? 0.42 : 0.24)) bot.aiAction = "ultimate";
-        else bot.aiAction = "approach";
-      }
-      if (!bot.isBoss && !bot.transformed && bot.hp < bot.maxHp * 0.5 && bot.ki >= bot.maxKi * 0.4) {
+
+      // Strategic Transformation
+      if (!bot.isBoss && !bot.transformed && bot.hp < bot.maxHp * 0.62 && bot.ki >= bot.maxKi * 0.38 && iq >= 4) {
         bot.transformed = true;
         this.addVfx("explosion", bot.x, bot.y - 50, 0.38, 0.95);
         dragonPixelAudio.playSfx("transform", { volume: 0.55 });
       }
+
+      // Punish stunned or charging enemy with Ultimate or Super Dash
+      if ((target.stunTimer > 0.15 || target.state === "charge") && iq >= 6) {
+        if (bot.ki >= Math.max(15, bot.maxKi * 0.45) && dist < 520) {
+          bot.aiAction = "ultimate";
+        } else if (dist > 140 && dist < 440 && bot.ki >= 8) {
+          bot.aiAction = "super_dash";
+        } else {
+          bot.aiAction = "combo_burst";
+        }
+      } else if (dist < 96 && Math.abs(dy) < 76) {
+        // Close quarters: guard enemy attacks, or launch multi-hit combos!
+        const enemyAttacking =
+          target.state === "light" || target.state === "medium" || target.state === "heavy";
+        if (enemyAttacking && r < iq * 0.075) {
+          bot.aiAction = "guard";
+          if (iq >= 7) bot.parryWindow = 0.2;
+        } else if (r < 0.22 + iq * 0.045) {
+          bot.aiAction = "combo_burst";
+        } else if (r < 0.68) {
+          bot.aiAction = "medium";
+        } else if (r < 0.88) {
+          bot.aiAction = "heavy";
+        } else {
+          bot.aiAction = "retreat";
+        }
+      } else if (dist < 460) {
+        if (bot.ki < bot.maxKi * 0.25 && dist > 260 && r < 0.45) {
+          bot.aiAction = "charge";
+        } else if (r < 0.34 + iq * 0.02 && bot.ki >= 10) {
+          bot.aiAction = "special";
+        } else if (iq >= 5 && dist > 210 && bot.ki >= 12 && r < 0.56) {
+          bot.aiAction = "super_dash";
+        } else {
+          bot.aiAction = "approach";
+        }
+      } else {
+        if (bot.ki >= Math.max(15, bot.maxKi * 0.48) && Math.abs(dy) < 95 && r < 0.16 + iq * 0.03) {
+          bot.aiAction = "ultimate";
+        } else if (bot.ki < bot.maxKi * 0.4 && r < 0.32) {
+          bot.aiAction = "charge";
+        } else {
+          bot.aiAction = "approach";
+        }
+      }
     }
 
-    if (bot.aiAction === "light") {
+    // 5. Execute chosen action
+    if (bot.aiAction === "combo_burst") {
+      if (iq >= 8) {
+        bot.aiComboQueue = bot.ki >= 10 ? ["light", "medium", "heavy", "special"] : ["light", "medium", "heavy"];
+      } else if (iq >= 5) {
+        bot.aiComboQueue = ["medium", "heavy"];
+      } else {
+        bot.aiComboQueue = ["medium"];
+      }
+      this.performMelee(bot, "light");
+      bot.aiAction = "approach";
+    } else if (bot.aiAction === "super_dash") {
+      const len = Math.max(1, dist);
+      bot.vx = (dx / len) * 680;
+      bot.vy = ((dy - 10) / len) * 420;
+      bot.ki = Math.max(0, bot.ki - 4);
+      bot.state = "sprint";
+      this.spawnAfterimage(bot);
+      this.addVfx("dash", bot.x, bot.y - 44, 0.24, 1.0, bot.facing);
+      dragonPixelAudio.playSfx("dash", { volume: 0.45 });
+      bot.aiAction = "approach";
+    } else if (bot.aiAction === "light") {
       this.performMelee(bot, "light");
       bot.aiAction = "approach";
     } else if (bot.aiAction === "medium") {
@@ -1835,31 +2033,46 @@ export class RyokiCombatEngine {
       this.performMelee(bot, "heavy");
       bot.aiAction = "approach";
     } else if (bot.aiAction === "special") {
-      this.performSpecial(bot, isRageBoss ? bot.loadout.special2 : bot.loadout.special1);
+      this.performSpecial(bot, isRageBoss || Math.random() < 0.45 ? bot.loadout.special2 : bot.loadout.special1);
       bot.aiAction = "approach";
     } else if (bot.aiAction === "ultimate") {
       this.performUltimate(bot);
       bot.aiAction = "approach";
     } else if (bot.aiAction === "guard") {
       bot.state = "guard";
-      bot.vx *= 0.75;
+      bot.vx *= 0.72;
     } else if (bot.aiAction === "charge") {
       bot.state = "charge";
-      bot.vx *= 0.8;
-      bot.ki = Math.min(bot.maxKi, bot.ki + 10 * dt);
-    } else if (bot.aiAction === "jump") {
-      if (bot.onGround) {
-        bot.vy = -610;
-        bot.onGround = false;
-      }
-      bot.aiAction = "approach";
-    } else {
-      const spd = bot.runSpeed * (isRageBoss ? 1.24 : bot.transformed ? 1.14 : 0.92);
-      bot.vx = bot.facing * spd;
+      bot.vx *= 0.75;
+      bot.ki = Math.min(bot.maxKi, bot.ki + (10 + iq * 0.8) * dt);
+    } else if (bot.aiAction === "retreat") {
+      bot.vx = -bot.facing * bot.runSpeed * 0.95;
       bot.state = bot.onGround ? "run" : "jump";
-      if (dy < -80 && bot.onGround && Math.random() < 0.08) {
-        bot.vy = -620;
-        bot.onGround = false;
+    } else {
+      // Smart Platform Navigation toward target!
+      const speedMul = (isRageBoss ? 1.2 : bot.transformed ? 1.12 : 0.88) + iq * 0.025;
+      bot.vx = bot.facing * bot.runSpeed * speedMul;
+      bot.state = bot.onGround ? "run" : bot.flying ? "fly" : "jump";
+
+      // Target is higher -> jump, double-jump, or fly up!
+      if (dy < -75) {
+        if (bot.onGround) {
+          bot.vy = -650;
+          bot.onGround = false;
+          bot.jumpsLeft = 1;
+        } else if (bot.jumpsLeft > 0 && bot.vy > -40 && iq >= 4) {
+          bot.vy = -610;
+          bot.jumpsLeft -= 1;
+        } else if (iq >= 6 && bot.ki > 12 && dy < -180) {
+          bot.flying = true;
+          bot.vy = -300;
+        }
+      } else if (dy > 95 && bot.onGround && iq >= 4) {
+        // Target is below -> drop through one-way platform cleanly!
+        bot.downHeld = true;
+        bot.flying = false;
+      } else if (bot.flying && Math.abs(dy) < 55) {
+        bot.flying = false;
       }
     }
   }
@@ -2021,12 +2234,17 @@ export class RyokiCombatEngine {
   }
 
   private updatePhysics(f: FighterEntity, dt: number): void {
+    const halfW = 18;
+    const bodyH = 74;
+    const prevX = f.x;
     const prevY = f.y;
-    if (!f.flying) f.vy += 1550 * dt;
-    f.x += f.vx * dt;
-    f.y += f.vy * dt;
 
-    // FighterZ-style Wall Bounce on heavy knockback against arena walls
+    if (!f.flying) f.vy = Math.min(1100, f.vy + 1550 * dt);
+
+    // 1. Axis-separated X movement + solid wall collision resolution
+    f.x += f.vx * dt;
+
+    // FighterZ-style Wall Bounce on heavy knockback against outer arena boundaries
     if (f.state === "hit" && Math.abs(f.vx) >= 340 && (f.x <= 38 || f.x >= this.map.width - 38)) {
       f.x = f.x <= 38 ? 42 : this.map.width - 42;
       f.vx = -f.vx * 0.52;
@@ -2039,38 +2257,102 @@ export class RyokiCombatEngine {
     } else {
       f.x = Math.max(36, Math.min(this.map.width - 36, f.x));
     }
-    if (f.y < 60) {
-      f.y = 60;
+
+    // Resolve horizontal collision against solid (non-one-way) platforms / pillars
+    for (const plat of this.map.platforms) {
+      if (plat.isOneWay) continue;
+      const vertOverlap = prevY > plat.y + 8 && prevY - bodyH < plat.y + plat.h - 4;
+      if (!vertOverlap) continue;
+      if (f.x + halfW > plat.x && f.x - halfW < plat.x + plat.w) {
+        if (prevX <= plat.x) {
+          f.x = plat.x - halfW;
+        } else if (prevX >= plat.x + plat.w) {
+          f.x = plat.x + plat.w + halfW;
+        } else {
+          // Inside block fallback: push out to nearest side
+          const distLeft = Math.abs(f.x - plat.x);
+          const distRight = Math.abs(plat.x + plat.w - f.x);
+          f.x = distLeft < distRight ? plat.x - halfW : plat.x + plat.w + halfW;
+        }
+        if (f.state === "hit" && Math.abs(f.vx) >= 340) {
+          f.vx = -f.vx * 0.45;
+          f.vy = -220;
+        } else {
+          f.vx = 0;
+        }
+      }
+    }
+
+    // 2. Vertical Y movement + swept landing, bounce pads, and solid ceiling bumps
+    f.y += f.vy * dt;
+    if (f.y < 76) {
+      f.y = 76;
       if (f.vy < 0) f.vy = 0;
     }
 
     const wasOnGround = f.onGround;
     f.onGround = false;
+
     for (const plat of this.map.platforms) {
-      const withinX = f.x + 18 >= plat.x && f.x - 18 <= plat.x + plat.w;
-      const descending = f.vy >= 0 && prevY <= plat.y + 12 && f.y >= plat.y;
-      const dropThrough = (f.isPlayer || f.isPlayer2) && f.downHeld && plat.isOneWay;
-      if (withinX && descending && !dropThrough) {
-        f.y = plat.y;
-        f.vy = 0;
-        f.onGround = true;
-        f.jumpsLeft = 2;
-        f.coyoteTimer = 0.12;
+      const withinX = f.x + (halfW - 2) > plat.x && f.x - (halfW - 2) < plat.x + plat.w;
+      if (!withinX) continue;
+
+      // Swept top landing (works reliably at any fall speed!)
+      const descending = f.vy >= 0 && prevY <= plat.y + 14 && f.y >= plat.y;
+      const dropThrough = f.downHeld && plat.isOneWay && !plat.isBounce;
+      if (descending && !dropThrough) {
+        if (plat.isBounce) {
+          f.y = plat.y - 2;
+          f.vy = -860;
+          f.onGround = false;
+          f.jumpsLeft = 2;
+          f.flying = false;
+          this.addVfx("dash", f.x, plat.y - 8, 0.25, 0.9, f.facing);
+          this.addFloat(f.x, plat.y - 54, "PROPULSEUR !", "#22d3ee");
+          dragonPixelAudio.playSfx("fly", { volume: 0.5 });
+        } else {
+          f.y = plat.y;
+          f.vy = 0;
+          f.onGround = true;
+          f.jumpsLeft = 2;
+          f.coyoteTimer = 0.12;
+        }
         break;
       }
+
+      // Solid ceiling bump when jumping underneath a thick solid block
+      if (!plat.isOneWay && f.vy < 0) {
+        const platBottom = plat.y + plat.h;
+        if (prevY - bodyH >= platBottom - 12 && f.y - bodyH < platBottom) {
+          f.y = platBottom + bodyH;
+          f.vy = 0;
+        }
+      }
     }
+
     if (wasOnGround && !f.onGround && f.vy >= 0) {
       f.coyoteTimer = 0.12;
     }
 
-    if (this.map.hazardType === "lava" && this.map.hazardY && f.y >= this.map.hazardY + 12) {
-      f.y = this.map.hazardY - 12;
-      f.vy = -560;
+    // 3. Lava / Void Hazards with safe recovery impulse
+    if (this.map.hazardType && this.map.hazardY && f.y >= this.map.hazardY + 12) {
+      const sp = this.findSafeSpawn(f.x / this.map.width);
+      f.x = sp.x;
+      f.y = Math.min(sp.y - 16, this.map.hazardY - 120);
+      f.vy = -420;
+      f.vx = 0;
+      f.jumpsLeft = 2;
       if (f.alive && f.invulnTimer <= 0) {
-        f.hp = Math.max(1, f.hp - 12);
-        f.invulnTimer = 0.65;
-        this.addVfx("explosion", f.x, this.map.hazardY, 0.3, 0.8);
-        this.addFloat(f.x, f.y - 60, "LAVE -12", "#f97316");
+        const dmg = this.map.hazardType === "void" ? 15 : 12;
+        f.hp = Math.max(1, f.hp - dmg);
+        f.invulnTimer = 0.75;
+        this.addVfx("explosion", f.x, f.y, 0.32, 0.85);
+        this.addFloat(
+          f.x,
+          f.y - 60,
+          this.map.hazardType === "void" ? "VIDE -15" : "LAVE -12",
+          this.map.hazardType === "void" ? "#a855f7" : "#f97316",
+        );
         dragonPixelAudio.playSfx("explosion", { volume: 0.55 });
       }
     } else if (f.y > this.map.height - 8) {
@@ -2314,6 +2596,32 @@ export class RyokiCombatEngine {
     const canvas = this.canvas;
     if (!ctx || !canvas) return;
 
+    // Smooth dynamic camera tracking across large multi-tier arenas
+    const focusTarget =
+      this.mode === "battle_royale"
+        ? { x: this.player.x + this.player.facing * 90, y: this.player.y - 60 }
+        : (() => {
+            const opp = this.closestAliveBot(this.player) ?? this.bots[0];
+            if (!opp) return { x: this.player.x, y: this.player.y - 60 };
+            // Weighted midpoint favoring P1 when opponent is very far away
+            const dist = Math.abs(opp.x - this.player.x);
+            const wOpp = dist > this.viewW * 0.72 ? 0.25 : 0.45;
+            return {
+              x: this.player.x * (1 - wOpp) + opp.x * wOpp,
+              y: this.player.y * 0.6 + opp.y * 0.4 - 60,
+            };
+          })();
+
+    const maxCamX = Math.max(0, this.map.width - this.viewW);
+    const maxCamY = Math.max(0, this.map.height - this.viewH);
+    const desiredCamX = Math.max(0, Math.min(maxCamX, focusTarget.x - this.viewW * 0.5));
+    const desiredCamY = Math.max(0, Math.min(maxCamY, focusTarget.y - this.viewH * 0.54));
+    this.cameraX += (desiredCamX - this.cameraX) * 0.14;
+    this.cameraY += (desiredCamY - this.cameraY) * 0.14;
+
+    const camX = Math.round(this.cameraX);
+    const camY = Math.round(this.cameraY);
+
     ctx.save();
     if (this.shakeTime > 0) {
       const sx = (Math.random() * 2 - 1) * this.shakeMag;
@@ -2321,7 +2629,14 @@ export class RyokiCombatEngine {
       ctx.translate(sx, sy);
     }
 
-    drawArenaBackground(ctx, this.map, this.elapsed, this.player.x);
+    // 1. Screen-space parallax backdrop
+    drawArenaBackdrop(ctx, this.map, this.elapsed, camX, camY, this.viewW, this.viewH);
+
+    // 2. World-space camera transform
+    ctx.save();
+    ctx.translate(-camX, -camY);
+
+    drawArenaWorldPlatforms(ctx, this.map, this.elapsed);
 
     // Arena energy capsules / pickups
     for (const pk of this.pickups) {
@@ -2379,6 +2694,10 @@ export class RyokiCombatEngine {
 
     for (const bot of this.bots) {
       if (!bot.alive && bot.state !== "ko") continue;
+      const botAttackProg =
+        bot.stateTimer > 0 && bot.stateDuration > 0
+          ? 1 - bot.stateTimer / bot.stateDuration
+          : 0;
       drawPixelFighter(ctx, {
         x: bot.x,
         y: bot.y,
@@ -2394,10 +2713,16 @@ export class RyokiCombatEngine {
         hitFlash: bot.hitFlash > 0,
         invulnBlink: bot.invulnTimer > 0.25,
         comboStep: bot.comboStep,
+        attackProgress: botAttackProg,
+        vy: bot.vy,
       });
       this.drawOverheadBar(ctx, bot);
     }
 
+    const p1AttackProg =
+      this.player.stateTimer > 0 && this.player.stateDuration > 0
+        ? 1 - this.player.stateTimer / this.player.stateDuration
+        : 0;
     drawPixelFighter(ctx, {
       x: this.player.x,
       y: this.player.y,
@@ -2413,6 +2738,8 @@ export class RyokiCombatEngine {
       hitFlash: this.player.hitFlash > 0,
       invulnBlink: this.player.invulnTimer > 0.25,
       comboStep: this.player.comboStep,
+      attackProgress: p1AttackProg,
+      vy: this.player.vy,
     });
     if (this.mode === "local_2p" || this.mode === "battle_royale") {
       this.drawOverheadBar(ctx, this.player);
@@ -2436,6 +2763,52 @@ export class RyokiCombatEngine {
       ctx.strokeText(fl.text, fl.x, fl.y);
       ctx.fillStyle = fl.color;
       ctx.fillText(fl.text, fl.x, fl.y);
+      ctx.restore();
+    }
+
+    ctx.restore(); // end world transform
+
+    // 3. Tactical Mini-Map Radar for large arenas (width > 1360)
+    if (this.map.width > 1360) {
+      const mw = 176;
+      const mh = Math.round((mw * this.map.height) / this.map.width);
+      const mx = this.viewW - mw - 14;
+      const my = this.viewH - mh - 14;
+      const sx = mw / this.map.width;
+      const sy = mh / this.map.height;
+
+      ctx.save();
+      ctx.fillStyle = "rgba(2, 6, 23, 0.72)";
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.75)";
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(mx, my, mw, mh);
+      ctx.strokeRect(mx, my, mw, mh);
+
+      // Platforms
+      for (const p of this.map.platforms) {
+        ctx.fillStyle = p.isBounce ? "#22d3ee" : p.isOneWay ? "rgba(148,163,184,0.75)" : "#cbd5e1";
+        ctx.fillRect(mx + p.x * sx, my + p.y * sy, Math.max(2, p.w * sx), Math.max(2, p.h * sy));
+      }
+
+      // Camera viewport box
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(mx + camX * sx, my + camY * sy, this.viewW * sx, this.viewH * sy);
+
+      // Bots & Bosses
+      for (const b of this.bots) {
+        if (!b.alive) continue;
+        ctx.fillStyle = b.isWorldBoss || b.isBoss ? "#f43f5e" : b.isMinion ? "#38bdf8" : "#fb923c";
+        const r = b.isWorldBoss || b.isBoss ? 4 : 3;
+        ctx.beginPath();
+        ctx.arc(mx + b.x * sx, my + (b.y - 30) * sy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Player dot
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath();
+      ctx.arc(mx + this.player.x * sx, my + (this.player.y - 30) * sy, 4, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
 

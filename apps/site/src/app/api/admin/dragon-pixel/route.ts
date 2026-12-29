@@ -1,11 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/session";
+import { mergeArenaMaps } from "@/lib/ryoki-arena/catalog";
 import {
+  deleteAdminAi,
+  deleteAdminMap,
   deletePromoCodeAdmin,
   getAdminBaseCosmeticIds,
+  listAdminAis,
+  listAdminMaps,
   listPromoCodesAdmin,
+  saveAdminAi,
   saveAdminBaseCosmeticIds,
+  saveAdminMap,
   togglePromoCodeAdmin,
   upsertPromoCodeAdmin,
 } from "@/lib/ryoki-arena/db-core";
@@ -21,11 +28,19 @@ export async function GET() {
   if (!(await checkAdmin())) {
     return NextResponse.json({ ok: false, error: "forbidden" }, { status: 403 });
   }
-  const [baseCosmeticIds, promoCodes] = await Promise.all([
+  const [baseCosmeticIds, promoCodes, mapOverrides, customAis] = await Promise.all([
     getAdminBaseCosmeticIds(),
     listPromoCodesAdmin(),
+    listAdminMaps(),
+    listAdminAis(),
   ]);
-  return NextResponse.json({ ok: true, baseCosmeticIds, promoCodes });
+  return NextResponse.json({
+    ok: true,
+    baseCosmeticIds,
+    promoCodes,
+    maps: mergeArenaMaps(mapOverrides),
+    customAis,
+  });
 }
 
 export async function POST(request: Request) {
@@ -79,6 +94,34 @@ export async function POST(request: Request) {
     await deletePromoCodeAdmin(code);
     const promoCodes = await listPromoCodesAdmin();
     return NextResponse.json({ ok: true, promoCodes });
+  }
+
+  if (action === "save_map") {
+    const res = await saveAdminMap(body.map);
+    if (!res.ok) {
+      return NextResponse.json({ ok: false, error: res.error }, { status: 400 });
+    }
+    return NextResponse.json(res);
+  }
+
+  if (action === "delete_map") {
+    const id = typeof body.id === "string" ? body.id : "";
+    const maps = await deleteAdminMap(id);
+    return NextResponse.json({ ok: true, maps });
+  }
+
+  if (action === "save_ai") {
+    const res = await saveAdminAi(body.ai);
+    if (!res.ok) {
+      return NextResponse.json({ ok: false, error: res.error }, { status: 400 });
+    }
+    return NextResponse.json(res);
+  }
+
+  if (action === "delete_ai") {
+    const id = typeof body.id === "string" ? body.id : "";
+    const customAis = await deleteAdminAi(id);
+    return NextResponse.json({ ok: true, customAis });
   }
 
   return NextResponse.json({ ok: false, error: "invalid_action" }, { status: 400 });

@@ -55,6 +55,7 @@ import {
 } from "@/lib/ryoki-arena/gamepad-manager";
 import {
   drawFighterPortrait,
+  drawPixelFighter,
   preloadDragonPixelAssets,
   subscribeAssetLoad,
 } from "@/lib/ryoki-arena/pixel-renderer";
@@ -312,19 +313,41 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
   useEffect(() => {
     if (screen !== "hub" || !profile) return;
     let raf = 0;
-    const render = () => {
+    const start = performance.now();
+    const render = (now: number) => {
       const c = portraitRef.current;
       if (c) {
         const ctx = c.getContext("2d");
         if (ctx) {
-          drawFighterPortrait(
-            ctx,
-            c.width,
-            profile.appearance,
-            profile.transformation,
-            false,
-            profile.equippedWeapon,
+          const elapsed = (now - start) / 1000;
+          ctx.clearRect(0, 0, c.width, c.height);
+          ctx.imageSmoothingEnabled = false;
+          const bg = ctx.createRadialGradient(
+            c.width / 2,
+            c.height * 0.62,
+            12,
+            c.width / 2,
+            c.height * 0.55,
+            c.width * 0.62,
           );
+          bg.addColorStop(0, `${profile.appearance.auraColor}44`);
+          bg.addColorStop(1, "rgba(2, 6, 23, 0.94)");
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, c.width, c.height);
+
+          drawPixelFighter(ctx, {
+            x: c.width / 2,
+            y: c.height - 26,
+            facing: 1,
+            state: "idle",
+            time: elapsed,
+            scale: 2.85,
+            appearance: profile.appearance,
+            transformation: profile.transformation,
+            transformed: false,
+            weapon: profile.equippedWeapon,
+            auraIntensity: 0.48,
+          });
         }
       }
       raf = requestAnimationFrame(render);
@@ -375,10 +398,18 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
     };
   }, [screen, selectedMode, selectedMapId]);
 
+  const availableMaps = useMemo(
+    () => (profile?.customMaps && profile.customMaps.length > 0 ? profile.customMaps : [...ARENA_MAPS]),
+    [profile?.customMaps],
+  );
+
   useEffect(() => {
     if (screen !== "fight" || !profile) return;
     setLastMatchZeniDelta(null);
-    const map = MAP_BY_ID.get(selectedMapId) ?? ARENA_MAPS[0]!;
+    const map =
+      availableMaps.find((m) => m.id === selectedMapId) ??
+      MAP_BY_ID.get(selectedMapId) ??
+      ARENA_MAPS[0]!;
     const masteryLvl =
       profile.equippedWeapon !== "none" ? (profile.weaponMastery[profile.equippedWeapon] ?? 0) : 0;
 
@@ -391,6 +422,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
       map,
       mode: selectedMode,
       boss: selectedMode === "boss_raid" ? selectedBoss : null,
+      customAis: profile.customAis,
       tournamentRound: activeTourneyDef,
       p2FighterId: selectedP2Fighter,
       brServerName: selectedMode === "battle_royale" ? selectedBrServerName : undefined,
@@ -640,6 +672,12 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
     if (item.slot === "hair") {
       next.hairStyle = item.styleKey;
       next.hairColor = item.previewColor;
+    } else if (item.slot === "hat") {
+      next.hatStyle = item.styleKey;
+      next.hatColor = item.previewColor;
+    } else if (item.slot === "head") {
+      next.headStyle = item.styleKey;
+      next.headColor = item.previewColor;
     } else if (item.slot === "mask") {
       next.maskStyle = item.styleKey;
       next.maskColor = item.previewColor;
@@ -649,6 +687,12 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
     } else if (item.slot === "overtop") {
       next.overtopStyle = item.styleKey;
       next.overtopColor = item.previewColor;
+    } else if (item.slot === "overall") {
+      next.overallStyle = item.styleKey;
+      next.overallColor = item.previewColor;
+    } else if (item.slot === "design") {
+      next.designStyle = item.styleKey;
+      next.designColor = item.previewColor;
     } else if (item.slot === "belt") {
       next.beltStyle = item.styleKey;
       next.beltColor = item.previewColor;
@@ -1095,80 +1139,97 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
         </div>
       )}
 
-      {/* HUB SCREEN */}
+      {/* REDESIGNED MODERN FIGHTING-GAME HUB SCREEN */}
       {screen === "hub" && (
         <div
-          className="ra-hub-backdrop relative overflow-hidden rounded-2xl border-4 border-amber-400 p-5 shadow-2xl sm:p-8"
+          className="ra-hub-backdrop relative overflow-hidden rounded-3xl border-2 border-amber-400/80 p-5 shadow-2xl sm:p-7"
           style={{
-            backgroundImage: `linear-gradient(180deg, rgba(15,23,42,0.74) 0%, rgba(15,23,42,0.88) 100%), url("${HUB_BG_URL}")`,
+            backgroundImage: `linear-gradient(135deg, rgba(2,6,23,0.92) 0%, rgba(15,23,42,0.82) 55%, rgba(2,6,23,0.94) 100%), url("${HUB_BG_URL}")`,
           }}
         >
-          <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
-            {/* Left: Real-Sprite Fighter Card */}
-            <div className="ra-gold-frame flex flex-col items-center rounded-xl p-4 text-center">
-              <canvas
-                ref={portraitRef}
-                width={176}
-                height={176}
-                className="ra-pixel-canvas rounded-xl border-2 border-amber-300 shadow-lg"
-              />
-              <div className="mt-3 text-lg font-black uppercase text-amber-300">
-                {profile.clanTag
-                  ? `[${profile.clanTag}] ${profile.appearance.fighterName}`
-                  : profile.appearance.fighterName}
-              </div>
-              {profile.equippedTitle && (
-                <div className="text-[10px] font-black uppercase tracking-wider text-purple-300">
-                  {`« ${profile.equippedTitle} »`}
-                </div>
-              )}
-              <div className="text-[11px] font-bold text-sky-300">
-                {t("rankBadge", {
-                  rank: profile.evolutionRank,
-                  title: profile.stats.evolutionTitle,
-                })}
-              </div>
-              <div className="mt-1 rounded-full border border-emerald-400/50 bg-emerald-950/60 px-2 py-0.5 text-[9px] font-black uppercase text-emerald-300">
-                {profile.zeniLinkedToBot ? t("zeniSyncedBadge") : t("zeniLocalBadge")}
-              </div>
-
-              <div className="mt-3 grid w-full grid-cols-2 gap-1.5 text-[11px]">
-                <MiniStat label={t("hp")} value={`${profile.stats.hp}`} color="#22c55e" />
-                <MiniStat label={t("force")} value={`${profile.stats.force}`} color="#f97316" />
-                <MiniStat
-                  label={t("speed")}
-                  value={t("speedLevelVal", { speed: profile.stats.speed })}
-                  color="#38bdf8"
-                />
-                <MiniStat label={t("ki")} value={`${profile.stats.ki}`} color="#facc15" />
-              </div>
-
-              <div className="mt-3 w-full rounded-lg border border-purple-400/50 bg-slate-950/80 px-2.5 py-1.5 text-[11px]">
-                <div className="flex items-center justify-between font-bold text-purple-200">
-                  <span>{t("passBtn")}</span>
-                  <span>
-                    {t("hubPassTierShort", {
-                      tier: profile.battlePass.tier,
-                      max: profile.battlePass.maxTier,
-                    })}
+          <div className="grid gap-6 lg:grid-cols-[290px_1fr]">
+            {/* Left: Full-Body Animated Fighter Showcase */}
+            <div className="flex flex-col justify-between rounded-2xl border border-amber-400/50 bg-slate-950/88 p-4 shadow-xl backdrop-blur">
+              <div className="flex flex-col items-center text-center">
+                <div className="relative w-full overflow-hidden rounded-xl border border-slate-700/80 bg-slate-950">
+                  <canvas
+                    ref={portraitRef}
+                    width={240}
+                    height={236}
+                    className="ra-pixel-canvas mx-auto w-full"
+                  />
+                  <span className="absolute top-2 left-2 rounded-full border border-emerald-400/50 bg-slate-950/85 px-2 py-0.5 text-[9px] font-black uppercase text-emerald-300">
+                    {profile.zeniLinkedToBot ? t("zeniSyncedBadge") : t("zeniLocalBadge")}
                   </span>
                 </div>
-                <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-800">
-                  <div
-                    className="h-full bg-gradient-to-r from-amber-400 to-emerald-400"
-                    style={{
-                      width: `${Math.min(100, Math.round((profile.battlePass.tier / profile.battlePass.maxTier) * 100))}%`,
-                    }}
+
+                <div className="mt-3 text-lg font-black uppercase tracking-wide text-white">
+                  {profile.clanTag
+                    ? `[${profile.clanTag}] ${profile.appearance.fighterName}`
+                    : profile.appearance.fighterName}
+                </div>
+                {profile.equippedTitle && (
+                  <div className="text-[10px] font-black uppercase tracking-widest text-purple-300">
+                    {`« ${profile.equippedTitle} »`}
+                  </div>
+                )}
+                <div className="mt-0.5 text-[11px] font-bold text-amber-300">
+                  {t("rankBadge", {
+                    rank: profile.evolutionRank,
+                    title: profile.stats.evolutionTitle,
+                  })}
+                </div>
+
+                <div className="mt-3 grid w-full grid-cols-2 gap-1.5 text-[11px]">
+                  <MiniStat label={t("hp")} value={`${profile.stats.hp}`} color="#22c55e" />
+                  <MiniStat label={t("force")} value={`${profile.stats.force}`} color="#f97316" />
+                  <MiniStat
+                    label={t("speed")}
+                    value={t("speedLevelVal", { speed: profile.stats.speed })}
+                    color="#38bdf8"
                   />
+                  <MiniStat label={t("ki")} value={`${profile.stats.ki}`} color="#facc15" />
+                </div>
+
+                <div className="mt-3 w-full rounded-xl border border-purple-500/35 bg-slate-900/90 px-3 py-2 text-[11px]">
+                  <div className="flex items-center justify-between font-bold text-purple-200">
+                    <span>{t("passBtn")}</span>
+                    <span>
+                      {t("hubPassTierShort", {
+                        tier: profile.battlePass.tier,
+                        max: profile.battlePass.maxTier,
+                      })}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-800">
+                    <div
+                      className="h-full bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-400"
+                      style={{
+                        width: `${Math.min(100, Math.round((profile.battlePass.tier / profile.battlePass.maxTier) * 100))}%`,
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  dragonPixelAudio.playSfx("ui_select", { volume: 0.45 });
+                  setScreen("creator");
+                }}
+                className="ra-btn-pill ra-btn-gold mt-4 flex w-full items-center justify-center gap-2 py-2.5 text-xs"
+              >
+                <UserCog className="h-4 w-4" />
+                {t("hubCustomizeCta")}
+              </button>
             </div>
 
-            {/* Right: Game Modes & Progression Hub */}
+            {/* Right: Modern Play Mode Theater + Clean Dock */}
             <div className="flex flex-col justify-between space-y-5">
               <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/70 bg-amber-950/70 px-3 py-0.5 text-[10px] font-black uppercase tracking-widest text-amber-300">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-amber-950/60 px-3 py-0.5 text-[10px] font-black uppercase tracking-widest text-amber-300">
                     <Sparkles className="h-3.5 w-3.5" /> {t("hubTagline")}
                   </div>
                   {gamepadSnap.connected && (
@@ -1180,102 +1241,120 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                 <h1 className="ra-gold-text mt-2 text-3xl font-black uppercase tracking-wider sm:text-4xl">
                   {t("hubTitle")}
                 </h1>
-                <p className="mt-1.5 max-w-2xl text-xs text-slate-200 sm:text-sm">{t("hubSub")}</p>
+                <p className="mt-1 max-w-2xl text-xs text-slate-300 sm:text-sm">{t("hubSub")}</p>
 
-                {/* Primary Play Modes (6 modes) */}
-                <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {/* Featured Hero Play Modes (PvP & Battle Royale 24/7) */}
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   <button
                     type="button"
                     onClick={() => startMode("pvp")}
-                    className={`ra-btn-pill ra-btn-gold flex flex-col items-center gap-1 rounded-2xl px-4 py-3 text-center ${
+                    className={`group relative overflow-hidden rounded-2xl border-2 border-amber-400/80 bg-gradient-to-br from-amber-500/25 via-slate-900/95 to-orange-950/90 p-4 text-left shadow-xl transition hover:-translate-y-0.5 hover:border-amber-300 ${
                       gamepadSnap.connected && hubPadIdx === 0 ? "ring-4 ring-white" : ""
                     }`}
                   >
-                    <Swords className="h-5 w-5" />
-                    <span className="text-sm font-black">{t("modePvp")}</span>
-                    <span className="text-[10px] font-bold opacity-85">{t("hubPvpSub")}</span>
+                    <div className="flex items-start justify-between">
+                      <div className="rounded-xl bg-amber-400/20 p-2.5 text-amber-300">
+                        <Swords className="h-6 w-6" />
+                      </div>
+                      <span className="rounded-full border border-amber-400/50 bg-amber-950/70 px-2.5 py-0.5 text-[10px] font-black uppercase text-amber-200">
+                        {t("hubFeaturedTag")}
+                      </span>
+                    </div>
+                    <div className="mt-3 text-lg font-black uppercase text-white">
+                      {t("modePvp")}
+                    </div>
+                    <div className="mt-0.5 text-xs text-amber-200/90">{t("hubPvpSub")}</div>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => startMode("battle_royale")}
-                    className={`ra-btn-pill ra-btn-green flex flex-col items-center gap-1 rounded-2xl px-4 py-3 text-center ${
+                    className={`group relative overflow-hidden rounded-2xl border-2 border-emerald-400/80 bg-gradient-to-br from-emerald-500/25 via-slate-900/95 to-teal-950/90 p-4 text-left shadow-xl transition hover:-translate-y-0.5 hover:border-emerald-300 ${
                       gamepadSnap.connected && hubPadIdx === 1 ? "ring-4 ring-white" : ""
                     }`}
                   >
-                    <Flame className="h-5 w-5" />
-                    <span className="text-sm font-black">{t("modeBr")}</span>
-                    <span className="text-[10px] font-bold opacity-85">
+                    <div className="flex items-start justify-between">
+                      <div className="rounded-xl bg-emerald-400/20 p-2.5 text-emerald-300">
+                        <Flame className="h-6 w-6" />
+                      </div>
+                      <span className="rounded-full border border-emerald-400/50 bg-emerald-950/70 px-2.5 py-0.5 text-[10px] font-black uppercase text-emerald-200">
+                        {t("hubLive247Tag")}
+                      </span>
+                    </div>
+                    <div className="mt-3 text-lg font-black uppercase text-white">
+                      {t("modeBr")}
+                    </div>
+                    <div className="mt-0.5 text-xs text-emerald-200/90">
                       {t("hubBrSub", {
                         first: battleRoyaleKillReward(1),
                         fifth: battleRoyaleKillReward(5),
                       })}
-                    </span>
+                    </div>
                   </button>
+                </div>
 
+                {/* Secondary Play Modes (4 crisp cards) */}
+                <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                   <button
                     type="button"
                     onClick={() => startMode("boss_raid")}
-                    className={`ra-btn-pill flex flex-col items-center gap-1 rounded-2xl border-2 border-rose-300 bg-gradient-to-b from-rose-600 to-red-900 px-4 py-3 text-center text-white shadow-lg ${
+                    className={`flex flex-col items-start gap-1 rounded-xl border border-rose-500/60 bg-slate-900/90 p-3 text-left transition hover:-translate-y-0.5 hover:border-rose-400 hover:bg-rose-950/40 ${
                       gamepadSnap.connected && hubPadIdx === 2 ? "ring-4 ring-white" : ""
                     }`}
                   >
-                    <Skull className="h-5 w-5" />
-                    <span className="text-sm font-black">{t("modeBossRaid")}</span>
-                    <span className="text-[10px] font-bold opacity-90">{t("hubBossSub")}</span>
+                    <Skull className="h-5 w-5 text-rose-400" />
+                    <span className="text-xs font-black uppercase text-white">
+                      {t("modeBossRaid")}
+                    </span>
+                    <span className="text-[10px] text-slate-400">{t("hubBossSub")}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => startMode("tournament")}
-                    className={`ra-btn-pill flex flex-col items-center gap-1 rounded-2xl border-2 border-yellow-300 bg-gradient-to-b from-amber-500 to-orange-800 px-4 py-3 text-center text-white shadow-lg ${
+                    className={`flex flex-col items-start gap-1 rounded-xl border border-amber-500/60 bg-slate-900/90 p-3 text-left transition hover:-translate-y-0.5 hover:border-amber-400 hover:bg-amber-950/40 ${
                       gamepadSnap.connected && hubPadIdx === 3 ? "ring-4 ring-white" : ""
                     }`}
                   >
-                    <Trophy className="h-5 w-5" />
-                    <span className="text-sm font-black">{t("modeTournament")}</span>
-                    <span className="text-[10px] font-bold opacity-95">
-                      {t("hubTournamentSub")}
+                    <Trophy className="h-5 w-5 text-amber-400" />
+                    <span className="text-xs font-black uppercase text-white">
+                      {t("modeTournament")}
                     </span>
+                    <span className="text-[10px] text-slate-400">{t("hubTournamentSub")}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => startMode("local_2p")}
-                    className={`ra-btn-pill flex flex-col items-center gap-1 rounded-2xl border-2 border-sky-300 bg-gradient-to-b from-sky-600 to-blue-900 px-4 py-3 text-center text-white shadow-lg ${
+                    className={`flex flex-col items-start gap-1 rounded-xl border border-sky-500/60 bg-slate-900/90 p-3 text-left transition hover:-translate-y-0.5 hover:border-sky-400 hover:bg-sky-950/40 ${
                       gamepadSnap.connected && hubPadIdx === 4 ? "ring-4 ring-white" : ""
                     }`}
                   >
-                    <Users className="h-5 w-5" />
-                    <span className="text-sm font-black">{t("modeLocal2p")}</span>
-                    <span className="text-[10px] font-bold opacity-90">{t("hubLocal2pSub")}</span>
+                    <Users className="h-5 w-5 text-sky-400" />
+                    <span className="text-xs font-black uppercase text-white">
+                      {t("modeLocal2p")}
+                    </span>
+                    <span className="text-[10px] text-slate-400">{t("hubLocal2pSub")}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => startMode("training")}
-                    className={`ra-btn-pill ra-btn-violet flex flex-col items-center gap-1 rounded-2xl px-4 py-3 text-center ${
+                    className={`flex flex-col items-start gap-1 rounded-xl border border-purple-500/60 bg-slate-900/90 p-3 text-left transition hover:-translate-y-0.5 hover:border-purple-400 hover:bg-purple-950/40 ${
                       gamepadSnap.connected && hubPadIdx === 5 ? "ring-4 ring-white" : ""
                     }`}
                   >
-                    <Shield className="h-5 w-5" />
-                    <span className="text-sm font-black">{t("modeTraining")}</span>
-                    <span className="text-[10px] font-bold opacity-90">{t("hubTrainingSub")}</span>
+                    <Shield className="h-5 w-5 text-purple-400" />
+                    <span className="text-xs font-black uppercase text-white">
+                      {t("modeTraining")}
+                    </span>
+                    <span className="text-[10px] text-slate-400">{t("hubTrainingSub")}</span>
                   </button>
                 </div>
               </div>
 
-              {/* Progression & Shop Navigation Buttons (6 tabs) */}
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-                <HubNavBtn
-                  icon={<UserCog className="h-5 w-5 text-sky-300" />}
-                  label={t("hubCreatorLabel")}
-                  sub={t("hubCreatorSub")}
-                  onClick={() => {
-                    dragonPixelAudio.playSfx("ui_select", { volume: 0.45 });
-                    setScreen("creator");
-                  }}
-                />
+              {/* Clean Bottom Progression & Shop Dock */}
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
                 <HubNavBtn
                   icon={<ShoppingBag className="h-5 w-5 text-amber-300" />}
                   label={t("hubShopLabel")}
@@ -1499,6 +1578,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
       {/* MAP SELECT */}
       {screen === "map_select" && (
         <MapSelectModal
+          maps={availableMaps}
           selectedMapId={selectedMapId}
           onSelect={setSelectedMapId}
           onConfirm={() => setScreen("fight")}

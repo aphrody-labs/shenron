@@ -5,9 +5,10 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { dragonPixelAudio } from "@/lib/ryoki-arena/audio-engine";
 import { ARENA_MAPS } from "@/lib/ryoki-arena/catalog";
-import type { MapId } from "@/lib/ryoki-arena/types";
+import type { ArenaMapDef, MapId } from "@/lib/ryoki-arena/types";
 
 interface MapSelectModalProps {
+  maps?: readonly ArenaMapDef[];
   selectedMapId: MapId;
   onSelect: (mapId: MapId) => void;
   onConfirm: () => void;
@@ -15,29 +16,31 @@ interface MapSelectModalProps {
 }
 
 export function MapSelectModal({
+  maps,
   selectedMapId,
   onSelect,
   onConfirm,
   onBack,
 }: MapSelectModalProps) {
   const t = useTranslations("ryokiArena");
+  const list = maps && maps.length > 0 ? maps : ARENA_MAPS;
   const index = Math.max(
     0,
-    ARENA_MAPS.findIndex((m) => m.id === selectedMapId),
+    list.findIndex((m) => m.id === selectedMapId),
   );
-  const current = ARENA_MAPS[index]!;
+  const current = list[index]!;
 
   function cycle(delta: number) {
     dragonPixelAudio.playSfx("ui_select", { volume: 0.45 });
-    const nextIdx = (index + delta + ARENA_MAPS.length) % ARENA_MAPS.length;
-    onSelect(ARENA_MAPS[nextIdx]!.id);
+    const nextIdx = (index + delta + list.length) % list.length;
+    onSelect(list[nextIdx]!.id);
   }
 
   return (
     <div className="mx-auto max-w-2xl rounded-xl border-4 border-red-700 bg-[#fde6c4] p-5 text-slate-900 shadow-2xl">
       <div className="mb-3 flex items-center justify-center">
         <div className="rounded-lg border-4 border-red-800 bg-white px-6 py-1.5 text-lg font-black uppercase tracking-wider text-slate-900 shadow">
-          {`${t("mapTitle")} (${index + 1}/${ARENA_MAPS.length})`}
+          {`${t("mapTitle")} (${index + 1}/${list.length})`}
         </div>
       </div>
 
@@ -85,7 +88,7 @@ export function MapSelectModal({
 
       {/* Quick map dots */}
       <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-        {ARENA_MAPS.map((m) => (
+        {list.map((m) => (
           <button
             key={m.id}
             type="button"

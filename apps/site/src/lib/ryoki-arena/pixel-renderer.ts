@@ -2,6 +2,7 @@
 import {
   AURA_ASSET_URL,
   BACK_FRAME_INDEX,
+  BODY_STYLE_OPTIONS,
   BOOTS_FRAME_INDEX,
   BOTTOM_FRAME_INDEX,
   FACE_STYLE_FRAMES,
@@ -9,6 +10,7 @@ import {
   HAIR_FRAME_INDEX,
   MASK_FRAME_INDEX,
   SPRITE_CELL_SIZE,
+  STANCE_STYLE_OPTIONS,
   TOP_FRAME_MAP,
   VFX_ASSETS,
   WEAPON_CELL_OFFSET,
@@ -45,6 +47,8 @@ export interface DrawFighterOptions {
   invulnBlink?: boolean;
   auraIntensity?: number;
   comboStep?: number;
+  attackProgress?: number;
+  vy?: number;
 }
 
 const imageCache = new Map<string, HTMLImageElement>();
@@ -85,6 +89,9 @@ export function preloadDragonPixelAssets(map?: ArenaMapDef): void {
   if (typeof window === "undefined") return;
   const essentialPoses: SpritePoseKey[] = [
     "stand",
+    "stand1",
+    "stand2",
+    "stand3",
     "walk",
     "run",
     "jump",
@@ -98,16 +105,24 @@ export function preloadDragonPixelAssets(map?: ArenaMapDef): void {
     "kick1",
     "throw",
     "hurt",
+    "hurt_up",
+    "hurt_down",
     "fallen",
   ];
   const essentialLayers: SpriteLayerKey[] = [
     "body",
+    "body2",
+    "body3",
     "face",
     "pup",
     "hair",
+    "hat",
+    "head",
     "mask",
     "top",
     "overtop",
+    "overall",
+    "design",
     "bottom",
     "belt",
     "arms",
@@ -123,16 +138,9 @@ export function preloadDragonPixelAssets(map?: ArenaMapDef): void {
   for (const aura of Object.values(AURA_ASSET_URL)) {
     getImage(aura.url);
   }
-  getImage(VFX_ASSETS.hitSpark.url);
-  getImage(VFX_ASSETS.explosion.url);
-  getImage(VFX_ASSETS.dash.url);
-  getImage(VFX_ASSETS.chargeDust.url);
-  getImage(VFX_ASSETS.guardShield.url);
-  getImage(VFX_ASSETS.kiRays.url);
-  getImage(VFX_ASSETS.kiBlastSheet.url);
-  getImage(VFX_ASSETS.dashAuraBlue.url);
-  getImage(VFX_ASSETS.dashAuraDark.url);
-  getImage(VFX_ASSETS.spiritBall.url);
+  for (const vfx of Object.values(VFX_ASSETS)) {
+    getImage(vfx.url);
+  }
   if (map) {
     getImage(map.bgAssetUrl);
     if (map.tileAssetUrl) getImage(map.tileAssetUrl);
@@ -187,13 +195,21 @@ function getTintedCell(
   return off;
 }
 
-function resolvePose(state: FighterAnimState, comboStep = 0): SpritePoseKey {
+function resolvePose(
+  state: FighterAnimState,
+  comboStep = 0,
+  stanceStyle: 0 | 1 | 2 | 3 = 0,
+  time = 0,
+  attackProgress = 0,
+  vy = 0,
+): SpritePoseKey {
   switch (state) {
     case "walk":
-      return "walk";
+      // Alternate cleanly between walk & stand3 stride for fluid leg motion
+      return Math.floor(time * 9) % 2 === 0 ? "walk" : "run";
     case "run":
     case "sprint":
-      return "run";
+      return Math.floor(time * (state === "sprint" ? 16 : 12)) % 3 === 0 ? "walk" : "run";
     case "jump":
     case "fly":
       return "jump";
@@ -208,20 +224,24 @@ function resolvePose(state: FighterAnimState, comboStep = 0): SpritePoseKey {
     case "light":
       if (comboStep % 3 === 1) return "punch2";
       if (comboStep % 3 === 2) return "punch3";
-      return "punch1";
+      return attackProgress > 0.68 ? "punch2" : "punch1";
     case "medium":
-      return "kick1";
+      return attackProgress < 0.25 ? "punch2" : "kick1";
     case "heavy":
-      return "punch3";
+      return attackProgress < 0.35 ? "punch2" : "punch3";
     case "special":
     case "ultimate":
-      return "throw";
+      return attackProgress < 0.22 ? "charge" : "throw";
     case "hit":
+      if (vy < -85) return "hurt_up";
+      if (vy > 115) return "hurt_down";
       return "hurt";
     case "ko":
       return "fallen";
-    default:
-      return "stand";
+    default: {
+      const stance = STANCE_STYLE_OPTIONS[stanceStyle] ?? STANCE_STYLE_OPTIONS[0]!;
+      return stance.pose;
+    }
   }
 }
 
@@ -236,7 +256,9 @@ function drawSpriteLayer(
   scale: number,
   whiteFlash = false,
 ): void {
-  if (layer !== "body" && layer !== "face" && layer !== "pup" && frameIndex <= 0) return;
+  const isBaseLayer =
+    layer === "body" || layer === "body2" || layer === "body3" || layer === "face" || layer === "pup";
+  if (!isBaseLayer && frameIndex <= 0) return;
   const cellW = layer === "wp" ? WEAPON_CELL_SIZE : SPRITE_CELL_SIZE;
   const cellH = layer === "wp" ? WEAPON_CELL_SIZE : SPRITE_CELL_SIZE;
   const cell = getTintedCell(
@@ -253,133 +275,145 @@ function drawSpriteLayer(
   ctx.drawImage(cell, dx + ox, dy + oy, cellW * scale, cellH * scale);
 }
 
-export function drawArenaBackground(
+export function drawArenaBackdrop(
   ctx: CanvasRenderingContext2D,
   map: ArenaMapDef,
   time: number,
-  cameraX = 640,
+  cameraX = 0,
+  cameraY = 0,
+  viewW = 1280,
+  viewH = 720,
 ): void {
-  const { width, height } = map;
   ctx.imageSmoothingEnabled = false;
-
   const bgImg = getImage(map.bgAssetUrl);
-  const parallaxX = Math.max(-48, Math.min(48, (cameraX - width * 0.5) * -0.065));
+  const maxCamX = Math.max(1, map.width - viewW);
+  const maxCamY = Math.max(1, map.height - viewH);
+  const normX = Math.max(0, Math.min(1, cameraX / maxCamX));
+  const normY = Math.max(0, Math.min(1, cameraY / maxCamY));
+  const parallaxX = (normX - 0.5) * -96;
+  const parallaxY = (normY - 0.5) * -42;
 
   if (bgImg) {
     const imgRatio = bgImg.naturalWidth / bgImg.naturalHeight;
-    const viewRatio = width / height;
-    const overscan = 1.1;
-    let drawW = width * overscan;
-    let drawH = height * overscan;
+    const viewRatio = viewW / viewH;
+    const overscan = 1.18;
+    let drawW = viewW * overscan;
+    let drawH = viewH * overscan;
     if (imgRatio > viewRatio) {
-      drawH = height * overscan;
+      drawH = viewH * overscan;
       drawW = drawH * imgRatio;
     } else {
-      drawW = width * overscan;
+      drawW = viewW * overscan;
       drawH = drawW / imgRatio;
     }
-    const drawX = (width - drawW) * 0.5 + parallaxX;
-    const drawY = (height - drawH) * 0.5;
+    const drawX = (viewW - drawW) * 0.5 + parallaxX;
+    const drawY = (viewH - drawH) * 0.5 + parallaxY;
     ctx.drawImage(bgImg, drawX, drawY, drawW, drawH);
 
-    // Subtle atmospheric depth grading per arena
-    const veil = ctx.createLinearGradient(0, 0, 0, height);
-    veil.addColorStop(0, "rgba(8, 12, 26, 0.28)");
-    veil.addColorStop(0.55, "rgba(8, 12, 26, 0.08)");
-    veil.addColorStop(1, "rgba(8, 12, 26, 0.46)");
+    const veil = ctx.createLinearGradient(0, 0, 0, viewH);
+    veil.addColorStop(0, "rgba(8, 12, 26, 0.26)");
+    veil.addColorStop(0.55, "rgba(8, 12, 26, 0.06)");
+    veil.addColorStop(1, "rgba(8, 12, 26, 0.42)");
     ctx.fillStyle = veil;
-    ctx.fillRect(0, 0, width, height);
+    ctx.fillRect(0, 0, viewW, viewH);
   } else {
-    const grad = ctx.createLinearGradient(0, 0, 0, height);
+    const grad = ctx.createLinearGradient(0, 0, 0, viewH);
     grad.addColorStop(0, map.skyTop);
     grad.addColorStop(0.6, map.skyMid);
     grad.addColorStop(1, map.skyBottom);
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, width, height);
+    ctx.fillRect(0, 0, viewW, viewH);
   }
 
-  // Thematic atmospheric lighting (god rays / thermal glow)
-  if (map.id === "emerald_forest" || map.id === "bamboo_forest") {
+  // Thematic lighting
+  if (map.id === "emerald_forest" || map.id === "bamboo_forest" || map.id === "martial_temple") {
     ctx.save();
     for (let i = 0; i < 4; i++) {
-      const rx = 140 + i * 310 + Math.sin(time * 0.4 + i) * 28 + parallaxX * 0.5;
-      const ray = ctx.createLinearGradient(rx, 0, rx + 120, height * 0.85);
+      const rx = 140 + i * 310 + Math.sin(time * 0.4 + i) * 28 + parallaxX * 0.4;
+      const ray = ctx.createLinearGradient(rx, 0, rx + 120, viewH * 0.85);
       ray.addColorStop(0, "rgba(253, 224, 71, 0.11)");
       ray.addColorStop(1, "rgba(253, 224, 71, 0)");
       ctx.fillStyle = ray;
       ctx.beginPath();
       ctx.moveTo(rx, 0);
       ctx.lineTo(rx + 95, 0);
-      ctx.lineTo(rx + 230, height * 0.9);
-      ctx.lineTo(rx + 100, height * 0.9);
+      ctx.lineTo(rx + 230, viewH * 0.9);
+      ctx.lineTo(rx + 100, viewH * 0.9);
       ctx.closePath();
       ctx.fill();
     }
     ctx.restore();
   } else if (map.id === "lava_cave") {
-    const heat = ctx.createLinearGradient(0, height * 0.55, 0, height);
+    const heat = ctx.createLinearGradient(0, viewH * 0.55, 0, viewH);
     heat.addColorStop(0, "rgba(249, 115, 22, 0)");
     heat.addColorStop(1, `rgba(234, 88, 12, ${0.22 + Math.sin(time * 3.5) * 0.06})`);
     ctx.fillStyle = heat;
-    ctx.fillRect(0, height * 0.55, width, height * 0.45);
-  } else if (map.id === "namek_violet" || map.id === "dojo_celeste") {
+    ctx.fillRect(0, viewH * 0.55, viewW, viewH * 0.45);
+  } else if (map.id === "namek_violet" || map.id === "dojo_celeste" || map.id === "space_arena") {
     const auraSky = ctx.createRadialGradient(
-      width * 0.5 + parallaxX * 0.4,
+      viewW * 0.5 + parallaxX * 0.4,
       110,
       20,
-      width * 0.5 + parallaxX * 0.4,
+      viewW * 0.5 + parallaxX * 0.4,
       110,
-      360,
+      380,
     );
     auraSky.addColorStop(0, "rgba(192, 132, 252, 0.18)");
     auraSky.addColorStop(1, "rgba(192, 132, 252, 0)");
     ctx.fillStyle = auraSky;
-    ctx.fillRect(0, 0, width, height * 0.7);
+    ctx.fillRect(0, 0, viewW, viewH * 0.7);
   }
 
-  // Thematic ambient particles (zero per-frame allocations)
+  // Ambient screen-space particles
   ctx.save();
-  const particleCount = 26;
+  const particleCount = 28;
   for (let i = 0; i < particleCount; i++) {
     const seed = i * 137.5;
     if (map.id === "lava_cave") {
-      // Rising embers
-      const px = ((seed * 19 + Math.sin(time * 1.4 + i) * 32) % width + width) % width;
-      const py = height - (((time * (38 + (i % 5) * 14) + seed * 7) % (height - 40)) + 20);
+      const px = (((seed * 19 + Math.sin(time * 1.4 + i) * 32) % viewW) + viewW) % viewW;
+      const py = viewH - (((time * (38 + (i % 5) * 14) + seed * 7) % (viewH - 40)) + 20);
       ctx.globalAlpha = 0.45 + Math.sin(time * 6 + i) * 0.35;
       ctx.fillStyle = i % 2 === 0 ? "#fde047" : "#fb923c";
       ctx.fillRect(Math.round(px), Math.round(py), 4, 4);
     } else if (map.id === "snow_peak") {
-      // Drifting snow flakes
-      const px = ((seed * 23 + time * (24 + (i % 4) * 9)) % width + width) % width;
-      const py = ((time * (42 + (i % 5) * 11) + seed * 11) % height + height) % height;
+      const px = (((seed * 23 + time * (24 + (i % 4) * 9)) % viewW) + viewW) % viewW;
+      const py = (((time * (42 + (i % 5) * 11) + seed * 11) % viewH) + viewH) % viewH;
       ctx.globalAlpha = 0.65;
       ctx.fillStyle = "#f0f9ff";
       const sz = i % 3 === 0 ? 5 : 3;
       ctx.fillRect(Math.round(px), Math.round(py), sz, sz);
+    } else if (map.id === "desert_dunes") {
+      const px = (((seed * 31 + time * (55 + (i % 4) * 14)) % viewW) + viewW) % viewW;
+      const py = (((seed * 17 + Math.sin(time * 2 + i) * 20) % viewH) + viewH) % viewH;
+      ctx.globalAlpha = 0.42;
+      ctx.fillStyle = "#fde68a";
+      ctx.fillRect(Math.round(px), Math.round(py), 7, 2);
     } else if (map.id === "bamboo_forest" || map.id === "dojo_celeste") {
-      // Drifting leaves / twilight petals
-      const px = ((seed * 29 + time * (32 + (i % 4) * 10)) % width + width) % width;
+      const px = (((seed * 29 + time * (32 + (i % 4) * 10)) % viewW) + viewW) % viewW;
       const py =
-        ((time * (22 + (i % 4) * 8) + seed * 9 + Math.sin(time * 2 + i) * 18) % height + height) %
-        height;
+        (((time * (22 + (i % 4) * 8) + seed * 9 + Math.sin(time * 2 + i) * 18) % viewH) + viewH) %
+        viewH;
       ctx.globalAlpha = 0.55;
       ctx.fillStyle = map.id === "bamboo_forest" ? "#86efac" : "#f9a8d4";
       ctx.fillRect(Math.round(px), Math.round(py), 6, 3);
     } else {
-      // Floating crystalline fireflies / golden spores
-      const px = ((seed * 27 + Math.sin(time * 0.9 + i) * 44) % width + width) % width;
-      const py = ((seed * 13 + Math.cos(time * 0.8 + i * 1.3) * 34) % (height - 120)) + 40;
+      const px = (((seed * 27 + Math.sin(time * 0.9 + i) * 44) % viewW) + viewW) % viewW;
+      const py = ((seed * 13 + Math.cos(time * 0.8 + i * 1.3) * 34) % (viewH - 120)) + 40;
       ctx.globalAlpha = 0.35 + Math.sin(time * 3.5 + i) * 0.35;
-      ctx.fillStyle = map.id === "namek_violet" ? "#e879f9" : "#fef08a";
+      ctx.fillStyle = map.id === "space_arena" ? "#38bdf8" : map.id === "namek_violet" ? "#e879f9" : "#fef08a";
       ctx.fillRect(Math.round(px), Math.round(py), 4, 4);
     }
   }
   ctx.restore();
+}
 
+export function drawArenaWorldPlatforms(
+  ctx: CanvasRenderingContext2D,
+  map: ArenaMapDef,
+  time: number,
+): void {
   const tileImg = map.tileAssetUrl ? getImage(map.tileAssetUrl) : null;
   for (const p of map.platforms) {
-    // Drop shadow beneath elevated platforms
     if (p.isOneWay) {
       ctx.fillStyle = "rgba(2, 6, 23, 0.38)";
       ctx.fillRect(p.x + 6, p.y + p.h, p.w - 12, 8);
@@ -394,9 +428,11 @@ export function drawArenaBackground(
       const tileW = Math.min(128, tileImg.naturalWidth);
       const tileH = Math.min(96, tileImg.naturalHeight);
       for (let tx = p.x; tx < p.x + p.w; tx += tileW) {
-        ctx.drawImage(tileImg, 0, 0, tileW, tileH, tx, p.y, tileW, Math.max(p.h, tileH));
+        for (let ty = p.y; ty < p.y + p.h; ty += tileH) {
+          ctx.drawImage(tileImg, 0, 0, tileW, tileH, tx, ty, tileW, tileH);
+        }
       }
-      ctx.fillStyle = "rgba(10, 15, 28, 0.28)";
+      ctx.fillStyle = "rgba(10, 15, 28, 0.25)";
       ctx.fillRect(p.x, p.y, p.w, p.h);
     } else {
       const pGrad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
@@ -406,15 +442,24 @@ export function drawArenaBackground(
       ctx.fillRect(p.x, p.y, p.w, p.h);
     }
 
-    // Beveled glowing top trim
-    ctx.fillStyle = map.platformEdge;
-    ctx.fillRect(p.x, p.y, p.w, 6);
-    ctx.fillStyle = map.accentColor;
-    ctx.fillRect(p.x, p.y, p.w, 2);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.38)";
-    ctx.fillRect(p.x + 2, p.y + 1, p.w - 4, 1);
+    // Top trim: Bounce pads glow bright cyan/gold!
+    if (p.isBounce) {
+      const pulse = 0.72 + Math.sin(time * 9) * 0.28;
+      ctx.fillStyle = `rgba(34, 211, 238, ${pulse})`;
+      ctx.fillRect(p.x, p.y, p.w, 8);
+      ctx.fillStyle = "#fef08a";
+      for (let bx = p.x + 12; bx < p.x + p.w - 12; bx += 20) {
+        ctx.fillRect(bx, p.y + 2, 10, 3);
+      }
+    } else {
+      ctx.fillStyle = map.platformEdge;
+      ctx.fillRect(p.x, p.y, p.w, 6);
+      ctx.fillStyle = map.accentColor;
+      ctx.fillRect(p.x, p.y, p.w, 2);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.38)";
+      ctx.fillRect(p.x + 2, p.y + 1, p.w - 4, 1);
+    }
 
-    // Subtle dashed pass-through hint on one-way platforms
     if (p.isOneWay) {
       ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
       for (let dx = p.x + 14; dx < p.x + p.w - 14; dx += 22) {
@@ -422,12 +467,11 @@ export function drawArenaBackground(
       }
     }
 
-    ctx.strokeStyle = "rgba(0,0,0,0.72)";
+    ctx.strokeStyle = "rgba(0,0,0,0.75)";
     ctx.lineWidth = 2;
     ctx.strokeRect(p.x + 1, p.y + 1, p.w - 2, p.h - 2);
     ctx.restore();
 
-    // Glowing pixel crystal accents on crystal platforms
     if (p.hasCrystals) {
       const cCol =
         p.hasCrystals === "red"
@@ -448,35 +492,30 @@ export function drawArenaBackground(
   }
 
   if (map.hazardType === "lava" && map.hazardY) {
-    const lavaH = height - map.hazardY;
+    const lavaH = Math.max(40, map.height - map.hazardY + 120);
     const pulse = 0.76 + Math.sin(time * 5) * 0.14;
-    const lg = ctx.createLinearGradient(0, map.hazardY, 0, height);
+    const lg = ctx.createLinearGradient(0, map.hazardY, 0, map.height);
     lg.addColorStop(0, `rgba(253, 224, 71, ${pulse})`);
     lg.addColorStop(0.22, "rgba(249, 115, 22, 0.94)");
     lg.addColorStop(1, "rgba(124, 45, 18, 0.98)");
     ctx.fillStyle = lg;
-    ctx.fillRect(0, map.hazardY, width, lavaH);
-    // Animated lava surface crests
+    ctx.fillRect(0, map.hazardY, map.width, lavaH);
     ctx.fillStyle = "rgba(254, 240, 138, 0.75)";
-    for (let lx = 0; lx < width; lx += 40) {
+    for (let lx = 0; lx < map.width; lx += 40) {
       const wy = Math.round(Math.sin(time * 4.5 + lx * 0.04) * 3);
       ctx.fillRect(lx, map.hazardY + wy, 24, 4);
     }
   }
+}
 
-  // Soft cinematic edge vignette so fighters and Ki blasts pop clearly
-  const vig = ctx.createRadialGradient(
-    width * 0.5,
-    height * 0.5,
-    width * 0.34,
-    width * 0.5,
-    height * 0.5,
-    width * 0.68,
-  );
-  vig.addColorStop(0, "rgba(2, 6, 23, 0)");
-  vig.addColorStop(1, "rgba(2, 6, 23, 0.34)");
-  ctx.fillStyle = vig;
-  ctx.fillRect(0, 0, width, height);
+export function drawArenaBackground(
+  ctx: CanvasRenderingContext2D,
+  map: ArenaMapDef,
+  time: number,
+  cameraX = 0,
+): void {
+  drawArenaBackdrop(ctx, map, time, cameraX, 0, map.width, map.height);
+  drawArenaWorldPlatforms(ctx, map, time);
 }
 
 export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighterOptions): void {
@@ -496,9 +535,12 @@ export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighte
     invulnBlink = false,
     auraIntensity = 0,
     comboStep = 0,
+    attackProgress = 0,
+    vy = 0,
   } = opts;
 
-  const pose = resolvePose(state, comboStep);
+  const stanceId = (appearance.stanceStyle ?? 0) as 0 | 1 | 2 | 3;
+  const pose = resolvePose(state, comboStep, stanceId, time, attackProgress, vy);
   const hairStyle = transformed ? transformation.hairStyle : appearance.hairStyle;
   const hairColor = transformed ? transformation.hairColor : appearance.hairColor;
   const irisColor = transformed ? transformation.irisColor : appearance.irisColor;
@@ -607,26 +649,42 @@ export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighte
       : appearance.beltColor || appearance.glovesColor;
 
   const hairIdx = resolveLayerFrame(hairStyle, HAIR_FRAME_INDEX, 8);
+  const hatIdx = resolveLayerFrame(appearance.hatStyle, {}, 0);
+  const headIdx = resolveLayerFrame(appearance.headStyle, {}, 0);
   const maskIdx = resolveLayerFrame(appearance.maskStyle, MASK_FRAME_INDEX, 0);
+  const overallIdx = resolveLayerFrame(appearance.overallStyle, {}, 0);
+  const designIdx = resolveLayerFrame(appearance.designStyle, {}, 0);
   const bottomIdx = resolveLayerFrame(appearance.bottomStyle, BOTTOM_FRAME_INDEX, 2);
   const bootsIdx = resolveLayerFrame(appearance.bootsStyle, BOOTS_FRAME_INDEX, 4);
   const glovesIdx = resolveLayerFrame(appearance.glovesStyle, GLOVES_FRAME_INDEX, 2);
   const backIdx = resolveLayerFrame(appearance.backStyle, BACK_FRAME_INDEX, 0);
   const wpIdx = WEAPON_FRAME_INDEX[weapon] ?? 0;
   const faceDef = FACE_STYLE_FRAMES[appearance.faceStyle ?? 0] ?? FACE_STYLE_FRAMES[0]!;
-  // Body style: stand has 5 frames (0..2 = stances, keep 0 for standing alignment with layers);
-  // multi-frame poses have body shading variants 0, 1, 2
-  const bodyIdx = pose === "stand" ? 0 : (appearance.bodyStyle ?? 0);
+
+  // Real body physique selection: 0 = Athletic (body.png), 1 = Colossus (body2.png), 2 = Slim/Feminine (body3.png)
+  const bodyDef = BODY_STYLE_OPTIONS[appearance.bodyStyle ?? 0] ?? BODY_STYLE_OPTIONS[0]!;
+  const stanceDef = STANCE_STYLE_OPTIONS[stanceId] ?? STANCE_STYLE_OPTIONS[0]!;
+  const bodyLayer: SpriteLayerKey = bodyDef.layer;
+  const bodyFrame =
+    bodyLayer === "body" && (pose === "stand" || pose === "stand1" || pose === "stand2" || pose === "stand3")
+      ? stanceDef.bodyFrame
+      : 0;
 
   drawSpriteLayer(ctx, pose, "back", backIdx, appearance.backColor, dx, dy, scale, hitFlash);
-  drawSpriteLayer(ctx, pose, "body", bodyIdx, appearance.skinColor, dx, dy, scale, hitFlash);
+  drawSpriteLayer(ctx, pose, bodyLayer, bodyFrame, appearance.skinColor, dx, dy, scale, hitFlash);
   drawSpriteLayer(ctx, pose, "face", faceDef.frame, null, dx, dy, scale, hitFlash);
   drawSpriteLayer(ctx, pose, "pup", faceDef.frame, irisColor, dx, dy, scale, hitFlash);
   drawSpriteLayer(ctx, pose, "bottom", bottomIdx, appearance.bottomColor, dx, dy, scale, hitFlash);
   drawSpriteLayer(ctx, pose, "feet", bootsIdx, appearance.bootsColor, dx, dy, scale, hitFlash);
   drawSpriteLayer(ctx, pose, "top", topFrame, appearance.topColor, dx, dy, scale, hitFlash);
+  if (overallIdx > 0) {
+    drawSpriteLayer(ctx, pose, "overall", overallIdx, appearance.overallColor || appearance.topColor, dx, dy, scale, hitFlash);
+  }
   if (overtopFrame > 0) {
     drawSpriteLayer(ctx, pose, "overtop", overtopFrame, overtopTint, dx, dy, scale, hitFlash);
+  }
+  if (designIdx > 0) {
+    drawSpriteLayer(ctx, pose, "design", designIdx, appearance.designColor || "#facc15", dx, dy, scale, hitFlash);
   }
   if (beltFrame > 0) {
     drawSpriteLayer(ctx, pose, "belt", beltFrame, beltTint, dx, dy, scale, hitFlash);
@@ -635,11 +693,80 @@ export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighte
   if (hairIdx > 0) {
     drawSpriteLayer(ctx, pose, "hair", hairIdx, hairColor, dx, dy, scale, hitFlash);
   }
+  if (headIdx > 0) {
+    drawSpriteLayer(ctx, pose, "head", headIdx, appearance.headColor || appearance.skinColor, dx, dy, scale, hitFlash);
+  }
+  if (hatIdx > 0) {
+    drawSpriteLayer(ctx, pose, "hat", hatIdx, appearance.hatColor || appearance.topColor, dx, dy, scale, hitFlash);
+  }
   if (maskIdx > 0) {
     drawSpriteLayer(ctx, pose, "mask", maskIdx, appearance.maskColor, dx, dy, scale, hitFlash);
   }
   if (wpIdx > 0) {
     drawSpriteLayer(ctx, pose, "wp", wpIdx, appearance.kiBlastColor, dx, dy, scale, hitFlash);
+  }
+
+  // Real multi-frame attack animation VFX synced across every frame of the attack strip!
+  if (state === "light" || state === "medium" || state === "heavy") {
+    const p = Math.max(0, Math.min(0.999, attackProgress > 0 ? attackProgress : (time * 3.8) % 1));
+    const hasBlade = weapon === "epee" || weapon === "katana" || weapon === "faux" || weapon === "lance";
+    if (hasBlade) {
+      const slash =
+        state === "heavy"
+          ? VFX_ASSETS.slashGold
+          : state === "medium"
+            ? VFX_ASSETS.slashPink
+            : VFX_ASSETS.slashAqua;
+      const sf = Math.floor(p * slash.frames);
+      const sImg = getImage(slash.url);
+      if (sImg) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = 0.88;
+        const sw = slash.w * scale * 0.56;
+        const sh = slash.h * scale * 0.56;
+        ctx.drawImage(sImg, sf * slash.w, 0, slash.w, slash.h, 2 * scale, -44 * scale, sw, sh);
+        ctx.restore();
+      }
+    } else if (state === "heavy") {
+      const gp = VFX_ASSETS.comboGiantPunch;
+      const gf = Math.floor(p * gp.frames);
+      const gCell = getTintedCell(gp.url, gf, gp.w, gp.h, appearance.kiBlastColor);
+      if (gCell) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = 0.85;
+        ctx.drawImage(gCell, 6 * scale, -34 * scale, gp.w * scale * 0.52, gp.h * scale * 0.52);
+        ctx.restore();
+      }
+    } else if (state === "medium") {
+      const ck = VFX_ASSETS.comboKicks;
+      const kf = Math.floor(p * ck.frames);
+      const kCell = getTintedCell(ck.url, kf, ck.w, ck.h, auraColor);
+      if (kCell) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = 0.85;
+        ctx.drawImage(kCell, 6 * scale, -36 * scale, ck.w * scale * 0.62, ck.h * scale * 0.62);
+        ctx.restore();
+      }
+    } else {
+      const fp =
+        comboStep % 3 === 1
+          ? VFX_ASSETS.comboFirePunch2
+          : comboStep % 3 === 2
+            ? VFX_ASSETS.comboFirePunch3
+            : VFX_ASSETS.comboFirePunch1;
+      const ff = Math.floor(p * fp.frames);
+      const fCell = getTintedCell(fp.url, ff, fp.w, fp.h, auraColor);
+      if (fCell) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = 0.82;
+        ctx.drawImage(fCell, -6 * scale, -52 * scale, fp.w * scale * 0.58, fp.h * scale * 0.58);
+        ctx.restore();
+      }
+    }
   }
 
   if (state === "guard") {
@@ -730,7 +857,7 @@ export function drawCosmeticPreview(
   const dx = (size - dw) / 2;
   // Focus vertically on the relevant body area (head for hair/mask, torso for top/back, legs for bottom/boots)
   let dy = (size - dh) / 2 - size * 0.04;
-  if (slot === "hair" || slot === "mask") dy = -size * 0.02;
+  if (slot === "hair" || slot === "mask" || slot === "hat" || slot === "head") dy = -size * 0.02;
   else if (slot === "bottom" || slot === "boots") dy = size - dh + size * 0.04;
 
   // Subtle translucent base body so the user sees exact placement
@@ -742,6 +869,12 @@ export function drawCosmeticPreview(
   if (slot === "hair") {
     const idx = resolveLayerFrame(styleKey, HAIR_FRAME_INDEX, 0);
     if (idx > 0) drawSpriteLayer(ctx, "stand", "hair", idx, primaryColor, dx, dy, scale);
+  } else if (slot === "hat") {
+    const idx = resolveLayerFrame(styleKey, {}, 0);
+    if (idx > 0) drawSpriteLayer(ctx, "stand", "hat", idx, primaryColor, dx, dy, scale);
+  } else if (slot === "head") {
+    const idx = resolveLayerFrame(styleKey, {}, 0);
+    if (idx > 0) drawSpriteLayer(ctx, "stand", "head", idx, primaryColor, dx, dy, scale);
   } else if (slot === "mask") {
     const idx = resolveLayerFrame(styleKey, MASK_FRAME_INDEX, 0);
     if (idx > 0) drawSpriteLayer(ctx, "stand", "mask", idx, primaryColor, dx, dy, scale);
@@ -777,9 +910,15 @@ export function drawCosmeticPreview(
       const idx = resolveLayerFrame(styleKey, {}, 0);
       if (idx > 0) drawSpriteLayer(ctx, "stand", "top", idx, primaryColor, dx, dy, scale);
     }
+  } else if (slot === "overall") {
+    const idx = resolveLayerFrame(styleKey, {}, 0);
+    if (idx > 0) drawSpriteLayer(ctx, "stand", "overall", idx, primaryColor, dx, dy, scale);
   } else if (slot === "overtop") {
     const idx = resolveLayerFrame(styleKey, {}, 0);
     if (idx > 0) drawSpriteLayer(ctx, "stand", "overtop", idx, primaryColor, dx, dy, scale);
+  } else if (slot === "design") {
+    const idx = resolveLayerFrame(styleKey, {}, 0);
+    if (idx > 0) drawSpriteLayer(ctx, "stand", "design", idx, primaryColor, dx, dy, scale);
   } else if (slot === "belt") {
     const idx = resolveLayerFrame(styleKey, {}, 0);
     if (idx > 0) drawSpriteLayer(ctx, "stand", "belt", idx, primaryColor, dx, dy, scale);

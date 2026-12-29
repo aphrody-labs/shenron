@@ -4,6 +4,7 @@ import {
   BOOTS_FRAME_INDEX,
   BOTTOM_FRAME_INDEX,
   FACE_STYLE_FRAMES,
+  FIGHTER_LAYER_EXCLUDED_FRAMES,
   FIGHTER_LAYER_FRAME_COUNTS,
   GLOVES_FRAME_INDEX,
   HAIR_FRAME_INDEX,
@@ -14,6 +15,7 @@ import {
 import type {
   AchievementDef,
   AchievementState,
+  AiRole,
   AppearanceConfig,
   ArenaMapDef,
   AssistDefinition,
@@ -23,11 +25,13 @@ import type {
   BossRaidDef,
   ComputedStats,
   CosmeticItem,
+  CustomAiFighterDef,
   DailyQuestKind,
   DailyQuestState,
   DailyShopOffer,
   MovesetLoadout,
   PassiveSkillId,
+  PlatformRect,
   RarityTier,
   SkillSlotId,
   SpecialTechId,
@@ -36,6 +40,7 @@ import type {
   UltimateTechId,
   UnlockableWeaponId,
   WeaponDefinition,
+  WeaponId,
 } from "./types";
 
 export const STARTING_ZENI = 100;
@@ -78,9 +83,13 @@ export const RARITY_LABELS: Record<RarityTier, string> = {
 
 export const COSMETIC_SLOT_LABELS: Record<CosmeticItem["slot"], string> = {
   hair: "Cheveux",
-  mask: "Masque",
+  hat: "Chapeau / Casque",
+  head: "Attributs Tête",
+  mask: "Masque / Visière",
   top: "Haut / Armure",
   overtop: "Veste / Sur-armure",
+  overall: "Combinaison / Manteau",
+  design: "Emblème / Motif",
   belt: "Ceinture",
   bottom: "Pantalon",
   boots: "Bottes",
@@ -729,17 +738,26 @@ export const COLOR_PALETTE = [
 export const DEFAULT_APPEARANCE: AppearanceConfig = {
   fighterName: "Guerrier Z",
   bodyStyle: 0,
+  stanceStyle: 0,
   faceStyle: 0,
   skinColor: "#f1c27d",
   irisColor: "#0f172a",
   hairStyle: "spiky_base",
   hairColor: "#0f172a",
+  hatStyle: "none",
+  hatColor: "#ef4444",
+  headStyle: "none",
+  headColor: "#f1c27d",
   maskStyle: "none",
   maskColor: "#334155",
   topStyle: "gi_turtle",
   topColor: "#f97316",
   overtopStyle: "auto",
   overtopColor: "#f97316",
+  overallStyle: "none",
+  overallColor: "#1e293b",
+  designStyle: "none",
+  designColor: "#facc15",
   beltStyle: "auto",
   beltColor: "#1d4ed8",
   bottomStyle: "pants_gi",
@@ -863,12 +881,16 @@ const NAMED_COSMETIC_CATALOG: readonly CosmeticItem[] = [
   { id: "hair_spiky_ascended", slot: "hair", name: "Pointes Éveillées", rarity: "base", price: 0, previewColor: "#facc15", styleKey: "spiky_ascended" },
   { id: "hair_widow", slot: "hair", name: "Coupe Prince", rarity: "base", price: 0, previewColor: "#1e293b", styleKey: "widow" },
   { id: "hair_bald", slot: "hair", name: "Crâne Rasé", rarity: "base", price: 0, previewColor: "#f1c27d", styleKey: "bald" },
+  { id: "hat_none", slot: "hat", name: "Sans Chapeau", rarity: "base", price: 0, previewColor: "#64748b", styleKey: "none" },
+  { id: "head_none", slot: "head", name: "Aucun Attribut", rarity: "base", price: 0, previewColor: "#64748b", styleKey: "none" },
   { id: "mask_none", slot: "mask", name: "Sans Masque", rarity: "base", price: 0, previewColor: "#94a3b8", styleKey: "none" },
   { id: "mask_bandana", slot: "mask", name: "Bandeau de Combat", rarity: "base", price: 0, previewColor: "#ef4444", styleKey: "bandana" },
   { id: "top_gi_turtle", slot: "top", name: "Kimono Classique", rarity: "base", price: 0, previewColor: "#f97316", styleKey: "gi_turtle" },
   { id: "top_tunic_basic", slot: "top", name: "Tunique d'Entraînement", rarity: "base", price: 0, previewColor: "#3b82f6", styleKey: "tunic" },
   { id: "overtop_auto", slot: "overtop", name: "Sur-armure Auto (Tenue)", rarity: "base", price: 0, previewColor: "#94a3b8", styleKey: "auto" },
   { id: "overtop_none", slot: "overtop", name: "Sans Veste", rarity: "base", price: 0, previewColor: "#64748b", styleKey: "none" },
+  { id: "overall_none", slot: "overall", name: "Sans Combinaison", rarity: "base", price: 0, previewColor: "#64748b", styleKey: "none" },
+  { id: "design_none", slot: "design", name: "Sans Emblème", rarity: "base", price: 0, previewColor: "#64748b", styleKey: "none" },
   { id: "belt_auto", slot: "belt", name: "Ceinture Auto (Tenue)", rarity: "base", price: 0, previewColor: "#94a3b8", styleKey: "auto" },
   { id: "belt_none", slot: "belt", name: "Sans Ceinture", rarity: "base", price: 0, previewColor: "#64748b", styleKey: "none" },
   { id: "bottom_pants_gi", slot: "bottom", name: "Pantalon Arts Martiaux", rarity: "base", price: 0, previewColor: "#f97316", styleKey: "pants_gi" },
@@ -902,6 +924,7 @@ const NAMED_COSMETIC_CATALOG: readonly CosmeticItem[] = [
   { id: "back_cape_hero", slot: "back", name: "Cape de Guerrier", rarity: "rare", price: 100, previewColor: "#dc2626", styleKey: "cape_hero" },
   { id: "back_sword_sheath", slot: "back", name: "Fourreau Dorsal", rarity: "rare", price: 100, previewColor: "#cbd5e1", styleKey: "sword_sheath" },
   { id: "aura_flame", slot: "aura", name: "Aura Flamme Ardente", rarity: "rare", price: 100, previewColor: "#facc15", styleKey: "aura_flame" },
+  { id: "aura_pulse", slot: "aura", name: "Aura Impulsion Ki", rarity: "rare", price: 100, previewColor: "#22d3ee", styleKey: "aura_pulse" },
   { id: "ki_violet", slot: "ki_color", name: "Énergie Namek Violet", rarity: "rare", price: 100, previewColor: "#a855f7", styleKey: "#a855f7" },
   { id: "ki_cyan", slot: "ki_color", name: "Énergie Cyan Glacé", rarity: "rare", price: 100, previewColor: "#22d3ee", styleKey: "#22d3ee" },
   { id: "ki_teal", slot: "ki_color", name: "Énergie Turquoise", rarity: "rare", price: 100, previewColor: "#14b8a6", styleKey: "#14b8a6" },
@@ -931,6 +954,8 @@ const NAMED_COSMETIC_CATALOG: readonly CosmeticItem[] = [
   { id: "back_wings_dragon", slot: "back", name: "Ailes de Dragon", rarity: "legendaire", price: 1000, previewColor: "#f59e0b", secondaryColor: "#dc2626", styleKey: "wings_dragon" },
   { id: "back_halo_divine", slot: "back", name: "Halo Divin", rarity: "legendaire", price: 1000, previewColor: "#fde047", styleKey: "halo_divine" },
   { id: "aura_galaxy", slot: "aura", name: "Aura Cosmique", rarity: "legendaire", price: 1000, previewColor: "#c084fc", styleKey: "aura_galaxy" },
+  { id: "aura_berserker", slot: "aura", name: "Aura Berserker Déchaînée", rarity: "legendaire", price: 1000, previewColor: "#22c55e", styleKey: "aura_berserker" },
+  { id: "aura_god", slot: "aura", name: "Aura Divinité Suprême", rarity: "legendaire", price: 1000, previewColor: "#f43f5e", styleKey: "aura_god" },
   { id: "ki_crimson", slot: "ki_color", name: "Énergie Écarlate", rarity: "legendaire", price: 1000, previewColor: "#ef4444", styleKey: "#ef4444" },
   { id: "ki_amethyst", slot: "ki_color", name: "Énergie Améthyste", rarity: "legendaire", price: 1000, previewColor: "#c084fc", styleKey: "#c084fc" },
   { id: "ki_ruby", slot: "ki_color", name: "Énergie Rubis", rarity: "legendaire", price: 1000, previewColor: "#f43f5e", styleKey: "#f43f5e" },
@@ -947,7 +972,7 @@ function buildFullSpriteCatalog(): readonly CosmeticItem[] {
   const items: CosmeticItem[] = [...NAMED_COSMETIC_CATALOG];
 
   const slotConfigs: readonly {
-    slot: CosmeticItem["slot"];
+    slot: keyof typeof FIGHTER_LAYER_FRAME_COUNTS;
     prefix: string;
     labelPrefix: string;
     count: number;
@@ -961,6 +986,22 @@ function buildFullSpriteCatalog(): readonly CosmeticItem[] {
       count: FIGHTER_LAYER_FRAME_COUNTS.hair,
       usedFrames: new Set(Object.values(HAIR_FRAME_INDEX)),
       palette: ["#0f172a", "#facc15", "#ef4444", "#38bdf8", "#a855f7", "#f8fafc", "#f97316", "#22c55e"],
+    },
+    {
+      slot: "hat",
+      prefix: "hat_f",
+      labelPrefix: "Chapeau / Casque",
+      count: FIGHTER_LAYER_FRAME_COUNTS.hat,
+      usedFrames: new Set<number>(),
+      palette: ["#dc2626", "#1e293b", "#facc15", "#38bdf8", "#f8fafc", "#7e22ce", "#16a34a", "#f97316"],
+    },
+    {
+      slot: "head",
+      prefix: "head_f",
+      labelPrefix: "Attribut Tête",
+      count: FIGHTER_LAYER_FRAME_COUNTS.head,
+      usedFrames: new Set<number>(),
+      palette: ["#f1c27d", "#a3e635", "#c084fc", "#facc15", "#ef4444", "#38bdf8", "#f8fafc", "#0f172a"],
     },
     {
       slot: "mask",
@@ -985,6 +1026,22 @@ function buildFullSpriteCatalog(): readonly CosmeticItem[] {
       count: FIGHTER_LAYER_FRAME_COUNTS.overtop,
       usedFrames: new Set<number>(),
       palette: ["#1e293b", "#f8fafc", "#dc2626", "#0284c7", "#f59e0b", "#7e22ce", "#16a34a", "#f97316"],
+    },
+    {
+      slot: "overall",
+      prefix: "overall_f",
+      labelPrefix: "Combinaison / Manteau",
+      count: FIGHTER_LAYER_FRAME_COUNTS.overall,
+      usedFrames: new Set<number>(),
+      palette: ["#1e293b", "#dc2626", "#f8fafc", "#312e81", "#f97316", "#14532d", "#0284c7", "#7e22ce"],
+    },
+    {
+      slot: "design",
+      prefix: "design_f",
+      labelPrefix: "Emblème / Motif",
+      count: FIGHTER_LAYER_FRAME_COUNTS.design,
+      usedFrames: new Set<number>(),
+      palette: ["#facc15", "#f8fafc", "#ef4444", "#38bdf8", "#0f172a", "#a855f7", "#22c55e", "#f97316"],
     },
     {
       slot: "belt",
@@ -1029,8 +1086,9 @@ function buildFullSpriteCatalog(): readonly CosmeticItem[] {
   ];
 
   for (const cfg of slotConfigs) {
+    const excluded = new Set(FIGHTER_LAYER_EXCLUDED_FRAMES[cfg.slot] ?? []);
     for (let frame = 1; frame <= cfg.count; frame++) {
-      if (cfg.usedFrames.has(frame)) continue;
+      if (cfg.usedFrames.has(frame) || excluded.has(frame)) continue;
       const ratio = frame / cfg.count;
       let rarity: RarityTier = "commun";
       if (ratio > 0.88) rarity = "legendaire";
@@ -1083,37 +1141,43 @@ export const ARENA_MAPS: readonly ArenaMapDef[] = [
   {
     id: "namek_violet",
     name: "Namek Violet",
-    subtitle: "Plaines cristallines et plateaux célestes",
+    subtitle: "Grande plaine cristalline à 4 étages, tremplins Ki et autel central",
     rewardLabel: "Zeni x1",
-    maxPlayers: 10,
-    width: 1280,
-    height: 720,
+    maxPlayers: 12,
+    width: 2100,
+    height: 940,
     skyTop: "#1f0f3d",
     skyMid: "#5b21b6",
     skyBottom: "#c084fc",
     platformMain: "#3b1764",
     platformEdge: "#a855f7",
     accentColor: "#c084fc",
-    bgAssetUrl: MAP_ASSET_URLS.namek_violet.bg,
+    bgAssetUrl: MAP_ASSET_URLS.namek_violet!.bg,
     bgmKey: "battle_3",
     platforms: [
-      { x: 0, y: 610, w: 1280, h: 110, hasCrystals: "purple" },
-      { x: 140, y: 465, w: 260, h: 28, isOneWay: true, hasCrystals: "purple" },
-      { x: 880, y: 465, w: 260, h: 28, isOneWay: true, hasCrystals: "blue" },
-      { x: 470, y: 375, w: 340, h: 28, isOneWay: true, hasCrystals: "purple" },
-      { x: 240, y: 245, w: 210, h: 24, isOneWay: true },
-      { x: 830, y: 245, w: 210, h: 24, isOneWay: true },
+      { x: 0, y: 820, w: 2100, h: 120, hasCrystals: "purple" },
+      { x: 140, y: 740, w: 260, h: 80, hasCrystals: "purple" },
+      { x: 1700, y: 740, w: 260, h: 80, hasCrystals: "blue" },
+      { x: 480, y: 660, w: 290, h: 28, isOneWay: true, hasCrystals: "purple" },
+      { x: 1330, y: 660, w: 290, h: 28, isOneWay: true, hasCrystals: "blue" },
+      { x: 870, y: 690, w: 360, h: 28, isOneWay: true, isBounce: true },
+      { x: 220, y: 520, w: 280, h: 28, isOneWay: true },
+      { x: 1600, y: 520, w: 280, h: 28, isOneWay: true },
+      { x: 760, y: 480, w: 580, h: 30, isOneWay: true, hasCrystals: "purple" },
+      { x: 480, y: 340, w: 250, h: 24, isOneWay: true },
+      { x: 1370, y: 340, w: 250, h: 24, isOneWay: true },
+      { x: 910, y: 230, w: 280, h: 24, isOneWay: true, hasCrystals: "blue" },
     ],
   },
   {
     id: "lava_cave",
     name: "Caverne de Lave",
-    subtitle: "Gouffre volcanique et dalles suspendues",
+    subtitle: "Vaste gouffre volcanique, îlots rocheux, ponts suspendus et tremplins thermiques",
     rewardLabel: "Zeni x1",
-    maxPlayers: 10,
-    width: 1280,
-    height: 720,
-    hazardY: 642,
+    maxPlayers: 12,
+    width: 2160,
+    height: 960,
+    hazardY: 875,
     hazardType: "lava",
     skyTop: "#090f24",
     skyMid: "#132247",
@@ -1121,111 +1185,244 @@ export const ARENA_MAPS: readonly ArenaMapDef[] = [
     platformMain: "#1e293b",
     platformEdge: "#475569",
     accentColor: "#f97316",
-    bgAssetUrl: MAP_ASSET_URLS.lava_cave.bg,
-    tileAssetUrl: MAP_ASSET_URLS.lava_cave.tile,
+    bgAssetUrl: MAP_ASSET_URLS.lava_cave!.bg,
+    tileAssetUrl: MAP_ASSET_URLS.lava_cave!.tile,
     bgmKey: "battle_2",
     platforms: [
-      { x: 80, y: 560, w: 330, h: 160, hasCrystals: "blue" },
-      { x: 495, y: 540, w: 290, h: 180, hasCrystals: "red" },
-      { x: 870, y: 560, w: 330, h: 160, hasCrystals: "red" },
-      { x: 170, y: 400, w: 230, h: 28, isOneWay: true, hasCrystals: "red" },
-      { x: 880, y: 400, w: 230, h: 28, isOneWay: true, hasCrystals: "blue" },
-      { x: 460, y: 310, w: 360, h: 28, isOneWay: true },
-      { x: 520, y: 180, w: 240, h: 24, isOneWay: true, hasCrystals: "blue" },
+      { x: 80, y: 760, w: 420, h: 200, hasCrystals: "blue" },
+      { x: 650, y: 720, w: 320, h: 240, hasCrystals: "red" },
+      { x: 1190, y: 720, w: 320, h: 240, hasCrystals: "red" },
+      { x: 1660, y: 760, w: 420, h: 200, hasCrystals: "blue" },
+      { x: 990, y: 790, w: 180, h: 24, isOneWay: true, isBounce: true },
+      { x: 240, y: 580, w: 280, h: 28, isOneWay: true, hasCrystals: "red" },
+      { x: 1640, y: 580, w: 280, h: 28, isOneWay: true, hasCrystals: "blue" },
+      { x: 760, y: 530, w: 640, h: 30, isOneWay: true },
+      { x: 420, y: 390, w: 280, h: 26, isOneWay: true },
+      { x: 1460, y: 390, w: 280, h: 26, isOneWay: true },
+      { x: 920, y: 270, w: 320, h: 26, isOneWay: true, hasCrystals: "blue" },
     ],
   },
   {
     id: "dojo_celeste",
     name: "Forêt Crépuscule",
-    subtitle: "Clairière nocturne et dalles antiques",
+    subtitle: "Clairière antique avec pagodes latérales et arène aérienne",
     rewardLabel: "Zeni x1",
-    maxPlayers: 8,
-    width: 1280,
-    height: 720,
+    maxPlayers: 10,
+    width: 1960,
+    height: 920,
     skyTop: "#3b1d5a",
     skyMid: "#c084fc",
     skyBottom: "#fde2e4",
     platformMain: "#2b3d54",
     platformEdge: "#64748b",
     accentColor: "#fbbf24",
-    bgAssetUrl: MAP_ASSET_URLS.dojo_celeste.bg,
+    bgAssetUrl: MAP_ASSET_URLS.dojo_celeste!.bg,
     bgmKey: "battle_1",
     platforms: [
-      { x: 0, y: 610, w: 1280, h: 110 },
-      { x: 220, y: 470, w: 280, h: 26, isOneWay: true },
-      { x: 780, y: 470, w: 280, h: 26, isOneWay: true },
-      { x: 510, y: 345, w: 260, h: 26, isOneWay: true },
+      { x: 0, y: 800, w: 1960, h: 120 },
+      { x: 180, y: 650, w: 340, h: 28, isOneWay: true },
+      { x: 1440, y: 650, w: 340, h: 28, isOneWay: true },
+      { x: 740, y: 620, w: 480, h: 28, isOneWay: true },
+      { x: 420, y: 470, w: 320, h: 28, isOneWay: true },
+      { x: 1220, y: 470, w: 320, h: 28, isOneWay: true },
+      { x: 840, y: 330, w: 280, h: 26, isOneWay: true },
     ],
   },
   {
     id: "bamboo_forest",
     name: "Forêt de Bambou",
-    subtitle: "Arène Dragon Heroes aux rochers moussus",
+    subtitle: "Sanctuaire Dragon Heroes aux falaises étagées et passerelles rapides",
     rewardLabel: "Zeni x1",
-    maxPlayers: 10,
-    width: 1280,
-    height: 720,
+    maxPlayers: 12,
+    width: 2040,
+    height: 940,
     skyTop: "#064e3b",
     skyMid: "#047857",
     skyBottom: "#6ee7b7",
     platformMain: "#14532d",
     platformEdge: "#4ade80",
     accentColor: "#34d399",
-    bgAssetUrl: MAP_ASSET_URLS.bamboo_forest.bg,
-    tileAssetUrl: MAP_ASSET_URLS.bamboo_forest.tile,
+    bgAssetUrl: MAP_ASSET_URLS.bamboo_forest!.bg,
+    tileAssetUrl: MAP_ASSET_URLS.bamboo_forest!.tile,
     bgmKey: "battle_1",
     platforms: [
-      { x: 0, y: 610, w: 1280, h: 110 },
-      { x: 160, y: 465, w: 250, h: 28, isOneWay: true },
-      { x: 870, y: 465, w: 250, h: 28, isOneWay: true },
-      { x: 455, y: 350, w: 370, h: 28, isOneWay: true },
-      { x: 520, y: 220, w: 240, h: 24, isOneWay: true },
+      { x: 0, y: 820, w: 2040, h: 120 },
+      { x: 80, y: 710, w: 260, h: 110 },
+      { x: 1700, y: 710, w: 260, h: 110 },
+      { x: 440, y: 660, w: 310, h: 28, isOneWay: true },
+      { x: 1290, y: 660, w: 310, h: 28, isOneWay: true },
+      { x: 910, y: 690, w: 220, h: 24, isOneWay: true, isBounce: true },
+      { x: 680, y: 500, w: 680, h: 28, isOneWay: true },
+      { x: 260, y: 420, w: 280, h: 26, isOneWay: true },
+      { x: 1500, y: 420, w: 280, h: 26, isOneWay: true },
+      { x: 840, y: 290, w: 360, h: 24, isOneWay: true },
     ],
   },
   {
     id: "snow_peak",
     name: "Pic Glacé",
-    subtitle: "Sommet enneigé de Crystalverse",
+    subtitle: "Haute crête enneigée de Crystalverse aux pics verticaux",
     rewardLabel: "Zeni x1",
-    maxPlayers: 8,
-    width: 1280,
-    height: 720,
+    maxPlayers: 10,
+    width: 2000,
+    height: 940,
     skyTop: "#0c4a6e",
     skyMid: "#0284c7",
     skyBottom: "#e0f2fe",
     platformMain: "#1e3a5f",
     platformEdge: "#7dd3fc",
     accentColor: "#38bdf8",
-    bgAssetUrl: MAP_ASSET_URLS.snow_peak.bg,
+    bgAssetUrl: MAP_ASSET_URLS.snow_peak!.bg,
+    tileAssetUrl: MAP_ASSET_URLS.snow_peak!.tile,
     bgmKey: "battle_3",
     platforms: [
-      { x: 0, y: 610, w: 1280, h: 110 },
-      { x: 130, y: 455, w: 270, h: 26, isOneWay: true },
-      { x: 880, y: 455, w: 270, h: 26, isOneWay: true },
-      { x: 490, y: 325, w: 300, h: 26, isOneWay: true },
+      { x: 0, y: 820, w: 2000, h: 120 },
+      { x: 120, y: 670, w: 320, h: 28, isOneWay: true, hasCrystals: "blue" },
+      { x: 1560, y: 670, w: 320, h: 28, isOneWay: true, hasCrystals: "blue" },
+      { x: 660, y: 640, w: 680, h: 30, isOneWay: true },
+      { x: 360, y: 490, w: 300, h: 28, isOneWay: true },
+      { x: 1340, y: 490, w: 300, h: 28, isOneWay: true },
+      { x: 820, y: 340, w: 360, h: 26, isOneWay: true, hasCrystals: "blue" },
     ],
   },
   {
     id: "emerald_forest",
     name: "Vallée Émeraude",
-    subtitle: "Plaines verdoyantes pour duels rapides",
+    subtitle: "Vastes plaines ouvertes idéales pour duels rapides et poursuites aériennes",
     rewardLabel: "Zeni x1",
-    maxPlayers: 10,
-    width: 1280,
-    height: 720,
+    maxPlayers: 12,
+    width: 1960,
+    height: 900,
     skyTop: "#0f766e",
     skyMid: "#10b981",
     skyBottom: "#d1fae5",
     platformMain: "#1e293b",
     platformEdge: "#34d399",
     accentColor: "#a3e635",
-    bgAssetUrl: MAP_ASSET_URLS.emerald_forest.bg,
+    bgAssetUrl: MAP_ASSET_URLS.emerald_forest!.bg,
     bgmKey: "battle_2",
     platforms: [
-      { x: 0, y: 610, w: 1280, h: 110 },
-      { x: 260, y: 480, w: 240, h: 26, isOneWay: true },
-      { x: 780, y: 480, w: 240, h: 26, isOneWay: true },
-      { x: 470, y: 360, w: 340, h: 26, isOneWay: true },
+      { x: 0, y: 780, w: 1960, h: 120 },
+      { x: 240, y: 630, w: 340, h: 28, isOneWay: true },
+      { x: 1380, y: 630, w: 340, h: 28, isOneWay: true },
+      { x: 760, y: 520, w: 440, h: 28, isOneWay: true },
+      { x: 460, y: 370, w: 280, h: 24, isOneWay: true },
+      { x: 1220, y: 370, w: 280, h: 24, isOneWay: true },
+    ],
+  },
+  {
+    id: "space_arena",
+    name: "Station Spatiale",
+    subtitle: "Plateforme orbitale multi-ponts avec propulseurs de saut",
+    rewardLabel: "Zeni x1",
+    maxPlayers: 12,
+    width: 2200,
+    height: 980,
+    hazardY: 940,
+    hazardType: "void",
+    skyTop: "#020617",
+    skyMid: "#0f172a",
+    skyBottom: "#1e1b4b",
+    platformMain: "#1e293b",
+    platformEdge: "#38bdf8",
+    accentColor: "#22d3ee",
+    bgAssetUrl: MAP_ASSET_URLS.space_arena!.bg,
+    tileAssetUrl: MAP_ASSET_URLS.space_arena!.tile,
+    bgmKey: "battle_3",
+    platforms: [
+      { x: 120, y: 810, w: 540, h: 70, hasCrystals: "blue" },
+      { x: 820, y: 790, w: 560, h: 80, hasCrystals: "purple" },
+      { x: 1540, y: 810, w: 540, h: 70, hasCrystals: "blue" },
+      { x: 675, y: 830, w: 130, h: 22, isOneWay: true, isBounce: true },
+      { x: 1395, y: 830, w: 130, h: 22, isOneWay: true, isBounce: true },
+      { x: 320, y: 610, w: 360, h: 28, isOneWay: true },
+      { x: 1520, y: 610, w: 360, h: 28, isOneWay: true },
+      { x: 840, y: 540, w: 520, h: 28, isOneWay: true },
+      { x: 520, y: 380, w: 300, h: 24, isOneWay: true },
+      { x: 1380, y: 380, w: 300, h: 24, isOneWay: true },
+      { x: 960, y: 240, w: 280, h: 24, isOneWay: true, hasCrystals: "blue" },
+    ],
+  },
+  {
+    id: "ruins_city",
+    name: "Cité en Ruines",
+    subtitle: "Métropole dévastée, immeubles effondrés et toits de combat",
+    rewardLabel: "Zeni x1",
+    maxPlayers: 12,
+    width: 2140,
+    height: 940,
+    skyTop: "#1c1917",
+    skyMid: "#44403c",
+    skyBottom: "#78716c",
+    platformMain: "#292524",
+    platformEdge: "#f59e0b",
+    accentColor: "#fb923c",
+    bgAssetUrl: MAP_ASSET_URLS.ruins_city!.bg,
+    tileAssetUrl: MAP_ASSET_URLS.ruins_city!.tile,
+    bgmKey: "battle_2",
+    platforms: [
+      { x: 0, y: 820, w: 2140, h: 120 },
+      { x: 140, y: 680, w: 280, h: 140 },
+      { x: 1720, y: 680, w: 280, h: 140 },
+      { x: 520, y: 660, w: 320, h: 28, isOneWay: true },
+      { x: 1300, y: 660, w: 320, h: 28, isOneWay: true },
+      { x: 880, y: 540, w: 380, h: 30, isOneWay: true },
+      { x: 260, y: 470, w: 320, h: 26, isOneWay: true },
+      { x: 1560, y: 470, w: 320, h: 26, isOneWay: true },
+      { x: 760, y: 330, w: 620, h: 26, isOneWay: true },
+    ],
+  },
+  {
+    id: "desert_dunes",
+    name: "Désert Aride",
+    subtitle: "Canyon brûlant aux promontoires rocheux pour affrontements légendaires",
+    rewardLabel: "Zeni x1",
+    maxPlayers: 10,
+    width: 2040,
+    height: 920,
+    skyTop: "#7c2d12",
+    skyMid: "#ea580c",
+    skyBottom: "#fde68a",
+    platformMain: "#78350f",
+    platformEdge: "#fbbf24",
+    accentColor: "#f59e0b",
+    bgAssetUrl: MAP_ASSET_URLS.desert_dunes!.bg,
+    bgmKey: "battle_2",
+    platforms: [
+      { x: 0, y: 800, w: 2040, h: 120 },
+      { x: 200, y: 690, w: 300, h: 110 },
+      { x: 1540, y: 690, w: 300, h: 110 },
+      { x: 640, y: 620, w: 760, h: 28, isOneWay: true },
+      { x: 340, y: 460, w: 300, h: 26, isOneWay: true },
+      { x: 1400, y: 460, w: 300, h: 26, isOneWay: true },
+      { x: 860, y: 310, w: 320, h: 24, isOneWay: true },
+    ],
+  },
+  {
+    id: "martial_temple",
+    name: "Temple Martial",
+    subtitle: "Arène sacrée de tournoi avec colonnes et plateformes symétriques",
+    rewardLabel: "Zeni x1",
+    maxPlayers: 10,
+    width: 1920,
+    height: 900,
+    skyTop: "#1e1b4b",
+    skyMid: "#4338ca",
+    skyBottom: "#e0e7ff",
+    platformMain: "#312e81",
+    platformEdge: "#facc15",
+    accentColor: "#fde047",
+    bgAssetUrl: MAP_ASSET_URLS.martial_temple!.bg,
+    tileAssetUrl: MAP_ASSET_URLS.martial_temple!.tile,
+    bgmKey: "battle_1",
+    platforms: [
+      { x: 0, y: 780, w: 1920, h: 120 },
+      { x: 280, y: 640, w: 300, h: 28, isOneWay: true },
+      { x: 1340, y: 640, w: 300, h: 28, isOneWay: true },
+      { x: 740, y: 560, w: 440, h: 28, isOneWay: true },
+      { x: 460, y: 410, w: 280, h: 26, isOneWay: true },
+      { x: 1180, y: 410, w: 280, h: 26, isOneWay: true },
+      { x: 820, y: 280, w: 280, h: 24, isOneWay: true },
     ],
   },
 ] as const;
@@ -1621,6 +1818,9 @@ export function sanitizeAppearance(
 
   const bodyNum = Number(raw.bodyStyle);
   const bodyStyle: 0 | 1 | 2 = bodyNum === 1 ? 1 : bodyNum === 2 ? 2 : 0;
+  const stanceNum = Number(raw.stanceStyle);
+  const stanceStyle: 0 | 1 | 2 | 3 =
+    stanceNum === 1 ? 1 : stanceNum === 2 ? 2 : stanceNum === 3 ? 3 : 0;
   const faceNum = Number(raw.faceStyle);
   const faceStyle =
     Number.isInteger(faceNum) && faceNum >= 0 && faceNum < FACE_STYLE_FRAMES.length ? faceNum : 0;
@@ -1628,17 +1828,26 @@ export function sanitizeAppearance(
   return {
     fighterName: name,
     bodyStyle,
+    stanceStyle,
     faceStyle,
     skinColor: isHex(raw.skinColor, DEFAULT_APPEARANCE.skinColor),
     irisColor: isHex(raw.irisColor, DEFAULT_APPEARANCE.irisColor),
     hairStyle: allowedBySlot("hair", raw.hairStyle, DEFAULT_APPEARANCE.hairStyle),
     hairColor: isHex(raw.hairColor, DEFAULT_APPEARANCE.hairColor),
+    hatStyle: allowedBySlot("hat", raw.hatStyle, DEFAULT_APPEARANCE.hatStyle),
+    hatColor: isHex(raw.hatColor, DEFAULT_APPEARANCE.hatColor),
+    headStyle: allowedBySlot("head", raw.headStyle, DEFAULT_APPEARANCE.headStyle),
+    headColor: isHex(raw.headColor, DEFAULT_APPEARANCE.headColor),
     maskStyle: allowedBySlot("mask", raw.maskStyle, DEFAULT_APPEARANCE.maskStyle),
     maskColor: isHex(raw.maskColor, DEFAULT_APPEARANCE.maskColor),
     topStyle: allowedBySlot("top", raw.topStyle, DEFAULT_APPEARANCE.topStyle),
     topColor: isHex(raw.topColor, DEFAULT_APPEARANCE.topColor),
     overtopStyle: allowedBySlot("overtop", raw.overtopStyle, DEFAULT_APPEARANCE.overtopStyle),
     overtopColor: isHex(raw.overtopColor, DEFAULT_APPEARANCE.overtopColor),
+    overallStyle: allowedBySlot("overall", raw.overallStyle, DEFAULT_APPEARANCE.overallStyle),
+    overallColor: isHex(raw.overallColor, DEFAULT_APPEARANCE.overallColor),
+    designStyle: allowedBySlot("design", raw.designStyle, DEFAULT_APPEARANCE.designStyle),
+    designColor: isHex(raw.designColor, DEFAULT_APPEARANCE.designColor),
     beltStyle: allowedBySlot("belt", raw.beltStyle, DEFAULT_APPEARANCE.beltStyle),
     beltColor: isHex(raw.beltColor, DEFAULT_APPEARANCE.beltColor),
     bottomStyle: allowedBySlot("bottom", raw.bottomStyle, DEFAULT_APPEARANCE.bottomStyle),
@@ -1708,4 +1917,274 @@ export function sanitizeWeaponMastery(raw: unknown): Record<UnlockableWeaponId, 
     out[w] = Number.isFinite(val) && val > 0 ? Math.floor(val) : 0;
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// Admin Studio: Map & Custom AI Sanitization Helpers
+// ---------------------------------------------------------------------------
+
+export const DEFAULT_CUSTOM_AIS: readonly CustomAiFighterDef[] = [
+  {
+    id: "ai_neff_rival",
+    name: "Neff",
+    title: "Rival Martial",
+    role: "pvp_bot",
+    aiLevel: 5,
+    hp: 150,
+    force: 3.0,
+    speed: 3,
+    ki: 30,
+    weapon: "gants",
+    appearance: {
+      ...DEFAULT_APPEARANCE,
+      fighterName: "Neff",
+      bodyStyle: 0,
+      stanceStyle: 1,
+      hairStyle: "spiky_base",
+      hairColor: "#0f172a",
+      topStyle: "gi_turtle",
+      topColor: "#f97316",
+      backStyle: "scarf_wind",
+      backColor: "#ef4444",
+      auraColor: "#38bdf8",
+    },
+    transformation: { ...DEFAULT_TRANSFORMATION, name: "Super Neff" },
+    loadout: { special1: "ki_volley", special2: "rift_wave", ultimate: "hyper_beam", assistId: "neff" },
+    active: true,
+  },
+  {
+    id: "ai_bushido_elite",
+    name: "Bushido",
+    title: "Maître du Sabre",
+    role: "pvp_bot",
+    aiLevel: 7,
+    hp: 185,
+    force: 3.6,
+    speed: 4,
+    ki: 35,
+    weapon: "katana",
+    appearance: {
+      ...DEFAULT_APPEARANCE,
+      fighterName: "Bushido",
+      bodyStyle: 0,
+      stanceStyle: 2,
+      hairStyle: "ponytail",
+      hairColor: "#0f172a",
+      topStyle: "vest_fusion",
+      topColor: "#0f172a",
+      backStyle: "sword_sheath",
+      backColor: "#cbd5e1",
+      auraStyle: "aura_pulse",
+      auraColor: "#22d3ee",
+    },
+    transformation: { ...DEFAULT_TRANSFORMATION, name: "Lame Éveillée", auraColor: "#22d3ee" },
+    loadout: { special1: "shuriken_seal", special2: "rift_wave", ultimate: "thunder_storm", assistId: "bushido" },
+    active: true,
+  },
+  {
+    id: "ai_colosse_titan",
+    name: "Brolax",
+    title: "Colosse Berserker",
+    role: "boss",
+    aiLevel: 8,
+    hp: 340,
+    force: 4.5,
+    speed: 3,
+    ki: 45,
+    weapon: "none",
+    appearance: {
+      ...DEFAULT_APPEARANCE,
+      fighterName: "Brolax",
+      bodyStyle: 1,
+      stanceStyle: 1,
+      hairStyle: "long_wild",
+      hairColor: "#22c55e",
+      topStyle: "armor_saiyan",
+      topColor: "#14532d",
+      auraStyle: "aura_berserker",
+      auraColor: "#22c55e",
+      kiBlastColor: "#22c55e",
+    },
+    transformation: {
+      ...DEFAULT_TRANSFORMATION,
+      name: "Fureur Légendaire",
+      hairStyle: "spiky_ascended",
+      hairColor: "#84cc16",
+      auraStyle: "aura_berserker",
+      auraColor: "#22c55e",
+    },
+    loadout: { special1: "spirit_orb", special2: "rift_wave", ultimate: "super_nova", assistId: "dark_neff" },
+    mapId: "lava_cave",
+    rewardZeni: 220,
+    rewardPassXp: 190,
+    active: true,
+  },
+  {
+    id: "ai_kaleia_swift",
+    name: "Kaleia",
+    title: "Éclair Céleste",
+    role: "br_bot",
+    aiLevel: 6,
+    hp: 165,
+    force: 3.3,
+    speed: 5,
+    ki: 38,
+    weapon: "lance",
+    appearance: {
+      ...DEFAULT_APPEARANCE,
+      fighterName: "Kaleia",
+      bodyStyle: 2,
+      stanceStyle: 3,
+      hairStyle: "ponytail",
+      hairColor: "#ec4899",
+      topStyle: "crystal_plate",
+      topColor: "#7e22ce",
+      bottomStyle: "pants_royal",
+      bottomColor: "#1e293b",
+      auraStyle: "aura_lightning",
+      auraColor: "#ec4899",
+      kiBlastColor: "#ec4899",
+    },
+    transformation: {
+      ...DEFAULT_TRANSFORMATION,
+      name: "Éveil Rosé",
+      hairColor: "#f43f5e",
+      auraStyle: "aura_god",
+      auraColor: "#ec4899",
+    },
+    loadout: { special1: "ki_volley", special2: "spirit_orb", ultimate: "thunder_storm", assistId: "inazuma" },
+    active: true,
+  },
+];
+
+export function sanitizeArenaMap(input: unknown): ArenaMapDef | null {
+  if (!input || typeof input !== "object") return null;
+  const raw = input as Partial<ArenaMapDef>;
+  const id =
+    typeof raw.id === "string"
+      ? raw.id
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9_-]/g, "_")
+          .slice(0, 40)
+      : "";
+  if (id.length < 2) return null;
+
+  const isHex = (v: unknown, fb: string) =>
+    typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : fb;
+  const width = Math.max(1280, Math.min(2800, Math.round(Number(raw.width) || 2000)));
+  const height = Math.max(720, Math.min(1300, Math.round(Number(raw.height) || 920)));
+  const bgAssetUrl =
+    typeof raw.bgAssetUrl === "string" && raw.bgAssetUrl.startsWith("/dragon-pixel/")
+      ? raw.bgAssetUrl
+      : MAP_ASSET_URLS.namek_violet!.bg;
+  const tileAssetUrl =
+    typeof raw.tileAssetUrl === "string" && raw.tileAssetUrl.startsWith("/dragon-pixel/")
+      ? raw.tileAssetUrl
+      : undefined;
+  const bgmKey =
+    raw.bgmKey === "battle_1" || raw.bgmKey === "battle_2" || raw.bgmKey === "battle_3"
+      ? raw.bgmKey
+      : "battle_1";
+  const hazardType =
+    raw.hazardType === "lava" || raw.hazardType === "void" ? raw.hazardType : undefined;
+  const hazardY = hazardType
+    ? Math.max(height - 240, Math.min(height - 20, Math.round(Number(raw.hazardY) || height - 70)))
+    : undefined;
+
+  const rawPlatforms = Array.isArray(raw.platforms) ? raw.platforms : [];
+  const platforms: PlatformRect[] = rawPlatforms
+    .slice(0, 32)
+    .map((p): PlatformRect | null => {
+      if (!p || typeof p !== "object") return null;
+      const pr = p as Partial<PlatformRect>;
+      const x = Math.max(0, Math.min(width - 40, Math.round(Number(pr.x) || 0)));
+      const y = Math.max(60, Math.min(height - 20, Math.round(Number(pr.y) || 0)));
+      const w = Math.max(40, Math.min(width - x, Math.round(Number(pr.w) || 200)));
+      const h = Math.max(16, Math.min(height - y, Math.round(Number(pr.h) || 28)));
+      const out: PlatformRect = { x, y, w, h };
+      if (pr.isOneWay) out.isOneWay = true;
+      if (pr.isBounce) out.isBounce = true;
+      if (pr.hasCrystals === "blue" || pr.hasCrystals === "red" || pr.hasCrystals === "purple") {
+        out.hasCrystals = pr.hasCrystals;
+      }
+      return out;
+    })
+    .filter((p): p is PlatformRect => p !== null);
+
+  if (platforms.length === 0) {
+    platforms.push({ x: 0, y: height - 110, w: width, h: 110 });
+  }
+
+  return {
+    id,
+    name: (typeof raw.name === "string" && raw.name.trim() ? raw.name.trim() : id).slice(0, 44),
+    subtitle: (typeof raw.subtitle === "string" ? raw.subtitle.trim() : "").slice(0, 120),
+    rewardLabel: "Zeni x1",
+    maxPlayers: Math.max(2, Math.min(20, Math.round(Number(raw.maxPlayers) || 12))),
+    width,
+    height,
+    hazardType,
+    hazardY,
+    skyTop: isHex(raw.skyTop, "#0f172a"),
+    skyMid: isHex(raw.skyMid, "#1e293b"),
+    skyBottom: isHex(raw.skyBottom, "#334155"),
+    platformMain: isHex(raw.platformMain, "#1e293b"),
+    platformEdge: isHex(raw.platformEdge, "#64748b"),
+    accentColor: isHex(raw.accentColor, "#facc15"),
+    bgAssetUrl,
+    tileAssetUrl,
+    bgmKey,
+    platforms,
+  };
+}
+
+export function sanitizeCustomAi(input: unknown): CustomAiFighterDef | null {
+  if (!input || typeof input !== "object") return null;
+  const raw = input as Partial<CustomAiFighterDef>;
+  const id =
+    typeof raw.id === "string"
+      ? raw.id
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9_-]/g, "_")
+          .slice(0, 40)
+      : "";
+  if (id.length < 2) return null;
+
+  const validRoles: readonly AiRole[] = ["pvp_bot", "br_bot", "boss", "rival"];
+  const role: AiRole = validRoles.includes(raw.role as AiRole) ? (raw.role as AiRole) : "pvp_bot";
+  const allCosmeticIds = COSMETIC_CATALOG.map((c) => c.id);
+  const name = (typeof raw.name === "string" && raw.name.trim() ? raw.name.trim() : id).slice(0, 26);
+  const weapon: WeaponId =
+    raw.weapon === "none" || WEAPON_ORDER.includes(raw.weapon as UnlockableWeaponId)
+      ? (raw.weapon as WeaponId)
+      : "none";
+
+  return {
+    id,
+    name,
+    title: (typeof raw.title === "string" ? raw.title.trim() : "Combattant IA").slice(0, 48),
+    role,
+    aiLevel: Math.max(1, Math.min(10, Math.round(Number(raw.aiLevel) || 5))),
+    hp: Math.max(60, Math.min(2500, Math.round(Number(raw.hp) || 150))),
+    force: Number(Math.max(1, Math.min(25, Number(raw.force) || 3)).toFixed(2)),
+    speed: Math.max(1, Math.min(15, Math.round(Number(raw.speed) || 3))),
+    ki: Math.max(10, Math.min(200, Math.round(Number(raw.ki) || 30))),
+    weapon,
+    appearance: sanitizeAppearance(raw.appearance, allCosmeticIds, name, allCosmeticIds),
+    transformation: sanitizeTransformation(raw.transformation, allCosmeticIds, allCosmeticIds),
+    loadout: sanitizeLoadout(raw.loadout),
+    mapId: typeof raw.mapId === "string" && raw.mapId.trim() ? raw.mapId.trim() : undefined,
+    rewardZeni: Math.max(0, Math.min(5000, Math.round(Number(raw.rewardZeni) || 120))),
+    rewardPassXp: Math.max(0, Math.min(2000, Math.round(Number(raw.rewardPassXp) || 120))),
+    active: raw.active !== false,
+  };
+}
+
+export function mergeArenaMaps(overrides: readonly ArenaMapDef[] = []): ArenaMapDef[] {
+  const byId = new Map<string, ArenaMapDef>();
+  for (const m of ARENA_MAPS) byId.set(m.id, m);
+  for (const o of overrides) byId.set(o.id, o);
+  return [...byId.values()];
 }

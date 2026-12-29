@@ -82,6 +82,14 @@ function applyTryOnToAppearance(base: AppearanceConfig, item: TryOnItem | null):
       next.hairStyle = item.styleKey;
       next.hairColor = item.color;
       break;
+    case "hat":
+      next.hatStyle = item.styleKey;
+      next.hatColor = item.color;
+      break;
+    case "head":
+      next.headStyle = item.styleKey;
+      next.headColor = item.color;
+      break;
     case "mask":
       next.maskStyle = item.styleKey;
       next.maskColor = item.color;
@@ -93,6 +101,14 @@ function applyTryOnToAppearance(base: AppearanceConfig, item: TryOnItem | null):
     case "overtop":
       next.overtopStyle = item.styleKey;
       next.overtopColor = item.color;
+      break;
+    case "overall":
+      next.overallStyle = item.styleKey;
+      next.overallColor = item.color;
+      break;
+    case "design":
+      next.designStyle = item.styleKey;
+      next.designColor = item.color;
       break;
     case "belt":
       next.beltStyle = item.styleKey;
@@ -153,9 +169,13 @@ export function ShopPanel({
   const slotLabel = useMemo(
     (): Record<CosmeticSlot, string> => ({
       hair: t("slotHair"),
+      hat: t("slotHat"),
+      head: t("slotHead"),
       mask: t("slotMask"),
       top: t("slotTop"),
       overtop: t("slotOvertop"),
+      overall: t("slotOverall"),
+      design: t("slotDesign"),
       belt: t("slotBelt"),
       bottom: t("slotBottom"),
       boots: t("slotBoots"),
