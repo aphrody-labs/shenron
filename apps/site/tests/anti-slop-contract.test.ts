@@ -2552,6 +2552,10 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     );
     expect(engine).toContain("const halfVisW = (this.viewW * 0.5) / zoom;");
     expect(engine).toContain("const halfVisH = (this.viewH * 0.5) / zoom;");
+    expect(engine).toContain("SAUT CANCEL !");
+    expect(engine).toContain("setClutchTempo");
+    expect(engine).toContain("this.findSafeSpawn(0.55)");
+    expect(engine).not.toContain("this.findSafeSpawn(0.78)");
 
     const catalog = readFileSync(join(SITE_SRC, "lib", "ryoki-arena", "catalog.ts"), "utf8");
     expect(catalog).not.toContain("expandToGrandBattlefield");

@@ -397,18 +397,21 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
     return subscribeAssetLoad(paint);
   }, [screen, hud?.player.transformed, hud?.player.weapon, hud?.player.appearance]);
 
-  // Quick keyboard rematch shortcut (R) on Victory/Defeat overlay
+  // Quick keyboard rematch shortcut (R) on Victory/Defeat overlay + Backspace instant Dojo reset
   useEffect(() => {
-    if (screen !== "fight" || (hud?.phase !== "victory" && hud?.phase !== "defeat")) return;
+    if (screen !== "fight") return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.code === "KeyR") {
+      if (e.code === "KeyR" && (hud?.phase === "victory" || hud?.phase === "defeat")) {
         e.preventDefault();
         setRematchNonce((n) => n + 1);
+      } else if (e.code === "Backspace" && hud?.mode === "training" && hud?.phase === "fighting") {
+        e.preventDefault();
+        engineRef.current?.trainingReset();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [screen, hud?.phase]);
+  }, [screen, hud?.phase, hud?.mode]);
 
   // Keyboard 1/2/3 + R & Gamepad D-Pad + A/B shortcuts during WOTU Wave Upgrade Selection
   useEffect(() => {
@@ -3000,35 +3003,46 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
             </div>
           </div>
 
-          {/* Optional Touch Controls */}
+          {/* Optional Touch Controls (real WOTU arcade virtual buttons) */}
           {showTouch && (
             <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-700 bg-slate-950/90 p-3">
               <div className="flex items-center gap-2">
                 <TouchHoldBtn
                   label={<ArrowLeft className="h-5 w-5" />}
+                  vkeyFrame={1}
+                  ariaLabel={t("mapPrev")}
                   onHold={(v) => engineRef.current?.setKey("left", v, true)}
                 />
                 <TouchHoldBtn
                   label={<ArrowRight className="h-5 w-5" />}
+                  vkeyFrame={2}
+                  ariaLabel={t("mapNext")}
                   onHold={(v) => engineRef.current?.setKey("right", v, true)}
                 />
                 <TouchHoldBtn
                   label={t("touchJump")}
+                  vkeyFrame={3}
+                  ariaLabel={t("touchJump")}
                   onHold={(v) => engineRef.current?.setKey("up", v, true)}
                 />
                 <TouchHoldBtn
                   label={<Wind className="h-4 w-4" />}
+                  ariaLabel={t("touchJump")}
                   onHold={(v) => engineRef.current?.setKey("flyToggle", v, true)}
                 />
               </div>
               <div className="flex flex-wrap justify-end gap-1.5">
                 <TouchHoldBtn
                   label={t("touchPunch")}
+                  vkeyFrame={5}
+                  ariaLabel={t("touchPunch")}
                   amber
                   onHold={(v) => engineRef.current?.setKey("light", v, true)}
                 />
                 <TouchHoldBtn
                   label={t("touchKick")}
+                  vkeyFrame={6}
+                  ariaLabel={t("touchKick")}
                   amber
                   onHold={(v) => engineRef.current?.setKey("medium", v, true)}
                 />
@@ -3039,6 +3053,8 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                 />
                 <TouchHoldBtn
                   label={t("touchKi")}
+                  vkeyFrame={7}
+                  ariaLabel={t("touchKi")}
                   onHold={(v) => engineRef.current?.setKey("special", v, true)}
                 />
                 <TouchHoldBtn
@@ -3056,10 +3072,14 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                 />
                 <TouchHoldBtn
                   label={t("touchParry")}
+                  vkeyFrame={8}
+                  ariaLabel={t("touchParry")}
                   onHold={(v) => engineRef.current?.setKey("guard", v, true)}
                 />
                 <TouchHoldBtn
                   label={t("touchCharge")}
+                  vkeyFrame={9}
+                  ariaLabel={t("touchCharge")}
                   onHold={(v) => engineRef.current?.setKey("charge", v, true)}
                 />
                 <TouchHoldBtn
@@ -3138,15 +3158,43 @@ function MoveRow({ label, pad, kb }: { label: string; pad: string; kb: string })
 function TouchHoldBtn({
   label,
   amber = false,
+  vkeyFrame,
+  ariaLabel,
   onHold,
 }: {
   label: React.ReactNode;
   amber?: boolean;
+  vkeyFrame?: number;
+  ariaLabel?: string;
   onHold: (pressed: boolean) => void;
 }) {
+  if (typeof vkeyFrame === "number") {
+    return (
+      <button
+        type="button"
+        aria-label={ariaLabel}
+        onPointerDown={(e) => {
+          e.preventDefault();
+          onHold(true);
+        }}
+        onPointerUp={() => onHold(false)}
+        onPointerCancel={() => onHold(false)}
+        onPointerLeave={() => onHold(false)}
+        className="ra-pixel-canvas h-12 w-12 shrink-0 select-none rounded-full shadow-lg transition active:scale-90"
+        style={{
+          backgroundImage: `url("${UI_ASSETS.vkeysStrip10}")`,
+          backgroundSize: "1000% 100%",
+          backgroundPosition: `${(vkeyFrame / 9) * 100}% 0%`,
+          backgroundRepeat: "no-repeat",
+          touchAction: "none",
+        }}
+      />
+    );
+  }
   return (
     <button
       type="button"
+      aria-label={ariaLabel}
       onPointerDown={(e) => {
         e.preventDefault();
         onHold(true);

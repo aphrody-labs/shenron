@@ -321,6 +321,17 @@ class DragonPixelAudioManager {
     }, 40);
   }
 
+  public setClutchTempo(urgent: boolean): void {
+    if (!this.bgmEl) return;
+    const targetRate = urgent ? 1.07 : 1.0;
+    if (Math.abs(this.bgmEl.playbackRate - targetRate) < 0.01) return;
+    try {
+      this.bgmEl.playbackRate = targetRate;
+    } catch {
+      // ignore unsupported playbackRate on certain browsers
+    }
+  }
+
   public stopBgm(): void {
     this.setChargeLoop(false);
     if (this.fadeTimerId !== null) {
