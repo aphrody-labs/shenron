@@ -1361,7 +1361,7 @@ export const ARENA_MAPS: readonly ArenaMapDef[] = [
     accentColor: "#d8b4fe",
     bgAssetUrl: MAP_ASSET_URLS.namek_violet!.bg,
     tileAssetUrl: MAP_ASSET_URLS.namek_violet!.tile,
-    bgmKey: "battle_3",
+    bgmKey: "battle_spirit",
     platforms: [
       // Main ground floor (unobstructed 2200px center plain!)
       { x: 0, y: 1840, w: 5600, h: 140, hasCrystals: "purple" },
@@ -1415,7 +1415,7 @@ export const ARENA_MAPS: readonly ArenaMapDef[] = [
     accentColor: "#f97316",
     bgAssetUrl: MAP_ASSET_URLS.lava_cave!.bg,
     tileAssetUrl: MAP_ASSET_URLS.lava_cave!.tile,
-    bgmKey: "battle_2",
+    bgmKey: "battle_lava",
     platforms: [
       // 7 Solid basalt islands (generous 620–880px footing, tight 150px jumpable channels!)
       { x: 60, y: 1790, w: 660, h: 210, hasCrystals: "red" },
@@ -1565,7 +1565,7 @@ export const ARENA_MAPS: readonly ArenaMapDef[] = [
     accentColor: "#38bdf8",
     bgAssetUrl: MAP_ASSET_URLS.snow_peak!.bg,
     tileAssetUrl: MAP_ASSET_URLS.snow_peak!.tile,
-    bgmKey: "battle_3",
+    bgmKey: "battle_snow",
     platforms: [
       { x: 0, y: 1840, w: 5600, h: 140 },
       // Tier 1 glacial shelves (y = 1695)
@@ -1718,7 +1718,7 @@ export const ARENA_MAPS: readonly ArenaMapDef[] = [
     accentColor: "#fb923c",
     bgAssetUrl: MAP_ASSET_URLS.ruins_city!.bg,
     tileAssetUrl: MAP_ASSET_URLS.ruins_city!.tile,
-    bgmKey: "battle_2",
+    bgmKey: "battle_city",
     platforms: [
       { x: 0, y: 1840, w: 5600, h: 140 },
       // Destructible ruined lobby flanks (120px high = 1 jump!)
@@ -1766,7 +1766,7 @@ export const ARENA_MAPS: readonly ArenaMapDef[] = [
     accentColor: "#f59e0b",
     bgAssetUrl: MAP_ASSET_URLS.desert_dunes!.bg,
     tileAssetUrl: MAP_ASSET_URLS.desert_dunes!.tile,
-    bgmKey: "battle_2",
+    bgmKey: "battle_desert",
     platforms: [
       { x: 0, y: 1820, w: 5600, h: 140 },
       // Destructible sandstone outcrop flanks (120px high = 1 jump!)
@@ -1863,7 +1863,7 @@ export const ARENA_MAPS: readonly ArenaMapDef[] = [
     accentColor: "#c084fc",
     bgAssetUrl: MAP_ASSET_URLS.afterlife_realm!.bg,
     tileAssetUrl: MAP_ASSET_URLS.afterlife_realm!.tile,
-    bgmKey: "waves",
+    bgmKey: "battle_afterlife",
     platforms: [
       { x: 0, y: 1880, w: 5800, h: 140 },
       // Bounce soul altars
@@ -1961,7 +1961,7 @@ export const ARENA_MAPS: readonly ArenaMapDef[] = [
     accentColor: "#38bdf8",
     bgAssetUrl: MAP_ASSET_URLS.antarctica_glacier!.bg,
     tileAssetUrl: MAP_ASSET_URLS.antarctica_glacier!.tile,
-    bgmKey: "space",
+    bgmKey: "battle_snow",
     platforms: [
       { x: 0, y: 1880, w: 5800, h: 140 },
       // Tier 1 polar ice shelves (y = 1735)
@@ -2009,7 +2009,7 @@ export const ARENA_MAPS: readonly ArenaMapDef[] = [
     accentColor: "#f97316",
     bgAssetUrl: MAP_ASSET_URLS.burning_lakecity!.bg,
     tileAssetUrl: MAP_ASSET_URLS.burning_lakecity!.tile,
-    bgmKey: "battle_2",
+    bgmKey: "battle_city",
     platforms: [
       { x: 0, y: 1900, w: 5800, h: 140 },
       // Destructible burning storefront flanks (125px tall = 1 jump!)
@@ -2756,9 +2756,24 @@ export function sanitizeArenaMap(input: unknown): ArenaMapDef | null {
     typeof raw.tileAssetUrl === "string" && raw.tileAssetUrl.startsWith("/dragon-pixel/")
       ? raw.tileAssetUrl
       : undefined;
-  const bgmKey =
-    raw.bgmKey === "battle_1" || raw.bgmKey === "battle_2" || raw.bgmKey === "battle_3"
-      ? raw.bgmKey
+  const validBgms = new Set<ArenaMapDef["bgmKey"]>([
+    "battle_1",
+    "battle_2",
+    "battle_3",
+    "battle_lava",
+    "battle_snow",
+    "battle_desert",
+    "battle_city",
+    "battle_boss",
+    "battle_spirit",
+    "battle_afterlife",
+    "waves",
+    "space",
+    "china",
+  ]);
+  const bgmKey: ArenaMapDef["bgmKey"] =
+    typeof raw.bgmKey === "string" && validBgms.has(raw.bgmKey as ArenaMapDef["bgmKey"])
+      ? (raw.bgmKey as ArenaMapDef["bgmKey"])
       : "battle_1";
   const hazardType =
     raw.hazardType === "lava" || raw.hazardType === "void" ? raw.hazardType : undefined;

@@ -792,7 +792,20 @@ export interface ArenaMapDef {
   accentColor: string;
   bgAssetUrl: string;
   tileAssetUrl?: string;
-  bgmKey: "battle_1" | "battle_2" | "battle_3" | "waves" | "space" | "china";
+  bgmKey:
+    | "battle_1"
+    | "battle_2"
+    | "battle_3"
+    | "battle_lava"
+    | "battle_snow"
+    | "battle_desert"
+    | "battle_city"
+    | "battle_boss"
+    | "battle_spirit"
+    | "battle_afterlife"
+    | "waves"
+    | "space"
+    | "china";
   platforms: PlatformRect[];
 }
 

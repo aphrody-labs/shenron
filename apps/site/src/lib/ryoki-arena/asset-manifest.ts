@@ -1004,6 +1004,17 @@ export const UI_ASSETS = {
   waveSkipStrip8: "/dragon-pixel/ui/wave_skip_strip8.png",
   waveCrateStrip2: "/dragon-pixel/ui/wave_crate_strip2.png",
   medalsStrip17: "/dragon-pixel/ui/medals_strip17.png",
+  bannerArcadeStrip5: "/dragon-pixel/ui/banner_arcade_strip5.png",
+  vkeysStrip10: "/dragon-pixel/ui/vkeys_strip10.png",
+} as const;
+
+/** Real animated WOTU parallax props, portal vortexes & arcade ink-splash banners. */
+export const WORLD_PROP_SPRITES = {
+  spaceShips: { url: "/dragon-pixel/maps/prop_space_ships_strip2.png", frames: 2, w: 256, h: 64 },
+  icebergs: { url: "/dragon-pixel/maps/prop_iceberg_strip2.png", frames: 2, w: 291, h: 78 },
+  trees: { url: "/dragon-pixel/maps/prop_trees_strip3.png", frames: 3, w: 128, h: 204 },
+  portal: { url: "/dragon-pixel/maps/prop_portal_strip3.png", frames: 3, w: 64, h: 96 },
+  arcadeBanner: { url: "/dragon-pixel/ui/banner_arcade_strip5.png", frames: 5, w: 724, h: 400 },
 } as const;
 
 export const RIVAL_PORTRAITS = {
@@ -1057,7 +1068,9 @@ export type SfxKey =
   | "buy"
   | "ui_select"
   | "level_up"
-  | "wave_clear";
+  | "wave_clear"
+  | "wave_start"
+  | "beam_charge";
 
 export const SFX_URLS: Record<SfxKey, string> = {
   ready: "/dragon-pixel/audio/sfx/ready.ogg",
@@ -1084,15 +1097,38 @@ export const SFX_URLS: Record<SfxKey, string> = {
   ui_select: "/dragon-pixel/audio/sfx/ui_select.wav",
   level_up: "/dragon-pixel/audio/sfx/level_up.ogg",
   wave_clear: "/dragon-pixel/audio/sfx_wave_clear.ogg",
+  wave_start: "/dragon-pixel/audio/sfx/wave_start.ogg",
+  beam_charge: "/dragon-pixel/audio/sfx/beam_charge.wav",
 };
 
-export type BgmKey = "hub" | "battle_1" | "battle_2" | "battle_3" | "waves" | "space" | "china";
+export type BgmKey =
+  | "hub"
+  | "battle_1"
+  | "battle_2"
+  | "battle_3"
+  | "battle_lava"
+  | "battle_snow"
+  | "battle_desert"
+  | "battle_city"
+  | "battle_boss"
+  | "battle_spirit"
+  | "battle_afterlife"
+  | "waves"
+  | "space"
+  | "china";
 
 export const BGM_URLS: Record<BgmKey, string> = {
   hub: "/dragon-pixel/audio/bgm/hub.ogg",
   battle_1: "/dragon-pixel/audio/bgm/battle_1.ogg",
   battle_2: "/dragon-pixel/audio/bgm/battle_2.ogg",
   battle_3: "/dragon-pixel/audio/bgm/battle_3.ogg",
+  battle_lava: "/dragon-pixel/audio/bgm/battle_lava.ogg",
+  battle_snow: "/dragon-pixel/audio/bgm/battle_snow.ogg",
+  battle_desert: "/dragon-pixel/audio/bgm/battle_desert.ogg",
+  battle_city: "/dragon-pixel/audio/bgm/battle_city.ogg",
+  battle_boss: "/dragon-pixel/audio/bgm/battle_boss.ogg",
+  battle_spirit: "/dragon-pixel/audio/bgm/battle_spirit.ogg",
+  battle_afterlife: "/dragon-pixel/audio/bgm/battle_afterlife.ogg",
   waves: "/dragon-pixel/audio/bgm_waves.ogg",
   space: "/dragon-pixel/audio/bgm_space.ogg",
   china: "/dragon-pixel/audio/bgm_china.ogg",

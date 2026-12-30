@@ -195,6 +195,8 @@ class DragonPixelAudioManager {
       "buy",
       "level_up",
       "wave_clear",
+      "wave_start",
+      "beam_charge",
     ];
     for (const k of keys) void this.loadBuffer(k);
   }

@@ -21,6 +21,7 @@ import {
   UI_ASSETS,
   VFX_ASSETS,
   WAVE_MOB_SPRITES,
+  WORLD_PROP_SPRITES,
   fighterLayerUrl,
   resolveLayerFrame,
   type SpriteLayerKey,
@@ -457,6 +458,12 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
     }
     checkUrl(HUB_BG_URL);
     for (const uiUrl of Object.values(UI_ASSETS)) checkUrl(uiUrl);
+    for (const wp of Object.values(WORLD_PROP_SPRITES)) {
+      checkUrl(wp.url);
+      const buf = readFileSync(join(publicDir, wp.url.replace(/^\//, "")));
+      expect(buf.readUInt32BE(16), `${wp.url} width`).toBe(wp.frames * wp.w);
+      expect(buf.readUInt32BE(20), `${wp.url} height`).toBe(wp.h);
+    }
     for (const p of Object.values(RIVAL_PORTRAITS)) {
       checkUrl(p.face);
       checkUrl(p.icon);

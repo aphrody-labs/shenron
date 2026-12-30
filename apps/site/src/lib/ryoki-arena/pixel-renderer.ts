@@ -19,6 +19,7 @@ import {
   WEAPON_CELL_OFFSET,
   WEAPON_CELL_SIZE,
   WEAPON_FRAME_INDEX,
+  WORLD_PROP_SPRITES,
   fighterLayerUrl,
   kiBlastRowCol,
   resolveLayerFrame,
@@ -160,6 +161,9 @@ export function preloadDragonPixelAssets(map?: ArenaMapDef): void {
   }
   for (const vfx of Object.values(VFX_ASSETS)) {
     getImage(vfx.url);
+  }
+  for (const wp of Object.values(WORLD_PROP_SPRITES)) {
+    getImage(wp.url);
   }
   if (map) {
     getImage(map.bgAssetUrl);
@@ -389,6 +393,72 @@ export function drawArenaBackdrop(
     veil.addColorStop(1, "rgba(8, 12, 26, 0.34)");
     ctx.fillStyle = veil;
     ctx.fillRect(0, 0, viewW, viewH);
+  }
+
+  // Real animated WOTU multi-layer parallax props (starships, drifting icebergs, deep parallax trees)
+  if (map.id === "space_arena") {
+    const shipSpec = WORLD_PROP_SPRITES.spaceShips;
+    const shipImg = getImage(shipSpec.url);
+    if (shipImg) {
+      ctx.save();
+      for (let i = 0; i < 3; i++) {
+        const frame = i % shipSpec.frames;
+        const speed = i === 0 ? 78 : i === 1 ? 52 : 108;
+        const scale = i === 0 ? 0.85 : i === 1 ? 0.62 : 0.72;
+        const dw = Math.round(shipSpec.w * scale);
+        const dh = Math.round(shipSpec.h * scale);
+        const dir = i === 1 ? -1 : 1;
+        const span = viewW + dw * 2;
+        const rawX = (((time * speed * dir + i * 480 + parallaxX * (0.4 + i * 0.2)) % span) + span) % span;
+        const px = rawX - dw;
+        const py = Math.round(viewH * (0.16 + i * 0.2) + Math.sin(time * 1.4 + i * 2) * 10 + parallaxY * 0.45);
+        ctx.save();
+        ctx.globalAlpha = i === 1 ? 0.58 : 0.82;
+        if (dir < 0) {
+          ctx.translate(px + dw, py);
+          ctx.scale(-1, 1);
+          ctx.drawImage(shipImg, frame * shipSpec.w, 0, shipSpec.w, shipSpec.h, 0, 0, dw, dh);
+        } else {
+          ctx.drawImage(shipImg, frame * shipSpec.w, 0, shipSpec.w, shipSpec.h, px, py, dw, dh);
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+  } else if (map.id === "antarctica_glacier" || map.id === "snow_peak") {
+    const bergSpec = WORLD_PROP_SPRITES.icebergs;
+    const bergImg = getImage(bergSpec.url);
+    if (bergImg) {
+      const frame = map.id === "snow_peak" ? 1 : 0;
+      ctx.save();
+      ctx.globalAlpha = map.id === "snow_peak" ? 0.62 : 0.75;
+      for (let i = 0; i < 3; i++) {
+        const sc = 0.75 + (i % 2) * 0.28;
+        const dw = Math.round(bergSpec.w * sc);
+        const dh = Math.round(bergSpec.h * sc);
+        const px = Math.round(i * 440 - 60 + parallaxX * 1.45 + Math.sin(time * 0.25 + i) * 12);
+        const py = Math.round(viewH * 0.48 - dh * 0.4 + parallaxY * 0.55);
+        ctx.drawImage(bergImg, frame * bergSpec.w, 0, bergSpec.w, bergSpec.h, px, py, dw, dh);
+      }
+      ctx.restore();
+    }
+  } else if (map.id === "namek_violet" || map.id === "emerald_forest" || map.id === "desert_dunes") {
+    const treeSpec = WORLD_PROP_SPRITES.trees;
+    const treeImg = getImage(treeSpec.url);
+    if (treeImg) {
+      const frame = map.id === "namek_violet" ? 2 : map.id === "desert_dunes" ? 1 : 0;
+      ctx.save();
+      ctx.globalAlpha = map.id === "desert_dunes" ? 0.28 : 0.42;
+      for (let i = 0; i < 5; i++) {
+        const sc = 0.72 + (i % 3) * 0.14;
+        const dw = Math.round(treeSpec.w * sc);
+        const dh = Math.round(treeSpec.h * sc);
+        const px = Math.round(i * 310 - 40 + parallaxX * 1.65);
+        const py = Math.round(viewH - dh - 40 + parallaxY * 0.7);
+        ctx.drawImage(treeImg, frame * treeSpec.w, 0, treeSpec.w, treeSpec.h, px, py, dw, dh);
+      }
+      ctx.restore();
+    }
   }
 
   // Thematic lighting
@@ -693,18 +763,39 @@ export function drawArenaWorldPlatforms(
     }
     ctx.restore();
 
-    // Teleport Portal ring (#23)
+    // Teleport Portal (#23) — Real animated 3-frame WOTU dimensional vortex sprite
     if (p.isPortal) {
       const cx = p.x + p.w * 0.5;
-      const cy = p.y - 36;
+      const cy = p.y - 44;
+      const portalSpec = WORLD_PROP_SPRITES.portal;
+      const portalImg = getImage(portalSpec.url);
       ctx.save();
-      ctx.strokeStyle = "#e879f9";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, 18 + Math.sin(time * 8) * 3, 28, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = "rgba(192, 132, 252, 0.25)";
-      ctx.fill();
+      if (portalImg) {
+        const frame = Math.floor(time * 9) % portalSpec.frames;
+        const pw = 62;
+        const ph = 92;
+        ctx.shadowColor = "#e879f9";
+        ctx.shadowBlur = 14;
+        ctx.drawImage(
+          portalImg,
+          frame * portalSpec.w,
+          0,
+          portalSpec.w,
+          portalSpec.h,
+          Math.round(cx - pw * 0.5),
+          Math.round(p.y - ph + 4),
+          pw,
+          ph,
+        );
+      } else {
+        ctx.strokeStyle = "#e879f9";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 18 + Math.sin(time * 8) * 3, 28, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(192, 132, 252, 0.25)";
+        ctx.fill();
+      }
       ctx.restore();
     }
 
@@ -1762,6 +1853,197 @@ export function drawLightningArc(
   }
   ctx.lineTo(x2, y2);
   ctx.stroke();
+  ctx.restore();
+}
+
+export function drawContinuousBeam(
+  ctx: CanvasRenderingContext2D,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  colorHex: string,
+  radius: number,
+  time: number,
+): void {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.max(24, Math.hypot(dx, dy));
+  const angle = Math.atan2(dy, dx);
+  const pulse = 1 + Math.sin(time * 36) * 0.12;
+  const rOuter = radius * 1.15 * pulse;
+  const rCore = radius * 0.52 * pulse;
+
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.translate(Math.round(x1), Math.round(y1));
+  ctx.rotate(angle);
+
+  // Outer energy aura beam
+  ctx.globalCompositeOperation = "lighter";
+  ctx.fillStyle = colorHex;
+  ctx.globalAlpha = 0.72;
+  ctx.shadowColor = colorHex;
+  ctx.shadowBlur = 18;
+  ctx.fillRect(0, -rOuter, len, rOuter * 2);
+
+  // Blinding white-hot inner plasma core
+  ctx.fillStyle = "#ffffff";
+  ctx.globalAlpha = 0.94;
+  ctx.fillRect(0, -rCore, len, rCore * 2);
+
+  // Energy pulse rings travelling down the beam
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 2.5;
+  ctx.globalAlpha = 0.65;
+  const ringOffset = (time * 620) % 90;
+  for (let rx = ringOffset; rx < len - 18; rx += 90) {
+    ctx.beginPath();
+    ctx.ellipse(rx, 0, 7, rOuter * 1.15, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Real spiritBall sprite for origin charge sphere & leading beam head
+  const sb = VFX_ASSETS.spiritBall;
+  const ball = getImage(sb.url);
+  if (ball) {
+    const total = sb.cols * sb.rows;
+    const f = Math.floor(time * 24) % total;
+    const col = f % sb.cols;
+    const row = Math.floor(f / sb.cols);
+    const r0 = rOuter * 1.15;
+    const r1 = rOuter * 1.45;
+    ctx.globalAlpha = 0.92;
+    ctx.drawImage(ball, col * sb.cellW, row * sb.cellH, sb.cellW, sb.cellH, -r0, -r0, r0 * 2, r0 * 2);
+    ctx.drawImage(ball, col * sb.cellW, row * sb.cellH, sb.cellW, sb.cellH, len - r1 * 0.8, -r1, r1 * 2, r1 * 2);
+  }
+  ctx.restore();
+}
+
+export function drawBeamStruggleClash(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  p1Color: string,
+  p2Color: string,
+  balance: number,
+  time: number,
+): void {
+  const pulse = 1 + Math.sin(time * 42) * 0.16;
+  const r = 46 * pulse;
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.globalCompositeOperation = "lighter";
+
+  // Dual-color explosive clash core
+  const g = ctx.createRadialGradient(0, 0, 6, 0, 0, r * 1.5);
+  g.addColorStop(0, "#ffffff");
+  g.addColorStop(0.45, balance >= 0.5 ? p1Color : p2Color);
+  g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 1.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Crackling clash lightning rings
+  ctx.strokeStyle = "#fef08a";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
+  ctx.stroke();
+
+  for (let i = 0; i < 6; i++) {
+    const ang = (i / 6) * Math.PI * 2 + time * 9;
+    const x2 = Math.cos(ang) * r * 1.6;
+    const y2 = Math.sin(ang) * r * 1.6;
+    drawLightningArc(ctx, 0, 0, x2, y2, 0.85);
+  }
+  ctx.restore();
+
+  // Tug-of-war Clash Gauge floating above the clash orb
+  const bw = 184;
+  const bh = 14;
+  const bx = Math.round(x - bw * 0.5);
+  const by = Math.round(y - 92);
+  ctx.save();
+  ctx.fillStyle = "rgba(2, 6, 23, 0.88)";
+  ctx.fillRect(bx - 3, by - 3, bw + 6, bh + 6);
+  ctx.fillStyle = p1Color;
+  ctx.fillRect(bx, by, Math.round(bw * balance), bh);
+  ctx.fillStyle = p2Color;
+  ctx.fillRect(bx + Math.round(bw * balance), by, bw - Math.round(bw * balance), bh);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(bx + Math.round(bw * balance) - 2, by - 3, 4, bh + 6);
+  ctx.strokeStyle = "#fde047";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(bx - 3, by - 3, bw + 6, bh + 6);
+
+  ctx.font = "900 12px ui-monospace, Consolas, monospace";
+  ctx.textAlign = "center";
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "#020617";
+  ctx.strokeText("LUTTE DE RAYONS — MARTÈLE J / X !", x, by - 10);
+  ctx.fillStyle = "#fde047";
+  ctx.fillText("LUTTE DE RAYONS — MARTÈLE J / X !", x, by - 10);
+  ctx.restore();
+}
+
+export function drawGroundCrater(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number,
+  alpha: number,
+): void {
+  if (alpha <= 0.02) return;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(0.85, alpha));
+  ctx.fillStyle = "rgba(2, 6, 23, 0.72)";
+  ctx.beginPath();
+  ctx.ellipse(Math.round(x), Math.round(y + 3), radius, Math.max(5, radius * 0.22), 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(15, 23, 42, 0.9)";
+  ctx.lineWidth = 2;
+  for (let i = -2; i <= 2; i++) {
+    ctx.beginPath();
+    ctx.moveTo(x + i * (radius * 0.22), y + 2);
+    ctx.lineTo(x + i * (radius * 0.42), y + 9 + Math.abs(i) * 3);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/**
+ * Draws the real WOTU ink-splash arcade banner (0=FIGHT!, 1=YOU WIN!, 2=YOU LOSE!, 3=PERFECT!, 4=GAME SET!).
+ */
+export function drawArcadeBanner(
+  ctx: CanvasRenderingContext2D,
+  frameIndex: 0 | 1 | 2 | 3 | 4,
+  viewW: number,
+  viewH: number,
+  progress: number,
+): void {
+  const spec = WORLD_PROP_SPRITES.arcadeBanner;
+  const img = getImage(spec.url);
+  if (!img) return;
+  const t = Math.max(0, Math.min(1, progress));
+  const easeScale = t < 0.22 ? 1.55 - (t / 0.22) * 0.55 : 1 + Math.sin(t * Math.PI) * 0.04;
+  const alpha = t > 0.8 ? Math.max(0, (1 - t) / 0.2) : Math.min(1, t / 0.12);
+  const dw = Math.min(viewW * 0.62, 520) * easeScale;
+  const dh = dw * (spec.h / spec.w);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(
+    img,
+    frameIndex * spec.w,
+    0,
+    spec.w,
+    spec.h,
+    Math.round((viewW - dw) * 0.5),
+    Math.round(viewH * 0.34 - dh * 0.5),
+    Math.round(dw),
+    Math.round(dh),
+  );
   ctx.restore();
 }
 

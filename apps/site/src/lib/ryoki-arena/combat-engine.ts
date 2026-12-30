@@ -20,9 +20,13 @@ import {
 import { DEFAULT_CONTROL_BINDINGS, sharedGamepadManager } from "./gamepad-manager";
 import {
   drawAltitudeShadow,
+  drawArcadeBanner,
   drawArenaBackdrop,
   drawArenaWorldPlatforms,
+  drawBeamStruggleClash,
+  drawContinuousBeam,
   drawFighterIndicators,
+  drawGroundCrater,
   drawKiBlastSprite,
   drawLightningArc,
   drawPixelFighter,
@@ -228,6 +232,8 @@ interface Projectile {
   y: number;
   vx: number;
   vy: number;
+  originX?: number;
+  originY?: number;
   ownerId: string;
   color: string;
   radius: number;
@@ -456,6 +462,9 @@ export class RyokiCombatEngine {
   private privateRules?: PrivateRoomRules;
   private multiTransformStages: TransformationConfig[] = [];
   private brokenPlatforms = new Set<number>();
+  private craters: Array<{ x: number; y: number; radius: number; life: number; maxLife: number }> = [];
+  private debris: Array<{ x: number; y: number; vx: number; vy: number; color: string; size: number; life: number }> = [];
+  private arcadeBanner: { frame: 0 | 1 | 2 | 3 | 4; age: number; duration: number } | null = null;
   private beamClashActive = false;
   private beamClashBalance = 0.5;
   private beamClashTimer = 0;
@@ -623,7 +632,13 @@ export class RyokiCombatEngine {
     preloadDragonPixelAssets(opts.map);
     if (opts.mode === "wave_survival") preloadWaveMobAssets();
     dragonPixelAudio.preloadCombatSfx();
-    dragonPixelAudio.playBgm(opts.mode === "wave_survival" ? "waves" : opts.map.bgmKey);
+    dragonPixelAudio.playBgm(
+      opts.mode === "wave_survival"
+        ? "waves"
+        : opts.mode === "boss_raid" || opts.mode === "coop_raid"
+          ? "battle_boss"
+          : opts.map.bgmKey,
+    );
     sharedGamepadManager.attach();
 
     const p1Spawn = this.findSafeSpawn(0.22);
@@ -1305,8 +1320,32 @@ export class RyokiCombatEngine {
         ? `VAGUE ${wave} — ${specialWaveTitle}`
         : `VAGUE ${wave} — ${roster.length} ENNEMIS EN APPROCHE !`;
     this.worldAlertTimer = 3.6;
+    dragonPixelAudio.playSfx("wave_start", { volume: 0.7 });
     this.pushFeed(this.worldAlertBanner);
     this.emitHud();
+  }
+
+  private spawnCrater(x: number, y: number, radius = 34): void {
+    const gy = this.findGroundYBelow(x, y - 4) ?? y;
+    this.craters.push({ x, y: gy, radius, life: 5.2, maxLife: 5.2 });
+    if (this.craters.length > 14) this.craters.shift();
+  }
+
+  private spawnDebrisBurst(x: number, y: number, color: string, count = 10): void {
+    for (let i = 0; i < count; i++) {
+      const ang = -Math.PI * (0.15 + Math.random() * 0.7);
+      const spd = 120 + Math.random() * 280;
+      this.debris.push({
+        x: x + (Math.random() - 0.5) * 28,
+        y: y - Math.random() * 16,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        color,
+        size: 4 + Math.floor(Math.random() * 5),
+        life: 0.55 + Math.random() * 0.35,
+      });
+    }
+    if (this.debris.length > 80) this.debris.splice(0, this.debris.length - 80);
   }
 
   public pickWaveUpgrade(upgradeId: string): void {
@@ -1620,12 +1659,33 @@ export class RyokiCombatEngine {
       dt *= 0.32;
     }
 
+    if (this.arcadeBanner) {
+      this.arcadeBanner.age += dt;
+      if (this.arcadeBanner.age >= this.arcadeBanner.duration) {
+        this.arcadeBanner = null;
+      }
+    }
+    if (this.craters.length > 0) {
+      for (const cr of this.craters) cr.life -= dt;
+      this.craters = this.craters.filter((cr) => cr.life > 0);
+    }
+    if (this.debris.length > 0) {
+      for (const d of this.debris) {
+        d.x += d.vx * dt;
+        d.y += d.vy * dt;
+        d.vy += 980 * dt;
+        d.life -= dt;
+      }
+      this.debris = this.debris.filter((d) => d.life > 0);
+    }
+
     if (this.phase === "ready") {
       this.readyTimer -= dt;
       this.koBanner = this.readyTimer > 0.45 ? "PRÉPARE-TOI..." : "COMBAT !";
       if (this.readyTimer <= 0) {
         this.phase = "fighting";
         this.koBanner = null;
+        this.arcadeBanner = { frame: 0, age: 0, duration: 1.05 };
         dragonPixelAudio.playSfx("fight", { volume: 0.78 });
       }
       this.updatePhysics(this.player, dt);
@@ -1698,9 +1758,15 @@ export class RyokiCombatEngine {
         const opp = this.closestAliveBot(this.player);
         if (this.beamClashBalance >= 0.5 && opp) {
           this.applyDamage(this.player, opp, this.player.force * 11, opp.facing * -520, -280, true, true, "ultimate");
+          this.addVfx("mega_explosion", opp.x, opp.y - 44, 0.58, 1.85);
+          this.spawnCrater(opp.x, opp.y, 56);
+          this.spawnDebrisBurst(opp.x, opp.y, this.map.platformEdge, 14);
           this.addFloat(opp.x, opp.y - 125, "DUEL DE RAYONS GAGNÉ !", "#fde047");
         } else if (opp) {
           this.applyDamage(opp, this.player, opp.force * 9, this.player.facing * -460, -260, true, false, "ultimate");
+          this.addVfx("mega_explosion", this.player.x, this.player.y - 44, 0.58, 1.85);
+          this.spawnCrater(this.player.x, this.player.y, 56);
+          this.spawnDebrisBurst(this.player.x, this.player.y, this.map.platformEdge, 14);
           this.addFloat(this.player.x, this.player.y - 125, "DUEL DE RAYONS PERDU !", "#fb7185");
         }
       }
@@ -2731,11 +2797,13 @@ export class RyokiCombatEngine {
         this.projectiles.push({
           x: attacker.x + attacker.facing * 48,
           y: attacker.y - 48,
+          originX: attacker.x + attacker.facing * 24,
+          originY: attacker.y - 48,
           vx: attacker.facing * 760,
           vy: i * 95,
           ownerId: attacker.id,
           color: col,
-          radius: 20,
+          radius: 18,
           damage: dmg * 0.36,
           life: 1.4,
           guardBreak: true,
@@ -2747,16 +2815,19 @@ export class RyokiCombatEngine {
       this.projectiles.push({
         x: attacker.x + attacker.facing * 54,
         y: attacker.y - 48,
+        originX: attacker.x + attacker.facing * 26,
+        originY: attacker.y - 48,
         vx: attacker.facing * 840,
         vy: 0,
         ownerId: attacker.id,
         color: col,
-        radius: 34,
+        radius: 32,
         damage: dmg,
         life: 1.4,
         guardBreak: true,
         kind: "beam",
       });
+      dragonPixelAudio.playSfx("beam_charge", { volume: 0.6 });
       this.addFloat(attacker.x, attacker.y - 115, "RAYON HYPER KI !", "#fde047");
     }
 
@@ -3208,6 +3279,12 @@ export class RyokiCombatEngine {
     this.matchSettled = true;
     dragonPixelAudio.setChargeLoop(false);
     this.phase = result === "win" ? "victory" : "defeat";
+    const isPerfectWin = result === "win" && this.player.hp >= this.player.maxHp * 0.99;
+    this.arcadeBanner = {
+      frame: result === "win" ? (isPerfectWin ? 3 : 1) : 2,
+      age: 0,
+      duration: 2.6,
+    };
     if (this.mode === "local_2p") {
       this.koBanner = result === "win" ? "VICTOIRE JOUEUR 1 !" : "VICTOIRE JOUEUR 2 !";
     } else if (this.mode === "wave_survival") {
@@ -3952,6 +4029,8 @@ export class RyokiCombatEngine {
             f.onGround = false;
             this.addVfx("dust_smoke", f.x, plat.y - 4, 0.34, 1.15, f.facing);
             this.addVfx("block_ring", f.x, plat.y - 6, 0.28, 1.1);
+            this.spawnCrater(f.x, plat.y, 40);
+            this.spawnDebrisBurst(f.x, plat.y, this.map.platformEdge, 10);
             this.shake(7, 0.16);
             dragonPixelAudio.playSfx("hit_heavy", { volume: 0.72 });
           } else {
@@ -4097,6 +4176,9 @@ export class RyokiCombatEngine {
           if (rp.isDestructible && (pr.kind === "beam" || pr.kind === "orb" || pr.radius >= 24)) {
             this.brokenPlatforms.add(pIdx);
             this.addVfx("explosion", rp.x + rp.w * 0.5, rp.y, 0.45, 1.4);
+            this.spawnCrater(rp.x + rp.w * 0.5, rp.y + rp.h, 48);
+            this.spawnDebrisBurst(rp.x + rp.w * 0.5, rp.y + rp.h * 0.5, this.map.platformEdge, 18);
+            this.shake(9, 0.22);
             this.addFloat(rp.x + rp.w * 0.5, rp.y - 40, "PLATEFORME DÉTRUITE !", "#fb923c");
             dragonPixelAudio.playSfx("explosion", { volume: 0.72 });
           } else if (rp.isTrap) {
@@ -4403,6 +4485,18 @@ export class RyokiCombatEngine {
       bottom: centerCamY + halfSpanH,
     });
 
+    // Persistent impact craters & destructible rock debris
+    for (const cr of this.craters) {
+      drawGroundCrater(ctx, cr.x, cr.y, cr.radius, Math.min(1, cr.life / 1.4));
+    }
+    for (const d of this.debris) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, d.life * 2));
+      ctx.fillStyle = d.color;
+      ctx.fillRect(Math.round(d.x), Math.round(d.y), d.size, d.size);
+      ctx.restore();
+    }
+
     // Dynamic altitude drop shadows projected directly onto the platform below airborne fighters
     if (this.player.alive && !this.player.onGround) {
       const gy = this.findGroundYBelow(this.player.x, this.player.y);
@@ -4664,7 +4758,29 @@ export class RyokiCombatEngine {
     }
 
     for (const pr of this.projectiles) {
-      drawKiBlastSprite(ctx, pr.x, pr.y, pr.vx, pr.vy, pr.color, pr.radius, pr.kind, this.elapsed);
+      if (pr.kind === "beam" && pr.originX !== undefined && pr.originY !== undefined) {
+        drawContinuousBeam(ctx, pr.originX, pr.originY, pr.x, pr.y, pr.color, pr.radius, this.elapsed);
+      } else {
+        drawKiBlastSprite(ctx, pr.x, pr.y, pr.vx, pr.vy, pr.color, pr.radius, pr.kind, this.elapsed);
+      }
+    }
+
+    // Real Dragon Ball Beam Struggle locked continuous beams + crackling clash orb!
+    if (this.beamClashActive) {
+      const opp = this.closestAliveBot(this.player);
+      if (opp) {
+        const p1x = this.player.x + this.player.facing * 26;
+        const p1y = this.player.y - 46;
+        const p2x = opp.x + opp.facing * 26;
+        const p2y = opp.y - 46;
+        const clashX = p1x + (p2x - p1x) * this.beamClashBalance;
+        const clashY = p1y + (p2y - p1y) * this.beamClashBalance;
+        const p1Col = this.player.appearance.kiBlastColor;
+        const p2Col = opp.appearance.kiBlastColor;
+        drawContinuousBeam(ctx, p1x, p1y, clashX, clashY, p1Col, 30, this.elapsed);
+        drawContinuousBeam(ctx, p2x, p2y, clashX, clashY, p2Col, 30, this.elapsed);
+        drawBeamStruggleClash(ctx, clashX, clashY, p1Col, p2Col, this.beamClashBalance, this.elapsed);
+      }
     }
 
     for (const v of this.vfxBursts) {
@@ -4692,6 +4808,17 @@ export class RyokiCombatEngine {
     }
 
     ctx.restore(); // end world transform
+
+    // Real WOTU ink-splash Arcade Banners (FIGHT! / YOU WIN! / YOU LOSE! / PERFECT!)
+    if (this.arcadeBanner) {
+      drawArcadeBanner(
+        ctx,
+        this.arcadeBanner.frame,
+        this.viewW,
+        this.viewH,
+        this.arcadeBanner.age / this.arcadeBanner.duration,
+      );
+    }
 
     // Low-HP crimson edge vignette (< 20% HP, respects impactFlashEnabled preference)
     if (
