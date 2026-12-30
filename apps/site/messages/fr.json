@@ -20498,6 +20498,24 @@
     "creatorLessColors": "Réduire",
     "creatorEquippedCount": "{count}/13 équipés",
     "creatorActiveSlotItem": "Équipé sur ce slot",
-    "hubSectionProgression": "Boutique, Pass & Progression"
+    "hubSectionProgression": "Boutique, Pass & Progression",
+    "hubModeWaves": "Survie par Vagues",
+    "hubWavesSub": "Affronte des vagues d'ennemis et choisis 1 pouvoir roguelite après chaque vague !",
+    "hubWavesBadge": "ROGUELITE",
+    "hubDuelVsAi": "Duel IA",
+    "hubDuelRanked": "Classé",
+    "hubChallengesTitle": "Boss & Tournoi",
+    "waveBestBadge": "Record Vague {best}",
+    "waveHudTitle": "VAGUE {wave}",
+    "waveHudRemaining": "{left}/{total} restants · +{zeni} Zeni",
+    "waveActivePowersLabel": "Pouvoirs actifs :",
+    "waveUpgradeModalTitle": "Vague {wave} nettoyée — Choisis un pouvoir",
+    "waveUpgradeModalSub": "Amélioration temporaire cumulable pour toute cette partie (touches 1, 2, 3).",
+    "waveRerollBtn": "Relancer ({count})",
+    "waveUpgradeStack": "Niv. {cur}/{max}",
+    "waveEndBanner": "Survie par Vagues terminée — Vague {wave} atteinte · +{zeni} Zeni",
+    "ctrlSpecial2": "Spéciale 2",
+    "hudSkillVanish": "Z-Vanish",
+    "hudFullscreenBtn": "Plein écran"
   }
 }

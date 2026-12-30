@@ -20498,6 +20498,24 @@
     "creatorLessColors": "閉じる",
     "creatorEquippedCount": "{count}/13 装備中",
     "creatorActiveSlotItem": "現在の装備",
-    "hubSectionProgression": "ショップ・パス・育成"
+    "hubSectionProgression": "ショップ・パス・育成",
+    "hubModeWaves": "ウェーブサバイバル",
+    "hubWavesSub": "迫り来る敵ウェーブを撃破し、毎回ローグライト強化を選ぼう！",
+    "hubWavesBadge": "ローグライト",
+    "hubDuelVsAi": "AI対戦",
+    "hubDuelRanked": "ランク戦",
+    "hubChallengesTitle": "ボス＆天下一武道会",
+    "waveBestBadge": "最高ウェーブ {best}",
+    "waveHudTitle": "ウェーブ {wave}",
+    "waveHudRemaining": "残り {left}/{total} ・ +{zeni} ゼニー",
+    "waveActivePowersLabel": "発動中パワー：",
+    "waveUpgradeModalTitle": "ウェーブ {wave} 突破 — パワー選択",
+    "waveUpgradeModalSub": "今回の挑戦中ずっと累積する一時強化（キー 1 / 2 / 3）。",
+    "waveRerollBtn": "引き直す ({count})",
+    "waveUpgradeStack": "Lv. {cur}/{max}",
+    "waveEndBanner": "ウェーブサバイバル終了 — ウェーブ {wave} 到達 ・ +{zeni} ゼニー",
+    "ctrlSpecial2": "必殺技2",
+    "hudSkillVanish": "Zバニッシュ",
+    "hudFullscreenBtn": "全画面"
   }
 }

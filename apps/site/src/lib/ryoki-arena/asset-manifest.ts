@@ -452,7 +452,171 @@ export const VFX_ASSETS = {
     cellW: 51,
     cellH: 50,
   },
+  dustChargeStart: {
+    url: "/dragon-pixel/sprites/vfx/dust_charge_start.png",
+    frames: 11,
+    w: 256,
+    h: 200,
+  },
+  dustChargeFront: {
+    url: "/dragon-pixel/sprites/vfx/dust_charge_front.png",
+    frames: 10,
+    w: 128,
+    h: 128,
+  },
+  dustSmoke: {
+    url: "/dragon-pixel/sprites/vfx/dust_smoke.png",
+    frames: 10,
+    w: 128,
+    h: 64,
+  },
+  blockRing: {
+    url: "/dragon-pixel/sprites/vfx/block_ring.png",
+    frames: 4,
+    w: 64,
+    h: 64,
+  },
+  vanishSmoke: {
+    url: "/dragon-pixel/sprites/vfx/vanish_smoke.png",
+    frames: 11,
+    w: 64,
+    h: 64,
+  },
+  electricSparks: {
+    url: "/dragon-pixel/sprites/vfx/electric_sparks.png",
+    frames: 16,
+    w: 64,
+    h: 64,
+  },
+  megaExplosion: {
+    url: "/dragon-pixel/sprites/vfx/mega_explosion.png",
+    frames: 18,
+    w: 128,
+    h: 124,
+  },
+  dragonFist: {
+    url: "/dragon-pixel/sprites/vfx/dragon_fist.png",
+    frames: 4,
+    w: 64,
+    h: 64,
+  },
+  kiBarrier: {
+    url: "/dragon-pixel/sprites/vfx/ki_barrier.png",
+    frames: 4,
+    w: 96,
+    h: 96,
+  },
+  wolfClaws: {
+    url: "/dragon-pixel/sprites/vfx/wolf_claws.png",
+    frames: 5,
+    w: 96,
+    h: 96,
+  },
 } as const;
+
+export interface WaveMobSpriteSpec {
+  stand: { url: string; frames: number; w: number; h: number };
+  move: { url: string; frames: number; w: number; h: number };
+  atk: { url: string; frames: number; w: number; h: number };
+  hurt: { url: string; frames: number; w: number; h: number };
+  dead: { url: string; frames: number; w: number; h: number };
+  faceUrl: string;
+}
+
+export const WAVE_MOB_SPRITES: Record<
+  | "zombie"
+  | "zjumper"
+  | "ztank"
+  | "zombietoxic"
+  | "zberserk"
+  | "zvoltz"
+  | "minion"
+  | "reaper"
+  | "kashiw"
+  | "zakius",
+  WaveMobSpriteSpec
+> = {
+  zombie: {
+    stand: { url: "/dragon-pixel/mobs/zombie_stand.png", frames: 5, w: 64, h: 64 },
+    move: { url: "/dragon-pixel/mobs/zombie_move.png", frames: 4, w: 64, h: 64 },
+    atk: { url: "/dragon-pixel/mobs/zombie_atk.png", frames: 5, w: 64, h: 64 },
+    hurt: { url: "/dragon-pixel/mobs/zombie_hurt.png", frames: 1, w: 64, h: 64 },
+    dead: { url: "/dragon-pixel/mobs/zombie_dead.png", frames: 1, w: 64, h: 64 },
+    faceUrl: "/dragon-pixel/mobs/zombie_face.png",
+  },
+  zjumper: {
+    stand: { url: "/dragon-pixel/mobs/zjumper_stand.png", frames: 4, w: 64, h: 64 },
+    move: { url: "/dragon-pixel/mobs/zjumper_move.png", frames: 6, w: 64, h: 64 },
+    atk: { url: "/dragon-pixel/mobs/zjumper_atk.png", frames: 5, w: 64, h: 64 },
+    hurt: { url: "/dragon-pixel/mobs/zjumper_hurt.png", frames: 1, w: 64, h: 64 },
+    dead: { url: "/dragon-pixel/mobs/zjumper_dead.png", frames: 1, w: 64, h: 64 },
+    faceUrl: "/dragon-pixel/mobs/zjumper_face.png",
+  },
+  ztank: {
+    stand: { url: "/dragon-pixel/mobs/ztank_stand.png", frames: 6, w: 64, h: 64 },
+    move: { url: "/dragon-pixel/mobs/ztank_move.png", frames: 4, w: 64, h: 64 },
+    atk: { url: "/dragon-pixel/mobs/ztank_atk.png", frames: 8, w: 64, h: 64 },
+    hurt: { url: "/dragon-pixel/mobs/ztank_hurt.png", frames: 1, w: 64, h: 64 },
+    dead: { url: "/dragon-pixel/mobs/ztank_dead.png", frames: 1, w: 64, h: 64 },
+    faceUrl: "/dragon-pixel/mobs/ztank_face.png",
+  },
+  zombietoxic: {
+    stand: { url: "/dragon-pixel/mobs/zombietoxic_stand.png", frames: 7, w: 64, h: 64 },
+    move: { url: "/dragon-pixel/mobs/zombietoxic_move.png", frames: 5, w: 64, h: 64 },
+    atk: { url: "/dragon-pixel/mobs/zombietoxic_atk.png", frames: 5, w: 64, h: 64 },
+    hurt: { url: "/dragon-pixel/mobs/zombietoxic_hurt.png", frames: 1, w: 64, h: 64 },
+    dead: { url: "/dragon-pixel/mobs/zombietoxic_dead.png", frames: 1, w: 64, h: 64 },
+    faceUrl: "/dragon-pixel/mobs/zombietoxic_face.png",
+  },
+  zberserk: {
+    stand: { url: "/dragon-pixel/mobs/zberserk_stand.png", frames: 1, w: 64, h: 64 },
+    move: { url: "/dragon-pixel/mobs/zberserk_move.png", frames: 4, w: 64, h: 64 },
+    atk: { url: "/dragon-pixel/mobs/zberserk_atk.png", frames: 6, w: 64, h: 64 },
+    hurt: { url: "/dragon-pixel/mobs/zberserk_hurt.png", frames: 1, w: 64, h: 64 },
+    dead: { url: "/dragon-pixel/mobs/zberserk_dead.png", frames: 1, w: 64, h: 64 },
+    faceUrl: "/dragon-pixel/mobs/zberserk_face.png",
+  },
+  zvoltz: {
+    stand: { url: "/dragon-pixel/mobs/zvoltz_stand.png", frames: 4, w: 64, h: 64 },
+    move: { url: "/dragon-pixel/mobs/zvoltz_move.png", frames: 3, w: 64, h: 64 },
+    atk: { url: "/dragon-pixel/mobs/zvoltz_atk.png", frames: 3, w: 64, h: 64 },
+    hurt: { url: "/dragon-pixel/mobs/zvoltz_hurt.png", frames: 1, w: 64, h: 64 },
+    dead: { url: "/dragon-pixel/mobs/zvoltz_dead.png", frames: 1, w: 64, h: 64 },
+    faceUrl: "/dragon-pixel/mobs/zvoltz_face.png",
+  },
+  minion: {
+    stand: { url: "/dragon-pixel/mobs/minion_stand.png", frames: 4, w: 80, h: 64 },
+    move: { url: "/dragon-pixel/mobs/minion_move.png", frames: 4, w: 80, h: 64 },
+    atk: { url: "/dragon-pixel/mobs/minion_atk.png", frames: 7, w: 80, h: 64 },
+    hurt: { url: "/dragon-pixel/mobs/minion_hurt.png", frames: 1, w: 64, h: 64 },
+    dead: { url: "/dragon-pixel/mobs/minion_dead.png", frames: 1, w: 64, h: 64 },
+    faceUrl: "/dragon-pixel/mobs/minion_face.png",
+  },
+  reaper: {
+    stand: { url: "/dragon-pixel/mobs/reaper_stand.png", frames: 4, w: 96, h: 96 },
+    move: { url: "/dragon-pixel/mobs/reaper_move.png", frames: 4, w: 96, h: 96 },
+    atk: { url: "/dragon-pixel/mobs/reaper_atk.png", frames: 8, w: 160, h: 120 },
+    hurt: { url: "/dragon-pixel/mobs/reaper_hurt.png", frames: 2, w: 96, h: 96 },
+    dead: { url: "/dragon-pixel/mobs/reaper_dead.png", frames: 1, w: 96, h: 96 },
+    faceUrl: "/dragon-pixel/mobs/reaper_face.png",
+  },
+  kashiw: {
+    stand: { url: "/dragon-pixel/mobs/kashiw_stand.png", frames: 4, w: 64, h: 64 },
+    move: { url: "/dragon-pixel/mobs/kashiw_move.png", frames: 4, w: 64, h: 64 },
+    atk: { url: "/dragon-pixel/mobs/kashiw_atk.png", frames: 5, w: 80, h: 64 },
+    hurt: { url: "/dragon-pixel/mobs/kashiw_hurt.png", frames: 1, w: 64, h: 64 },
+    dead: { url: "/dragon-pixel/mobs/kashiw_dead.png", frames: 1, w: 64, h: 64 },
+    faceUrl: "/dragon-pixel/mobs/kashiw_face.png",
+  },
+  zakius: {
+    stand: { url: "/dragon-pixel/mobs/zakius_stand.png", frames: 1, w: 64, h: 64 },
+    move: { url: "/dragon-pixel/mobs/zakius_move.png", frames: 4, w: 64, h: 64 },
+    atk: { url: "/dragon-pixel/mobs/zakius_atk.png", frames: 7, w: 128, h: 96 },
+    hurt: { url: "/dragon-pixel/mobs/zakius_hurt.png", frames: 1, w: 64, h: 64 },
+    dead: { url: "/dragon-pixel/mobs/zakius_dead.png", frames: 1, w: 64, h: 64 },
+    faceUrl: "/dragon-pixel/mobs/zakius_face.png",
+  },
+};
 
 export const MAP_ASSET_URLS: Record<string, { bg: string; tile?: string }> = {
   namek_violet: { bg: "/dragon-pixel/maps/namek_violet.png" },
@@ -483,6 +647,22 @@ export const MAP_ASSET_URLS: Record<string, { bg: string; tile?: string }> = {
     bg: "/dragon-pixel/maps/martial_temple.png",
     tile: "/dragon-pixel/maps/tile_training.png",
   },
+  afterlife_realm: {
+    bg: "/dragon-pixel/maps/afterlife_realm.png",
+    tile: "/dragon-pixel/maps/tile_underworld.png",
+  },
+  imperial_palace: {
+    bg: "/dragon-pixel/maps/imperial_palace.png",
+    tile: "/dragon-pixel/maps/tile_china.png",
+  },
+  antarctica_glacier: {
+    bg: "/dragon-pixel/maps/antarctica_glacier.png",
+    tile: "/dragon-pixel/maps/tile_antarctica.png",
+  },
+  burning_lakecity: {
+    bg: "/dragon-pixel/maps/burning_lakecity.png",
+    tile: "/dragon-pixel/maps/tile_lakecity_fire.png",
+  },
 };
 
 /** All selectable real map backgrounds & tile textures for the Admin Map Editor. */
@@ -502,6 +682,10 @@ export const MAP_BACKGROUND_GALLERY: readonly { label: string; url: string }[] =
   { label: "Île Tropicale", url: "/dragon-pixel/maps/beach_island.png" },
   { label: "Planète Umak", url: "/dragon-pixel/maps/planet_umak.png" },
   { label: "Super Monde", url: "/dragon-pixel/maps/super_world.png" },
+  { label: "Royaume de l'Au-Delà", url: "/dragon-pixel/maps/afterlife_realm.png" },
+  { label: "Palais Impérial", url: "/dragon-pixel/maps/imperial_palace.png" },
+  { label: "Glacier Antarctique", url: "/dragon-pixel/maps/antarctica_glacier.png" },
+  { label: "Cité du Lac en Flammes", url: "/dragon-pixel/maps/burning_lakecity.png" },
 ] as const;
 
 export const MAP_TILE_GALLERY: readonly { label: string; url: string }[] = [
@@ -512,6 +696,10 @@ export const MAP_TILE_GALLERY: readonly { label: string; url: string }[] = [
   { label: "Métal Spatial", url: "/dragon-pixel/maps/tile_space.png" },
   { label: "Béton Ruines", url: "/dragon-pixel/maps/tile_city.png" },
   { label: "Dalles Dojo", url: "/dragon-pixel/maps/tile_training.png" },
+  { label: "Pierre des Enfers", url: "/dragon-pixel/maps/tile_underworld.png" },
+  { label: "Dalles Impériales", url: "/dragon-pixel/maps/tile_china.png" },
+  { label: "Banquise Bleue", url: "/dragon-pixel/maps/tile_antarctica.png" },
+  { label: "Quai Incendié", url: "/dragon-pixel/maps/tile_lakecity_fire.png" },
 ] as const;
 
 export const HUB_BG_URL = "/dragon-pixel/ui/tenkaichi_hub_bg.png";
@@ -550,6 +738,10 @@ export const UI_ASSETS = {
   bannerPassWarriors: "/dragon-pixel/ui/banner_pass_warriors.png",
   iconCrateStrip2: "/dragon-pixel/ui/icon_crate_strip2.png",
   hudComboSplat: "/dragon-pixel/ui/hud_combo_splat.png",
+  waveUpgradesStrip8: "/dragon-pixel/ui/wave_upgrades_strip8.png",
+  waveSkipStrip8: "/dragon-pixel/ui/wave_skip_strip8.png",
+  waveCrateStrip2: "/dragon-pixel/ui/wave_crate_strip2.png",
+  medalsStrip17: "/dragon-pixel/ui/medals_strip17.png",
 } as const;
 
 export const RIVAL_PORTRAITS = {
@@ -602,7 +794,8 @@ export type SfxKey =
   | "transform"
   | "buy"
   | "ui_select"
-  | "level_up";
+  | "level_up"
+  | "wave_clear";
 
 export const SFX_URLS: Record<SfxKey, string> = {
   ready: "/dragon-pixel/audio/sfx/ready.ogg",
@@ -628,15 +821,19 @@ export const SFX_URLS: Record<SfxKey, string> = {
   buy: "/dragon-pixel/audio/sfx/buy.wav",
   ui_select: "/dragon-pixel/audio/sfx/ui_select.wav",
   level_up: "/dragon-pixel/audio/sfx/level_up.ogg",
+  wave_clear: "/dragon-pixel/audio/sfx_wave_clear.ogg",
 };
 
-export type BgmKey = "hub" | "battle_1" | "battle_2" | "battle_3";
+export type BgmKey = "hub" | "battle_1" | "battle_2" | "battle_3" | "waves" | "space" | "china";
 
 export const BGM_URLS: Record<BgmKey, string> = {
   hub: "/dragon-pixel/audio/bgm/hub.ogg",
   battle_1: "/dragon-pixel/audio/bgm/battle_1.ogg",
   battle_2: "/dragon-pixel/audio/bgm/battle_2.ogg",
   battle_3: "/dragon-pixel/audio/bgm/battle_3.ogg",
+  waves: "/dragon-pixel/audio/bgm_waves.ogg",
+  space: "/dragon-pixel/audio/bgm_space.ogg",
+  china: "/dragon-pixel/audio/bgm_china.ogg",
 };
 
 export function kiBlastRowCol(hex: string): { row: number; baseCol: 0 | 2 } {

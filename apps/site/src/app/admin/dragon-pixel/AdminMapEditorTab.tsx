@@ -627,13 +627,13 @@ export function AdminMapEditorTab({ maps, onMapsChange, onToast }: AdminMapEdito
               <input
                 type="number"
                 min={1280}
-                max={4200}
+                max={6800}
                 step={40}
                 value={draft.width}
                 onChange={(e) =>
                   setDraft((d) => ({
                     ...d,
-                    width: Math.max(1280, Math.min(4200, Number(e.target.value) || 3000)),
+                    width: Math.max(1280, Math.min(6800, Number(e.target.value) || 5400)),
                   }))
                 }
                 className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white"
@@ -646,13 +646,13 @@ export function AdminMapEditorTab({ maps, onMapsChange, onToast }: AdminMapEdito
               <input
                 type="number"
                 min={720}
-                max={1800}
+                max={2600}
                 step={20}
                 value={draft.height}
                 onChange={(e) =>
                   setDraft((d) => ({
                     ...d,
-                    height: Math.max(720, Math.min(1800, Number(e.target.value) || 1200)),
+                    height: Math.max(720, Math.min(2600, Number(e.target.value) || 2000)),
                   }))
                 }
                 className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white"

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { RIVAL_PORTRAITS } from "./asset-manifest";
+import { RIVAL_PORTRAITS, WAVE_MOB_SPRITES } from "./asset-manifest";
 import { dragonPixelAudio } from "./audio-engine";
 import {
   ASSIST_BY_ID,
@@ -24,8 +24,11 @@ import {
   drawKiBlastSprite,
   drawPixelFighter,
   drawVfxSprite,
+  drawWaveCrateSprite,
+  drawWaveMobSprite,
   preloadDragonPixelAssets,
   resolveRuntimePlatform,
+  type VfxKind,
 } from "./pixel-renderer";
 import {
   DASH_TRAIL_OPTIONS,
@@ -36,8 +39,16 @@ import {
   TIME_ATTACK_TRIALS,
   TUTORIAL_STEPS,
   getWeeklyChaosMutator,
+  weaponForgeDamageBonus,
 } from "./systems-v10";
+import {
+  WAVE_UPGRADE_BY_ID,
+  buildWaveRoster,
+  computeWaveUpgradeModifiers,
+  rollWaveUpgradeChoices,
+} from "./wave-roguelite";
 import type {
+  ActiveWaveUpgrade,
   AdminLiveConfig,
   AiPersonality,
   AppearanceConfig,
@@ -62,6 +73,9 @@ import type {
   TournamentRoundDef,
   TrainingAiMode,
   TransformationConfig,
+  WaveHudState,
+  WaveMobId,
+  WaveUpgradeChoice,
   WeaponId,
 } from "./types";
 
@@ -74,6 +88,7 @@ export interface InputState {
   medium: boolean;
   heavy: boolean;
   special: boolean;
+  special2: boolean;
   ultimate: boolean;
   guard: boolean;
   charge: boolean;
@@ -81,7 +96,9 @@ export interface InputState {
   flyToggle: boolean;
   sprintToggle: boolean;
   superDash: boolean;
+  vanish: boolean;
   assist: boolean;
+  targetSwitch: boolean;
   grab?: boolean;
   taunt?: boolean;
   tagSwap?: boolean;
@@ -97,6 +114,7 @@ export function createEmptyInput(): InputState {
     medium: false,
     heavy: false,
     special: false,
+    special2: false,
     ultimate: false,
     guard: false,
     charge: false,
@@ -104,7 +122,9 @@ export function createEmptyInput(): InputState {
     flyToggle: false,
     sprintToggle: false,
     superDash: false,
+    vanish: false,
     assist: false,
+    targetSwitch: false,
   };
 }
 
@@ -129,7 +149,7 @@ interface FighterEntity {
   coyoteTimer: number;
   jumpBufferTimer: number;
   bufferedAttack: {
-    action: "light" | "medium" | "heavy" | "special" | "ultimate";
+    action: "light" | "medium" | "heavy" | "special" | "special2" | "ultimate";
     timer: number;
     up: boolean;
     down: boolean;
@@ -185,6 +205,13 @@ interface FighterEntity {
   introDialogue?: string;
   transformDialogue?: string;
   reviveProgress?: number;
+  // V11 WOTU Wave Mob properties
+  mobId?: WaveMobId;
+  mobScale?: number;
+  superArmor?: boolean;
+  jumpsOften?: boolean;
+  rangedAttack?: boolean;
+  toxicTouch?: boolean;
 }
 
 interface Projectile {
@@ -203,7 +230,7 @@ interface Projectile {
 }
 
 interface VfxBurst {
-  kind: "hit" | "explosion" | "dash" | "vanish";
+  kind: VfxKind;
   x: number;
   y: number;
   age: number;
@@ -457,6 +484,26 @@ export class RyokiCombatEngine {
   private aimX = 0;
   private aimY = 0;
 
+  // V11 WOTU Wave Survival Roguelite + Fixed-Timestep + HUD Polish
+  private fixedAccum = 0;
+  private blurCleanup: (() => void) | null = null;
+  private lockedTargetId: string | null = null;
+  private weaponForgeBonus = 0;
+  private playerBaseMaxHp = 100;
+  private playerHpTrailPct = 100;
+  private oppHpTrailPct = 100;
+  private waveNumber = 1;
+  private waveTotalEnemies = 0;
+  private waveScore = 0;
+  private waveZeniEarned = 0;
+  private waveRerollsLeft = 2;
+  private waveUpgradeStacks: Record<string, number> = {};
+  private wavePendingChoices: WaveUpgradeChoice[] | null = null;
+  private waveBossName: string | undefined = undefined;
+  private waveLightningTimer = 2.5;
+  private waveCrates: Array<{ id: number; x: number; y: number; hp: number }> = [];
+  private nextCrateId = 1;
+
   constructor(opts: {
     map: ArenaMapDef;
     mode: GameMode;
@@ -482,6 +529,7 @@ export class RyokiCombatEngine {
     ghostProfile?: GhostAiProfile;
     weapon: WeaponId;
     weaponMasteryLevel: number;
+    weaponForgeLevel?: number;
     zeniBalance: number;
     callbacks: CombatCallbacks;
   }) {
@@ -553,13 +601,15 @@ export class RyokiCombatEngine {
     this.bindings = opts.bindings ?? DEFAULT_CONTROL_BINDINGS;
     this.callbacks = opts.callbacks;
     this.playerStats = effectiveStats;
+    this.playerBaseMaxHp = effectiveStats.hp;
+    this.weaponForgeBonus = weaponForgeDamageBonus(opts.weaponForgeLevel ?? 0);
     this.zeniBalance = opts.zeniBalance;
     const resolvedLoadout = opts.loadout ?? DEFAULT_LOADOUT;
     this.assistDef = ASSIST_BY_ID.get(resolvedLoadout.assistId) ?? ASSIST_BY_ID.get("neff")!;
 
     preloadDragonPixelAssets(opts.map);
     dragonPixelAudio.preloadCombatSfx();
-    dragonPixelAudio.playBgm(opts.map.bgmKey);
+    dragonPixelAudio.playBgm(opts.mode === "wave_survival" ? "waves" : opts.map.bgmKey);
     sharedGamepadManager.attach();
 
     const p1Spawn = this.findSafeSpawn(0.22);
@@ -794,6 +844,15 @@ export class RyokiCombatEngine {
         }),
       );
       this.pushFeed("2 Joueurs Local : Manette 1 vs Manette 2 (ou Clavier vs Manette) !");
+    } else if (opts.mode === "wave_survival") {
+      this.waveNumber = 1;
+      this.waveRerollsLeft = 2;
+      this.waveScore = 0;
+      this.waveZeniEarned = 0;
+      this.waveUpgradeStacks = {};
+      this.wavePendingChoices = null;
+      this.spawnWave(1);
+      this.pushFeed("SURVIE PAR VAGUES (WOTU) — Élimine chaque vague et choisis tes pouvoirs !");
     } else {
       const botCount = opts.mode === "battle_royale" ? 4 : 1;
       const matchingCustom = this.customAis.filter((a) =>
@@ -1095,26 +1154,170 @@ export class RyokiCombatEngine {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.lastTs = performance.now();
+    this.fixedAccum = 0;
     if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
     }
+    if (typeof window !== "undefined") {
+      const resetStuck = () => this.clearAllInputs();
+      const onVis = () => {
+        if (document.hidden) this.clearAllInputs();
+      };
+      window.addEventListener("blur", resetStuck);
+      document.addEventListener("visibilitychange", onVis);
+      this.blurCleanup = () => {
+        window.removeEventListener("blur", resetStuck);
+        document.removeEventListener("visibilitychange", onVis);
+      };
+    }
     this.emitHud();
+    const FIXED_DT = 1 / 60;
     const tick = (ts: number) => {
       if (this.destroyed) return;
-      const dt = Math.min(0.05, Math.max(0.001, (ts - this.lastTs) / 1000));
+      const frameDt = Math.min(0.06, Math.max(0.001, (ts - this.lastTs) / 1000));
       this.lastTs = ts;
-      this.update(dt);
+      this.fixedAccum += frameDt;
+      let steps = 0;
+      while (this.fixedAccum >= FIXED_DT && steps < 4) {
+        this.update(FIXED_DT);
+        this.fixedAccum -= FIXED_DT;
+        steps += 1;
+      }
+      if (steps === 0) {
+        this.update(frameDt);
+        this.fixedAccum = 0;
+      }
       this.render();
       this.rafId = requestAnimationFrame(tick);
     };
     this.rafId = requestAnimationFrame(tick);
   }
 
+  public clearAllInputs(): void {
+    this.input = createEmptyInput();
+    this.prevInput = createEmptyInput();
+    this.inputP2 = createEmptyInput();
+    this.prevInputP2 = createEmptyInput();
+  }
+
   public destroy(): void {
     this.destroyed = true;
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
+    if (this.blurCleanup) {
+      this.blurCleanup();
+      this.blurCleanup = null;
+    }
     dragonPixelAudio.setChargeLoop(false);
     dragonPixelAudio.playBgm("hub");
+  }
+
+  private getWaveMods() {
+    return computeWaveUpgradeModifiers(this.waveUpgradeStacks);
+  }
+
+  private spawnWave(wave: number): void {
+    this.waveNumber = wave;
+    this.wavePendingChoices = null;
+    this.bots = [];
+    this.projectiles = [];
+    this.waveCrates = [];
+    const roster = buildWaveRoster(wave, this.playerBaseMaxHp, this.playerStats.force);
+    this.waveTotalEnemies = roster.length;
+    this.waveBossName = roster.find((r) => r.isBoss)?.name;
+
+    for (let i = 0; i < roster.length; i++) {
+      const spec = roster[i]!;
+      const sideRight = i % 2 === 0;
+      const ratio = sideRight ? 0.56 + ((i * 0.09) % 0.36) : 0.08 + ((i * 0.09) % 0.36);
+      const sp = this.findSafeSpawn(ratio);
+      const mobStats: ComputedStats = {
+        ...this.playerStats,
+        hp: spec.hp,
+        force: spec.force,
+        walkSpeedPx: Math.round(spec.speedPx * 0.65),
+        runSpeedPx: spec.speedPx,
+        sprintSpeedPx: Math.round(spec.speedPx * 1.35),
+      };
+      const mob = this.makeFighter({
+        id: `wave_${wave}_${i}`,
+        isPlayer: false,
+        isBoss: spec.isBoss,
+        bossTitle: spec.roleLabel,
+        bossPhase: spec.isBoss ? 1 : undefined,
+        name: spec.name,
+        portraitUrl: WAVE_MOB_SPRITES[spec.mobId].faceUrl,
+        x: sp.x,
+        y: sp.y,
+        facing: sp.x >= this.player.x ? -1 : 1,
+        aiLevel: spec.aiLevel,
+        stats: mobStats,
+        appearance: { ...DEFAULT_APPEARANCE, fighterName: spec.name },
+        transformation: DEFAULT_TRANSFORMATION,
+        weapon: "none",
+        weaponMasteryLevel: 0,
+        loadout: DEFAULT_LOADOUT,
+      });
+      mob.mobId = spec.mobId;
+      mob.mobScale = spec.scale;
+      mob.superArmor = spec.superArmor;
+      mob.jumpsOften = spec.jumpsOften;
+      mob.rangedAttack = spec.rangedAttack;
+      mob.toxicTouch = spec.toxicTouch;
+      mob.invulnTimer = 0.45;
+      this.bots.push(mob);
+      this.addVfx("vanish", sp.x, sp.y - 45, 0.32, 1.05);
+    }
+
+    // Spawn 1-2 WOTU Supply Crates on elevated platforms
+    const crateCount = wave % 5 === 0 ? 2 : 1;
+    for (let c = 0; c < crateCount; c++) {
+      const sp = this.findSafeSpawn(0.28 + c * 0.42 + Math.random() * 0.08);
+      this.waveCrates.push({ id: this.nextCrateId++, x: sp.x, y: sp.y, hp: 2 });
+    }
+
+    this.worldAlertBanner = this.waveBossName
+      ? `VAGUE ${wave} — BOSS : ${this.waveBossName.toUpperCase()} !`
+      : `VAGUE ${wave} — ${roster.length} ENNEMIS EN APPROCHE !`;
+    this.worldAlertTimer = 3.6;
+    this.pushFeed(this.worldAlertBanner);
+    this.emitHud();
+  }
+
+  public pickWaveUpgrade(upgradeId: string): void {
+    if (this.mode !== "wave_survival" || !this.wavePendingChoices) return;
+    const def = WAVE_UPGRADE_BY_ID.get(upgradeId);
+    if (!def) return;
+    const prevStacks = this.waveUpgradeStacks[upgradeId] ?? 0;
+    this.waveUpgradeStacks[upgradeId] = Math.min(def.maxStacks, prevStacks + 1);
+
+    const mods = this.getWaveMods();
+    const nextMaxHp = this.playerBaseMaxHp + mods.maxHpBonus;
+    if (nextMaxHp > this.player.maxHp) {
+      const delta = nextMaxHp - this.player.maxHp;
+      this.player.maxHp = nextMaxHp;
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + delta);
+    }
+    if (upgradeId === "senzu_heal") {
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + Math.round(this.player.maxHp * 0.55));
+      this.player.ki = this.player.maxKi;
+    } else if (upgradeId === "divine_awakening") {
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + 40);
+    }
+
+    this.addVfx("electric_sparks", this.player.x, this.player.y - 46, 0.45, 1.3);
+    this.addFloat(this.player.x, this.player.y - 118, `${def.name.toUpperCase()} !`, def.accentColor);
+    dragonPixelAudio.playSfx("level_up", { volume: 0.78 });
+
+    this.wavePendingChoices = null;
+    this.spawnWave(this.waveNumber + 1);
+  }
+
+  public rerollWaveUpgrades(): void {
+    if (this.mode !== "wave_survival" || !this.wavePendingChoices || this.waveRerollsLeft <= 0) return;
+    this.waveRerollsLeft -= 1;
+    this.wavePendingChoices = rollWaveUpgradeChoices(this.waveNumber, this.waveUpgradeStacks, 3);
+    dragonPixelAudio.playSfx("buy", { volume: 0.6 });
+    this.emitHud();
   }
 
   public setKey(key: keyof InputState, pressed: boolean, fromTouch = false): void {
@@ -1258,6 +1461,8 @@ export class RyokiCombatEngine {
       maxCombo: this.maxComboAchieved,
       perfectParries: this.perfectParriesAchieved,
       bossId: this.bossDef?.id,
+      waveReached: this.mode === "wave_survival" ? this.waveNumber : undefined,
+      waveZeniEarned: this.mode === "wave_survival" ? this.waveZeniEarned : undefined,
     };
   }
 
@@ -1307,7 +1512,7 @@ export class RyokiCombatEngine {
       return;
     }
 
-    if (this.phase === "paused") {
+    if (this.phase === "paused" || this.wavePendingChoices) {
       this.hudAccum += dt;
       if (this.hudAccum >= 0.12) {
         this.hudAccum = 0;
@@ -1346,10 +1551,51 @@ export class RyokiCombatEngine {
     }
 
     if (this.phase === "fighting") {
-      if (this.mode !== "training" && this.mode !== "battle_royale") {
+      if (this.mode !== "training" && this.mode !== "battle_royale" && this.mode !== "wave_survival") {
         this.timerSec = Math.max(0, this.timerSec - dt);
         if (this.timerSec <= 0) {
           this.finishMatch(this.player.hp >= (this.bots[0]?.hp ?? 0) ? "win" : "loss");
+        }
+      }
+
+      // WOTU Wave Survival passive roguelite powers (Regen Aura, Lightning Field, Supply Crates)
+      if (this.mode === "wave_survival" && this.player.alive) {
+        const wMods = this.getWaveMods();
+        if (wMods.passiveHpRegen > 0) {
+          this.player.hp = Math.min(this.player.maxHp, this.player.hp + wMods.passiveHpRegen * dt);
+        }
+        if (wMods.lightningPulseLevel > 0) {
+          this.waveLightningTimer -= dt;
+          if (this.waveLightningTimer <= 0) {
+            this.waveLightningTimer = 2.5;
+            const near = this.closestAliveBot(this.player);
+            if (near && Math.hypot(near.x - this.player.x, near.y - this.player.y) <= 360) {
+              const dmg = this.player.force * (2.6 + wMods.lightningPulseLevel * 1.6);
+              this.addVfx("electric_sparks", near.x, near.y - 46, 0.42, 1.35);
+              this.applyDamage(this.player, near, dmg, (near.x >= this.player.x ? 1 : -1) * 180, -140, false, false, "special");
+            }
+          }
+        }
+        // Supply Crate pickup by contact or attack proximity
+        if (this.waveCrates.length > 0) {
+          const keepCrates: typeof this.waveCrates = [];
+          for (const cr of this.waveCrates) {
+            const dist = Math.hypot(this.player.x - cr.x, this.player.y - cr.y);
+            if (dist <= 56) {
+              const heal = Math.round(this.player.maxHp * 0.35);
+              this.player.hp = Math.min(this.player.maxHp, this.player.hp + heal);
+              this.player.ki = Math.min(this.player.maxKi, this.player.ki + 25);
+              const bonusZeni = Math.round(25 * wMods.zeniMul);
+              this.waveZeniEarned += bonusZeni;
+              this.zeniBalance += bonusZeni;
+              this.addVfx("dust_smoke", cr.x, cr.y - 24, 0.4, 1.2);
+              this.addFloat(cr.x, cr.y - 68, `CAISSE ! +${heal} PV · +${bonusZeni} ZENI`, "#4ade80");
+              dragonPixelAudio.playSfx("buy", { volume: 0.7 });
+            } else {
+              keepCrates.push(cr);
+            }
+          }
+          this.waveCrates = keepCrates;
         }
       }
 
@@ -1589,6 +1835,23 @@ export class RyokiCombatEngine {
       this.addFloat(this.bots[0].x, this.bots[0].y - 90, "HP RECHARGÉS", "#22c55e");
     }
 
+    // Smooth delayed HP damage trail (DBZ FighterZ red bar decay)
+    const pHpPct = Math.max(0, Math.min(100, (this.player.hp / Math.max(1, this.player.maxHp)) * 100));
+    if (pHpPct < this.playerHpTrailPct) {
+      this.playerHpTrailPct = Math.max(pHpPct, this.playerHpTrailPct - dt * 28);
+    } else {
+      this.playerHpTrailPct = pHpPct;
+    }
+    const leadOpp = this.getTargetForPlayer();
+    const oHpPct = leadOpp
+      ? Math.max(0, Math.min(100, (leadOpp.hp / Math.max(1, leadOpp.maxHp)) * 100))
+      : 0;
+    if (oHpPct < this.oppHpTrailPct) {
+      this.oppHpTrailPct = Math.max(oHpPct, this.oppHpTrailPct - dt * 28);
+    } else {
+      this.oppHpTrailPct = oHpPct;
+    }
+
     this.prevInput = { ...this.input };
     this.prevInputP2 = { ...this.inputP2 };
     this.hudAccum += dt;
@@ -1596,6 +1859,62 @@ export class RyokiCombatEngine {
       this.hudAccum = 0;
       this.emitHud();
     }
+  }
+
+  private getTargetForPlayer(): FighterEntity | null {
+    if (this.lockedTargetId) {
+      const locked = this.bots.find((b) => b.id === this.lockedTargetId && b.alive);
+      if (locked) return locked;
+      this.lockedTargetId = null;
+    }
+    return this.closestAliveBot(this.player) ?? this.bots[0] ?? null;
+  }
+
+  private cyclePlayerTarget(): void {
+    const alive = this.bots.filter((b) => b.alive && !b.isAlly);
+    if (alive.length <= 1) return;
+    const curIdx = alive.findIndex((b) => b.id === this.lockedTargetId);
+    const next = alive[(curIdx + 1) % alive.length]!;
+    this.lockedTargetId = next.id;
+    this.player.facing = next.x >= this.player.x ? 1 : -1;
+    this.addFloat(next.x, next.y - 110, `CIBLE : ${next.name}`, "#38bdf8");
+  }
+
+  private tryPerformVanish(p: FighterEntity, padSlot: number): boolean {
+    const cost = this.mode === "wave_survival" && p.isPlayer ? this.getWaveMods().vanishCost : 8;
+    if (p.ki < cost) {
+      if (p.isPlayer) this.addFloat(p.x, p.y - 95, `Z-VANISH (${cost} KI)`, "#c084fc");
+      return false;
+    }
+    const target = p.isPlayer ? this.getTargetForPlayer() : this.player;
+    if (!target || !target.alive) return false;
+    p.ki -= cost;
+    p.stunTimer = 0;
+    p.stateTimer = 0;
+    p.state = "idle";
+    this.addVfx("vanish", p.x, p.y - 45, 0.3, 1.1, p.facing);
+    p.x = Math.max(60, Math.min(this.map.width - 60, target.x - target.facing * 74));
+    p.y = target.y;
+    p.facing = target.x >= p.x ? 1 : -1;
+    p.vx = p.facing * 120;
+    p.vy = 0;
+    p.invulnTimer = 0.3;
+    this.spawnAfterimage(p);
+    this.addVfx("vanish", p.x, p.y - 45, 0.32, 1.15, p.facing);
+    this.addFloat(p.x, p.y - 110, "Z-VANISH !", "#c084fc");
+    dragonPixelAudio.playSfx("teleport", { volume: 0.82 });
+    if (padSlot >= 0) sharedGamepadManager.rumble(100, 0.4, 0.55, padSlot);
+
+    // Wave Roguelite vanish_master shockwave on arrival!
+    if (this.mode === "wave_survival" && p.isPlayer && (this.waveUpgradeStacks["vanish_master"] ?? 0) > 0) {
+      this.addVfx("electric_sparks", p.x, p.y - 46, 0.36, 1.25);
+      for (const b of this.bots) {
+        if (b.alive && Math.hypot(b.x - p.x, b.y - p.y) <= 135) {
+          this.applyDamage(p, b, p.force * 3.5, (b.x >= p.x ? 1 : -1) * 280, -180, false, false, "special");
+        }
+      }
+    }
+    return true;
   }
 
   private applyControlledInput(
@@ -1607,24 +1926,14 @@ export class RyokiCombatEngine {
     padSlot: number,
   ): void {
     if (!p.alive || p.stunTimer > 0) {
-      // #2 Z-Vanish counter while hit/stunned & #6 Directional Tech Roll
-      const vanishTry = (inp.superDash && !prevInp.superDash) || gp.superDashPressed;
-      if (p.alive && p.state === "hit" && vanishTry && p.ki >= 15) {
-        const attacker = p.isPlayer ? this.closestAliveBot(p) : this.player;
-        if (attacker && attacker.alive) {
-          p.ki -= 15;
-          p.stunTimer = 0;
-          p.stateTimer = 0;
-          p.state = "idle";
-          p.x = Math.max(60, Math.min(this.map.width - 60, attacker.x - attacker.facing * 72));
-          p.y = attacker.y;
-          p.facing = attacker.x >= p.x ? 1 : -1;
-          p.invulnTimer = 0.28;
-          this.addVfx("vanish", p.x, p.y - 45, 0.28, 1.1, p.facing);
-          this.addFloat(p.x, p.y - 110, "Z-VANISH !", "#c084fc");
-          dragonPixelAudio.playSfx("teleport", { volume: 0.82 });
-          if (padSlot >= 0) sharedGamepadManager.rumble(100, 0.4, 0.55, padSlot);
-        }
+      // Dedicated Z-Vanish counter while hit/stunned + Directional Tech Roll
+      const vanishTry =
+        (inp.vanish && !prevInp.vanish) ||
+        gp.vanishPressed ||
+        (inp.superDash && !prevInp.superDash) ||
+        gp.superDashPressed;
+      if (p.alive && p.state === "hit" && vanishTry) {
+        this.tryPerformVanish(p, padSlot);
       } else if (p.alive && p.state === "hit" && p.onGround && ((inp.up && !prevInp.up) || gp.jumpPressed) && (inp.left || inp.right || gp.left || gp.right)) {
         const dir = inp.left || gp.left ? -1 : 1;
         p.stunTimer = 0;
@@ -1637,6 +1946,12 @@ export class RyokiCombatEngine {
       return;
     }
     const jp = (k: keyof InputState) => Boolean(inp[k] && !prevInp[k]);
+    if (p.isPlayer && (jp("targetSwitch") || gp.targetSwitchPressed)) {
+      this.cyclePlayerTarget();
+    }
+    if (jp("vanish") || gp.vanishPressed) {
+      if (this.tryPerformVanish(p, padSlot)) return;
+    }
     if (p.isPlayer) {
       this.aimX = gp.aimX;
       this.aimY = gp.aimY;
@@ -1798,14 +2113,16 @@ export class RyokiCombatEngine {
     }
 
     const ult = jp("ultimate") || gp.ultimatePressed;
+    const spec2 = jp("special2") || gp.special2Pressed;
     const spec = jp("special") || gp.specialPressed;
     const heavy = jp("heavy") || gp.heavyPressed;
     const med = jp("medium") || gp.mediumPressed;
     const light = jp("light") || gp.lightPressed;
     const forwardHeld = (p.facing === 1 && right) || (p.facing === -1 && left);
 
-    // Responsive Attack Input Buffering (0.15s) + FighterZ Hit-Cancel chain (L -> M -> H -> S)
+    // Responsive Attack Input Buffering (0.16s) + FighterZ Hit-Cancel chain (L -> M -> H -> S1/S2 -> U)
     if (ult) p.bufferedAttack = { action: "ultimate", timer: 0.16, up, down, forward: forwardHeld };
+    else if (spec2) p.bufferedAttack = { action: "special2", timer: 0.15, up, down, forward: forwardHeld };
     else if (spec) p.bufferedAttack = { action: "special", timer: 0.15, up, down, forward: forwardHeld };
     else if (heavy) p.bufferedAttack = { action: "heavy", timer: 0.15, up, down, forward: forwardHeld };
     else if (med) p.bufferedAttack = { action: "medium", timer: 0.15, up, down, forward: forwardHeld };
@@ -1818,22 +2135,26 @@ export class RyokiCombatEngine {
         (p.state === "light" && p.stateTimer < 0.11 && buf.action !== "light") ||
         (p.state === "medium" &&
           p.stateTimer < 0.13 &&
-          (buf.action === "heavy" || buf.action === "special" || buf.action === "ultimate")) ||
+          (buf.action === "heavy" || buf.action === "special" || buf.action === "special2" || buf.action === "ultimate")) ||
         (p.state === "heavy" &&
           p.stateTimer < 0.14 &&
-          (buf.action === "special" || buf.action === "ultimate"));
+          (buf.action === "special" || buf.action === "special2" || buf.action === "ultimate"));
 
       if (canChain) {
         p.bufferedAttack = null;
         // Smart auto-face closest nearby target on attack initiation
-        const near = p.isPlayer ? this.closestAliveBot(p) : this.player;
-        if (near && near.alive && Math.abs(near.x - p.x) < 260 && Math.abs(near.x - p.x) > 10) {
+        const near = p.isPlayer ? this.getTargetForPlayer() : this.player;
+        if (near && near.alive && Math.abs(near.x - p.x) < 280 && Math.abs(near.x - p.x) > 10) {
           if (!left && !right) {
             p.facing = near.x >= p.x ? 1 : -1;
           }
         }
         if (buf.action === "ultimate") {
           this.performUltimate(p, padSlot);
+          return;
+        }
+        if (buf.action === "special2") {
+          this.performSpecial(p, p.loadout.special2, padSlot);
           return;
         }
         if (buf.action === "special") {
@@ -1865,7 +2186,9 @@ export class RyokiCombatEngine {
       return;
     }
 
-    const speedMult = p.transformed ? p.transformation.speedMultiplier : 1;
+    const speedMult =
+      (p.transformed ? p.transformation.speedMultiplier : 1) *
+      (this.mode === "wave_survival" && p.isPlayer ? this.getWaveMods().speedMul : 1);
     const weaponSpd = p.weapon !== "none" ? WEAPONS[p.weapon].speedBonus : 0;
     const baseMove =
       p.speedTier === 3 ? p.sprintSpeed : p.speedTier === 2 ? p.runSpeed : p.walkSpeed;
@@ -1889,7 +2212,7 @@ export class RyokiCombatEngine {
       else p.state = p.vy < 0 ? "jump" : "fall";
     }
 
-    // Coyote time + Jump Buffering + Variable Jump Height + Fast-Fall
+    // Coyote time + Jump Buffering + Double-Tap Midair Flight Toggle + Fast-Fall
     const jumpTrig = jp("up") || gp.jumpPressed;
     if (jumpTrig) p.jumpBufferTimer = 0.13;
 
@@ -1900,13 +2223,21 @@ export class RyokiCombatEngine {
     } else {
       const canGroundJump = p.onGround || p.coyoteTimer > 0;
       if (p.jumpBufferTimer > 0 && (canGroundJump || p.jumpsLeft > 0)) {
-        p.vy = canGroundJump ? -650 : -580;
+        p.vy = canGroundJump ? -660 : -590;
         p.onGround = false;
         p.coyoteTimer = 0;
         p.jumpBufferTimer = 0;
         p.jumpsLeft = canGroundJump ? 1 : Math.max(0, p.jumpsLeft - 1);
         p.state = "jump";
+        if (canGroundJump) this.addVfx("dust_smoke", p.x, p.y - 6, 0.3, 0.75, p.facing);
         dragonPixelAudio.playSfx("dash", { volume: 0.4, pitchJitter: 0.08 });
+      } else if (jumpTrig && !canGroundJump && p.jumpsLeft === 0 && p.ki >= 2) {
+        // Intuitive DBZ double-jump-to-fly toggle without needing L3!
+        p.flying = true;
+        p.vy = -120;
+        p.jumpBufferTimer = 0;
+        this.addVfx("dash", p.x, p.y - 30, 0.24, 0.85, p.facing);
+        dragonPixelAudio.playSfx("fly", { volume: 0.6 });
       }
       // Short-hop variable jump height when releasing jump early
       if (!up && !gp.up && p.vy < -300) {
@@ -1951,9 +2282,10 @@ export class RyokiCombatEngine {
     const targets = this.opponentsOf(attacker);
     const mult =
       (attacker.transformed ? attacker.transformation.powerMultiplier : 1) *
-      (attacker.isPlayer && this.playerFuryTimer > 0 ? 1.25 : 1);
+      (attacker.isPlayer && this.playerFuryTimer > 0 ? 1.25 : 1) *
+      (attacker.isPlayer && this.mode === "wave_survival" ? this.getWaveMods().meleeDmgMul : 1);
     const masteryBonus = 1 + attacker.weaponMasteryLevel * 0.08;
-    const wpDmg = wp ? wp.damageBonus : 0;
+    const wpDmg = (wp ? wp.damageBonus : 0) + (attacker.isPlayer && wp ? this.weaponForgeBonus : 0);
     const tierMul = isDragonRush ? 2.55 : tier === "light" ? 1 : tier === "medium" ? 1.55 : 2.35;
 
     for (const target of targets) {
@@ -1966,7 +2298,9 @@ export class RyokiCombatEngine {
         if (attacker.isPlayer && attacker.comboCount >= 2 && this.playerStats.comboDamageBonusPct > 0) {
           rawDmg *= 1 + this.playerStats.comboDamageBonusPct / 100;
         }
-        const isCrit = attacker.isPlayer && Math.random() < this.playerStats.critChance;
+        const waveCritBonus =
+          attacker.isPlayer && this.mode === "wave_survival" ? this.getWaveMods().critChanceBonus : 0;
+        const isCrit = attacker.isPlayer && Math.random() < this.playerStats.critChance + waveCritBonus;
         if (isCrit) rawDmg *= 1.45;
 
         const knockX =
@@ -1990,7 +2324,16 @@ export class RyokiCombatEngine {
   }
 
   private performSpecial(attacker: FighterEntity, tech: SpecialTechId, padSlot = -1): void {
-    const cost = tech === "spirit_orb" ? 11 : tech === "rift_wave" ? 10 : tech === "shuriken_seal" ? 7 : 8;
+    const cost =
+      tech === "spirit_orb"
+        ? 11
+        : tech === "rift_wave" || tech === "ki_barrier"
+          ? 10
+          : tech === "fire_rush" || tech === "wolf_claws"
+            ? 9
+            : tech === "shuriken_seal"
+              ? 7
+              : 8;
     if (attacker.ki < cost) {
       if (attacker.isPlayer || attacker.isPlayer2) {
         this.addFloat(attacker.x, attacker.y - 95, `KI BAS (${cost})`, "#facc15");
@@ -2003,16 +2346,79 @@ export class RyokiCombatEngine {
     attacker.stateDuration = 0.28;
 
     const wp = attacker.weapon !== "none" ? WEAPONS[attacker.weapon] : null;
-    const mult = attacker.transformed ? attacker.transformation.powerMultiplier : 1;
-    const baseDmg = (attacker.force * 4.4 + (wp ? wp.damageBonus * 2 : 0)) * mult;
+    const waveMods = attacker.isPlayer && this.mode === "wave_survival" ? this.getWaveMods() : null;
+    const mult =
+      (attacker.transformed ? attacker.transformation.powerMultiplier : 1) *
+      (waveMods ? waveMods.kiDmgMul : 1);
+    const extraProj = waveMods ? waveMods.extraProjectiles : 0;
+    const baseDmg = (attacker.force * 4.4 + (wp ? (wp.damageBonus + (attacker.isPlayer ? this.weaponForgeBonus : 0)) * 2 : 0)) * mult;
+
+    if (tech === "fire_rush") {
+      attacker.vx = attacker.facing * 720;
+      attacker.invulnTimer = Math.max(attacker.invulnTimer, 0.24);
+      this.spawnAfterimage(attacker);
+      this.addVfx("explosion", attacker.x + attacker.facing * 42, attacker.y - 44, 0.36, 1.15, attacker.facing);
+      this.addFloat(attacker.x, attacker.y - 110, "RUÉE INFERNALE !", "#f97316");
+      for (const t of this.opponentsOf(attacker)) {
+        if (!t.alive || t.invulnTimer > 0) continue;
+        if (Math.hypot(t.x - attacker.x, t.y - attacker.y) <= 165) {
+          this.applyDamage(attacker, t, baseDmg * 1.15, attacker.facing * 420, -210, false, false, "special");
+        }
+      }
+      dragonPixelAudio.playSfx("explosion", { volume: 0.72 });
+      if (padSlot >= 0) sharedGamepadManager.rumble(110, 0.4, 0.55, padSlot);
+      return;
+    }
+
+    if (tech === "ki_barrier") {
+      attacker.invulnTimer = Math.max(attacker.invulnTimer, 0.52);
+      this.addVfx("ki_barrier", attacker.x, attacker.y - 44, 0.52, 1.25, attacker.facing);
+      this.addFloat(attacker.x, attacker.y - 112, "BARRIÈRE DE KI !", "#38bdf8");
+      for (const pr of this.projectiles) {
+        if (pr.ownerId !== attacker.id && Math.hypot(pr.x - attacker.x, pr.y - (attacker.y - 44)) <= 135) {
+          pr.ownerId = attacker.id;
+          pr.vx = -pr.vx * 1.25;
+          pr.vy = -pr.vy * 1.25;
+          pr.life = Math.max(pr.life, 1.4);
+        }
+      }
+      for (const t of this.opponentsOf(attacker)) {
+        if (!t.alive || t.invulnTimer > 0) continue;
+        if (Math.hypot(t.x - attacker.x, t.y - attacker.y) <= 135) {
+          const dir = t.x >= attacker.x ? 1 : -1;
+          this.applyDamage(attacker, t, baseDmg * 0.9, dir * 460, -240, true, false, "special");
+        }
+      }
+      dragonPixelAudio.playSfx("block_strong", { volume: 0.8 });
+      if (padSlot >= 0) sharedGamepadManager.rumble(100, 0.35, 0.5, padSlot);
+      return;
+    }
+
+    if (tech === "wolf_claws") {
+      attacker.vx = attacker.facing * 420;
+      this.addVfx("wolf_claws", attacker.x + attacker.facing * 56, attacker.y - 46, 0.34, 1.25, attacker.facing);
+      this.addFloat(attacker.x, attacker.y - 110, "GRIFFES DU LOUP !", "#a855f7");
+      for (const t of this.opponentsOf(attacker)) {
+        if (!t.alive || t.invulnTimer > 0) continue;
+        const dx = t.x - attacker.x;
+        if (Math.sign(dx || attacker.facing) === attacker.facing && Math.abs(dx) <= 145 && Math.abs(t.y - attacker.y) <= 84) {
+          this.applyDamage(attacker, t, baseDmg * 1.18, attacker.facing * 350, -220, false, true, "special");
+        }
+      }
+      dragonPixelAudio.playSfx("hit_sword", { volume: 0.78 });
+      if (padSlot >= 0) sharedGamepadManager.rumble(100, 0.35, 0.45, padSlot);
+      return;
+    }
 
     if (tech === "ki_volley") {
-      for (let i = 0; i < 3; i++) {
+      const count = 3 + extraProj;
+      for (let i = 0; i < count; i++) {
+        const offset = i - (count - 1) / 2;
         this.projectiles.push({
-          x: attacker.x + attacker.facing * (36 + i * 18),
-          y: attacker.y - 44 + (i - 1) * 14,
+          x: attacker.x + attacker.facing * (36 + i * 14),
+          y: attacker.y - 44 + offset * 14,
           vx: attacker.facing * 680,
-          vy: (i - 1) * 35,
+          vy: offset * 32,
           ownerId: attacker.id,
           color: attacker.appearance.kiBlastColor,
           radius: 13,
@@ -2022,47 +2428,53 @@ export class RyokiCombatEngine {
         });
       }
     } else if (tech === "shuriken_seal") {
-      this.projectiles.push({
-        x: attacker.x + attacker.facing * 42,
-        y: attacker.y - 46,
-        vx: attacker.facing * 900,
-        vy: 0,
-        ownerId: attacker.id,
-        color: attacker.appearance.kiBlastColor,
-        radius: 14,
-        damage: baseDmg * 0.95,
-        life: 2.0,
-        kind: "shuriken",
-      });
+      for (let i = 0; i < 1 + extraProj; i++) {
+        this.projectiles.push({
+          x: attacker.x + attacker.facing * (42 + i * 16),
+          y: attacker.y - 46 + (i === 0 ? 0 : (i % 2 === 0 ? 18 : -18)),
+          vx: attacker.facing * 900,
+          vy: 0,
+          ownerId: attacker.id,
+          color: attacker.appearance.kiBlastColor,
+          radius: 14,
+          damage: baseDmg * 0.95,
+          life: 2.0,
+          kind: "shuriken",
+        });
+      }
     } else if (tech === "rift_wave") {
-      this.projectiles.push({
-        x: attacker.x + attacker.facing * 46,
-        y: attacker.y - 46,
-        vx: attacker.facing * 600,
-        vy: 0,
-        ownerId: attacker.id,
-        color: attacker.appearance.kiBlastColor,
-        radius: 24,
-        damage: baseDmg * 1.15,
-        life: 2.1,
-        guardBreak: true,
-        kind: "wave",
-      });
+      for (let i = 0; i < 1 + extraProj; i++) {
+        this.projectiles.push({
+          x: attacker.x + attacker.facing * (46 + i * 18),
+          y: attacker.y - 46 + (i === 0 ? 0 : (i % 2 === 0 ? 22 : -22)),
+          vx: attacker.facing * 600,
+          vy: 0,
+          ownerId: attacker.id,
+          color: attacker.appearance.kiBlastColor,
+          radius: 24,
+          damage: baseDmg * 1.15,
+          life: 2.1,
+          guardBreak: true,
+          kind: "wave",
+        });
+      }
     } else {
       // spirit_orb: homing Dragon Heroes Spirit Ball
-      this.projectiles.push({
-        x: attacker.x + attacker.facing * 48,
-        y: attacker.y - 52,
-        vx: attacker.facing * 420,
-        vy: -20,
-        ownerId: attacker.id,
-        color: attacker.appearance.kiBlastColor,
-        radius: 26,
-        damage: baseDmg * 1.25,
-        life: 3.1,
-        homing: true,
-        kind: "orb",
-      });
+      for (let i = 0; i < 1 + extraProj; i++) {
+        this.projectiles.push({
+          x: attacker.x + attacker.facing * 48,
+          y: attacker.y - 52 - i * 24,
+          vx: attacker.facing * 420,
+          vy: -20 - i * 25,
+          ownerId: attacker.id,
+          color: attacker.appearance.kiBlastColor,
+          radius: 26,
+          damage: baseDmg * 1.25,
+          life: 3.1,
+          homing: true,
+          kind: "orb",
+        });
+      }
     }
 
     dragonPixelAudio.playSfx("kiblast", { volume: 0.65, pitchJitter: 0.06 });
@@ -2070,7 +2482,8 @@ export class RyokiCombatEngine {
   }
 
   private performUltimate(attacker: FighterEntity, padSlot = -1): void {
-    const cost = Math.max(15, Math.round(attacker.maxKi * 0.45));
+    const waveMods = attacker.isPlayer && this.mode === "wave_survival" ? this.getWaveMods() : null;
+    const cost = Math.max(10, Math.round(Math.max(15, attacker.maxKi * 0.45) * (waveMods ? waveMods.ultCostMul : 1)));
     if (attacker.ki < cost) {
       if (attacker.isPlayer || attacker.isPlayer2) {
         this.addFloat(attacker.x, attacker.y - 95, `ULTIME : ${cost} KI`, "#f43f5e");
@@ -2081,10 +2494,31 @@ export class RyokiCombatEngine {
     attacker.state = "ultimate";
     attacker.stateTimer = 0.52;
     attacker.stateDuration = 0.52;
-    const mult = attacker.transformed ? attacker.transformation.powerMultiplier : 1;
+    const mult =
+      (attacker.transformed ? attacker.transformation.powerMultiplier : 1) *
+      (waveMods ? waveMods.ultDmgMul : 1);
     const dmg = attacker.force * 10.5 * mult * (1 + attacker.weaponMasteryLevel * 0.06);
     const col = attacker.transformed ? attacker.transformation.auraColor : attacker.appearance.kiBlastColor;
     const ult = attacker.loadout.ultimate;
+
+    if (ult === "dragon_fist") {
+      attacker.vx = attacker.facing * 860;
+      attacker.invulnTimer = Math.max(attacker.invulnTimer, 0.55);
+      this.spawnAfterimage(attacker);
+      this.addVfx("dragon_fist", attacker.x + attacker.facing * 72, attacker.y - 48, 0.62, 1.35, attacker.facing);
+      this.addVfx("mega_explosion", attacker.x + attacker.facing * 96, attacker.y - 48, 0.56, 1.15, attacker.facing);
+      this.addFloat(attacker.x, attacker.y - 122, "POING DU DRAGON !", "#fde047");
+      for (const t of this.opponentsOf(attacker)) {
+        if (!t.alive || t.invulnTimer > 0) continue;
+        if (Math.hypot(t.x - attacker.x, t.y - attacker.y) <= 270) {
+          this.applyDamage(attacker, t, dmg * 1.28, attacker.facing * 620, -340, true, true, "ultimate");
+        }
+      }
+      this.shake(14, 0.34);
+      dragonPixelAudio.playSfx("explosion_mega", { volume: 0.9 });
+      if (padSlot >= 0) sharedGamepadManager.rumble(340, 0.75, 1.0, padSlot);
+      return;
+    }
 
     if (ult === "super_nova") {
       this.projectiles.push({
@@ -2173,7 +2607,7 @@ export class RyokiCombatEngine {
         sharedGamepadManager.rumble(140, 0.4, 0.8, 0);
       }
       this.hitstopTimer = 0.06;
-      this.addVfx("hit", target.x + target.facing * 18, target.y - 48, 0.28, 1.3);
+      this.addVfx("block_ring", target.x + target.facing * 14, target.y - 48, 0.32, 1.35);
       this.addFloat(target.x, target.y - 108, `PARADE PARFAITE +${bonusKi} KI`, "#22c55e");
       dragonPixelAudio.playSfx("block_strong", { volume: 0.85 });
       return;
@@ -2219,14 +2653,39 @@ export class RyokiCombatEngine {
       }
     }
 
-    const dmg = Math.max(1, Math.round(amount * this.damageScale));
+    let scaledAmount = amount * this.damageScale;
+    if (this.mode === "wave_survival") {
+      const wMods = this.getWaveMods();
+      if (attacker.isPlayer && (target.isBoss || target.superArmor)) {
+        scaledAmount *= wMods.bossDmgMul;
+      }
+      if (target.isPlayer) {
+        scaledAmount *= wMods.damageTakenMul;
+      }
+    }
+    const dmg = Math.max(1, Math.round(scaledAmount));
     target.hp = Math.max(0, target.hp - dmg);
     target.hitFlash = 0.14;
-    target.state = target.hp <= 0 ? "ko" : "hit";
-    target.stateTimer = target.hp <= 0 ? 1.5 : 0.24;
-    target.vx = knockX;
-    target.vy = knockY;
-    target.onGround = false;
+    if (attacker.isPlayer && this.mode === "wave_survival") {
+      const ls = this.getWaveMods().lifestealPct;
+      if (ls > 0) {
+        attacker.hp = Math.min(attacker.maxHp, attacker.hp + Math.max(1, Math.round(dmg * ls)));
+      }
+    }
+    const resistsFlinch = Boolean(target.superArmor && tier === "light" && target.hp > 0);
+    if (!resistsFlinch) {
+      target.state = target.hp <= 0 ? "ko" : "hit";
+      target.stateTimer = target.hp <= 0 ? 1.5 : 0.24;
+      target.vx = knockX;
+      target.vy = knockY;
+      target.onGround = false;
+    } else {
+      target.vx = knockX * 0.25;
+    }
+    if (attacker.toxicTouch && target.isPlayer && target.hp > 0) {
+      target.statusEffect = "burn";
+      target.statusTimer = 2.6;
+    }
 
     // #3 Dragon Chase trigger window after heavy knockback
     if (attacker.isPlayer && tier === "heavy" && target.hp > 0) {
@@ -2281,7 +2740,7 @@ export class RyokiCombatEngine {
     const hitX = (attacker.x + target.x) * 0.5;
     const hitY = target.y - 48;
     if (tier === "ultimate" || tier === "heavy") {
-      this.addVfx("explosion", target.x, hitY, 0.42, tier === "ultimate" ? 1.35 : 0.85);
+      this.addVfx(tier === "ultimate" ? "mega_explosion" : "explosion", target.x, hitY, 0.45, tier === "ultimate" ? 1.25 : 0.85);
       this.hitstopTimer = tier === "ultimate" ? 0.065 : 0.04;
       this.shake(tier === "ultimate" ? 11 : 6, 0.2);
     } else {
@@ -2352,6 +2811,7 @@ export class RyokiCombatEngine {
       }
       if (
         this.mode === "pvp" ||
+        this.mode === "wave_survival" ||
         this.mode === "boss_raid" ||
         this.mode === "tournament" ||
         this.mode === "local_2p" ||
@@ -2374,6 +2834,38 @@ export class RyokiCombatEngine {
         victim.x = 240;
         victim.y = 380;
         victim.invulnTimer = 1.0;
+      }
+      return;
+    }
+
+    if (this.mode === "wave_survival") {
+      const wMods = this.getWaveMods();
+      const killScore = victim.isBoss ? 500 * this.waveNumber : 100 * this.waveNumber;
+      const killZeni = Math.round((victim.isBoss ? 80 : 12) * wMods.zeniMul);
+      this.waveScore += killScore;
+      this.waveZeniEarned += killZeni;
+      this.zeniBalance += killZeni;
+      this.addFloat(victim.x, victim.y - 102, `+${killZeni} ZENI`, "#fde047");
+
+      const remaining = this.bots.filter((b) => b.alive).length;
+      if (remaining === 0) {
+        const isBossClear = this.waveNumber % 5 === 0;
+        const clearBonus = Math.round((45 + this.waveNumber * 20) * (isBossClear ? 2 : 1) * wMods.zeniMul);
+        this.waveZeniEarned += clearBonus;
+        this.zeniBalance += clearBonus;
+        if (isBossClear) this.waveRerollsLeft += 1;
+        this.worldAlertBanner = `VAGUE ${this.waveNumber} NETTOYÉE ! +${clearBonus} ZENI — CHOISIS TON POUVOIR`;
+        this.worldAlertTimer = 4.2;
+        this.pushFeed(this.worldAlertBanner);
+        dragonPixelAudio.playSfx("wave_clear", { volume: 0.85 });
+        const choices = rollWaveUpgradeChoices(this.waveNumber, this.waveUpgradeStacks, 3);
+        if (choices.length > 0) {
+          this.wavePendingChoices = choices;
+          this.clearAllInputs();
+        } else {
+          this.spawnWave(this.waveNumber + 1);
+        }
+        this.emitHud();
       }
       return;
     }
@@ -2495,6 +2987,8 @@ export class RyokiCombatEngine {
     this.phase = result === "win" ? "victory" : "defeat";
     if (this.mode === "local_2p") {
       this.koBanner = result === "win" ? "VICTOIRE JOUEUR 1 !" : "VICTOIRE JOUEUR 2 !";
+    } else if (this.mode === "wave_survival") {
+      this.koBanner = `VAGUE ${this.waveNumber} ATTEINTE · +${this.waveZeniEarned} ZENI`;
     } else {
       this.koBanner = result === "win" ? "VICTOIRE K.O. !" : "DÉFAITE...";
     }
@@ -2657,25 +3151,43 @@ export class RyokiCombatEngine {
           bot.aiAction = "combo_burst";
         }
       } else if (dist < 96 && Math.abs(dy) < 76) {
-        // Close quarters: guard enemy attacks, or launch multi-hit combos!
-        const enemyAttacking =
-          target.state === "light" || target.state === "medium" || target.state === "heavy";
-        if (enemyAttacking && r < iq * 0.075) {
-          bot.aiAction = "guard";
-          if (iq >= 7) bot.parryWindow = 0.2;
-        } else if (r < 0.22 + iq * 0.045) {
-          bot.aiAction = "combo_burst";
-        } else if (r < 0.68) {
-          bot.aiAction = "medium";
-        } else if (r < 0.88) {
-          bot.aiAction = "heavy";
-        } else {
+        // Squad Melee Token Limit in Wave Survival (max 2 simultaneous melee attackers)
+        const meleeBusy =
+          this.mode === "wave_survival"
+            ? this.bots.filter(
+                (b) =>
+                  b.id !== bot.id &&
+                  b.alive &&
+                  (b.state === "light" || b.state === "medium" || b.state === "heavy"),
+              ).length
+            : 0;
+        if (this.mode === "wave_survival" && !bot.isBoss && meleeBusy >= 2) {
           bot.aiAction = "retreat";
+        } else {
+          // Close quarters: guard enemy attacks, or launch multi-hit combos!
+          const enemyAttacking =
+            target.state === "light" || target.state === "medium" || target.state === "heavy";
+          if (enemyAttacking && r < iq * 0.075) {
+            bot.aiAction = "guard";
+            if (iq >= 7) bot.parryWindow = 0.2;
+          } else if (r < 0.22 + iq * 0.045) {
+            bot.aiAction = "combo_burst";
+          } else if (r < 0.68) {
+            bot.aiAction = "medium";
+          } else if (r < 0.88) {
+            bot.aiAction = "heavy";
+          } else {
+            bot.aiAction = "retreat";
+          }
         }
       } else if (dist < 460) {
-        if (bot.ki < bot.maxKi * 0.25 && dist > 260 && r < 0.45) {
+        if (bot.jumpsOften && bot.onGround && r < 0.4) {
+          bot.vy = -660;
+          bot.onGround = false;
+          bot.aiAction = "approach";
+        } else if (bot.ki < bot.maxKi * 0.25 && dist > 260 && r < 0.45) {
           bot.aiAction = "charge";
-        } else if (r < 0.34 + iq * 0.02 && bot.ki >= 10) {
+        } else if ((bot.rangedAttack || r < 0.34 + iq * 0.02) && bot.ki >= 10) {
           bot.aiAction = "special";
         } else if (iq >= 5 && dist > 210 && bot.ki >= 12 && r < 0.56) {
           bot.aiAction = "super_dash";
@@ -2951,7 +3463,8 @@ export class RyokiCombatEngine {
 
     if (f.alive) {
       const kiChargeMul = this.liveConfig?.kiChargeMultiplier ?? 1;
-      const baseRegen = (f.isPlayer ? this.playerStats.kiRegenPerSec : 1.6) * kiChargeMul;
+      const waveKiBonus = f.isPlayer && this.mode === "wave_survival" ? this.getWaveMods().kiRegenBonus : 0;
+      const baseRegen = (f.isPlayer ? this.playerStats.kiRegenPerSec + waveKiBonus : 1.6) * kiChargeMul;
       if (f.transformed && !f.isBoss) {
         f.ki = Math.max(0, f.ki - f.transformation.kiDrainPerSecond * dt);
         if (f.ki <= 0) f.transformed = false;
@@ -3229,6 +3742,8 @@ export class RyokiCombatEngine {
         }
       }
 
+      const prevPx = pr.x;
+      const prevPy = pr.y;
       pr.x += pr.vx * dt;
       pr.y += pr.vy * dt;
       pr.life -= dt;
@@ -3259,9 +3774,37 @@ export class RyokiCombatEngine {
       }
 
       let hit = false;
+      let deflected = false;
       for (const t of targets) {
         if (!t.alive || t.invulnTimer > 0) continue;
-        if (Math.abs(pr.x - t.x) < pr.radius + 24 && Math.abs(pr.y - (t.y - 44)) < pr.radius + 36) {
+        // Swept segment-to-point check so high-speed beams/shurikens never tunnel!
+        const sx = pr.x - prevPx;
+        const sy = pr.y - prevPy;
+        const segLenSq = sx * sx + sy * sy;
+        const ty = t.y - 44;
+        const proj = segLenSq > 0.001 ? Math.max(0, Math.min(1, ((t.x - prevPx) * sx + (ty - prevPy) * sy) / segLenSq)) : 1;
+        const cx = prevPx + sx * proj;
+        const cy = prevPy + sy * proj;
+        if (Math.abs(cx - t.x) < pr.radius + 24 && Math.abs(cy - ty) < pr.radius + 36) {
+          // Ki Deflect on Perfect Parry!
+          if (t.state === "guard" && t.parryWindow > 0 && pr.kind !== "beam") {
+            pr.ownerId = t.id;
+            pr.vx = -pr.vx * 1.35;
+            pr.vy = -pr.vy * 1.15;
+            pr.life = Math.max(pr.life, 1.5);
+            t.parryWindow = 0;
+            t.ki = Math.min(t.maxKi, t.ki + 8);
+            if (t.isPlayer) {
+              this.parryFlashTimer = 0.35;
+              this.perfectParriesAchieved += 1;
+              sharedGamepadManager.rumble(120, 0.4, 0.7, 0);
+            }
+            this.addVfx("block_ring", cx, cy, 0.3, 1.35);
+            this.addFloat(t.x, t.y - 110, "RENVOI KI +8 !", "#38bdf8");
+            dragonPixelAudio.playSfx("block_strong", { volume: 0.85 });
+            deflected = true;
+            break;
+          }
           if (attacker) {
             this.applyDamage(
               attacker,
@@ -3278,7 +3821,7 @@ export class RyokiCombatEngine {
           break;
         }
       }
-      if (!hit) alive.push(pr);
+      if (!hit || deflected) alive.push(pr);
     }
     this.projectiles = alive;
   }
@@ -3426,12 +3969,11 @@ export class RyokiCombatEngine {
 
     // Smooth dynamic camera tracking across large multi-tier arenas
     const focusTarget =
-      this.mode === "battle_royale"
-        ? { x: this.player.x + this.player.facing * 90, y: this.player.y - 60 }
+      this.mode === "battle_royale" || this.mode === "wave_survival"
+        ? { x: this.player.x + this.player.facing * 95, y: this.player.y - 60 }
         : (() => {
-            const opp = this.closestAliveBot(this.player) ?? this.bots[0];
+            const opp = this.getTargetForPlayer();
             if (!opp) return { x: this.player.x, y: this.player.y - 60 };
-            // Weighted midpoint favoring P1 when opponent is very far away
             const dist = Math.abs(opp.x - this.player.x);
             const wOpp = dist > this.viewW * 0.72 ? 0.25 : 0.45;
             return {
@@ -3441,10 +3983,10 @@ export class RyokiCombatEngine {
           })();
 
     // #95 Smart Dynamic Camera Zoom + #92 Right-stick peek offset
-    const oppForZoom = this.closestAliveBot(this.player) ?? this.bots[0];
+    const oppForZoom = this.getTargetForPlayer();
     const targetZoom =
-      this.mode === "battle_royale" || !oppForZoom
-        ? 1.0
+      this.mode === "battle_royale" || this.mode === "wave_survival" || !oppForZoom
+        ? 0.96
         : Math.max(0.84, Math.min(1.06, 1.08 - Math.hypot(oppForZoom.x - this.player.x, oppForZoom.y - this.player.y) / 3600));
     this.cameraZoom += (targetZoom - this.cameraZoom) * 0.08;
 
@@ -3610,32 +4152,51 @@ export class RyokiCombatEngine {
       });
     }
 
+    // WOTU Supply Crates
+    for (const cr of this.waveCrates) {
+      drawWaveCrateSprite(ctx, cr.x, cr.y, cr.hp <= 1, 1.05);
+    }
+
     for (const bot of this.bots) {
       if (!bot.alive && bot.state !== "ko") continue;
       const botAttackProg =
         bot.stateTimer > 0 && bot.stateDuration > 0
           ? 1 - bot.stateTimer / bot.stateDuration
           : 0;
-      drawPixelFighter(ctx, {
-        x: bot.x,
-        y: bot.y,
-        facing: bot.facing,
-        state: bot.state,
-        time: this.elapsed,
-        scale: bot.isWorldBoss ? 2.55 : bot.isBoss ? 2.35 : bot.isMinion ? 1.58 : 2.05,
-        appearance: bot.appearance,
-        transformation: bot.transformation,
-        transformed: bot.transformed,
-        charging: bot.state === "charge",
-        weapon: bot.weapon,
-        hitFlash: bot.hitFlash > 0,
-        invulnBlink: bot.invulnTimer > 0.25,
-        comboStep: bot.comboStep,
-        attackProgress: botAttackProg,
-        vy: bot.vy,
-        battleDamaged: bot.hp < bot.maxHp * 0.3,
-        statusEffect: bot.statusEffect,
-      });
+      if (bot.mobId) {
+        drawWaveMobSprite(ctx, {
+          mobId: bot.mobId,
+          x: bot.x,
+          y: bot.y,
+          facing: bot.facing,
+          state: bot.state,
+          time: this.elapsed,
+          scale: bot.mobScale ?? 2.0,
+          hitFlash: bot.hitFlash > 0,
+          attackProgress: botAttackProg,
+        });
+      } else {
+        drawPixelFighter(ctx, {
+          x: bot.x,
+          y: bot.y,
+          facing: bot.facing,
+          state: bot.state,
+          time: this.elapsed,
+          scale: bot.isWorldBoss ? 2.55 : bot.isBoss ? 2.35 : bot.isMinion ? 1.58 : 2.05,
+          appearance: bot.appearance,
+          transformation: bot.transformation,
+          transformed: bot.transformed,
+          charging: bot.state === "charge",
+          weapon: bot.weapon,
+          hitFlash: bot.hitFlash > 0,
+          invulnBlink: bot.invulnTimer > 0.25,
+          comboStep: bot.comboStep,
+          attackProgress: botAttackProg,
+          vy: bot.vy,
+          battleDamaged: bot.hp < bot.maxHp * 0.3,
+          statusEffect: bot.statusEffect,
+        });
+      }
       if (!bot.inStealth) this.drawOverheadBar(ctx, bot);
       if (this.mode === "training" && this.preferences.showDojoHitboxes) {
         ctx.save();
@@ -3833,10 +4394,43 @@ export class RyokiCombatEngine {
   }
 
   private emitHud(): void {
-    const opp = this.closestAliveBot(this.player) ?? this.bots[0]!;
+    const opp = this.getTargetForPlayer() ?? this.bots[0] ?? this.player;
     const aliveBots = this.bots.filter((b) => b.alive && !b.isMinion && !b.isWorldBoss).length;
     const activeMinions = this.bots.filter((b) => b.alive && b.isMinion).length;
     const activeWb = this.bots.find((b) => b.alive && b.isWorldBoss) ?? null;
+    const waveMods = this.mode === "wave_survival" ? this.getWaveMods() : null;
+    const activeWaveUpgrades: ActiveWaveUpgrade[] =
+      this.mode === "wave_survival"
+        ? Object.entries(this.waveUpgradeStacks)
+            .filter(([, count]) => count > 0)
+            .map(([id, stacks]) => {
+              const def = WAVE_UPGRADE_BY_ID.get(id);
+              return {
+                id,
+                name: def?.name ?? id,
+                iconFrame: def?.iconFrame ?? 0,
+                accentColor: def?.accentColor ?? "#facc15",
+                stacks,
+              };
+            })
+        : [];
+    const waveState: WaveHudState | null =
+      this.mode === "wave_survival"
+        ? {
+            wave: this.waveNumber,
+            enemiesRemaining: this.bots.filter((b) => b.alive).length,
+            enemiesTotal: this.waveTotalEnemies,
+            isBossWave: this.waveNumber % 5 === 0,
+            bossName: this.waveBossName,
+            score: this.waveScore,
+            zeniEarned: this.waveZeniEarned,
+            rerollsLeft: this.waveRerollsLeft,
+            pendingChoices: this.wavePendingChoices,
+            activeUpgrades: activeWaveUpgrades,
+          }
+        : null;
+    const ultCost = Math.max(10, Math.round(Math.max(15, this.player.maxKi * 0.45) * (waveMods ? waveMods.ultCostMul : 1)));
+    const vanishCost = waveMods ? waveMods.vanishCost : 8;
     this.callbacks.onHudUpdate({
       phase: this.phase,
       mode: this.mode,
@@ -3944,6 +4538,13 @@ export class RyokiCombatEngine {
           ? this.teamTagRoster.filter((m) => m.hp > 0).length
           : undefined,
       teamTagActiveIdx: this.mode === "team_tag" ? this.teamTagActiveIdx : undefined,
+      waveState,
+      playerHpTrailPct: Math.round(this.playerHpTrailPct),
+      oppHpTrailPct: Math.round(this.oppHpTrailPct),
+      special1Ready: this.player.ki >= 8,
+      special2Ready: this.player.ki >= 9,
+      ultimateReady: this.player.ki >= ultCost,
+      vanishReady: this.player.ki >= vanishCost,
     });
   }
 }

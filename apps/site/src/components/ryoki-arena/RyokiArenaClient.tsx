@@ -11,6 +11,7 @@ import {
   Flame,
   Gamepad2,
   Map as MapIcon,
+  Maximize2,
   Medal,
   Music,
   Pause,
@@ -40,7 +41,9 @@ import {
   BOSS_RAIDS,
   MAP_BY_ID,
   PVP_STAKE,
+  SPECIAL_TECHNIQUES,
   TOURNAMENT_ROUNDS,
+  ULTIMATE_TECHNIQUES,
   battleRoyaleKillReward,
 } from "@/lib/ryoki-arena/catalog";
 import { RyokiCombatEngine } from "@/lib/ryoki-arena/combat-engine";
@@ -126,10 +129,10 @@ interface RyokiArenaClientProps {
 
 const HUB_MODES: readonly GameMode[] = [
   "pvp",
+  "wave_survival",
   "battle_royale",
   "boss_raid",
   "tournament",
-  "local_2p",
   "training",
 ];
 
@@ -176,6 +179,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
   const [bgmMuted, setBgmMuted] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const arenaContainerRef = useRef<HTMLDivElement | null>(null);
   const portraitRef = useRef<HTMLCanvasElement | null>(null);
   const combatPortraitRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<RyokiCombatEngine | null>(null);
@@ -390,6 +394,29 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
     return subscribeAssetLoad(paint);
   }, [screen, hud?.player.transformed, hud?.player.weapon, hud?.player.appearance]);
 
+  // Keyboard 1/2/3 + R shortcuts during WOTU Wave Upgrade Selection
+  useEffect(() => {
+    const choices = hud?.waveState?.pendingChoices;
+    if (screen !== "fight" || !choices || choices.length === 0) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === "Digit1" || e.code === "Numpad1") {
+        e.preventDefault();
+        if (choices[0]) engineRef.current?.pickWaveUpgrade(choices[0].id);
+      } else if (e.code === "Digit2" || e.code === "Numpad2") {
+        e.preventDefault();
+        if (choices[1]) engineRef.current?.pickWaveUpgrade(choices[1].id);
+      } else if (e.code === "Digit3" || e.code === "Numpad3") {
+        e.preventDefault();
+        if (choices[2]) engineRef.current?.pickWaveUpgrade(choices[2].id);
+      } else if (e.code === "KeyR") {
+        e.preventDefault();
+        engineRef.current?.rerollWaveUpgrades();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [screen, hud?.waveState?.pendingChoices]);
+
   // Live server presence heartbeat when inside a 24/7 Battle Royale server map
   useEffect(() => {
     if (screen !== "fight" || selectedMode !== "battle_royale") return;
@@ -426,6 +453,10 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
       ARENA_MAPS[0]!;
     const masteryLvl =
       profile.equippedWeapon !== "none" ? (profile.weaponMastery[profile.equippedWeapon] ?? 0) : 0;
+    const forgeLvl =
+      profile.equippedWeapon !== "none"
+        ? (profile.v10?.weaponForgeLevels?.[profile.equippedWeapon] ?? 0)
+        : 0;
 
     const activeTourneyDef: TournamentRoundDef | null =
       selectedMode === "tournament"
@@ -456,6 +487,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
       ghostProfile: profile.v10?.ghostProfile,
       weapon: profile.equippedWeapon,
       weaponMasteryLevel: masteryLvl,
+      weaponForgeLevel: forgeLvl,
       zeniBalance: profile.zeni,
       callbacks: {
         onHudUpdate: (snap) => {
@@ -496,6 +528,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
           }
 
           const isV10Mode =
+            selectedMode === "wave_survival" ||
             selectedMode === "survival_tower" ||
             selectedMode === "story_campaign" ||
             selectedMode === "time_attack" ||
@@ -517,6 +550,8 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                 chapter: storyChapter,
                 trialId: timeAttackTrialId,
                 floor: hud?.towerFloor ?? 1,
+                wave: telemetry.waveReached ?? 1,
+                zeniEarned: telemetry.waveZeniEarned ?? 0,
                 elapsedMs: (rep?.durationSec ?? 30) * 1000,
                 parries: telemetry.perfectParries,
                 maxCombo: telemetry.maxCombo,
@@ -524,8 +559,18 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                 ghostSample,
               }),
             });
-            const vData = await safeJson<{ ok?: boolean; profile?: RyokiProfile }>(vRes);
+            const vData = await safeJson<{ ok?: boolean; zeniReward?: number; profile?: RyokiProfile }>(vRes);
             if (vData.profile) setProfile(vData.profile);
+            if (selectedMode === "wave_survival") {
+              const earned = vData.zeniReward ?? telemetry.waveZeniEarned ?? 0;
+              setLastMatchZeniDelta(earned);
+              setBannerMsg(
+                t("waveEndBanner", {
+                  wave: telemetry.waveReached ?? 1,
+                  zeni: earned,
+                }),
+              );
+            }
             if (isV10Mode) return;
           }
 
@@ -632,19 +677,22 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
       if (code === "KeyS" || (!is2P && code === "ArrowDown")) return "down";
       if (code === "KeyC") return "sprintToggle";
       if (code === "KeyG") return "grab";
-      if (code === "KeyV") return "taunt";
+      if (code === "KeyB") return "taunt";
       if (code === "KeyX") return "tagSwap";
       if (code === kb.light) return "light";
       if (code === kb.medium) return "medium";
       if (code === kb.heavy) return "heavy";
       if (code === kb.special) return "special";
+      if (code === kb.special2) return "special2";
       if (code === kb.ultimate) return "ultimate";
       if (code === kb.guard || (kb.guard === "ShiftLeft" && code === "ShiftRight")) return "guard";
       if (code === kb.charge) return "charge";
       if (code === kb.superDash) return "superDash";
+      if (code === kb.vanish) return "vanish";
       if (code === kb.assist) return "assist";
       if (code === kb.transform) return "transform";
       if (code === kb.flyToggle) return "flyToggle";
+      if (code === kb.targetSwitch) return "targetSwitch";
       return null;
     };
 
@@ -1349,107 +1397,165 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                 </h1>
                 <p className="mt-1 max-w-2xl text-xs text-slate-300 sm:text-sm">{t("hubSub")}</p>
 
-                {/* Featured Hero Play Modes (PvP & Battle Royale 24/7) */}
+                {/* Featured Hero Play Modes (Condensed: Duel 1v1 + WOTU Wave Survival Roguelite) */}
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <button
-                    type="button"
-                    onClick={() => startMode("pvp")}
-                    className={`ra-tex-prize-gold ra-card-interactive group relative overflow-hidden p-3 text-left shadow-xl ${
+                  <div
+                    className={`ra-tex-prize-gold group relative overflow-hidden p-3 text-left shadow-xl ${
                       gamepadSnap.connected && hubPadIdx === 0 ? "ring-4 ring-white" : ""
                     }`}
                   >
-                    <div className="flex items-start justify-between">
-                      <img
-                        src={UI_ASSETS.badgeOffensive}
-                        alt=""
-                        className="ra-pixel-canvas h-10 w-auto object-contain"
-                      />
-                      <span className="rounded-full border border-amber-300/70 bg-slate-950/75 px-2.5 py-0.5 text-[10px] font-black uppercase text-amber-200">
-                        {t("hubFeaturedTag")}
-                      </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRankedQueue(false);
+                        startMode("pvp");
+                      }}
+                      className="w-full text-left"
+                    >
+                      <div className="flex items-start justify-between">
+                        <img
+                          src={UI_ASSETS.badgeOffensive}
+                          alt=""
+                          className="ra-pixel-canvas h-10 w-auto object-contain"
+                        />
+                        <span className="rounded-full border border-amber-300/70 bg-slate-950/75 px-2.5 py-0.5 text-[10px] font-black uppercase text-amber-200">
+                          {t("hubFeaturedTag")}
+                        </span>
+                      </div>
+                      <div className="mt-2 text-lg font-black uppercase text-white">
+                        {t("modePvp")}
+                      </div>
+                      <div className="mt-0.5 text-xs text-amber-100/95">{t("hubPvpSub")}</div>
+                    </button>
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRankedQueue(false);
+                          startMode("pvp");
+                        }}
+                        className="rounded border border-amber-300/70 bg-slate-950/80 px-2 py-0.5 text-[10px] font-black uppercase text-amber-200 hover:bg-amber-900/70"
+                      >
+                        {t("hubDuelVsAi")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRankedQueue(true);
+                          setSelectedMode("pvp");
+                          setSelectedMapId("martial_temple");
+                          setScreen("fight");
+                        }}
+                        className="rounded border border-emerald-300/70 bg-emerald-950/80 px-2 py-0.5 text-[10px] font-black uppercase text-emerald-200 hover:bg-emerald-900/70"
+                      >
+                        {t("hubDuelRanked")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => startMode("local_2p")}
+                        className="rounded border border-sky-300/70 bg-sky-950/80 px-2 py-0.5 text-[10px] font-black uppercase text-sky-200 hover:bg-sky-900/70"
+                      >
+                        {t("modeLocal2p")}
+                      </button>
                     </div>
-                    <div className="mt-2.5 text-lg font-black uppercase text-white">
-                      {t("modePvp")}
-                    </div>
-                    <div className="mt-0.5 text-xs text-amber-100/95">{t("hubPvpSub")}</div>
-                  </button>
+                  </div>
 
                   <button
                     type="button"
-                    onClick={() => startMode("battle_royale")}
+                    onClick={() => startMode("wave_survival")}
                     className={`ra-tex-panel-blue ra-card-interactive group relative overflow-hidden p-3 text-left shadow-xl ${
                       gamepadSnap.connected && hubPadIdx === 1 ? "ring-4 ring-white" : ""
                     }`}
                   >
                     <div className="flex items-start justify-between">
-                      <img
-                        src={UI_ASSETS.badgeUnique}
-                        alt=""
-                        className="ra-pixel-canvas h-10 w-auto object-contain"
-                      />
-                      <span className="rounded-full border border-emerald-300/70 bg-emerald-950/80 px-2.5 py-0.5 text-[10px] font-black uppercase text-emerald-200">
-                        {t("hubLive247Tag")}
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="ra-pixel-canvas inline-block h-10 w-10 rounded-lg border border-amber-300/70 bg-slate-950/80"
+                          style={{
+                            backgroundImage: `url("${UI_ASSETS.waveUpgradesStrip8}")`,
+                            backgroundSize: "304px 38px",
+                            backgroundPosition: "-76px 0px",
+                            backgroundRepeat: "no-repeat",
+                          }}
+                        />
+                        <span className="rounded-full border border-amber-300/80 bg-amber-950/85 px-2 py-0.5 text-[10px] font-black uppercase text-amber-200">
+                          {t("hubWavesBadge")}
+                        </span>
+                      </div>
+                      <span className="rounded-full border border-purple-300/70 bg-purple-950/80 px-2.5 py-0.5 text-[10px] font-black uppercase text-purple-200">
+                        {t("waveBestBadge", { best: profile.v10?.towerBestFloor ?? 0 })}
                       </span>
                     </div>
                     <div className="mt-2.5 text-lg font-black uppercase text-white">
-                      {t("modeBr")}
+                      {t("hubModeWaves")}
                     </div>
-                    <div className="mt-0.5 text-xs text-sky-100/95">
-                      {t("hubBrSub", {
-                        first: battleRoyaleKillReward(1),
-                        fifth: battleRoyaleKillReward(5),
-                      })}
-                    </div>
+                    <div className="mt-0.5 text-xs text-sky-100/95">{t("hubWavesSub")}</div>
                   </button>
                 </div>
 
-                {/* Secondary Play Modes (4 crisp textured game slot cards) */}
-                <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {/* Condensed Core Play Modes Row (3 clean textured pillars: BR 24/7, Boss/Tournoi, Dojo) */}
+                <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                   <button
                     type="button"
-                    onClick={() => startMode("boss_raid")}
+                    onClick={() => startMode("battle_royale")}
                     className={`ra-tex-slot ra-card-interactive flex flex-col items-start gap-1 p-2.5 text-left ${
                       gamepadSnap.connected && hubPadIdx === 2 ? "ring-4 ring-white" : ""
                     }`}
                   >
-                    <Skull className="h-5 w-5 text-rose-400" />
-                    <span className="text-xs font-black uppercase text-white">
-                      {t("modeBossRaid")}
+                    <div className="flex w-full items-center justify-between">
+                      <img
+                        src={UI_ASSETS.badgeUnique}
+                        alt=""
+                        className="ra-pixel-canvas h-5 w-auto object-contain"
+                      />
+                      <span className="rounded bg-emerald-950/80 px-1.5 py-0.5 text-[9px] font-black uppercase text-emerald-300">
+                        {t("hubLive247Tag")}
+                      </span>
+                    </div>
+                    <span className="text-xs font-black uppercase text-white">{t("modeBr")}</span>
+                    <span className="text-[10px] text-slate-300">
+                      {t("hubBrSub", {
+                        first: battleRoyaleKillReward(1),
+                        fifth: battleRoyaleKillReward(5),
+                      })}
                     </span>
-                    <span className="text-[10px] text-slate-300">{t("hubBossSub")}</span>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => startMode("tournament")}
-                    className={`ra-tex-slot ra-card-interactive flex flex-col items-start gap-1 p-2.5 text-left ${
-                      gamepadSnap.connected && hubPadIdx === 3 ? "ring-4 ring-white" : ""
+                  <div
+                    className={`ra-tex-slot flex flex-col justify-between gap-1.5 p-2.5 text-left ${
+                      gamepadSnap.connected && (hubPadIdx === 3 || hubPadIdx === 4)
+                        ? "ring-4 ring-white"
+                        : ""
                     }`}
                   >
-                    <img
-                      src={UI_ASSETS.iconTrophy}
-                      alt=""
-                      className="ra-pixel-canvas h-5 w-5 object-contain"
-                    />
-                    <span className="text-xs font-black uppercase text-white">
-                      {t("modeTournament")}
-                    </span>
-                    <span className="text-[10px] text-slate-300">{t("hubTournamentSub")}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => startMode("local_2p")}
-                    className={`ra-tex-slot ra-card-interactive flex flex-col items-start gap-1 p-2.5 text-left ${
-                      gamepadSnap.connected && hubPadIdx === 4 ? "ring-4 ring-white" : ""
-                    }`}
-                  >
-                    <Users className="h-5 w-5 text-sky-300" />
-                    <span className="text-xs font-black uppercase text-white">
-                      {t("modeLocal2p")}
-                    </span>
-                    <span className="text-[10px] text-slate-300">{t("hubLocal2pSub")}</span>
-                  </button>
+                    <div className="flex items-center justify-between">
+                      <Skull className="h-5 w-5 text-rose-400" />
+                      <img
+                        src={UI_ASSETS.iconTrophy}
+                        alt=""
+                        className="ra-pixel-canvas h-5 w-5 object-contain"
+                      />
+                    </div>
+                    <div className="text-xs font-black uppercase text-white">
+                      {t("hubChallengesTitle")}
+                    </div>
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => startMode("boss_raid")}
+                        className="flex-1 rounded border border-rose-400/70 bg-rose-950/75 px-2 py-1 text-[10px] font-black uppercase text-rose-200 hover:bg-rose-900"
+                      >
+                        {t("modeBossRaid")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => startMode("tournament")}
+                        className="flex-1 rounded border border-amber-400/70 bg-amber-950/75 px-2 py-1 text-[10px] font-black uppercase text-amber-200 hover:bg-amber-900"
+                      >
+                        {t("modeTournament")}
+                      </button>
+                    </div>
+                  </div>
 
                   <button
                     type="button"
@@ -1953,9 +2059,15 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                         {`${hud.player.hp}/${hud.player.maxHp}`}
                       </span>
                     </div>
-                    <div className="ra-bar-track mt-1 h-4">
+                    <div className="ra-bar-track relative mt-1 h-4">
                       <div
-                        className="ra-bar-hp h-full transition-all duration-150"
+                        className="absolute inset-y-0 left-0 bg-rose-500/80 transition-all duration-300"
+                        style={{
+                          width: `${Math.max(0, Math.min(100, hud.playerHpTrailPct ?? 100))}%`,
+                        }}
+                      />
+                      <div
+                        className="ra-bar-hp relative z-10 h-full transition-all duration-100"
                         style={{
                           width: `${Math.max(0, Math.min(100, (hud.player.hp / hud.player.maxHp) * 100))}%`,
                         }}
@@ -2004,22 +2116,32 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                 {/* Center Timer / Mode */}
                 <div className="flex flex-col items-center justify-center px-2 text-center">
                   <div className="text-2xl font-black text-amber-300">
-                    {hud.mode === "training" || hud.mode === "battle_royale"
-                      ? t("hudInf")
-                      : hud.timerSec}
+                    {hud.mode === "wave_survival" && hud.waveState
+                      ? t("waveHudTitle", { wave: hud.waveState.wave })
+                      : hud.mode === "training" || hud.mode === "battle_royale"
+                        ? t("hudInf")
+                        : hud.timerSec}
                   </div>
                   <div className="text-[10px] font-black uppercase text-slate-300">
-                    {hud.mode === "battle_royale"
-                      ? t("hudBrStreak", { streak: hud.brStreak, earned: hud.brTotalEarned })
-                      : hud.mode === "local_2p"
-                        ? t("hudLocal2pInfo")
-                        : hud.mode === "boss_raid"
-                          ? t("hudModeBoss")
-                          : hud.mode === "tournament"
-                            ? t("hudModeTournament", { round: hud.tournamentRound ?? tourneyRound })
-                            : hud.mode === "training"
-                              ? t("hudModeTraining")
-                              : t("hudModePvp")}
+                    {hud.mode === "wave_survival" && hud.waveState
+                      ? t("waveHudRemaining", {
+                          left: hud.waveState.enemiesRemaining,
+                          total: hud.waveState.enemiesTotal,
+                          zeni: hud.waveState.zeniEarned,
+                        })
+                      : hud.mode === "battle_royale"
+                        ? t("hudBrStreak", { streak: hud.brStreak, earned: hud.brTotalEarned })
+                        : hud.mode === "local_2p"
+                          ? t("hudLocal2pInfo")
+                          : hud.mode === "boss_raid"
+                            ? t("hudModeBoss")
+                            : hud.mode === "tournament"
+                              ? t("hudModeTournament", {
+                                  round: hud.tournamentRound ?? tourneyRound,
+                                })
+                              : hud.mode === "training"
+                                ? t("hudModeTraining")
+                                : t("hudModePvp")}
                   </div>
                   {hud.mode === "battle_royale" && (
                     <div className="mt-0.5 flex flex-wrap justify-center gap-1.5 text-[9px] font-bold">
@@ -2071,9 +2193,15 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                         {hud.opponent.name}
                       </span>
                     </div>
-                    <div className="ra-bar-glass mt-1 h-3.5 rounded bg-slate-800">
+                    <div className="ra-bar-glass relative mt-1 h-3.5 rounded bg-slate-800">
                       <div
-                        className="ml-auto h-full bg-gradient-to-l from-rose-500 via-red-400 to-orange-400 transition-all duration-150"
+                        className="absolute inset-y-0 right-0 bg-amber-400/70 transition-all duration-300"
+                        style={{
+                          width: `${Math.max(0, Math.min(100, hud.oppHpTrailPct ?? 100))}%`,
+                        }}
+                      />
+                      <div
+                        className="relative z-10 ml-auto h-full bg-gradient-to-l from-rose-500 via-red-400 to-orange-400 transition-all duration-100"
                         style={{
                           width: `${Math.max(0, Math.min(100, (hud.opponent.hp / hud.opponent.maxHp) * 100))}%`,
                         }}
@@ -2126,14 +2254,130 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
             </div>
           )}
 
+          {/* Active Wave Survival Roguelite Upgrades Bar */}
+          {hud?.waveState && hud.waveState.activeUpgrades.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-amber-400/50 bg-slate-950/90 px-3 py-1.5">
+              <span className="text-[10px] font-black uppercase text-amber-300">
+                {t("waveActivePowersLabel")}
+              </span>
+              {hud.waveState.activeUpgrades.map((up) => (
+                <div
+                  key={up.id}
+                  title={up.name}
+                  className="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] font-black text-white"
+                >
+                  <span
+                    className="ra-pixel-canvas inline-block h-5 w-5 shrink-0"
+                    style={{
+                      backgroundImage: `url("${UI_ASSETS.waveUpgradesStrip8}")`,
+                      backgroundSize: "160px 20px",
+                      backgroundPosition: `-${up.iconFrame * 20}px 0px`,
+                      backgroundRepeat: "no-repeat",
+                    }}
+                  />
+                  <span>{up.name}</span>
+                  <span className="rounded bg-amber-500/20 px-1 text-amber-300">{up.stacks}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
           {/* Main 1280x720 Canvas */}
-          <div className="relative overflow-hidden rounded-2xl border-4 border-amber-400 bg-slate-950 shadow-2xl">
+          <div
+            ref={arenaContainerRef}
+            className="relative overflow-hidden rounded-2xl border-4 border-amber-400 bg-slate-950 shadow-2xl"
+          >
             <canvas
               ref={canvasRef}
               width={1280}
               height={720}
               className="ra-pixel-canvas block aspect-video w-full"
             />
+
+            {/* WOTU Wave Survival Roguelite Upgrade Choice Overlay */}
+            {hud?.waveState?.pendingChoices && hud.waveState.pendingChoices.length > 0 && (
+              <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/88 p-4 backdrop-blur-sm">
+                <div className="ra-tex-panel-gold w-full max-w-3xl space-y-4 p-5 shadow-2xl">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="ra-gold-text text-xl font-black uppercase sm:text-2xl">
+                        {t("waveUpgradeModalTitle", { wave: hud.waveState.wave })}
+                      </div>
+                      <p className="text-xs text-slate-300">{t("waveUpgradeModalSub")}</p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={hud.waveState.rerollsLeft <= 0}
+                      onClick={() => engineRef.current?.rerollWaveUpgrades()}
+                      className="flex items-center gap-1.5 rounded-lg border-2 border-amber-400/70 bg-slate-900 px-3 py-1.5 text-xs font-black uppercase text-amber-200 hover:bg-amber-950 disabled:opacity-40"
+                    >
+                      <span
+                        className="ra-pixel-canvas inline-block h-5 w-5"
+                        style={{
+                          backgroundImage: `url("${UI_ASSETS.waveSkipStrip8}")`,
+                          backgroundSize: "160px 20px",
+                          backgroundPosition: "0px 0px",
+                          backgroundRepeat: "no-repeat",
+                        }}
+                      />
+                      {t("waveRerollBtn", { count: hud.waveState.rerollsLeft })}
+                    </button>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    {hud.waveState.pendingChoices.map((ch, idx) => (
+                      <button
+                        key={ch.id}
+                        type="button"
+                        onClick={() => engineRef.current?.pickWaveUpgrade(ch.id)}
+                        className="ra-tex-slot ra-card-interactive flex flex-col justify-between gap-2 p-3 text-left transition hover:ring-2 hover:ring-amber-300"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className="ra-pixel-canvas inline-block h-10 w-10 rounded-lg border border-amber-300/60 bg-slate-950"
+                              style={{
+                                backgroundImage: `url("${UI_ASSETS.waveUpgradesStrip8}")`,
+                                backgroundSize: "304px 38px",
+                                backgroundPosition: `-${ch.iconFrame * 38}px 0px`,
+                                backgroundRepeat: "no-repeat",
+                              }}
+                            />
+                            <span
+                              className="rounded-full px-2 py-0.5 text-[9px] font-black uppercase"
+                              style={{
+                                backgroundColor: `${ch.accentColor}26`,
+                                color: ch.accentColor,
+                                border: `1px solid ${ch.accentColor}`,
+                              }}
+                            >
+                              {ch.rarity}
+                            </span>
+                          </div>
+                          <div className="mt-2 text-sm font-black uppercase text-white">
+                            {ch.name}
+                          </div>
+                          <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+                            {ch.desc}
+                          </p>
+                        </div>
+                        <div className="flex items-center justify-between border-t border-slate-700/80 pt-2 text-[10px] font-black">
+                          <span className="text-sky-300">
+                            {t("waveUpgradeStack", {
+                              cur: ch.currentStacks + 1,
+                              max: ch.maxStacks,
+                            })}
+                          </span>
+                          <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-amber-300">
+                            {`[${idx + 1}]`}
+                          </span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
 
             {hud?.parryFlash && (
               <div className="pointer-events-none absolute inset-0 border-4 border-emerald-400/90 bg-emerald-400/15" />
@@ -2369,6 +2613,81 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
             </div>
           )}
 
+          {/* Live Techniques & Ki Readiness Strip */}
+          {hud && (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              {[
+                {
+                  key: "sp1",
+                  ready: hud.special1Ready ?? true,
+                  btn: gamepadSnap.connected
+                    ? gpLabels.special
+                    : formatKeyCodeLabel(bindings.keyboard.special),
+                  label:
+                    SPECIAL_TECHNIQUES.find((s) => s.id === profile.loadout.special1)?.name ??
+                    t("mvSpecial"),
+                  color: "#38bdf8",
+                },
+                {
+                  key: "sp2",
+                  ready: hud.special2Ready ?? true,
+                  btn: gamepadSnap.connected
+                    ? gpLabels.special2
+                    : formatKeyCodeLabel(bindings.keyboard.special2),
+                  label:
+                    SPECIAL_TECHNIQUES.find((s) => s.id === profile.loadout.special2)?.name ??
+                    t("ctrlSpecial2"),
+                  color: "#a855f7",
+                },
+                {
+                  key: "ult",
+                  ready: hud.ultimateReady ?? false,
+                  btn: gamepadSnap.connected
+                    ? gpLabels.ultimate
+                    : formatKeyCodeLabel(bindings.keyboard.ultimate),
+                  label:
+                    ULTIMATE_TECHNIQUES.find((u) => u.id === profile.loadout.ultimate)?.name ??
+                    t("mvUltimate"),
+                  color: "#f43f5e",
+                },
+                {
+                  key: "vanish",
+                  ready: hud.vanishReady ?? true,
+                  btn: gamepadSnap.connected
+                    ? gpLabels.vanish
+                    : formatKeyCodeLabel(bindings.keyboard.vanish),
+                  label: t("hudSkillVanish"),
+                  color: "#c084fc",
+                },
+                {
+                  key: "assist",
+                  ready: hud.assistReady,
+                  btn: gamepadSnap.connected
+                    ? gpLabels.assist
+                    : formatKeyCodeLabel(bindings.keyboard.assist),
+                  label: hud.assistName,
+                  color: "#22c55e",
+                },
+              ].map((sk) => (
+                <div
+                  key={sk.key}
+                  className={`flex items-center justify-between gap-1.5 rounded-lg border px-2.5 py-1.5 text-[10px] font-black transition ${
+                    sk.ready
+                      ? "border-amber-400/70 bg-slate-900/95 text-white shadow"
+                      : "border-slate-800 bg-slate-950/75 text-slate-500"
+                  }`}
+                >
+                  <span className="truncate" style={sk.ready ? { color: sk.color } : undefined}>
+                    {sk.label}
+                  </span>
+                  <span className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[9px] text-amber-300">
+                    {sk.btn}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+
           {/* Live Combat Feed line */}
           {hud?.lastFeed?.[0] && (
             <div className="rounded-lg border border-amber-400/40 bg-slate-950/90 px-3 py-1.5 text-center text-xs font-bold text-amber-200">
@@ -2455,6 +2774,21 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                   </button>
                 </>
               )}
+              <button
+                type="button"
+                onClick={() => {
+                  const el = arenaContainerRef.current;
+                  if (!el) return;
+                  if (document.fullscreenElement) {
+                    void document.exitFullscreen().catch(() => undefined);
+                  } else {
+                    void el.requestFullscreen().catch(() => undefined);
+                  }
+                }}
+                className="inline-flex items-center gap-1 rounded border border-sky-400/60 bg-slate-900 px-2.5 py-1 text-[10px] font-black uppercase text-sky-200 hover:bg-sky-950"
+              >
+                <Maximize2 className="h-3 w-3" /> {t("hudFullscreenBtn")}
+              </button>
               <button
                 type="button"
                 onClick={() => setShowTouch((v) => !v)}

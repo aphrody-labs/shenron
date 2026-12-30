@@ -20498,6 +20498,24 @@
     "creatorLessColors": "Less",
     "creatorEquippedCount": "{count}/13 equipped",
     "creatorActiveSlotItem": "Equipped on this slot",
-    "hubSectionProgression": "Shop, Pass & Progression"
+    "hubSectionProgression": "Shop, Pass & Progression",
+    "hubModeWaves": "Wave Survival",
+    "hubWavesSub": "Battle escalating enemy waves and pick 1 roguelite power after every wave!",
+    "hubWavesBadge": "ROGUELITE",
+    "hubDuelVsAi": "AI Duel",
+    "hubDuelRanked": "Ranked",
+    "hubChallengesTitle": "Boss & Tournament",
+    "waveBestBadge": "Best Wave {best}",
+    "waveHudTitle": "WAVE {wave}",
+    "waveHudRemaining": "{left}/{total} left · +{zeni} Zeni",
+    "waveActivePowersLabel": "Active powers:",
+    "waveUpgradeModalTitle": "Wave {wave} cleared — Choose a power",
+    "waveUpgradeModalSub": "Stackable run upgrade for this session (keys 1, 2, 3).",
+    "waveRerollBtn": "Reroll ({count})",
+    "waveUpgradeStack": "Lv. {cur}/{max}",
+    "waveEndBanner": "Wave Survival ended — Wave {wave} reached · +{zeni} Zeni",
+    "ctrlSpecial2": "Special 2",
+    "hudSkillVanish": "Z-Vanish",
+    "hudFullscreenBtn": "Fullscreen"
   }
 }

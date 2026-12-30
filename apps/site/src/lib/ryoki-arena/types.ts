@@ -34,11 +34,16 @@ export type MapId =
   | "ruins_city"
   | "desert_dunes"
   | "martial_temple"
+  | "afterlife_realm"
+  | "imperial_palace"
+  | "antarctica_glacier"
+  | "burning_lakecity"
   | (string & {});
 
 export type GameMode =
   | "pvp"
   | "battle_royale"
+  | "wave_survival"
   | "boss_raid"
   | "tournament"
   | "local_2p"
@@ -86,9 +91,62 @@ export type SkillSlotId = "vitesse" | "force" | "ki" | "hp" | "armes" | "tori_ky
 
 export type PassiveSkillId = "combo_mastery" | "ki_regen" | "perfect_parry";
 
-export type SpecialTechId = "ki_volley" | "shuriken_seal" | "rift_wave" | "spirit_orb";
+export type SpecialTechId =
+  | "ki_volley"
+  | "shuriken_seal"
+  | "rift_wave"
+  | "spirit_orb"
+  | "fire_rush"
+  | "ki_barrier"
+  | "wolf_claws";
 
-export type UltimateTechId = "hyper_beam" | "super_nova" | "thunder_storm";
+export type UltimateTechId = "hyper_beam" | "super_nova" | "thunder_storm" | "dragon_fist";
+
+export type WaveMobId =
+  | "zombie"
+  | "zjumper"
+  | "ztank"
+  | "zombietoxic"
+  | "zberserk"
+  | "zvoltz"
+  | "minion"
+  | "reaper"
+  | "kashiw"
+  | "zakius";
+
+export type WaveUpgradeRarity = "commun" | "rare" | "epique" | "divin";
+
+export interface WaveUpgradeChoice {
+  id: string;
+  name: string;
+  desc: string;
+  rarity: WaveUpgradeRarity;
+  iconFrame: number;
+  accentColor: string;
+  currentStacks: number;
+  maxStacks: number;
+}
+
+export interface ActiveWaveUpgrade {
+  id: string;
+  name: string;
+  iconFrame: number;
+  accentColor: string;
+  stacks: number;
+}
+
+export interface WaveHudState {
+  wave: number;
+  enemiesRemaining: number;
+  enemiesTotal: number;
+  isBossWave: boolean;
+  bossName?: string;
+  score: number;
+  zeniEarned: number;
+  rerollsLeft: number;
+  pendingChoices: WaveUpgradeChoice[] | null;
+  activeUpgrades: ActiveWaveUpgrade[];
+}
 
 export interface MovesetLoadout {
   special1: SpecialTechId;
@@ -722,7 +780,7 @@ export interface ArenaMapDef {
   accentColor: string;
   bgAssetUrl: string;
   tileAssetUrl?: string;
-  bgmKey: "battle_1" | "battle_2" | "battle_3";
+  bgmKey: "battle_1" | "battle_2" | "battle_3" | "waves" | "space" | "china";
   platforms: PlatformRect[];
 }
 
@@ -778,13 +836,16 @@ export type BindableAction =
   | "medium"
   | "heavy"
   | "special"
+  | "special2"
   | "ultimate"
   | "guard"
   | "charge"
   | "superDash"
+  | "vanish"
   | "assist"
   | "transform"
-  | "flyToggle";
+  | "flyToggle"
+  | "targetSwitch";
 
 export interface ControlBindings {
   keyboard: Record<BindableAction, string>;
@@ -815,6 +876,8 @@ export interface CombatTelemetry {
   maxCombo: number;
   perfectParries: number;
   bossId?: string;
+  waveReached?: number;
+  waveZeniEarned?: number;
 }
 
 export interface CombatHudSnapshot {
@@ -871,6 +934,13 @@ export interface CombatHudSnapshot {
   activeMutatorLabel?: string | null;
   teamTagAlive?: number;
   teamTagActiveIdx?: number;
+  waveState?: WaveHudState | null;
+  playerHpTrailPct?: number;
+  oppHpTrailPct?: number;
+  special1Ready?: boolean;
+  special2Ready?: boolean;
+  ultimateReady?: boolean;
+  vanishReady?: boolean;
 }
 
 export interface DragonPixelPromoCode {

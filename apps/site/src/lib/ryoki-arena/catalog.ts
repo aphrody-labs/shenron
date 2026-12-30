@@ -268,6 +268,55 @@ export const SPECIAL_TECHNIQUES: readonly SpecialTechniqueDef[] = [
     hits: 1,
     accent: "#a855f7",
   },
+  {
+    id: "fire_rush",
+    name: "Ruée Poings de Feu",
+    desc: "Charge fulgurante au corps-à-corps enflammé qui projette la cible",
+    kiCost: 9,
+    damageLabel: "135 % (corps-à-corps)",
+    speedLabel: "Charge 780 px/s",
+    rangeLabel: "Courte-Moyenne",
+    effectTag: "Ruée Mêlée + Brûlure",
+    effectDetail:
+      "Propulse votre guerrier vers l'avant dans un déluge de coups enflammés qui perforent les hordes et projettent violemment la cible.",
+    tacticalTip:
+      "Parfait pour conclure un combo de mêlée ou traverser une vague d'ennemis groupés.",
+    hits: 3,
+    accent: "#fb923c",
+  },
+  {
+    id: "ki_barrier",
+    name: "Barrière Protectrice",
+    desc: "Dôme d'énergie répulsif qui repousse tous les ennemis proches",
+    kiCost: 10,
+    damageLabel: "90 % (zone 360°)",
+    speedLabel: "Instantané",
+    rangeLabel: "Autour de soi (140 px)",
+    effectTag: "Onde Évasive + Bouclier",
+    effectDetail:
+      "Déploie un bouclier sphérique (invulnérabilité courte) qui brise l'encerclement, repousse tous les ennemis autour et détruit les projectiles.",
+    tacticalTip:
+      "Indispensable en mode Vagues WOTU et Battle Royale pour s'extraire d'un encerclement.",
+    guardBreak: true,
+    hits: 1,
+    accent: "#38bdf8",
+  },
+  {
+    id: "wolf_claws",
+    name: "Griffes Sauvages",
+    desc: "Enchaînement lacérant multi-coups à portée moyenne",
+    kiCost: 8,
+    damageLabel: "4 × 35 % (140 %)",
+    speedLabel: "Très rapide",
+    rangeLabel: "Moyenne (135 px)",
+    effectTag: "Lacération 4 coups",
+    effectDetail:
+      "Déchaîne 4 coups de griffes d'énergie consécutifs devant vous, faisant grimper le compteur de combo et brisant la posture ennemie.",
+    tacticalTip:
+      "Idéal pour enchaîner immédiatement après un Z-Vanish dans le dos de l'adversaire.",
+    hits: 4,
+    accent: "#f472b6",
+  },
 ] as const;
 
 export interface UltimateTechniqueDef {
@@ -335,6 +384,22 @@ export const ULTIMATE_TECHNIQUES: readonly UltimateTechniqueDef[] = [
     guardBreak: true,
     hits: 5,
     accent: "#38bdf8",
+  },
+  {
+    id: "dragon_fist",
+    name: "Poing du Dragon",
+    desc: "Charge transperçante entourée d'un dragon d'énergie doré explosif",
+    kiCostLabel: "45 % Ki max (min. 15)",
+    damageLabel: "13,2× Force (+26 %)",
+    speedLabel: "Ruée 980 px/s",
+    effectTag: "Perforation + Méga-Explosion",
+    effectDetail:
+      "Votre guerrier fonce en invulnérabilité totale enveloppé d'un dragon d'énergie géant qui pulvérise la garde et déclenche une explosion de 18 frames.",
+    tacticalTip:
+      "Ultime de corps-à-corps ultime pour anéantir un Boss ou traverser toute une vague d'ennemis.",
+    guardBreak: true,
+    hits: 1,
+    accent: "#f59e0b",
   },
 ] as const;
 
@@ -1278,7 +1343,7 @@ export const SKILL_SLOTS: readonly {
   { id: "tori_kyo", label: "Tori-Kyo", shortDesc: "Éveil ultime (disponible au niv. 80)", accent: "#f43f5e", minLevel: TORI_KYO_MIN_LEVEL },
 ] as const;
 
-export const ARENA_MAPS: readonly ArenaMapDef[] = [
+const BASE_ARENA_MAPS: readonly ArenaMapDef[] = [
   {
     id: "namek_violet",
     name: "Namek Violet",
@@ -1645,6 +1710,184 @@ export const ARENA_MAPS: readonly ArenaMapDef[] = [
       { x: 1240, y: 340, w: 440, h: 24, isOneWay: true },
     ],
   },
+];
+
+function expandToGrandBattlefield(m: ArenaMapDef): ArenaMapDef {
+  const sx = 1.85;
+  const skyHeadroom = 780;
+  const newW = Math.round(m.width * sx);
+  const newH = m.height + skyHeadroom;
+  const scaledPlatforms: PlatformRect[] = m.platforms.map((p) => ({
+    ...p,
+    x: Math.round(p.x * sx),
+    y: p.y + skyHeadroom,
+    w: Math.round(p.w * sx),
+    moveRange: p.moveRange ? Math.round(p.moveRange * sx) : undefined,
+  }));
+  // High-altitude flight & escape sky islands in the upper DBZ airspace
+  const skyY1 = Math.round(skyHeadroom * 0.78);
+  const skyY2 = Math.round(skyHeadroom * 0.44);
+  scaledPlatforms.push(
+    { x: Math.round(newW * 0.12), y: skyY1, w: 540, h: 26, isOneWay: true },
+    { x: Math.round(newW * 0.44), y: skyY1 - 40, w: 680, h: 26, isOneWay: true },
+    { x: Math.round(newW * 0.76), y: skyY1, w: 540, h: 26, isOneWay: true },
+    { x: Math.round(newW * 0.28), y: skyY2, w: 520, h: 24, isOneWay: true, isWindZone: true },
+    { x: Math.round(newW * 0.62), y: skyY2, w: 520, h: 24, isOneWay: true, isWindZone: true },
+  );
+  return {
+    ...m,
+    width: newW,
+    height: newH,
+    hazardY: m.hazardY ? m.hazardY + skyHeadroom : undefined,
+    subtitle: m.subtitle.replace(/\(\d+px\)/, `(${newW}×${newH}px)`),
+    platforms: scaledPlatforms,
+  };
+}
+
+const GRAND_EXTRA_MAPS: readonly ArenaMapDef[] = [
+  {
+    id: "afterlife_realm",
+    name: "Royaume de l'Au-Delà",
+    subtitle: "Vaste désert spectral des enfers (5800×2100px) : collines sombres, courants célestes et îles astrales",
+    rewardLabel: "Zeni x1.2",
+    maxPlayers: 16,
+    width: 5800,
+    height: 2100,
+    weather: "eclipse",
+    skyTop: "#09090b",
+    skyMid: "#27272a",
+    skyBottom: "#52525b",
+    platformMain: "#18181b",
+    platformEdge: "#a855f7",
+    accentColor: "#c084fc",
+    bgAssetUrl: MAP_ASSET_URLS.afterlife_realm!.bg,
+    tileAssetUrl: MAP_ASSET_URLS.afterlife_realm!.tile,
+    bgmKey: "waves",
+    platforms: [
+      { x: 0, y: 1960, w: 5800, h: 140 },
+      { x: 320, y: 1760, w: 720, h: 28, isOneWay: true },
+      { x: 1480, y: 1720, w: 860, h: 28, isOneWay: true, hasCrystals: "purple" },
+      { x: 2860, y: 1720, w: 860, h: 28, isOneWay: true },
+      { x: 4220, y: 1760, w: 720, h: 28, isOneWay: true },
+      { x: 960, y: 1920, w: 180, h: 24, isOneWay: true, isBounce: true },
+      { x: 4620, y: 1920, w: 180, h: 24, isOneWay: true, isBounce: true },
+      { x: 760, y: 1460, w: 780, h: 28, isOneWay: true },
+      { x: 2480, y: 1420, w: 880, h: 28, isOneWay: true, hasCrystals: "purple" },
+      { x: 4260, y: 1460, w: 780, h: 28, isOneWay: true },
+      { x: 1580, y: 1120, w: 720, h: 26, isOneWay: true, isWindZone: true },
+      { x: 3480, y: 1120, w: 720, h: 26, isOneWay: true, isWindZone: true },
+      { x: 2460, y: 760, w: 880, h: 26, isOneWay: true, hasCrystals: "purple" },
+      { x: 900, y: 680, w: 560, h: 24, isOneWay: true },
+      { x: 4340, y: 680, w: 560, h: 24, isOneWay: true },
+    ],
+  },
+  {
+    id: "imperial_palace",
+    name: "Palais Impérial",
+    subtitle: "Immense sanctuaire martial impérial (5600×2000px) : esplanade de tournoi, pagodes et ciel ouvert",
+    rewardLabel: "Zeni x1.1",
+    maxPlayers: 16,
+    width: 5600,
+    height: 2000,
+    skyTop: "#1e3a8a",
+    skyMid: "#0284c7",
+    skyBottom: "#bae6fd",
+    platformMain: "#7c2d12",
+    platformEdge: "#facc15",
+    accentColor: "#fde047",
+    bgAssetUrl: MAP_ASSET_URLS.imperial_palace!.bg,
+    tileAssetUrl: MAP_ASSET_URLS.imperial_palace!.tile,
+    bgmKey: "china",
+    platforms: [
+      { x: 0, y: 1860, w: 5600, h: 140 },
+      { x: 240, y: 1680, w: 460, h: 180, isDestructible: true },
+      { x: 4900, y: 1680, w: 460, h: 180, isDestructible: true },
+      { x: 980, y: 1660, w: 820, h: 28, isOneWay: true },
+      { x: 2320, y: 1620, w: 960, h: 28, isOneWay: true },
+      { x: 3800, y: 1660, w: 820, h: 28, isOneWay: true },
+      { x: 520, y: 1380, w: 720, h: 28, isOneWay: true },
+      { x: 1960, y: 1340, w: 780, h: 28, isOneWay: true },
+      { x: 3100, y: 1340, w: 780, h: 28, isOneWay: true },
+      { x: 4360, y: 1380, w: 720, h: 28, isOneWay: true },
+      { x: 1260, y: 1020, w: 760, h: 26, isOneWay: true },
+      { x: 3580, y: 1020, w: 760, h: 26, isOneWay: true },
+      { x: 2360, y: 680, w: 880, h: 26, isOneWay: true },
+    ],
+  },
+  {
+    id: "antarctica_glacier",
+    name: "Glacier Antarctique",
+    subtitle: "Banquise colossale (5800×2100px) : falaises de glace, blizzards et sommets pour combats aériens",
+    rewardLabel: "Zeni x1.1",
+    maxPlayers: 16,
+    width: 5800,
+    height: 2100,
+    weather: "snow",
+    skyTop: "#0c4a6e",
+    skyMid: "#38bdf8",
+    skyBottom: "#f0f9ff",
+    platformMain: "#164e63",
+    platformEdge: "#7dd3fc",
+    accentColor: "#38bdf8",
+    bgAssetUrl: MAP_ASSET_URLS.antarctica_glacier!.bg,
+    tileAssetUrl: MAP_ASSET_URLS.antarctica_glacier!.tile,
+    bgmKey: "space",
+    platforms: [
+      { x: 0, y: 1960, w: 5800, h: 140 },
+      { x: 360, y: 1740, w: 760, h: 28, isOneWay: true, hasCrystals: "blue" },
+      { x: 1740, y: 1710, w: 920, h: 28, isOneWay: true },
+      { x: 3180, y: 1710, w: 920, h: 28, isOneWay: true },
+      { x: 4680, y: 1740, w: 760, h: 28, isOneWay: true, hasCrystals: "blue" },
+      { x: 960, y: 1440, w: 820, h: 28, isOneWay: true },
+      { x: 2520, y: 1400, w: 760, h: 28, isOneWay: true, hasCrystals: "blue" },
+      { x: 4020, y: 1440, w: 820, h: 28, isOneWay: true },
+      { x: 1640, y: 1080, w: 740, h: 26, isOneWay: true },
+      { x: 3420, y: 1080, w: 740, h: 26, isOneWay: true },
+      { x: 2440, y: 720, w: 920, h: 26, isOneWay: true, hasCrystals: "blue" },
+      { x: 760, y: 660, w: 560, h: 24, isOneWay: true },
+      { x: 4480, y: 660, w: 560, h: 24, isOneWay: true },
+    ],
+  },
+  {
+    id: "burning_lakecity",
+    name: "Cité du Lac en Flammes",
+    subtitle: "Métropole assiégée (6000×2200px) : gratte-ciels destructibles, ponts suspendus et ciel incendié",
+    rewardLabel: "Zeni x1.2",
+    maxPlayers: 16,
+    width: 6000,
+    height: 2200,
+    weather: "lightning",
+    skyTop: "#450a0a",
+    skyMid: "#991b1b",
+    skyBottom: "#f97316",
+    platformMain: "#292524",
+    platformEdge: "#fb923c",
+    accentColor: "#f97316",
+    bgAssetUrl: MAP_ASSET_URLS.burning_lakecity!.bg,
+    tileAssetUrl: MAP_ASSET_URLS.burning_lakecity!.tile,
+    bgmKey: "battle_2",
+    platforms: [
+      { x: 0, y: 2060, w: 6000, h: 140 },
+      { x: 240, y: 1860, w: 520, h: 200, isDestructible: true },
+      { x: 2680, y: 1880, w: 640, h: 180, isDestructible: true },
+      { x: 5240, y: 1860, w: 520, h: 200, isDestructible: true },
+      { x: 1080, y: 1800, w: 960, h: 28, isOneWay: true },
+      { x: 3960, y: 1800, w: 960, h: 28, isOneWay: true },
+      { x: 580, y: 1500, w: 840, h: 28, isOneWay: true },
+      { x: 2260, y: 1460, w: 1480, h: 28, isOneWay: true },
+      { x: 4580, y: 1500, w: 840, h: 28, isOneWay: true },
+      { x: 1420, y: 1140, w: 820, h: 26, isOneWay: true, isBounce: true },
+      { x: 3760, y: 1140, w: 820, h: 26, isOneWay: true, isBounce: true },
+      { x: 2480, y: 760, w: 1040, h: 26, isOneWay: true },
+      { x: 880, y: 720, w: 620, h: 24, isOneWay: true },
+      { x: 4500, y: 720, w: 620, h: 24, isOneWay: true },
+    ],
+  },
+];
+
+export const ARENA_MAPS: readonly ArenaMapDef[] = [
+  ...BASE_ARENA_MAPS.map(expandToGrandBattlefield),
+  ...GRAND_EXTRA_MAPS,
 ] as const;
 
 export const MAP_BY_ID = new Map(ARENA_MAPS.map((m) => [m.id, m]));
@@ -2351,8 +2594,8 @@ export function sanitizeArenaMap(input: unknown): ArenaMapDef | null {
 
   const isHex = (v: unknown, fb: string) =>
     typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : fb;
-  const width = Math.max(1280, Math.min(4200, Math.round(Number(raw.width) || 3000)));
-  const height = Math.max(720, Math.min(1800, Math.round(Number(raw.height) || 1200)));
+  const width = Math.max(1280, Math.min(6800, Math.round(Number(raw.width) || 5600)));
+  const height = Math.max(720, Math.min(2600, Math.round(Number(raw.height) || 2000)));
   const bgAssetUrl =
     typeof raw.bgAssetUrl === "string" && raw.bgAssetUrl.startsWith("/dragon-pixel/")
       ? raw.bgAssetUrl

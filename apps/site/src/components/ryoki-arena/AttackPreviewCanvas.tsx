@@ -117,9 +117,12 @@ export function AttackPreviewCanvas({
             ? (allyDef?.tech ?? "ki_volley")
             : selection.id;
           const isGuardBreaker =
-            isUlt || techId === "rift_wave";
+            isUlt || techId === "rift_wave" || techId === "ki_barrier";
           const isHoming =
             techId === "spirit_orb" || techId === "super_nova";
+          const isRush =
+            techId === "fire_rush" || techId === "dragon_fist" || techId === "wolf_claws";
+          const isBarrier = techId === "ki_barrier";
 
           const elemInfo = auraElementalEffectInfo(appearance.auraStyle);
           const projColor = isAssist
@@ -179,11 +182,18 @@ export function AttackPreviewCanvas({
                   : "special"
                 : "idle";
 
+          const rushOffsetX =
+            isRush && inFlight
+              ? (dummyBaseX - casterX - 68) * Math.min(1, flightP * 1.15)
+              : isRush && inImpact
+                ? dummyBaseX - casterX - 68
+                : 0;
+
           drawPixelFighter(ctx, {
-            x: isAssist ? casterX - 36 : casterX,
+            x: (isAssist ? casterX - 36 : casterX) + rushOffsetX,
             y: floorY,
             facing: 1,
-            state: playerState,
+            state: isRush && inFlight ? "heavy" : playerState,
             time: elapsed,
             scale: 2.2,
             appearance,
@@ -191,7 +201,7 @@ export function AttackPreviewCanvas({
             transformed: isUlt,
             charging: !isAssist && inWindup,
             weapon,
-            auraIntensity: isUlt ? 0.95 : inWindup ? 0.85 : 0.3,
+            auraIntensity: isUlt ? 0.95 : inWindup || isRush ? 0.85 : 0.3,
             attackProgress: inWindup ? 0.15 : 0.65,
           });
 
@@ -311,6 +321,18 @@ export function AttackPreviewCanvas({
                 const py = startY + i * flightP * 32;
                 drawKiBlastSprite(ctx, px, py, 760, i * 95, projColor, 16, "beam", elapsed);
               }
+            } else if (techId === "dragon_fist") {
+              const px = casterX + rushOffsetX + 28;
+              drawVfxSprite(ctx, "dragon_fist", px, floorY - 40, flightP, 1.0, 1);
+            } else if (techId === "fire_rush") {
+              const px = casterX + rushOffsetX + 24;
+              drawVfxSprite(ctx, "dash", px - 24, floorY - 38, flightP, 1.0, 1);
+              drawVfxSprite(ctx, "hit", px + 12, floorY - 38, (flightP * 3) % 1, 0.9, 1);
+            } else if (techId === "wolf_claws") {
+              const px = casterX + rushOffsetX + 34;
+              drawVfxSprite(ctx, "wolf_claws", px, floorY - 38, flightP, 0.9, 1);
+            } else if (isBarrier) {
+              drawVfxSprite(ctx, "ki_barrier", casterX + 36, floorY - 42, flightP, 0.9, 1);
             }
           }
 
@@ -318,11 +340,19 @@ export function AttackPreviewCanvas({
           if (inImpact) {
             drawVfxSprite(
               ctx,
-              isUlt ? "explosion" : "hit",
-              dummyX - 6,
+              techId === "dragon_fist"
+                ? "mega_explosion"
+                : techId === "wolf_claws"
+                  ? "wolf_claws"
+                  : isBarrier
+                    ? "ki_barrier"
+                    : isUlt
+                      ? "explosion"
+                      : "hit",
+              isBarrier ? casterX + 42 : dummyX - 6,
               dummyY - 38,
               impactP,
-              isUlt ? 1.15 : 1.05,
+              isUlt ? 1.05 : 0.95,
               1,
             );
             const rise = impactP * 24;
@@ -330,13 +360,22 @@ export function AttackPreviewCanvas({
             ctx.font = "900 12px ui-monospace, Consolas, monospace";
             ctx.textAlign = "center";
 
-            const primaryCallout = isGuardBreaker
-              ? "BRISE-GARDE !"
-              : techId === "ki_volley"
-                ? "x3 HITS !"
-                : techId === "spirit_orb"
-                  ? "TÊTE CHERCHEUSE !"
-                  : "INTERRUPTION !";
+            const primaryCallout =
+              techId === "dragon_fist"
+                ? "POING DU DRAGON !"
+                : techId === "wolf_claws"
+                  ? "x4 GRIFFES !"
+                  : techId === "fire_rush"
+                    ? "RUÉE ENFLAMMÉE !"
+                    : isBarrier
+                      ? "BARRIÈRE 360° !"
+                      : isGuardBreaker
+                        ? "BRISE-GARDE !"
+                        : techId === "ki_volley"
+                          ? "x3 HITS !"
+                          : techId === "spirit_orb"
+                            ? "TÊTE CHERCHEUSE !"
+                            : "INTERRUPTION !";
             ctx.fillStyle = "#020617";
             ctx.fillText(primaryCallout, dummyX + 1, dummyY - 78 - rise + 1);
             ctx.fillStyle = isGuardBreaker ? "#fb7185" : "#fde047";

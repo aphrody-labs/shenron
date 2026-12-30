@@ -1288,7 +1288,15 @@ export function computeV10ActionMutations(
       let passXpDelta = 60;
       let skillPointsDelta = 0;
 
-      if (mode === "survival_tower") {
+      if (mode === "wave_survival") {
+        const wave = Math.max(1, Math.floor(Number(payload.wave) || Number(payload.floor) || 1));
+        if (wave > next.towerBestFloor) next.towerBestFloor = wave;
+        next.weeklyQuestProgress.tower_floors =
+          (next.weeklyQuestProgress.tower_floors ?? 0) + wave;
+        next.forgeCrystals += Math.max(1, Math.floor(wave / 2));
+        zeniDelta = Math.min(2500, Math.max(wave * 55, Math.floor(Number(payload.zeniEarned) || 0)));
+        passXpDelta = Math.min(600, wave * 45);
+      } else if (mode === "survival_tower") {
         const floor = Math.max(1, Math.floor(Number(payload.floor) || 1));
         if (floor > next.towerBestFloor) next.towerBestFloor = floor;
         next.weeklyQuestProgress.tower_floors =

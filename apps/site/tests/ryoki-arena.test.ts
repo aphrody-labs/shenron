@@ -19,6 +19,7 @@ import {
   STANCE_STYLE_OPTIONS,
   UI_ASSETS,
   VFX_ASSETS,
+  WAVE_MOB_SPRITES,
   fighterLayerUrl,
   resolveLayerFrame,
   type SpriteLayerKey,
@@ -114,9 +115,16 @@ import {
 import {
   BINDABLE_ACTION_LIST,
   DEFAULT_CONTROL_BINDINGS,
+  KEYBOARD_CONTROL_PRESETS,
   detectGamepadFamily,
   gamepadButtonLabels,
 } from "../src/lib/ryoki-arena/gamepad-manager";
+import {
+  WAVE_UPGRADES_CATALOG,
+  buildWaveRoster,
+  computeWaveUpgradeModifiers,
+  rollWaveUpgradeChoices,
+} from "../src/lib/ryoki-arena/wave-roguelite";
 
 describe("Ryoki Arena — economy, progression, daily shop, pass & real assets", () => {
   it("matches exact starting economy, daily login reward & PvP stakes", () => {
@@ -212,18 +220,22 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
     expect(TORI_KYO_MIN_LEVEL).toBe(80);
   });
 
-  it("includes all 6 weapon families and all 10 huge multi-tier real-asset arena maps", () => {
+  it("includes all 6 weapon families and all 14 giant multi-tier real-asset arena maps (5400-6400px)", () => {
     expect(WEAPON_ORDER).toEqual(["epee", "katana", "pistolet", "faux", "lance", "gants"]);
-    expect(ARENA_MAPS.length).toBe(10);
+    expect(ARENA_MAPS.length).toBe(14);
     for (const m of ARENA_MAPS) {
-      expect(m.width).toBeGreaterThanOrEqual(2900);
-      expect(m.height).toBeGreaterThanOrEqual(1150);
-      expect(m.platforms.length).toBeGreaterThanOrEqual(10);
+      expect(m.width).toBeGreaterThanOrEqual(5200);
+      expect(m.height).toBeGreaterThanOrEqual(1900);
+      expect(m.platforms.length).toBeGreaterThanOrEqual(12);
     }
     expect(ARENA_MAPS.some((m) => m.id === "space_arena")).toBe(true);
     expect(ARENA_MAPS.some((m) => m.id === "ruins_city")).toBe(true);
     expect(ARENA_MAPS.some((m) => m.id === "desert_dunes")).toBe(true);
     expect(ARENA_MAPS.some((m) => m.id === "martial_temple")).toBe(true);
+    expect(ARENA_MAPS.some((m) => m.id === "afterlife_realm")).toBe(true);
+    expect(ARENA_MAPS.some((m) => m.id === "imperial_palace")).toBe(true);
+    expect(ARENA_MAPS.some((m) => m.id === "antarctica_glacier")).toBe(true);
+    expect(ARENA_MAPS.some((m) => m.id === "burning_lakecity")).toBe(true);
   });
 
   it("rotates deterministic Daily Shop offers with discounts and daily packs", () => {
@@ -371,6 +383,17 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
       checkUrl(p.face);
       checkUrl(p.icon);
     }
+    for (const mob of Object.values(WAVE_MOB_SPRITES)) {
+      checkUrl(mob.faceUrl);
+      for (const sheet of [mob.stand, mob.move, mob.atk, mob.hurt, mob.dead]) {
+        checkUrl(sheet.url);
+        const buf = readFileSync(join(publicDir, sheet.url.replace(/^\//, "")));
+        const pngW = buf.readUInt32BE(16);
+        const pngH = buf.readUInt32BE(20);
+        expect(pngW, `${sheet.url} width must match frames*w`).toBe(sheet.frames * sheet.w);
+        expect(pngH, `${sheet.url} height must match h`).toBe(sheet.h);
+      }
+    }
     for (const sfx of Object.values(SFX_URLS)) checkUrl(sfx);
     for (const bgm of Object.values(BGM_URLS)) checkUrl(bgm);
   });
@@ -418,8 +441,8 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
     expect(STARTING_ZENI).toBe(100);
     expect(STARTING_RYOKI).toBe(STARTING_ZENI);
     expect(BOSS_RAIDS.length).toBe(5);
-    expect(SPECIAL_TECHNIQUES.length).toBe(4);
-    expect(ULTIMATE_TECHNIQUES.length).toBe(3);
+    expect(SPECIAL_TECHNIQUES.length).toBe(7);
+    expect(ULTIMATE_TECHNIQUES.length).toBe(4);
     for (const sp of SPECIAL_TECHNIQUES) {
       expect(sp.damageLabel.length).toBeGreaterThan(2);
       expect(sp.effectDetail.length).toBeGreaterThan(10);
@@ -459,8 +482,11 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
     expect(skinApp.bodyStyle).toBe(2);
     expect(skinApp.faceStyle).toBe(4);
 
-    expect(BINDABLE_ACTION_LIST.length).toBe(11);
+    expect(BINDABLE_ACTION_LIST.length).toBe(14);
+    expect(KEYBOARD_CONTROL_PRESETS.length).toBe(3);
     expect(DEFAULT_CONTROL_BINDINGS.keyboard.light).toBe("KeyJ");
+    expect(DEFAULT_CONTROL_BINDINGS.keyboard.special2).toBe("KeyI");
+    expect(DEFAULT_CONTROL_BINDINGS.keyboard.vanish).toBe("KeyV");
     expect(DEFAULT_CONTROL_BINDINGS.keyboard.assist).toBe("KeyR");
     expect(DEFAULT_CONTROL_BINDINGS.gamepad.light).toBe(2);
   });
@@ -753,5 +779,59 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
     expect(existsSync(join(srcRoot, "app", "admin", "dragon-pixel", "AdminLiveOpsTab.tsx"))).toBe(true);
     expect(existsSync(join(srcRoot, "app", "api", "ryoki-arena", "v10", "route.ts"))).toBe(true);
     expect(existsSync(join(srcRoot, "app", "dragon-pixel", "fighter", "[username]", "page.tsx"))).toBe(true);
+  });
+
+  it("ships V11 WOTU Wave Survival Roguelite upgrades, mob/boss rosters & progression settlement", () => {
+    expect(WAVE_UPGRADES_CATALOG.length).toBe(16);
+    const choices = rollWaveUpgradeChoices(5, { melee_fury: 1 }, 3);
+    expect(choices.length).toBe(3);
+    expect(new Set(choices.map((c) => c.id)).size).toBe(3);
+
+    const mods = computeWaveUpgradeModifiers({
+      melee_fury: 2,
+      double_volley: 1,
+      vanish_master: 1,
+      lightning_field: 2,
+      vital_boost: 2,
+    });
+    expect(mods.meleeDmgMul).toBeCloseTo(1.44, 2);
+    expect(mods.extraProjectiles).toBe(1);
+    expect(mods.vanishCost).toBe(4);
+    expect(mods.lightningPulseLevel).toBe(2);
+    expect(mods.maxHpBonus).toBe(110);
+
+    const w1 = buildWaveRoster(1, 120, 3);
+    expect(w1.length).toBeGreaterThanOrEqual(4);
+    expect(w1.some((m) => m.isBoss)).toBe(false);
+
+    const w5 = buildWaveRoster(5, 120, 3);
+    expect(w5[0]?.isBoss).toBe(true);
+    expect(w5[0]?.mobId).toBe("kashiw");
+
+    const w10 = buildWaveRoster(10, 120, 3);
+    expect(w10[0]?.isBoss).toBe(true);
+    expect(w10[0]?.mobId).toBe("zakius");
+
+    const v10 = createDefaultV10State();
+    const waveRun = computeV10ActionMutations(
+      v10,
+      "record_mode_run",
+      { mode: "wave_survival", wave: 7, zeniEarned: 420 },
+      {
+        userId: "u:test",
+        username: "Tester",
+        level: 10,
+        zeni: 500,
+        ownedCosmetics: [],
+        discordLinked: true,
+        pvpWins: 0,
+        clanTag: "",
+        passTier: 1,
+        passMaxTier: 20,
+      },
+    );
+    expect(waveRun.ok).toBe(true);
+    expect(waveRun.nextV10?.towerBestFloor).toBe(7);
+    expect(waveRun.zeniDelta).toBeGreaterThanOrEqual(420);
   });
 });

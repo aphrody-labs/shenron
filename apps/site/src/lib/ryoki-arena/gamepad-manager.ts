@@ -1,36 +1,98 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { BindableAction, ControlBindings, GamepadFamily, GamepadSnapshot } from "./types";
 
-const BINDINGS_STORAGE_KEY = "dragon_pixel_control_bindings_v1";
+const BINDINGS_STORAGE_KEY = "dragon_pixel_control_bindings_v2";
 
 export const DEFAULT_CONTROL_BINDINGS: ControlBindings = {
   keyboard: {
     light: "KeyJ",
     medium: "KeyK",
     heavy: "KeyL",
-    special: "KeyI",
+    special: "KeyU",
+    special2: "KeyI",
     ultimate: "KeyO",
     guard: "ShiftLeft",
-    charge: "KeyU",
+    charge: "KeyC",
     superDash: "KeyE",
+    vanish: "KeyV",
     assist: "KeyR",
     transform: "KeyT",
     flyToggle: "KeyF",
+    targetSwitch: "Tab",
   },
   gamepad: {
     light: 2, // X / Square
     medium: 3, // Y / Triangle
     heavy: 1, // B / Circle
-    special: 5, // RB / R1
-    ultimate: 11, // R3 (LB+RB chord also triggers Ultimate)
+    special: 5, // RB / R1 (also RT+X)
+    special2: 14, // D-Pad Left (also RT+Y)
+    ultimate: 11, // LB+RB or RT+B chord (fallback R3)
     guard: 4, // LB / L1
     charge: 7, // RT / R2
     superDash: 6, // LT / L2
+    vanish: 15, // D-Pad Right (also RT+A / LB+B)
     assist: 13, // D-Pad Down
-    transform: 8, // Select / Share (D-Pad Up also works)
-    flyToggle: 10, // L3
+    transform: 12, // D-Pad Up (also Select)
+    flyToggle: 8, // View/Share (double-jump in midair also toggles fly)
+    targetSwitch: 10, // L3
   },
 };
+
+export const KEYBOARD_CONTROL_PRESETS: readonly {
+  id: string;
+  label: string;
+  desc: string;
+  keyboard: ControlBindings["keyboard"];
+}[] = [
+  {
+    id: "azerty_standard",
+    label: "AZERTY / ZQSD + JKL (Recommandé)",
+    desc: "ZQSD + Espace (Saut/Vol) · J/K/L (Mêlée) · U/I/O (Spé 1/2/Ult) · C (Ki) · V (Z-Vanish)",
+    keyboard: { ...DEFAULT_CONTROL_BINDINGS.keyboard },
+  },
+  {
+    id: "arrows_left_hand",
+    label: "Flèches + Main Gauche",
+    desc: "Flèches + Espace · Q/S/D (Mêlée) · A/E/R (Spé/Ult) · Shift (Garde) · C (Ki) · V (Vanish)",
+    keyboard: {
+      light: "KeyA",
+      medium: "KeyS",
+      heavy: "KeyD",
+      special: "KeyQ",
+      special2: "KeyW",
+      ultimate: "KeyE",
+      guard: "ShiftLeft",
+      charge: "KeyC",
+      superDash: "KeyX",
+      vanish: "KeyV",
+      assist: "KeyR",
+      transform: "KeyT",
+      flyToggle: "KeyF",
+      targetSwitch: "Tab",
+    },
+  },
+  {
+    id: "classic_wotu",
+    label: "Classique Arcade",
+    desc: "ZQSD + Espace · J/K/L (Mêlée) · I/O/P (Spé 1/2/Ult) · U (Charge) · H (Vanish)",
+    keyboard: {
+      light: "KeyJ",
+      medium: "KeyK",
+      heavy: "KeyL",
+      special: "KeyI",
+      special2: "KeyO",
+      ultimate: "KeyP",
+      guard: "ShiftLeft",
+      charge: "KeyU",
+      superDash: "KeyE",
+      vanish: "KeyH",
+      assist: "KeyR",
+      transform: "KeyT",
+      flyToggle: "KeyF",
+      targetSwitch: "Tab",
+    },
+  },
+];
 
 export function loadControlBindings(): ControlBindings {
   if (typeof window === "undefined") return DEFAULT_CONTROL_BINDINGS;
@@ -169,15 +231,18 @@ export interface GamepadCombatFrame {
   heavyPressed: boolean;
   heavyHeld: boolean;
   specialPressed: boolean;
+  special2Pressed: boolean;
   ultimatePressed: boolean;
   jumpPressed: boolean;
   guardHeld: boolean;
   guardJustPressed: boolean;
   chargeHeld: boolean;
   superDashPressed: boolean;
+  vanishPressed: boolean;
   assistPressed: boolean;
   transformPressed: boolean;
   flyTogglePressed: boolean;
+  targetSwitchPressed: boolean;
   grabPressed: boolean;
   tauntPressed: boolean;
   sprintHeld: boolean;
@@ -234,7 +299,9 @@ export function gamepadButtonLabels(
   heavy: string;
   guard: string;
   special: string;
+  special2: string;
   dash: string;
+  vanish: string;
   charge: string;
   assist: string;
   ultimate: string;
@@ -242,6 +309,7 @@ export function gamepadButtonLabels(
   fly: string;
   pause: string;
 } {
+  const ch = formatGamepadButtonIndex(bindings.charge, family);
   return {
     jump: formatGamepadButtonIndex(0, family),
     light: formatGamepadButtonIndex(bindings.light, family),
@@ -249,12 +317,14 @@ export function gamepadButtonLabels(
     heavy: formatGamepadButtonIndex(bindings.heavy, family),
     guard: formatGamepadButtonIndex(bindings.guard, family),
     special: formatGamepadButtonIndex(bindings.special, family),
+    special2: `${ch}+${formatGamepadButtonIndex(bindings.medium, family)}`,
     dash: formatGamepadButtonIndex(bindings.superDash, family),
-    charge: formatGamepadButtonIndex(bindings.charge, family),
+    vanish: `${ch}+${formatGamepadButtonIndex(0, family)}`,
+    charge: ch,
     assist: formatGamepadButtonIndex(bindings.assist, family),
-    ultimate: `${formatGamepadButtonIndex(bindings.guard, family)}+${formatGamepadButtonIndex(bindings.special, family)} / ${formatGamepadButtonIndex(bindings.ultimate, family)}`,
+    ultimate: `${formatGamepadButtonIndex(bindings.guard, family)}+${formatGamepadButtonIndex(bindings.special, family)} / ${ch}+${formatGamepadButtonIndex(bindings.heavy, family)}`,
     transform: formatGamepadButtonIndex(bindings.transform, family),
-    fly: formatGamepadButtonIndex(bindings.flyToggle, family),
+    fly: `${formatGamepadButtonIndex(0, family)}×2`,
     pause: formatGamepadButtonIndex(9, family),
   };
 }
@@ -417,15 +487,18 @@ export class GamepadManager {
         heavyPressed: false,
         heavyHeld: false,
         specialPressed: false,
+        special2Pressed: false,
         ultimatePressed: false,
         jumpPressed: false,
         guardHeld: false,
         guardJustPressed: false,
         chargeHeld: false,
         superDashPressed: false,
+        vanishPressed: false,
         assistPressed: false,
         transformPressed: false,
         flyTogglePressed: false,
+        targetSwitchPressed: false,
         grabPressed: false,
         tauntPressed: false,
         sprintHeld: false,
@@ -454,26 +527,40 @@ export class GamepadManager {
 
     const lbHeld = isHeld(bindings.guard);
     const rbHeld = isHeld(bindings.special);
+    const rtHeld = isHeld(bindings.charge);
     const lbJust = justPressed(bindings.guard);
     const rbJust = justPressed(bindings.special);
-    const chordUlt = (lbHeld && rbJust) || (rbHeld && lbJust);
-    const ultimatePressed = chordUlt || justPressed(bindings.ultimate);
+    const rawLight = justPressed(bindings.light);
+    const rawMedium = justPressed(bindings.medium);
+    const rawHeavy = justPressed(bindings.heavy);
+    const rawJump = justPressed(0);
 
-    const lightPressed = justPressed(bindings.light);
-    const mediumPressed = justPressed(bindings.medium);
-    const heavyPressed = justPressed(bindings.heavy);
-    const heavyHeld = isHeld(bindings.heavy);
-    const jumpPressed = justPressed(0);
-    const specialPressed = !chordUlt && rbJust;
+    // Intuitive DBZ chords: LB+RB or RT+B = Ultimate; RT+X = Spéciale 1; RT+Y = Spéciale 2; RT+A or LB+B = Z-Vanish
+    const chordUlt = (lbHeld && rbJust) || (rbHeld && lbJust) || (rtHeld && rawHeavy);
+    const chordSpec1 = rtHeld && rawLight;
+    const chordSpec2 = rtHeld && rawMedium;
+    const chordVanish = (rtHeld && rawJump) || (lbHeld && rawHeavy);
+
+    const ultimatePressed = chordUlt || justPressed(bindings.ultimate);
+    const specialPressed = !chordUlt && (rbJust || chordSpec1);
+    const special2Pressed = !chordUlt && (justPressed(bindings.special2) || chordSpec2);
+    const vanishPressed = !chordUlt && (justPressed(bindings.vanish) || chordVanish);
+
+    const lightPressed = !rtHeld && rawLight;
+    const mediumPressed = !rtHeld && rawMedium;
+    const heavyPressed = !rtHeld && !lbHeld && rawHeavy;
+    const heavyHeld = !rtHeld && isHeld(bindings.heavy);
+    const jumpPressed = !rtHeld && rawJump;
     const guardHeld = lbHeld;
     const guardJustPressed = !chordUlt && lbJust;
     const superDashPressed = justPressed(bindings.superDash);
-    const chargeHeld = isHeld(bindings.charge);
+    const chargeHeld = rtHeld && !chordSpec1 && !chordSpec2 && !chordUlt && !chordVanish;
     const assistPressed = justPressed(bindings.assist);
     const transformPressed = justPressed(bindings.transform) || justPressed(12);
     const flyTogglePressed = justPressed(bindings.flyToggle);
+    const targetSwitchPressed = justPressed(bindings.targetSwitch);
     const grabPressed = lbHeld && lightPressed;
-    const tauntPressed = justPressed(14) || justPressed(15);
+    const tauntPressed = false;
     const sprintHeld = Math.abs(moveX) > 0.88;
     const pausePressed = justPressed(9);
 
@@ -504,15 +591,18 @@ export class GamepadManager {
       heavyPressed,
       heavyHeld,
       specialPressed,
+      special2Pressed,
       ultimatePressed,
       jumpPressed,
       guardHeld,
       guardJustPressed,
       chargeHeld,
       superDashPressed,
+      vanishPressed,
       assistPressed,
       transformPressed,
       flyTogglePressed,
+      targetSwitchPressed,
       grabPressed,
       tauntPressed,
       sprintHeld,
@@ -561,15 +651,18 @@ export class GamepadManager {
 export const sharedGamepadManager = new GamepadManager();
 
 export const BINDABLE_ACTION_LIST: readonly { id: BindableAction; label: string }[] = [
-  { id: "light", label: "Combo Rapide" },
-  { id: "medium", label: "Coup Moyen / Pied" },
-  { id: "heavy", label: "Frappe Lourde" },
-  { id: "special", label: "Technique Ki" },
+  { id: "light", label: "Combo Rapide (Auto-Combo 4 coups)" },
+  { id: "medium", label: "Coup Moyen / Lanceur (Haut+K)" },
+  { id: "heavy", label: "Frappe Lourde / Brise-Garde" },
+  { id: "special", label: "Technique Spéciale 1" },
+  { id: "special2", label: "Technique Spéciale 2" },
   { id: "ultimate", label: "Technique Ultime" },
-  { id: "guard", label: "Garde / Parade" },
+  { id: "guard", label: "Garde / Parade / Déviation Ki" },
   { id: "charge", label: "Charger le Ki" },
-  { id: "superDash", label: "Super Dash / TP" },
+  { id: "superDash", label: "Super Dash / Poursuite Aérienne" },
+  { id: "vanish", label: "Z-Vanish (Téléportation dos)" },
   { id: "assist", label: "Appel Allié Z-Assist" },
-  { id: "transform", label: "Transformation / Éveil" },
-  { id: "flyToggle", label: "Vol de Ki" },
+  { id: "transform", label: "Transformation / Stade 1→3" },
+  { id: "flyToggle", label: "Vol de Ki (ou Double-Saut)" },
+  { id: "targetSwitch", label: "Changer de Cible" },
 ] as const;

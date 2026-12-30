@@ -12,7 +12,9 @@ import {
   SPRITE_CELL_SIZE,
   STANCE_STYLE_OPTIONS,
   TOP_FRAME_MAP,
+  UI_ASSETS,
   VFX_ASSETS,
+  WAVE_MOB_SPRITES,
   WEAPON_CELL_OFFSET,
   WEAPON_CELL_SIZE,
   WEAPON_FRAME_INDEX,
@@ -28,6 +30,7 @@ import type {
   CosmeticSlot,
   FighterAnimState,
   TransformationConfig,
+  WaveMobId,
   WeaponId,
 } from "./types";
 
@@ -957,6 +960,20 @@ export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighte
     );
   }
 
+  if (charging) {
+    const frontDust = VFX_ASSETS.dustChargeFront;
+    const fImg = getImage(frontDust.url);
+    if (fImg) {
+      const ff = Math.floor(time * 16) % frontDust.frames;
+      ctx.save();
+      ctx.globalAlpha = 0.62;
+      const fw = frontDust.w * scale * 0.44;
+      const fh = frontDust.h * scale * 0.44;
+      ctx.drawImage(fImg, ff * frontDust.w, 0, frontDust.w, frontDust.h, -fw / 2, -fh + 14 * scale, fw, fh);
+      ctx.restore();
+    }
+  }
+
   ctx.restore();
 }
 
@@ -1324,9 +1341,22 @@ export function drawKiBlastSprite(
   ctx.restore();
 }
 
+export type VfxKind =
+  | "hit"
+  | "explosion"
+  | "mega_explosion"
+  | "dash"
+  | "vanish"
+  | "block_ring"
+  | "electric_sparks"
+  | "dust_smoke"
+  | "dragon_fist"
+  | "ki_barrier"
+  | "wolf_claws";
+
 export function drawVfxSprite(
   ctx: CanvasRenderingContext2D,
-  kind: "hit" | "explosion" | "dash" | "vanish",
+  kind: VfxKind,
   x: number,
   y: number,
   progress: number,
@@ -1338,31 +1368,51 @@ export function drawVfxSprite(
   ctx.translate(Math.round(x), Math.round(y));
   ctx.scale(facing, 1);
 
+  const p = Math.max(0, Math.min(0.999, progress));
+  const drawStrip = (
+    fx: { url: string; frames: number; w: number; h: number },
+    sizeMul: number,
+    additive = false,
+  ) => {
+    const img = getImage(fx.url);
+    if (!img) return;
+    const f = Math.min(fx.frames - 1, Math.floor(p * fx.frames));
+    const dw = fx.w * sizeMul * scale;
+    const dh = fx.h * sizeMul * scale;
+    if (additive) ctx.globalCompositeOperation = "lighter";
+    ctx.drawImage(img, f * fx.w, 0, fx.w, fx.h, -dw / 2, -dh / 2, dw, dh);
+  };
+
   if (kind === "hit") {
-    const fx = VFX_ASSETS.hitSpark;
-    const img = getImage(fx.url);
-    if (img) {
-      const f = Math.min(fx.frames - 1, Math.floor(progress * fx.frames));
-      const dw = fx.w * 0.85 * scale;
-      const dh = fx.h * 0.85 * scale;
-      ctx.drawImage(img, f * fx.w, 0, fx.w, fx.h, -dw / 2, -dh / 2, dw, dh);
-    }
+    drawStrip(VFX_ASSETS.hitSpark, 0.88, true);
   } else if (kind === "explosion") {
-    const fx = VFX_ASSETS.explosion;
-    const img = getImage(fx.url);
-    if (img) {
-      const f = Math.min(fx.frames - 1, Math.floor(progress * fx.frames));
-      const dw = fx.w * 1.35 * scale;
-      const dh = fx.h * 1.35 * scale;
-      ctx.drawImage(img, f * fx.w, 0, fx.w, fx.h, -dw / 2, -dh / 2, dw, dh);
-    }
+    drawStrip(VFX_ASSETS.explosion, 1.35, true);
+  } else if (kind === "mega_explosion") {
+    drawStrip(VFX_ASSETS.megaExplosion, 1.45, true);
+  } else if (kind === "block_ring") {
+    drawStrip(VFX_ASSETS.blockRing, 1.3, true);
+  } else if (kind === "electric_sparks") {
+    drawStrip(VFX_ASSETS.electricSparks, 1.35, true);
+  } else if (kind === "dust_smoke") {
+    ctx.globalAlpha = Math.max(0, 1 - p * 0.85);
+    drawStrip(VFX_ASSETS.dustSmoke, 0.95, false);
+  } else if (kind === "dragon_fist") {
+    drawStrip(VFX_ASSETS.dragonFist, 2.2, true);
+  } else if (kind === "ki_barrier") {
+    ctx.globalAlpha = Math.max(0.25, 1 - p * 0.5);
+    drawStrip(VFX_ASSETS.kiBarrier, 1.45, true);
+  } else if (kind === "wolf_claws") {
+    drawStrip(VFX_ASSETS.wolfClaws, 1.35, true);
+  } else if (kind === "vanish") {
+    ctx.globalAlpha = Math.max(0, 1 - p * 0.65);
+    drawStrip(VFX_ASSETS.vanishSmoke, 1.35, false);
   } else if (kind === "dash") {
     const fx = VFX_ASSETS.dashAuraBlue;
     const img = getImage(fx.url);
     if (img) {
-      const idx = Math.min(fx.cells.length - 1, Math.floor(progress * fx.cells.length));
+      const idx = Math.min(fx.cells.length - 1, Math.floor(p * fx.cells.length));
       const cell = fx.cells[idx]!;
-      ctx.globalAlpha = Math.max(0, 1 - progress);
+      ctx.globalAlpha = Math.max(0, 1 - p);
       const dw = fx.w * 1.15 * scale;
       const dh = fx.h * 1.15 * scale;
       ctx.drawImage(
@@ -1377,29 +1427,95 @@ export function drawVfxSprite(
         dh,
       );
     }
-  } else if (kind === "vanish") {
-    const fx = VFX_ASSETS.dashAuraDark;
-    const img = getImage(fx.url);
-    if (img) {
-      const idx = Math.min(fx.cells.length - 1, Math.floor(progress * fx.cells.length));
-      const cell = fx.cells[idx]!;
-      ctx.globalAlpha = Math.max(0, 1 - progress);
-      const dw = fx.w * 1.2 * scale;
-      const dh = fx.h * 1.2 * scale;
-      ctx.drawImage(
-        img,
-        cell.c * fx.w,
-        cell.r * fx.h,
-        fx.w,
-        fx.h,
-        -dw / 2,
-        -dh / 2,
-        dw,
-        dh,
-      );
-    }
   }
 
+  ctx.restore();
+}
+
+export function drawWaveMobSprite(
+  ctx: CanvasRenderingContext2D,
+  opts: {
+    mobId: WaveMobId;
+    x: number;
+    y: number;
+    facing: 1 | -1;
+    state: FighterAnimState;
+    time: number;
+    scale?: number;
+    hitFlash?: boolean;
+    attackProgress?: number;
+  },
+): void {
+  const def = WAVE_MOB_SPRITES[opts.mobId];
+  if (!def) return;
+  const scale = opts.scale ?? 1.95;
+
+  const isAtk =
+    opts.state === "light" ||
+    opts.state === "medium" ||
+    opts.state === "heavy" ||
+    opts.state === "special" ||
+    opts.state === "ultimate";
+  const sheet =
+    opts.state === "ko"
+      ? def.dead
+      : opts.state === "hit"
+        ? def.hurt
+        : isAtk
+          ? def.atk
+          : opts.state === "walk" || opts.state === "run" || opts.state === "sprint" || opts.state === "jump" || opts.state === "fly"
+            ? def.move
+            : def.stand;
+
+  const img = getImage(sheet.url);
+  if (!img) return;
+
+  let frame = 0;
+  if (opts.state === "ko") {
+    frame = sheet.frames - 1;
+  } else if (isAtk && typeof opts.attackProgress === "number" && opts.attackProgress > 0) {
+    frame = Math.min(sheet.frames - 1, Math.floor(opts.attackProgress * sheet.frames));
+  } else {
+    frame = Math.floor(opts.time * (isAtk ? 14 : 9)) % sheet.frames;
+  }
+
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.translate(Math.round(opts.x), Math.round(opts.y));
+
+  // Ground shadow
+  ctx.fillStyle = "rgba(2, 6, 23, 0.42)";
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 22 * (scale / 2), 6 * (scale / 2), 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.scale(opts.facing, 1);
+  if (opts.hitFlash) {
+    ctx.filter = "brightness(2.6) contrast(1.4)";
+  }
+  const dw = sheet.w * scale;
+  const dh = sheet.h * scale;
+  ctx.drawImage(img, frame * sheet.w, 0, sheet.w, sheet.h, -dw / 2, -dh + 6 * scale, dw, dh);
+  ctx.restore();
+}
+
+export function drawWaveCrateSprite(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  damaged: boolean,
+  scale = 1.1,
+): void {
+  const img = getImage(UI_ASSETS.waveCrateStrip2);
+  if (!img) return;
+  const cellW = 64;
+  const cellH = 64;
+  const frame = damaged ? 1 : 0;
+  const dw = cellW * scale;
+  const dh = cellH * scale;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, frame * cellW, 0, cellW, cellH, Math.round(x - dw / 2), Math.round(y - dh + 6), dw, dh);
   ctx.restore();
 }
 

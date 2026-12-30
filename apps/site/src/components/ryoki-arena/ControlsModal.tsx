@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { dragonPixelAudio } from "@/lib/ryoki-arena/audio-engine";
 import {
   BINDABLE_ACTION_LIST,
+  KEYBOARD_CONTROL_PRESETS,
   formatGamepadButtonIndex,
   formatKeyCodeLabel,
   sharedGamepadManager,
@@ -125,6 +126,24 @@ export function ControlsModal({
           {t("controlsNoPad")}
         </div>
       )}
+
+      {/* One-Click Keyboard Presets (AZERTY / Arrows / Classic) */}
+      <div className="mb-4 grid gap-2 sm:grid-cols-3">
+        {KEYBOARD_CONTROL_PRESETS.map((preset) => (
+          <button
+            key={preset.id}
+            type="button"
+            onClick={() => {
+              dragonPixelAudio.playSfx("ui_select", { volume: 0.45 });
+              onChange({ ...bindings, keyboard: { ...preset.keyboard } });
+            }}
+            className="ra-tex-slot ra-card-interactive p-2.5 text-left"
+          >
+            <div className="text-xs font-black text-amber-300">{preset.label}</div>
+            <div className="mt-0.5 text-[10px] leading-snug text-slate-200">{preset.desc}</div>
+          </button>
+        ))}
+      </div>
 
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
