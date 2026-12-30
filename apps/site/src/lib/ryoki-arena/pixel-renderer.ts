@@ -2014,6 +2014,113 @@ export function drawGroundCrater(
 }
 
 /**
+ * Draws an anime-style horizontal speed-line cut-in bar with a real pixel portrait & bold title
+ * when unleashing Ultimates, Boss Raid Phase 2 Rage, or Wave Boss arrivals.
+ */
+export function drawAnimeCutIn(
+  ctx: CanvasRenderingContext2D,
+  opts: {
+    title: string;
+    subtitle?: string;
+    accentColor: string;
+    portraitUrl?: string;
+    viewW: number;
+    viewH: number;
+    progress: number;
+  },
+): void {
+  const t = Math.max(0, Math.min(1, opts.progress));
+  const slideIn = t < 0.16 ? t / 0.16 : t > 0.82 ? Math.max(0, (1 - t) / 0.18) : 1;
+  const barH = 92;
+  const cy = Math.round(opts.viewH * 0.25);
+  const offsetX = Math.round((1 - slideIn) * -opts.viewW * 0.45);
+
+  ctx.save();
+  ctx.globalAlpha = Math.min(0.96, slideIn * 1.1);
+
+  // Dark diagonal slash ribbon with vibrant accent borders
+  const grad = ctx.createLinearGradient(0, cy - barH / 2, opts.viewW, cy + barH / 2);
+  grad.addColorStop(0, "rgba(2, 6, 23, 0.94)");
+  grad.addColorStop(0.55, "rgba(15, 23, 42, 0.88)");
+  grad.addColorStop(1, "rgba(2, 6, 23, 0.25)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(offsetX, cy - barH / 2, opts.viewW, barH);
+
+  // Dynamic anime speed lines
+  ctx.strokeStyle = opts.accentColor;
+  ctx.globalAlpha = Math.min(0.45, slideIn * 0.45);
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 8; i++) {
+    const ly = cy - barH / 2 + 10 + i * 11;
+    const lx = ((i * 197 + t * 1400) % opts.viewW) - 120;
+    ctx.beginPath();
+    ctx.moveTo(lx, ly);
+    ctx.lineTo(lx + 180 + (i % 3) * 90, ly);
+    ctx.stroke();
+  }
+
+  ctx.globalAlpha = Math.min(0.98, slideIn * 1.1);
+  ctx.fillStyle = opts.accentColor;
+  ctx.fillRect(offsetX, cy - barH / 2, opts.viewW, 3);
+  ctx.fillRect(offsetX, cy + barH / 2 - 3, opts.viewW, 3);
+
+  let textX = offsetX + 48;
+  if (opts.portraitUrl) {
+    const pImg = getImage(opts.portraitUrl);
+    if (pImg) {
+      const box = 76;
+      const px = offsetX + 36;
+      const py = cy - box / 2;
+      ctx.fillStyle = "rgba(2, 6, 23, 0.9)";
+      ctx.fillRect(px - 2, py - 2, box + 4, box + 4);
+      ctx.drawImage(pImg, px, py, box, box);
+      ctx.strokeStyle = opts.accentColor;
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(px - 2, py - 2, box + 4, box + 4);
+      textX = px + box + 22;
+    }
+  }
+
+  ctx.font = "900 30px system-ui, -apple-system, sans-serif";
+  ctx.textAlign = "left";
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = "#020617";
+  ctx.strokeText(opts.title, textX, cy + 4);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(opts.title, textX, cy + 4);
+
+  if (opts.subtitle) {
+    ctx.font = "800 13px ui-monospace, Consolas, monospace";
+    ctx.lineWidth = 3;
+    ctx.strokeText(opts.subtitle, textX, cy + 28);
+    ctx.fillStyle = opts.accentColor;
+    ctx.fillText(opts.subtitle, textX, cy + 28);
+  }
+  ctx.restore();
+}
+
+export function drawSonicRing(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  facing: 1 | -1,
+  alpha: number,
+  scale = 1,
+): void {
+  if (alpha <= 0.02) return;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(0.75, alpha));
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.scale(facing, 1);
+  ctx.strokeStyle = "#e0f2fe";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 8 * scale, 26 * scale, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
  * Draws the real WOTU ink-splash arcade banner (0=FIGHT!, 1=YOU WIN!, 2=YOU LOSE!, 3=PERFECT!, 4=GAME SET!).
  */
 export function drawArcadeBanner(

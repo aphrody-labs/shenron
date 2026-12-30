@@ -297,8 +297,59 @@ export function AdminMapEditorTab({ maps, onMapsChange, onToast }: AdminMapEdito
 
   const selPlat = draft.platforms[selectedPlatIdx] ?? null;
 
+  // Live level-design health diagnostics (tier reachability, safe spawn & paired portals)
+  const mapHealth = (() => {
+    const nonBounceYs = [...new Set(draft.platforms.filter((p) => !p.isBounce).map((p) => p.y))].sort((a, b) => b - a);
+    let maxGap = 0;
+    for (let i = 1; i < nonBounceYs.length; i++) {
+      maxGap = Math.max(maxGap, nonBounceYs[i - 1]! - nonBounceYs[i]!);
+    }
+    const hasSafeSpawn = draft.platforms.some((p) => !p.isBounce && p.w >= 110);
+    const portalMap = new Map<number, number>();
+    for (const p of draft.platforms) {
+      if (p.isPortal) portalMap.set(p.portalGroup ?? 1, (portalMap.get(p.portalGroup ?? 1) ?? 0) + 1);
+    }
+    const portalsOk = [...portalMap.values()].every((cnt) => cnt >= 2);
+    return {
+      maxGap,
+      gapOk: maxGap <= 260,
+      hasSafeSpawn,
+      portalsOk,
+      ok: maxGap <= 260 && hasSafeSpawn && portalsOk,
+    };
+  })();
+
   return (
     <div className="ra-wotu-studio space-y-5 rounded-2xl p-4 sm:p-6">
+      {/* Live Level-Design Health Inspector */}
+      <div
+        className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-[11px] font-bold ${
+          mapHealth.ok
+            ? "border-emerald-400/55 bg-emerald-950/40 text-emerald-200"
+            : "border-amber-400/70 bg-amber-950/45 text-amber-200"
+        }`}
+      >
+        <span>
+          {mapHealth.ok ? t("adminMapHealthOk") : t("adminMapHealthWarn")}
+        </span>
+        <div className="flex flex-wrap items-center gap-2 text-[10px] font-black uppercase">
+          <span className="rounded bg-slate-950/70 px-2 py-0.5">
+            {t("mapPlatformsCount", { count: draft.platforms.length })}
+          </span>
+          <span
+            className={`rounded px-2 py-0.5 ${
+              mapHealth.gapOk ? "bg-emerald-900/70 text-emerald-200" : "bg-rose-900/80 text-rose-200"
+            }`}
+          >
+            {t("adminMapMaxGap", { gap: mapHealth.maxGap })}
+          </span>
+          {!mapHealth.portalsOk && (
+            <span className="rounded bg-rose-900/80 px-2 py-0.5 text-rose-200">
+              {t("adminMapPortalsWarn")}
+            </span>
+          )}
+        </div>
+      </div>
       {/* Header & Map Selector */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>

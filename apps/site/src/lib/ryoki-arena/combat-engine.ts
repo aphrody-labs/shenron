@@ -20,6 +20,7 @@ import {
 import { DEFAULT_CONTROL_BINDINGS, sharedGamepadManager } from "./gamepad-manager";
 import {
   drawAltitudeShadow,
+  drawAnimeCutIn,
   drawArcadeBanner,
   drawArenaBackdrop,
   drawArenaWorldPlatforms,
@@ -30,6 +31,7 @@ import {
   drawKiBlastSprite,
   drawLightningArc,
   drawPixelFighter,
+  drawSonicRing,
   drawVfxSprite,
   drawWaveCrateSprite,
   drawWaveMobSprite,
@@ -467,6 +469,16 @@ export class RyokiCombatEngine {
   private craters: Array<{ x: number; y: number; radius: number; life: number; maxLife: number }> = [];
   private debris: Array<{ x: number; y: number; vx: number; vy: number; color: string; size: number; life: number }> = [];
   private waveSpawnTelegraphs: Array<{ x: number; y: number; isBoss: boolean; life: number; maxLife: number }> = [];
+  private sonicRings: Array<{ x: number; y: number; facing: 1 | -1; life: number; maxLife: number }> = [];
+  private cutInBanner: {
+    title: string;
+    subtitle?: string;
+    accentColor: string;
+    portraitUrl?: string;
+    age: number;
+    duration: number;
+  } | null = null;
+  private dojoLastHitDmg = 0;
   private arcadeBanner: { frame: 0 | 1 | 2 | 3 | 4; age: number; duration: number } | null = null;
   private impactZoomPulse = 0;
   private transformFlashTimer = 0;
@@ -1336,6 +1348,17 @@ export class RyokiCombatEngine {
         ? `VAGUE ${wave} — ${specialWaveTitle}`
         : `VAGUE ${wave} — ${roster.length} ENNEMIS EN APPROCHE !`;
     this.worldAlertTimer = 3.6;
+    if (this.waveBossName) {
+      const bossSpec = roster.find((r) => r.isBoss);
+      this.cutInBanner = {
+        title: `BOSS : ${this.waveBossName.toUpperCase()}`,
+        subtitle: `VAGUE ${wave} · ${bossSpec?.roleLabel ?? "SURVIE WOTU"}`,
+        accentColor: "#f43f5e",
+        portraitUrl: bossSpec ? WAVE_MOB_SPRITES[bossSpec.mobId].faceUrl : undefined,
+        age: 0,
+        duration: 1.5,
+      };
+    }
     dragonPixelAudio.playSfx("wave_start", { volume: 0.7 });
     this.pushFeed(this.worldAlertBanner);
     this.emitHud();
@@ -1680,6 +1703,16 @@ export class RyokiCombatEngine {
       if (this.arcadeBanner.age >= this.arcadeBanner.duration) {
         this.arcadeBanner = null;
       }
+    }
+    if (this.cutInBanner) {
+      this.cutInBanner.age += dt;
+      if (this.cutInBanner.age >= this.cutInBanner.duration) {
+        this.cutInBanner = null;
+      }
+    }
+    if (this.sonicRings.length > 0) {
+      for (const sr of this.sonicRings) sr.life -= dt;
+      this.sonicRings = this.sonicRings.filter((sr) => sr.life > 0);
     }
     if (this.craters.length > 0) {
       for (const cr of this.craters) cr.life -= dt;
@@ -2102,7 +2135,9 @@ export class RyokiCombatEngine {
     p.vx = p.facing * 120;
     p.vy = 0;
     p.invulnTimer = 0.3;
+    p.counterWindow = 0.35;
     this.spawnAfterimage(p);
+    this.sonicRings.push({ x: p.x, y: p.y - 44, facing: p.facing, life: 0.28, maxLife: 0.28 });
     this.addVfx("vanish", p.x, p.y - 45, 0.32, 1.15, p.facing);
     this.addFloat(p.x, p.y - 110, "Z-VANISH !", "#c084fc");
     dragonPixelAudio.playSfx("teleport", { volume: 0.82 });
@@ -2365,6 +2400,7 @@ export class RyokiCombatEngine {
           p.flying = true;
           p.state = "sprint";
           p.stateTimer = 0.2;
+          this.sonicRings.push({ x: p.x, y: p.y - 44, facing: p.facing, life: 0.26, maxLife: 0.26 });
           this.addVfx("dash", p.x, p.y - 45, 0.25, 1.0, p.facing);
           dragonPixelAudio.playSfx("dash", { volume: 0.75 });
           if (padSlot >= 0) sharedGamepadManager.rumble(70, 0.25, 0.35, padSlot);
@@ -2573,6 +2609,7 @@ export class RyokiCombatEngine {
       attacker.facing * (isDragonRush ? 420 : tier === "heavy" ? 260 : tier === "medium" ? 190 : 125);
     if (isDragonRush) {
       this.spawnAfterimage(attacker);
+      this.sonicRings.push({ x: attacker.x, y: attacker.y - 44, facing: attacker.facing, life: 0.28, maxLife: 0.28 });
       this.addVfx("dash", attacker.x, attacker.y - 46, 0.24, 1.15, attacker.facing);
     }
     dragonPixelAudio.playSfx(wp ? "swoosh" : "dash", { volume: 0.45, pitchJitter: 0.1 });
@@ -2830,11 +2867,28 @@ export class RyokiCombatEngine {
     const dmg = attacker.force * 10.5 * mult * (1 + attacker.weaponMasteryLevel * 0.06);
     const col = attacker.transformed ? attacker.transformation.auraColor : attacker.appearance.kiBlastColor;
     const ult = attacker.loadout.ultimate;
+    const ultLabel =
+      ult === "dragon_fist"
+        ? "POING DU DRAGON !"
+        : ult === "super_nova"
+          ? "SUPER NOVA !"
+          : ult === "thunder_storm"
+            ? "TEMPÊTE MÉTÉORE !"
+            : "RAYON HYPER KI !";
+    this.cutInBanner = {
+      title: ultLabel,
+      subtitle: `${attacker.name.toUpperCase()} · TECHNIQUE ULTIME`,
+      accentColor: col,
+      portraitUrl: attacker.portraitUrl,
+      age: 0,
+      duration: 1.05,
+    };
 
     if (ult === "dragon_fist") {
       attacker.vx = attacker.facing * 860;
       attacker.invulnTimer = Math.max(attacker.invulnTimer, 0.55);
       this.spawnAfterimage(attacker);
+      this.sonicRings.push({ x: attacker.x, y: attacker.y - 46, facing: attacker.facing, life: 0.34, maxLife: 0.34 });
       this.addVfx("dragon_fist", attacker.x + attacker.facing * 72, attacker.y - 48, 0.62, 1.35, attacker.facing);
       this.addVfx("mega_explosion", attacker.x + attacker.facing * 96, attacker.y - 48, 0.56, 1.15, attacker.facing);
       this.addFloat(attacker.x, attacker.y - 122, "POING DU DRAGON !", "#fde047");
@@ -3011,6 +3065,9 @@ export class RyokiCombatEngine {
       }
     }
     const dmg = Math.max(1, Math.round(scaledAmount));
+    if (this.mode === "training" && attacker.isPlayer) {
+      this.dojoLastHitDmg = dmg;
+    }
     target.hp = Math.max(0, target.hp - dmg);
     target.hitFlash = 0.14;
     if (attacker.isPlayer && this.mode === "wave_survival") {
@@ -3080,6 +3137,14 @@ export class RyokiCombatEngine {
       target.ki = target.maxKi;
       target.invulnTimer = 0.8;
       this.addVfx("explosion", target.x, target.y - 50, 0.55, 1.6);
+      this.cutInBanner = {
+        title: `${target.name.toUpperCase()} — RAGE !`,
+        subtitle: "PHASE 2 ACTIVÉE · PUISSANCE MAXIMALE",
+        accentColor: "#f43f5e",
+        portraitUrl: target.portraitUrl,
+        age: 0,
+        duration: 1.35,
+      };
       this.addFloat(target.x, target.y - 125, "PHASE 2 : RAGE !", "#f43f5e");
       this.pushFeed(`${target.name} déchaîne sa Phase 2 !`);
       this.shake(12, 0.35);
@@ -4889,6 +4954,11 @@ export class RyokiCombatEngine {
       drawVfxSprite(ctx, v.kind, v.x, v.y, v.age / v.duration, v.scale, v.facing);
     }
 
+    for (const sr of this.sonicRings) {
+      const p = 1 - sr.life / sr.maxLife;
+      drawSonicRing(ctx, sr.x, sr.y, sr.facing, 1 - p, 0.8 + p * 1.15);
+    }
+
     for (const arc of this.lightningArcs) {
       drawLightningArc(ctx, arc.x1, arc.y1, arc.x2, arc.y2, arc.life / 0.22);
     }
@@ -4929,6 +4999,45 @@ export class RyokiCombatEngine {
         this.viewH,
         this.arcadeBanner.age / this.arcadeBanner.duration,
       );
+    }
+
+    // Anime horizontal speed-line Ultimate & Boss Phase Cut-In
+    if (this.cutInBanner) {
+      drawAnimeCutIn(ctx, {
+        title: this.cutInBanner.title,
+        subtitle: this.cutInBanner.subtitle,
+        accentColor: this.cutInBanner.accentColor,
+        portraitUrl: this.cutInBanner.portraitUrl,
+        viewW: this.viewW,
+        viewH: this.viewH,
+        progress: this.cutInBanner.age / this.cutInBanner.duration,
+      });
+    }
+
+    // Dojo Pro Live Combo & Damage Telemetry Box
+    if (this.mode === "training" && this.phase === "fighting") {
+      ctx.save();
+      ctx.fillStyle = "rgba(2, 6, 23, 0.78)";
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.75)";
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(14, 14, 218, 76);
+      ctx.strokeRect(14, 14, 218, 76);
+      ctx.font = "900 11px ui-monospace, Consolas, monospace";
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillText("DOJO PRO · TÉLÉMÉTRIE", 24, 32);
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillText(`DERNIER COUP : ${this.dojoLastHitDmg} DMG`, 24, 50);
+      ctx.fillStyle = "#fde047";
+      ctx.fillText(
+        `COMBO : ${this.player.comboCount} HITS (${this.player.comboDamage} DMG)`,
+        24,
+        66,
+      );
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "700 10px ui-monospace, Consolas, monospace";
+      ctx.fillText("[BACKSPACE] RESET POSITIONS", 24, 82);
+      ctx.restore();
     }
 
     // Low-HP crimson edge vignette (< 20% HP, respects impactFlashEnabled preference)

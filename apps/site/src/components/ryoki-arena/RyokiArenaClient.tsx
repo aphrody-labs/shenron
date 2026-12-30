@@ -2569,6 +2569,30 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
 
                   {hud.phase !== "paused" && (
                     <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-[11px] font-bold">
+                      {hud.phase === "victory" && (() => {
+                        const hpPct = Math.round((hud.player.hp / Math.max(1, hud.player.maxHp)) * 100);
+                        const rank =
+                          hpPct >= 75 && (hud.maxCombo >= 5 || hud.perfectParries >= 2)
+                            ? "S"
+                            : hpPct >= 50 || hud.maxCombo >= 4
+                              ? "A"
+                              : hpPct >= 25
+                                ? "B"
+                                : "C";
+                        const rankStyle =
+                          rank === "S"
+                            ? "border-amber-300 bg-amber-500/25 text-amber-200"
+                            : rank === "A"
+                              ? "border-sky-300 bg-sky-500/25 text-sky-200"
+                              : rank === "B"
+                                ? "border-emerald-300 bg-emerald-500/25 text-emerald-200"
+                                : "border-slate-400 bg-slate-800 text-slate-200";
+                        return (
+                          <span className={`rounded-lg border-2 px-3 py-1 text-xs font-black uppercase tracking-wider shadow ${rankStyle}`}>
+                            {t("hudSummaryRank", { rank })}
+                          </span>
+                        );
+                      })()}
                       {hud.waveState?.medalLabel && typeof hud.waveState.medalFrame === "number" && (
                         <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-950/75 px-2.5 py-1 text-amber-200">
                           <span
