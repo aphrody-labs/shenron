@@ -132,8 +132,6 @@ export function preloadDragonPixelAssets(map?: ArenaMapDef): void {
   ];
   const essentialLayers: SpriteLayerKey[] = [
     "body",
-    "body2",
-    "body3",
     "face",
     "pup",
     "hair",
@@ -168,6 +166,21 @@ export function preloadDragonPixelAssets(map?: ArenaMapDef): void {
   }
 }
 
+export function preloadWaveMobAssets(): void {
+  if (typeof window === "undefined") return;
+  for (const mob of Object.values(WAVE_MOB_SPRITES)) {
+    getImage(mob.faceUrl);
+    getImage(mob.stand.url);
+    getImage(mob.move.url);
+    getImage(mob.atk.url);
+    getImage(mob.hurt.url);
+    getImage(mob.dead.url);
+  }
+  getImage(UI_ASSETS.waveCrateStrip2);
+  getImage(UI_ASSETS.waveUpgradesStrip8);
+  getImage(UI_ASSETS.waveSkipStrip8);
+}
+
 function getTintedCell(
   url: string,
   cellIndex: number,
@@ -185,7 +198,12 @@ function getTintedCell(
   const boostKey = luminanceBoost > 1.01 ? `|b${luminanceBoost.toFixed(2)}` : "";
   const key = `${url}|${safeIdx}|${cellW}x${cellH}|${whiteFlash ? "FLASH" : (tintHex ?? "raw")}${boostKey}`;
   const cached = tintedCellCache.get(key);
-  if (cached) return cached;
+  if (cached) {
+    // True LRU promotion on cache hit
+    tintedCellCache.delete(key);
+    tintedCellCache.set(key, cached);
+    return cached;
+  }
 
   if (tintedCellCache.size >= MAX_TINT_CACHE) {
     const firstKey = tintedCellCache.keys().next().value;
@@ -381,13 +399,18 @@ export function drawArenaBackdrop(
       ctx.fill();
     }
     ctx.restore();
-  } else if (map.id === "lava_cave") {
+  } else if (map.id === "lava_cave" || map.id === "burning_lakecity") {
     const heat = ctx.createLinearGradient(0, viewH * 0.55, 0, viewH);
     heat.addColorStop(0, "rgba(249, 115, 22, 0)");
-    heat.addColorStop(1, `rgba(234, 88, 12, ${0.22 + Math.sin(time * 3.5) * 0.06})`);
+    heat.addColorStop(1, `rgba(234, 88, 12, ${0.24 + Math.sin(time * 3.5) * 0.06})`);
     ctx.fillStyle = heat;
     ctx.fillRect(0, viewH * 0.55, viewW, viewH * 0.45);
-  } else if (map.id === "namek_violet" || map.id === "dojo_celeste" || map.id === "space_arena") {
+  } else if (
+    map.id === "namek_violet" ||
+    map.id === "dojo_celeste" ||
+    map.id === "space_arena" ||
+    map.id === "afterlife_realm"
+  ) {
     const auraSky = ctx.createRadialGradient(
       viewW * 0.5 + parallaxX * 0.4,
       110,
@@ -396,7 +419,7 @@ export function drawArenaBackdrop(
       110,
       380,
     );
-    auraSky.addColorStop(0, "rgba(192, 132, 252, 0.18)");
+    auraSky.addColorStop(0, map.id === "afterlife_realm" ? "rgba(250, 204, 21, 0.2)" : "rgba(192, 132, 252, 0.18)");
     auraSky.addColorStop(1, "rgba(192, 132, 252, 0)");
     ctx.fillStyle = auraSky;
     ctx.fillRect(0, 0, viewW, viewH * 0.7);
@@ -407,16 +430,16 @@ export function drawArenaBackdrop(
   const particleCount = 28;
   for (let i = 0; i < particleCount; i++) {
     const seed = i * 137.5;
-    if (map.id === "lava_cave") {
+    if (map.id === "lava_cave" || map.id === "burning_lakecity") {
       const px = (((seed * 19 + Math.sin(time * 1.4 + i) * 32) % viewW) + viewW) % viewW;
       const py = viewH - (((time * (38 + (i % 5) * 14) + seed * 7) % (viewH - 40)) + 20);
-      ctx.globalAlpha = 0.45 + Math.sin(time * 6 + i) * 0.35;
+      ctx.globalAlpha = 0.48 + Math.sin(time * 6 + i) * 0.35;
       ctx.fillStyle = i % 2 === 0 ? "#fde047" : "#fb923c";
       ctx.fillRect(Math.round(px), Math.round(py), 4, 4);
-    } else if (map.id === "snow_peak") {
+    } else if (map.id === "snow_peak" || map.id === "antarctica_glacier") {
       const px = (((seed * 23 + time * (24 + (i % 4) * 9)) % viewW) + viewW) % viewW;
       const py = (((time * (42 + (i % 5) * 11) + seed * 11) % viewH) + viewH) % viewH;
-      ctx.globalAlpha = 0.65;
+      ctx.globalAlpha = 0.68;
       ctx.fillStyle = "#f0f9ff";
       const sz = i % 3 === 0 ? 5 : 3;
       ctx.fillRect(Math.round(px), Math.round(py), sz, sz);
@@ -426,14 +449,27 @@ export function drawArenaBackdrop(
       ctx.globalAlpha = 0.42;
       ctx.fillStyle = "#fde68a";
       ctx.fillRect(Math.round(px), Math.round(py), 7, 2);
-    } else if (map.id === "bamboo_forest" || map.id === "dojo_celeste") {
+    } else if (map.id === "bamboo_forest" || map.id === "dojo_celeste" || map.id === "imperial_palace") {
       const px = (((seed * 29 + time * (32 + (i % 4) * 10)) % viewW) + viewW) % viewW;
       const py =
         (((time * (22 + (i % 4) * 8) + seed * 9 + Math.sin(time * 2 + i) * 18) % viewH) + viewH) %
         viewH;
-      ctx.globalAlpha = 0.55;
-      ctx.fillStyle = map.id === "bamboo_forest" ? "#86efac" : "#f9a8d4";
+      ctx.globalAlpha = 0.58;
+      ctx.fillStyle =
+        map.id === "bamboo_forest"
+          ? "#86efac"
+          : map.id === "imperial_palace"
+            ? "#fde047"
+            : "#f9a8d4";
       ctx.fillRect(Math.round(px), Math.round(py), 6, 3);
+    } else if (map.id === "afterlife_realm") {
+      const px = (((seed * 27 + Math.sin(time * 0.7 + i) * 40) % viewW) + viewW) % viewW;
+      const py = viewH - (((time * (18 + (i % 4) * 6) + seed * 9) % (viewH - 40)) + 20);
+      ctx.globalAlpha = 0.45 + Math.sin(time * 3 + i) * 0.25;
+      ctx.fillStyle = i % 2 === 0 ? "#fde047" : "#a855f7";
+      ctx.beginPath();
+      ctx.arc(Math.round(px), Math.round(py), 3.5, 0, Math.PI * 2);
+      ctx.fill();
     } else {
       const px = (((seed * 27 + Math.sin(time * 0.9 + i) * 44) % viewW) + viewW) % viewW;
       const py = ((seed * 13 + Math.cos(time * 0.8 + i * 1.3) * 34) % (viewH - 120)) + 40;
@@ -1490,12 +1526,76 @@ export function drawWaveMobSprite(
   ctx.fill();
 
   ctx.scale(opts.facing, 1);
-  if (opts.hitFlash) {
-    ctx.filter = "brightness(2.6) contrast(1.4)";
-  }
   const dw = sheet.w * scale;
   const dh = sheet.h * scale;
-  ctx.drawImage(img, frame * sheet.w, 0, sheet.w, sheet.h, -dw / 2, -dh + 6 * scale, dw, dh);
+  if (opts.hitFlash) {
+    // Cached white-flash offscreen sprite instead of slow ctx.filter
+    const flashCell = getTintedCell(sheet.url, frame, sheet.w, sheet.h, null, true);
+    if (flashCell) {
+      ctx.drawImage(flashCell, -dw / 2, -dh + 6 * scale, dw, dh);
+    } else {
+      ctx.drawImage(img, frame * sheet.w, 0, sheet.w, sheet.h, -dw / 2, -dh + 6 * scale, dw, dh);
+    }
+  } else {
+    ctx.drawImage(img, frame * sheet.w, 0, sheet.w, sheet.h, -dw / 2, -dh + 6 * scale, dw, dh);
+  }
+  ctx.restore();
+}
+
+export function drawFighterIndicators(
+  ctx: CanvasRenderingContext2D,
+  opts: {
+    x: number;
+    y: number;
+    time: number;
+    isLockedTarget?: boolean;
+    parryActive?: boolean;
+    heavyChargePct?: number;
+    superArmor?: boolean;
+    lightningField?: boolean;
+  },
+): void {
+  const rx = Math.round(opts.x);
+  const ry = Math.round(opts.y);
+  ctx.save();
+  if (opts.isLockedTarget) {
+    const pulse = 1 + Math.sin(opts.time * 9) * 0.12;
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(rx, ry + 2, 26 * pulse, 8 * pulse, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  if (opts.superArmor) {
+    ctx.strokeStyle = `rgba(244, 63, 94, ${0.45 + Math.sin(opts.time * 8) * 0.25})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(rx, ry - 40, 32, 42, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  if (opts.parryActive) {
+    ctx.strokeStyle = "#4ade80";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(rx, ry - 44, 34, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  if (opts.heavyChargePct && opts.heavyChargePct > 0.2) {
+    const pct = Math.min(1, opts.heavyChargePct);
+    ctx.strokeStyle = pct >= 1 ? "#fde047" : "#fb923c";
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(rx, ry - 44, 28, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+    ctx.stroke();
+  }
+  if (opts.lightningField) {
+    ctx.strokeStyle = "rgba(250, 204, 21, 0.55)";
+    ctx.lineWidth = 1.5;
+    const angle = opts.time * 5;
+    ctx.beginPath();
+    ctx.arc(rx + Math.cos(angle) * 28, ry - 42 + Math.sin(angle) * 18, 4, 0, Math.PI * 2);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 

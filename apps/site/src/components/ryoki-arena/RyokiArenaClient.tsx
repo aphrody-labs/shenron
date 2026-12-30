@@ -175,8 +175,8 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
   const [gamepadSnap, setGamepadSnap] = useState<GamepadSnapshot>(() =>
     sharedGamepadManager.getSnapshot(),
   );
-  const [muted, setMuted] = useState(false);
-  const [bgmMuted, setBgmMuted] = useState(false);
+  const [muted, setMuted] = useState(() => dragonPixelAudio.isMuted());
+  const [bgmMuted, setBgmMuted] = useState(() => dragonPixelAudio.isBgmMuted());
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const arenaContainerRef = useRef<HTMLDivElement | null>(null);
@@ -2176,7 +2176,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                     <img
                       src={hud.opponent.portraitUrl}
                       alt={hud.opponent.name}
-                      className="ra-pixel-canvas h-14 w-14 shrink-0 rounded-lg border-2 border-rose-400 object-cover"
+                      className="ra-pixel-canvas h-14 w-14 shrink-0 rounded-lg border-2 border-rose-400 object-cover object-top"
                     />
                   )}
                   <div className="min-w-0 flex-1">
@@ -2285,7 +2285,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
           {/* Main 1280x720 Canvas */}
           <div
             ref={arenaContainerRef}
-            className="relative overflow-hidden rounded-2xl border-4 border-amber-400 bg-slate-950 shadow-2xl"
+            className="ra-arena-viewport relative overflow-hidden rounded-2xl border-4 border-amber-400 bg-slate-950 shadow-2xl"
           >
             <canvas
               ref={canvasRef}

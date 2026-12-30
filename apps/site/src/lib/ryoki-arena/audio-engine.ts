@@ -17,6 +17,46 @@ class DragonPixelAudioManager {
   private voiceVolume = 0.65;
   private voiceTone: VoiceTone = "normal";
   private lastPlayedAt = new Map<SfxKey, number>();
+  private activeSfxCount = 0;
+  private duckTimeoutId: number | null = null;
+  private fadeTimerId: number | null = null;
+
+  constructor() {
+    if (typeof window !== "undefined") {
+      try {
+        const raw = window.localStorage.getItem("dragon_pixel_audio_v1");
+        if (raw) {
+          const parsed = JSON.parse(raw) as { muted?: boolean; bgmMuted?: boolean };
+          if (typeof parsed.muted === "boolean") this.muted = parsed.muted;
+          if (typeof parsed.bgmMuted === "boolean") this.bgmMuted = parsed.bgmMuted;
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }
+
+  private persistFlags(): void {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(
+        "dragon_pixel_audio_v1",
+        JSON.stringify({ muted: this.muted, bgmMuted: this.bgmMuted }),
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  private duckBgm(durationMs = 850): void {
+    if (!this.bgmEl || this.muted || this.bgmMuted) return;
+    this.bgmEl.volume = Math.max(0.02, this.bgmVolume * 0.42);
+    if (this.duckTimeoutId !== null) window.clearTimeout(this.duckTimeoutId);
+    this.duckTimeoutId = window.setTimeout(() => {
+      if (this.bgmEl) this.bgmEl.volume = this.bgmVolume;
+      this.duckTimeoutId = null;
+    }, durationMs);
+  }
 
   public setMixer(opts: {
     musicVolume?: number;
@@ -87,6 +127,7 @@ class DragonPixelAudioManager {
     if (this.bgmEl) {
       this.bgmEl.muted = this.muted || this.bgmMuted;
     }
+    this.persistFlags();
     return this.muted;
   }
 
@@ -98,6 +139,7 @@ class DragonPixelAudioManager {
         void this.bgmEl.play().catch(() => undefined);
       }
     }
+    this.persistFlags();
     return this.bgmMuted;
   }
 
@@ -152,6 +194,7 @@ class DragonPixelAudioManager {
       "ui_select",
       "buy",
       "level_up",
+      "wave_clear",
     ];
     for (const k of keys) void this.loadBuffer(k);
   }
@@ -204,8 +247,12 @@ class DragonPixelAudioManager {
     const ctx = this.ensureContext();
     if (!ctx) return;
 
+    if (key === "ko" || key === "wave_clear" || key === "transform" || key === "level_up") {
+      this.duckBgm(key === "ko" ? 1100 : 850);
+    }
+
     const playBuf = (buf: AudioBuffer | null) => {
-      if (!buf || this.muted) return;
+      if (!buf || this.muted || this.activeSfxCount >= 10) return;
       try {
         const src = ctx.createBufferSource();
         src.buffer = buf;
@@ -221,6 +268,10 @@ class DragonPixelAudioManager {
         gain.gain.value = Math.max(0, Math.min(1, (opts?.volume ?? 1) * this.sfxVolume));
         src.connect(gain);
         gain.connect(ctx.destination);
+        this.activeSfxCount += 1;
+        src.onended = () => {
+          this.activeSfxCount = Math.max(0, this.activeSfxCount - 1);
+        };
         src.start(0);
       } catch {
         // ignore
@@ -245,16 +296,39 @@ class DragonPixelAudioManager {
     this.currentBgm = key;
     const el = new Audio(BGM_URLS[key]);
     el.loop = true;
-    el.volume = this.bgmVolume;
+    el.volume = 0.02;
     el.muted = this.muted || this.bgmMuted;
     this.bgmEl = el;
     if (!this.muted && !this.bgmMuted) {
       void el.play().catch(() => undefined);
     }
+    if (this.fadeTimerId !== null) window.clearInterval(this.fadeTimerId);
+    const targetVol = this.bgmVolume;
+    let step = 0;
+    this.fadeTimerId = window.setInterval(() => {
+      step += 1;
+      if (!this.bgmEl || this.bgmEl !== el || step >= 8) {
+        if (this.bgmEl === el) el.volume = this.bgmVolume;
+        if (this.fadeTimerId !== null) {
+          window.clearInterval(this.fadeTimerId);
+          this.fadeTimerId = null;
+        }
+        return;
+      }
+      el.volume = Math.min(this.bgmVolume, Math.max(0.02, (targetVol * step) / 8));
+    }, 40);
   }
 
   public stopBgm(): void {
     this.setChargeLoop(false);
+    if (this.fadeTimerId !== null) {
+      window.clearInterval(this.fadeTimerId);
+      this.fadeTimerId = null;
+    }
+    if (this.duckTimeoutId !== null) {
+      window.clearTimeout(this.duckTimeoutId);
+      this.duckTimeoutId = null;
+    }
     if (this.bgmEl) {
       try {
         this.bgmEl.pause();

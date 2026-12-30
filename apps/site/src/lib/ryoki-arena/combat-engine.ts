@@ -21,12 +21,14 @@ import { DEFAULT_CONTROL_BINDINGS, sharedGamepadManager } from "./gamepad-manage
 import {
   drawArenaBackdrop,
   drawArenaWorldPlatforms,
+  drawFighterIndicators,
   drawKiBlastSprite,
   drawPixelFighter,
   drawVfxSprite,
   drawWaveCrateSprite,
   drawWaveMobSprite,
   preloadDragonPixelAssets,
+  preloadWaveMobAssets,
   resolveRuntimePlatform,
   type VfxKind,
 } from "./pixel-renderer";
@@ -503,6 +505,7 @@ export class RyokiCombatEngine {
   private waveLightningTimer = 2.5;
   private waveCrates: Array<{ id: number; x: number; y: number; hp: number }> = [];
   private nextCrateId = 1;
+  private slowMoTimer = 0;
 
   constructor(opts: {
     map: ArenaMapDef;
@@ -608,6 +611,7 @@ export class RyokiCombatEngine {
     this.assistDef = ASSIST_BY_ID.get(resolvedLoadout.assistId) ?? ASSIST_BY_ID.get("neff")!;
 
     preloadDragonPixelAssets(opts.map);
+    if (opts.mode === "wave_survival") preloadWaveMobAssets();
     dragonPixelAudio.preloadCombatSfx();
     dragonPixelAudio.playBgm(opts.mode === "wave_survival" ? "waves" : opts.map.bgmKey);
     sharedGamepadManager.attach();
@@ -1482,7 +1486,15 @@ export class RyokiCombatEngine {
   }
 
   private addFloat(x: number, y: number, text: string, color: string): void {
-    this.floats.push({ x, y, vy: -52, text, color, life: 0.95 });
+    // Anti-overlap vertical stacking for crisp readability during fast combos
+    let adjustedY = y;
+    for (const existing of this.floats) {
+      if (Math.abs(existing.x - x) < 75 && Math.abs(existing.y - adjustedY) < 22) {
+        adjustedY -= 22;
+      }
+    }
+    this.floats.push({ x, y: adjustedY, vy: -52, text, color, life: 0.95 });
+    if (this.floats.length > 26) this.floats.shift();
   }
 
   private shake(mag: number, duration: number): void {
@@ -1534,6 +1546,11 @@ export class RyokiCombatEngine {
     if (this.hitstopTimer > 0) {
       this.hitstopTimer = Math.max(0, this.hitstopTimer - dt);
       return;
+    }
+
+    if (this.slowMoTimer > 0) {
+      this.slowMoTimer = Math.max(0, this.slowMoTimer - dt);
+      dt *= 0.32;
     }
 
     if (this.phase === "ready") {
@@ -2786,7 +2803,10 @@ export class RyokiCombatEngine {
   private handleKo(attacker: FighterEntity, victim: FighterEntity): void {
     victim.alive = false;
     victim.state = "ko";
-    this.addVfx("explosion", victim.x, victim.y - 45, 0.55, 1.5);
+    if (victim.isBoss || this.mode === "pvp" || this.mode === "tournament") {
+      this.slowMoTimer = 0.28;
+    }
+    this.addVfx("mega_explosion", victim.x, victim.y - 45, 0.55, 1.4);
     this.shake(12, 0.35);
     dragonPixelAudio.playSfx("ko", { volume: 0.9 });
     sharedGamepadManager.rumble(420, 0.8, 1.0, 0);
@@ -4197,7 +4217,16 @@ export class RyokiCombatEngine {
           statusEffect: bot.statusEffect,
         });
       }
-      if (!bot.inStealth) this.drawOverheadBar(ctx, bot);
+      if (bot.alive && !bot.inStealth) {
+        this.drawOverheadBar(ctx, bot);
+        drawFighterIndicators(ctx, {
+          x: bot.x,
+          y: bot.y,
+          time: this.elapsed,
+          isLockedTarget: this.lockedTargetId === bot.id,
+          superArmor: Boolean(bot.superArmor),
+        });
+      }
       if (this.mode === "training" && this.preferences.showDojoHitboxes) {
         ctx.save();
         ctx.strokeStyle = "#22c55e";
@@ -4242,6 +4271,17 @@ export class RyokiCombatEngine {
       }
       ctx.restore();
     }
+    if (this.player.alive) {
+      drawFighterIndicators(ctx, {
+        x: this.player.x,
+        y: this.player.y,
+        time: this.elapsed,
+        parryActive: this.player.state === "guard" && this.player.parryWindow > 0,
+        heavyChargePct: this.player.heavyChargeTime > 0.12 ? this.player.heavyChargeTime / 0.38 : 0,
+        lightningField:
+          this.mode === "wave_survival" && this.getWaveMods().lightningPulseLevel > 0,
+      });
+    }
     if (this.mode === "local_2p" || this.mode === "battle_royale") {
       this.drawOverheadBar(ctx, this.player);
     }
@@ -4255,9 +4295,12 @@ export class RyokiCombatEngine {
     }
 
     for (const fl of this.floats) {
+      const isCritText = fl.text.startsWith("CRIT");
       ctx.save();
       ctx.globalAlpha = Math.min(1, fl.life * 1.6);
-      ctx.font = "900 18px ui-monospace, Consolas, monospace";
+      ctx.font = isCritText
+        ? "900 22px ui-monospace, Consolas, monospace"
+        : "900 17px ui-monospace, Consolas, monospace";
       ctx.textAlign = "center";
       ctx.lineWidth = 4;
       ctx.strokeStyle = "#020617";
@@ -4268,6 +4311,46 @@ export class RyokiCombatEngine {
     }
 
     ctx.restore(); // end world transform
+
+    // Low-HP crimson edge vignette (< 20% HP, respects impactFlashEnabled preference)
+    if (
+      this.player.alive &&
+      this.player.hp / Math.max(1, this.player.maxHp) < 0.2 &&
+      this.preferences.impactFlashEnabled
+    ) {
+      const pulse = 0.14 + Math.sin(this.elapsed * 7) * 0.06;
+      const vig = ctx.createRadialGradient(
+        this.viewW * 0.5,
+        this.viewH * 0.5,
+        this.viewW * 0.3,
+        this.viewW * 0.5,
+        this.viewH * 0.5,
+        this.viewW * 0.65,
+      );
+      vig.addColorStop(0, "rgba(220, 38, 38, 0)");
+      vig.addColorStop(1, `rgba(220, 38, 38, ${pulse})`);
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, this.viewW, this.viewH);
+    }
+
+    // Arena intro title ribbon during ready phase
+    if (this.phase === "ready") {
+      ctx.save();
+      ctx.font = "900 15px ui-monospace, Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(2, 6, 23, 0.72)";
+      ctx.fillRect(this.viewW * 0.5 - 220, 22, 440, 32);
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.85)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(this.viewW * 0.5 - 220, 22, 440, 32);
+      ctx.fillStyle = "#fde047";
+      ctx.fillText(
+        `${this.map.name.toUpperCase()} · ${this.map.width}×${this.map.height}`,
+        this.viewW * 0.5,
+        43,
+      );
+      ctx.restore();
+    }
 
     // #94 Off-screen Directional Target Arrows for large 3000px+ maps
     for (const b of this.bots) {
@@ -4319,6 +4402,11 @@ export class RyokiCombatEngine {
       ctx.lineWidth = 1;
       ctx.strokeRect(mx + camX * sx, my + camY * sy, this.viewW * sx, this.viewH * sy);
 
+      // Supply Crates on Mini-Map
+      for (const cr of this.waveCrates) {
+        ctx.fillStyle = "#4ade80";
+        ctx.fillRect(mx + cr.x * sx - 2, my + (cr.y - 16) * sy - 2, 5, 5);
+      }
       // Bots & Bosses
       for (const b of this.bots) {
         if (!b.alive) continue;

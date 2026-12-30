@@ -1582,7 +1582,7 @@ const BASE_ARENA_MAPS: readonly ArenaMapDef[] = [
     accentColor: "#22d3ee",
     bgAssetUrl: MAP_ASSET_URLS.space_arena!.bg,
     tileAssetUrl: MAP_ASSET_URLS.space_arena!.tile,
-    bgmKey: "battle_3",
+    bgmKey: "space",
     platforms: [
       { x: 100, y: 1090, w: 660, h: 80, hasCrystals: "blue", isPortal: true, portalGroup: 1 },
       { x: 960, y: 1060, w: 620, h: 85, hasCrystals: "purple", isTrap: true },
@@ -1695,7 +1695,7 @@ const BASE_ARENA_MAPS: readonly ArenaMapDef[] = [
     accentColor: "#fde047",
     bgAssetUrl: MAP_ASSET_URLS.martial_temple!.bg,
     tileAssetUrl: MAP_ASSET_URLS.martial_temple!.tile,
-    bgmKey: "battle_1",
+    bgmKey: "china",
     platforms: [
       { x: 0, y: 1040, w: 2920, h: 120 },
       { x: 140, y: 920, w: 320, h: 120 },
