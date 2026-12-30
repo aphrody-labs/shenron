@@ -166,6 +166,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
   const [rematchNonce, setRematchNonce] = useState(0);
   const [lastMatchZeniDelta, setLastMatchZeniDelta] = useState<number | null>(null);
   const [hubPadIdx, setHubPadIdx] = useState<number>(0);
+  const [wavePadIdx, setWavePadIdx] = useState<number>(0);
   const [bindings, setBindings] = useState<ControlBindings>(DEFAULT_CONTROL_BINDINGS);
   const [hud, setHud] = useState<CombatHudSnapshot | null>(null);
   const [leaderboard, setLeaderboard] = useState<LeaderboardRow[]>([]);
@@ -394,10 +395,11 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
     return subscribeAssetLoad(paint);
   }, [screen, hud?.player.transformed, hud?.player.weapon, hud?.player.appearance]);
 
-  // Keyboard 1/2/3 + R shortcuts during WOTU Wave Upgrade Selection
+  // Keyboard 1/2/3 + R & Gamepad D-Pad + A/B shortcuts during WOTU Wave Upgrade Selection
   useEffect(() => {
     const choices = hud?.waveState?.pendingChoices;
     if (screen !== "fight" || !choices || choices.length === 0) return;
+    setWavePadIdx(0);
     const onKey = (e: KeyboardEvent) => {
       if (e.code === "Digit1" || e.code === "Numpad1") {
         e.preventDefault();
@@ -414,7 +416,29 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    const padId = window.setInterval(() => {
+      if (!sharedGamepadManager.getSnapshot().connected) return;
+      const nav = sharedGamepadManager.pollMenuNav();
+      if (nav.left) {
+        dragonPixelAudio.playSfx("ui_select", { volume: 0.35 });
+        setWavePadIdx((idx) => (idx - 1 + choices.length) % choices.length);
+      } else if (nav.right) {
+        dragonPixelAudio.playSfx("ui_select", { volume: 0.35 });
+        setWavePadIdx((idx) => (idx + 1) % choices.length);
+      } else if (nav.confirm) {
+        setWavePadIdx((cur) => {
+          const picked = choices[cur] ?? choices[0];
+          if (picked) engineRef.current?.pickWaveUpgrade(picked.id);
+          return cur;
+        });
+      } else if (nav.cancel) {
+        engineRef.current?.rerollWaveUpgrades();
+      }
+    }, 95);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.clearInterval(padId);
+    };
   }, [screen, hud?.waveState?.pendingChoices]);
 
   // Live server presence heartbeat when inside a 24/7 Battle Royale server map
@@ -2217,6 +2241,38 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                 </div>
               </div>
 
+              {/* Dedicated Wave Boss Health Bar (Kashiw / Zakius) */}
+              {hud.waveState?.bossHp !== undefined && hud.waveState.bossMaxHp && (
+                <div className="ra-boss-bar flex items-center gap-3 rounded-xl px-3.5 py-2">
+                  {hud.waveState.bossPortraitUrl && (
+                    <img
+                      src={hud.waveState.bossPortraitUrl}
+                      alt={hud.waveState.bossName ?? ""}
+                      className="ra-pixel-canvas h-12 w-12 shrink-0 rounded-lg border-2 border-amber-300 object-cover object-top"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-black uppercase">
+                      <span className="flex items-center gap-2 text-amber-300">
+                        <Skull className="h-4 w-4 text-rose-400" />
+                        {hud.waveState.bossName}
+                      </span>
+                      <span className="text-rose-200">
+                        {`${hud.waveState.bossHp}/${hud.waveState.bossMaxHp}`}
+                      </span>
+                    </div>
+                    <div className="ra-bar-glass mt-1 h-3 rounded bg-slate-900">
+                      <div
+                        className="h-full bg-gradient-to-r from-purple-600 via-rose-500 to-amber-400 transition-all duration-150"
+                        style={{
+                          width: `${Math.max(0, Math.min(100, (hud.waveState.bossHp / hud.waveState.bossMaxHp) * 100))}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Dedicated World Boss Health Bar when active in 24/7 Battle Royale */}
               {hud.worldBoss && (
                 <div className="ra-boss-bar flex items-center gap-3 rounded-xl px-3.5 py-2">
@@ -2254,33 +2310,50 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
             </div>
           )}
 
-          {/* Active Wave Survival Roguelite Upgrades Bar */}
-          {hud?.waveState && hud.waveState.activeUpgrades.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-amber-400/50 bg-slate-950/90 px-3 py-1.5">
-              <span className="text-[10px] font-black uppercase text-amber-300">
-                {t("waveActivePowersLabel")}
-              </span>
-              {hud.waveState.activeUpgrades.map((up) => (
-                <div
-                  key={up.id}
-                  title={up.name}
-                  className="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] font-black text-white"
-                >
-                  <span
-                    className="ra-pixel-canvas inline-block h-5 w-5 shrink-0"
+          {/* Active Wave Survival Roguelite Upgrades & Synergies Bar */}
+          {hud?.waveState &&
+            (hud.waveState.activeUpgrades.length > 0 ||
+              (hud.waveState.activeSynergies && hud.waveState.activeSynergies.length > 0)) && (
+              <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-amber-400/50 bg-slate-950/90 px-3 py-1.5">
+                <span className="text-[10px] font-black uppercase text-amber-300">
+                  {t("waveActivePowersLabel")}
+                </span>
+                {hud.waveState.activeSynergies?.map((syn) => (
+                  <div
+                    key={syn.id}
+                    title={syn.desc}
+                    className="flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10px] font-black uppercase"
                     style={{
-                      backgroundImage: `url("${UI_ASSETS.waveUpgradesStrip8}")`,
-                      backgroundSize: "160px 20px",
-                      backgroundPosition: `-${up.iconFrame * 20}px 0px`,
-                      backgroundRepeat: "no-repeat",
+                      borderColor: syn.accentColor,
+                      backgroundColor: `${syn.accentColor}26`,
+                      color: syn.accentColor,
                     }}
-                  />
-                  <span>{up.name}</span>
-                  <span className="rounded bg-amber-500/20 px-1 text-amber-300">{up.stacks}</span>
-                </div>
-              ))}
-            </div>
-          )}
+                  >
+                    <Sparkles className="h-3 w-3" />
+                    <span>{syn.name}</span>
+                  </div>
+                ))}
+                {hud.waveState.activeUpgrades.map((up) => (
+                  <div
+                    key={up.id}
+                    title={up.name}
+                    className="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] font-black text-white"
+                  >
+                    <span
+                      className="ra-pixel-canvas inline-block h-5 w-5 shrink-0 overflow-hidden"
+                      style={{
+                        backgroundImage: `url("${UI_ASSETS.waveUpgradesStrip8}")`,
+                        backgroundSize: "160px 20px",
+                        backgroundPosition: `-${up.iconFrame * 20}px 0px`,
+                        backgroundRepeat: "no-repeat",
+                      }}
+                    />
+                    <span>{up.name}</span>
+                    <span className="rounded bg-amber-500/20 px-1 text-amber-300">{up.stacks}</span>
+                  </div>
+                ))}
+              </div>
+            )}
 
           {/* Main 1280x720 Canvas */}
           <div
@@ -2324,13 +2397,34 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                     </button>
                   </div>
 
+                  {hud.waveState.runStats && (
+                    <div className="flex flex-wrap gap-2 rounded-lg border border-slate-700/80 bg-slate-950/85 px-3 py-1.5 text-[10px] font-black">
+                      <span className="text-orange-300">
+                        {t("waveRunStatMelee", { pct: hud.waveState.runStats.meleePct })}
+                      </span>
+                      <span className="text-sky-300">
+                        {t("waveRunStatKi", { pct: hud.waveState.runStats.kiPct })}
+                      </span>
+                      <span className="text-cyan-300">
+                        {t("waveRunStatSpeed", { pct: hud.waveState.runStats.speedPct })}
+                      </span>
+                      {hud.waveState.runStats.lifestealPct > 0 && (
+                        <span className="text-rose-300">
+                          {t("waveRunStatVamp", { pct: hud.waveState.runStats.lifestealPct })}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
                   <div className="grid gap-3 sm:grid-cols-3">
                     {hud.waveState.pendingChoices.map((ch, idx) => (
                       <button
                         key={ch.id}
                         type="button"
                         onClick={() => engineRef.current?.pickWaveUpgrade(ch.id)}
-                        className="ra-tex-slot ra-card-interactive flex flex-col justify-between gap-2 p-3 text-left transition hover:ring-2 hover:ring-amber-300"
+                        className={`ra-tex-slot ra-card-interactive flex flex-col justify-between gap-2 p-3 text-left transition hover:ring-2 hover:ring-amber-300 ${
+                          gamepadSnap.connected && wavePadIdx === idx ? "ring-4 ring-white" : ""
+                        }`}
                       >
                         <div>
                           <div className="flex items-center justify-between gap-2">
@@ -2417,7 +2511,21 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                   </div>
 
                   {hud.phase !== "paused" && (
-                    <div className="mt-3 flex flex-wrap justify-center gap-2 text-[11px] font-bold">
+                    <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-[11px] font-bold">
+                      {hud.waveState?.medalLabel && typeof hud.waveState.medalFrame === "number" && (
+                        <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-950/75 px-2.5 py-1 text-amber-200">
+                          <span
+                            className="ra-pixel-canvas inline-block h-6 w-8 overflow-hidden"
+                            style={{
+                              backgroundImage: `url("${UI_ASSETS.medalsStrip17}")`,
+                              backgroundSize: "544px 24px",
+                              backgroundPosition: `-${hud.waveState.medalFrame * 32}px 0px`,
+                              backgroundRepeat: "no-repeat",
+                            }}
+                          />
+                          {t("waveMedalEarned", { medal: hud.waveState.medalLabel })}
+                        </span>
+                      )}
                       <span className="rounded-lg border border-orange-400/50 bg-slate-900 px-2.5 py-1 text-orange-300">
                         {t("hudSummaryCombo", { count: hud.maxCombo })}
                       </span>

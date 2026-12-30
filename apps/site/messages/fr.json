@@ -20516,6 +20516,11 @@
     "waveEndBanner": "Survie par Vagues terminée — Vague {wave} atteinte · +{zeni} Zeni",
     "ctrlSpecial2": "Spéciale 2",
     "hudSkillVanish": "Z-Vanish",
-    "hudFullscreenBtn": "Plein écran"
+    "hudFullscreenBtn": "Plein écran",
+    "waveRunStatMelee": "Mêlée {pct}%",
+    "waveRunStatKi": "Ki {pct}%",
+    "waveRunStatSpeed": "Vitesse {pct}%",
+    "waveRunStatVamp": "Vol PV {pct}%",
+    "waveMedalEarned": "Médaille {medal}"
   }
 }

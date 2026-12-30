@@ -20516,6 +20516,11 @@
     "waveEndBanner": "Wave Survival ended — Wave {wave} reached · +{zeni} Zeni",
     "ctrlSpecial2": "Special 2",
     "hudSkillVanish": "Z-Vanish",
-    "hudFullscreenBtn": "Fullscreen"
+    "hudFullscreenBtn": "Fullscreen",
+    "waveRunStatMelee": "Melee {pct}%",
+    "waveRunStatKi": "Ki {pct}%",
+    "waveRunStatSpeed": "Speed {pct}%",
+    "waveRunStatVamp": "Lifesteal {pct}%",
+    "waveMedalEarned": "{medal} Medal"
   }
 }

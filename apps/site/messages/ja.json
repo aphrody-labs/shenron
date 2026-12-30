@@ -20516,6 +20516,11 @@
     "waveEndBanner": "ウェーブサバイバル終了 — ウェーブ {wave} 到達 ・ +{zeni} ゼニー",
     "ctrlSpecial2": "必殺技2",
     "hudSkillVanish": "Zバニッシュ",
-    "hudFullscreenBtn": "全画面"
+    "hudFullscreenBtn": "全画面",
+    "waveRunStatMelee": "近接 {pct}%",
+    "waveRunStatKi": "気 {pct}%",
+    "waveRunStatSpeed": "速度 {pct}%",
+    "waveRunStatVamp": "吸収 {pct}%",
+    "waveMedalEarned": "{medal}メダル"
   }
 }

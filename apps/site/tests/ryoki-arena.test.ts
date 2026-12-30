@@ -120,9 +120,12 @@ import {
   gamepadButtonLabels,
 } from "../src/lib/ryoki-arena/gamepad-manager";
 import {
+  WAVE_SYNERGIES_CATALOG,
   WAVE_UPGRADES_CATALOG,
   buildWaveRoster,
+  computeActiveWaveSynergies,
   computeWaveUpgradeModifiers,
+  resolveWaveMedal,
   rollWaveUpgradeChoices,
 } from "../src/lib/ryoki-arena/wave-roguelite";
 
@@ -833,5 +836,33 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
     expect(waveRun.ok).toBe(true);
     expect(waveRun.nextV10?.towerBestFloor).toBe(7);
     expect(waveRun.zeniDelta).toBeGreaterThanOrEqual(420);
+
+    // V12.3 Roguelite Synergies, smart roll & WOTU Medals
+    expect(WAVE_SYNERGIES_CATALOG.length).toBe(4);
+    const activeSyns = computeActiveWaveSynergies({
+      melee_fury: 1,
+      vampire_strike: 1,
+      lightning_field: 1,
+      swift_wind: 1,
+    });
+    expect(activeSyns.map((s) => s.id)).toEqual(["syn_bloodlust", "syn_living_thunder"]);
+    const synMods = computeWaveUpgradeModifiers({
+      melee_fury: 1,
+      vampire_strike: 1,
+      lightning_field: 1,
+      swift_wind: 1,
+    });
+    expect(synMods.lightningIntervalSec).toBe(1.7);
+    expect(synMods.lifestealPct).toBeCloseTo(0.12, 2);
+
+    // Smart roll excludes senzu_heal at full HP and guarantees >=1 Epic/Divine after Boss wave 5
+    const fullHpBossRoll = rollWaveUpgradeChoices(5, {}, 3, 1.0);
+    expect(fullHpBossRoll.some((c) => c.id === "senzu_heal")).toBe(false);
+    expect(fullHpBossRoll.some((c) => c.rarity === "epique" || c.rarity === "divin")).toBe(true);
+
+    expect(resolveWaveMedal(2)).toBeNull();
+    expect(resolveWaveMedal(5)?.label).toBe("Argent");
+    expect(resolveWaveMedal(10)?.label).toBe("Or");
+    expect(resolveWaveMedal(20)?.label).toBe("Divin");
   });
 });

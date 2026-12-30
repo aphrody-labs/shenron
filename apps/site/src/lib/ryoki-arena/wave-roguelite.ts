@@ -161,6 +161,60 @@ export const WAVE_UPGRADES_CATALOG: readonly WaveUpgradeDef[] = [
 
 export const WAVE_UPGRADE_BY_ID = new Map(WAVE_UPGRADES_CATALOG.map((u) => [u.id, u]));
 
+export interface WaveSynergyDef {
+  id: string;
+  name: string;
+  desc: string;
+  requires: readonly [string, string];
+  accentColor: string;
+}
+
+export const WAVE_SYNERGIES_CATALOG: readonly WaveSynergyDef[] = [
+  {
+    id: "syn_bloodlust",
+    name: "Soif de Combat",
+    desc: "Synergie : +15 % dégâts mêlée et +4 % vol de vie bonus.",
+    requires: ["melee_fury", "vampire_strike"],
+    accentColor: "#f43f5e",
+  },
+  {
+    id: "syn_ki_storm",
+    name: "Orage de Ki",
+    desc: "Synergie : +20 % dégâts Spéciales et +2,5 Ki/s bonus.",
+    requires: ["ki_mastery", "double_volley"],
+    accentColor: "#38bdf8",
+  },
+  {
+    id: "syn_living_thunder",
+    name: "Foudre Vivante",
+    desc: "Synergie : éclairs plus rapides (1,7 s) et +12 % vitesse.",
+    requires: ["lightning_field", "swift_wind"],
+    accentColor: "#facc15",
+  },
+  {
+    id: "syn_immortal_fortress",
+    name: "Forteresse Immortelle",
+    desc: "Synergie : -10 % dégâts subis et +3 PV/s de régénération.",
+    requires: ["guard_fortress", "regen_aura"],
+    accentColor: "#10b981",
+  },
+] as const;
+
+export function computeActiveWaveSynergies(stacks: Record<string, number>): WaveSynergyDef[] {
+  return WAVE_SYNERGIES_CATALOG.filter(
+    (syn) => (stacks[syn.requires[0]] ?? 0) > 0 && (stacks[syn.requires[1]] ?? 0) > 0,
+  );
+}
+
+export function resolveWaveMedal(wave: number): { frame: number; label: string } | null {
+  if (wave >= 20) return { frame: 16, label: "Divin" };
+  if (wave >= 15) return { frame: 13, label: "Platine" };
+  if (wave >= 10) return { frame: 9, label: "Or" };
+  if (wave >= 5) return { frame: 5, label: "Argent" };
+  if (wave >= 3) return { frame: 1, label: "Bronze" };
+  return null;
+}
+
 export interface WaveUpgradeModifiers {
   meleeDmgMul: number;
   kiDmgMul: number;
@@ -178,6 +232,7 @@ export interface WaveUpgradeModifiers {
   extraProjectiles: number;
   vanishCost: number;
   lightningPulseLevel: number;
+  lightningIntervalSec: number;
 }
 
 export function computeWaveUpgradeModifiers(
@@ -185,23 +240,30 @@ export function computeWaveUpgradeModifiers(
 ): WaveUpgradeModifiers {
   const s = (id: string) => Math.max(0, Math.floor(stacks[id] ?? 0));
   const divine = s("divine_awakening");
+  const activeSyns = new Set(computeActiveWaveSynergies(stacks).map((syn) => syn.id));
+  const hasBloodlust = activeSyns.has("syn_bloodlust");
+  const hasKiStorm = activeSyns.has("syn_ki_storm");
+  const hasLivingThunder = activeSyns.has("syn_living_thunder");
+  const hasFortress = activeSyns.has("syn_immortal_fortress");
+
   return {
-    meleeDmgMul: 1 + s("melee_fury") * 0.22 + divine * 0.25,
-    kiDmgMul: 1 + s("ki_mastery") * 0.18 + divine * 0.25,
+    meleeDmgMul: 1 + s("melee_fury") * 0.22 + divine * 0.25 + (hasBloodlust ? 0.15 : 0),
+    kiDmgMul: 1 + s("ki_mastery") * 0.18 + divine * 0.25 + (hasKiStorm ? 0.2 : 0),
     ultDmgMul: 1 + s("ult_overdrive") * 0.45 + divine * 0.25,
     ultCostMul: Math.max(0.45, 1 - s("ult_overdrive") * 0.25),
-    kiRegenBonus: s("ki_mastery") * 3.5,
+    kiRegenBonus: s("ki_mastery") * 3.5 + (hasKiStorm ? 2.5 : 0),
     maxHpBonus: s("vital_boost") * 55 + divine * 40,
-    speedMul: 1 + s("swift_wind") * 0.16 + divine * 0.2,
+    speedMul: 1 + s("swift_wind") * 0.16 + divine * 0.2 + (hasLivingThunder ? 0.12 : 0),
     critChanceBonus: s("crit_focus") * 0.12,
-    lifestealPct: s("vampire_strike") * 0.08,
-    damageTakenMul: Math.max(0.45, 1 - s("guard_fortress") * 0.18),
-    passiveHpRegen: s("regen_aura") * 4,
+    lifestealPct: s("vampire_strike") * 0.08 + (hasBloodlust ? 0.04 : 0),
+    damageTakenMul: Math.max(0.38, 1 - s("guard_fortress") * 0.18 - (hasFortress ? 0.1 : 0)),
+    passiveHpRegen: s("regen_aura") * 4 + (hasFortress ? 3 : 0),
     bossDmgMul: 1 + s("giant_slayer") * 0.35,
     zeniMul: 1 + s("zeni_magnet") * 0.35,
     extraProjectiles: s("double_volley"),
     vanishCost: s("vanish_master") >= 2 ? 2 : s("vanish_master") === 1 ? 4 : 8,
     lightningPulseLevel: s("lightning_field"),
+    lightningIntervalSec: hasLivingThunder ? 1.7 : 2.5,
   };
 }
 
@@ -209,10 +271,14 @@ export function rollWaveUpgradeChoices(
   wave: number,
   currentStacks: Record<string, number>,
   count = 3,
+  playerHpRatio = 0.75,
 ): WaveUpgradeChoice[] {
-  const eligible = WAVE_UPGRADES_CATALOG.filter(
-    (u) => (currentStacks[u.id] ?? 0) < u.maxStacks,
-  );
+  const eligible = WAVE_UPGRADES_CATALOG.filter((u) => {
+    if ((currentStacks[u.id] ?? 0) >= u.maxStacks) return false;
+    // Smart roll: skip emergency heal when player is already near full HP
+    if (u.id === "senzu_heal" && playerHpRatio >= 0.92) return false;
+    return true;
+  });
   if (eligible.length === 0) return [];
 
   const weightOf = (rarity: WaveUpgradeRarity): number => {
@@ -224,17 +290,8 @@ export function rollWaveUpgradeChoices(
 
   const pool = [...eligible];
   const picked: WaveUpgradeChoice[] = [];
-  while (picked.length < count && pool.length > 0) {
-    const totalW = pool.reduce((sum, item) => sum + weightOf(item.rarity), 0);
-    let r = Math.random() * totalW;
-    let idx = 0;
-    for (let i = 0; i < pool.length; i++) {
-      r -= weightOf(pool[i]!.rarity);
-      if (r <= 0) {
-        idx = i;
-        break;
-      }
-    }
+
+  const pushChosen = (idx: number) => {
     const chosen = pool.splice(idx, 1)[0]!;
     picked.push({
       id: chosen.id,
@@ -246,6 +303,31 @@ export function rollWaveUpgradeChoices(
       currentStacks: currentStacks[chosen.id] ?? 0,
       maxStacks: chosen.maxStacks,
     });
+  };
+
+  // Guarantee at least 1 Epic or Divine upgrade after clearing a Boss wave (5, 10, 15...)
+  if (wave > 0 && wave % 5 === 0) {
+    const highIndices = pool
+      .map((item, idx) => ({ item, idx }))
+      .filter(({ item }) => item.rarity === "epique" || item.rarity === "divin");
+    if (highIndices.length > 0) {
+      const pick = highIndices[Math.floor(Math.random() * highIndices.length)]!;
+      pushChosen(pick.idx);
+    }
+  }
+
+  while (picked.length < count && pool.length > 0) {
+    const totalW = pool.reduce((sum, item) => sum + weightOf(item.rarity), 0);
+    let r = Math.random() * totalW;
+    let idx = 0;
+    for (let i = 0; i < pool.length; i++) {
+      r -= weightOf(pool[i]!.rarity);
+      if (r <= 0) {
+        idx = i;
+        break;
+      }
+    }
+    pushChosen(idx);
   }
   return picked;
 }
@@ -294,14 +376,21 @@ export function buildWaveRoster(wave: number, playerBaseHp: number, playerBaseFo
     });
   }
 
+  // Thematic special waves (Wave 3 Aerial Assault, Wave 7 Volt Storm, Wave 9 Heavy Guard)
   const mobPool: WaveMobId[] =
     safeWave === 1
       ? ["zombie", "minion"]
       : safeWave === 2
         ? ["zombie", "zjumper", "minion"]
-        : safeWave <= 4
-          ? ["zombie", "zjumper", "zombietoxic", "ztank", "minion"]
-          : ["zjumper", "ztank", "zombietoxic", "zberserk", "zvoltz", "reaper", "minion"];
+        : safeWave === 3
+          ? ["zjumper", "minion"]
+          : safeWave === 7
+            ? ["zvoltz", "reaper"]
+            : safeWave === 9
+              ? ["ztank", "zberserk"]
+              : safeWave <= 4
+                ? ["zombie", "zjumper", "zombietoxic", "ztank", "minion"]
+                : ["zjumper", "ztank", "zombietoxic", "zberserk", "zvoltz", "reaper", "minion"];
 
   const addCount = isBossWave ? Math.max(2, count - 1) : count;
   for (let i = 0; i < addCount; i++) {

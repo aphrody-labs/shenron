@@ -46,7 +46,9 @@ import {
 import {
   WAVE_UPGRADE_BY_ID,
   buildWaveRoster,
+  computeActiveWaveSynergies,
   computeWaveUpgradeModifiers,
+  resolveWaveMedal,
   rollWaveUpgradeChoices,
 } from "./wave-roguelite";
 import type {
@@ -215,6 +217,7 @@ interface FighterEntity {
   jumpsOften?: boolean;
   rangedAttack?: boolean;
   toxicTouch?: boolean;
+  stuckTimer?: number;
 }
 
 interface Projectile {
@@ -1322,7 +1325,12 @@ export class RyokiCombatEngine {
   public rerollWaveUpgrades(): void {
     if (this.mode !== "wave_survival" || !this.wavePendingChoices || this.waveRerollsLeft <= 0) return;
     this.waveRerollsLeft -= 1;
-    this.wavePendingChoices = rollWaveUpgradeChoices(this.waveNumber, this.waveUpgradeStacks, 3);
+    this.wavePendingChoices = rollWaveUpgradeChoices(
+      this.waveNumber,
+      this.waveUpgradeStacks,
+      3,
+      this.player.hp / Math.max(1, this.player.maxHp),
+    );
     dragonPixelAudio.playSfx("buy", { volume: 0.6 });
     this.emitHud();
   }
@@ -1613,7 +1621,7 @@ export class RyokiCombatEngine {
         if (wMods.lightningPulseLevel > 0) {
           this.waveLightningTimer -= dt;
           if (this.waveLightningTimer <= 0) {
-            this.waveLightningTimer = 2.5;
+            this.waveLightningTimer = wMods.lightningIntervalSec;
             const near = this.closestAliveBot(this.player);
             if (near && Math.hypot(near.x - this.player.x, near.y - this.player.y) <= 360) {
               const dmg = this.player.force * (2.6 + wMods.lightningPulseLevel * 1.6);
@@ -3002,11 +3010,18 @@ export class RyokiCombatEngine {
         this.waveZeniEarned += clearBonus;
         this.zeniBalance += clearBonus;
         if (isBossClear) this.waveRerollsLeft += 1;
-        this.worldAlertBanner = `VAGUE ${this.waveNumber} NETTOYÉE ! +${clearBonus} ZENI — CHOISIS TON POUVOIR`;
+        const breathHeal = Math.round(this.player.maxHp * 0.12);
+        this.player.hp = Math.min(this.player.maxHp, this.player.hp + breathHeal);
+        this.worldAlertBanner = `VAGUE ${this.waveNumber} NETTOYÉE ! +${clearBonus} ZENI · +${breathHeal} PV`;
         this.worldAlertTimer = 4.2;
         this.pushFeed(this.worldAlertBanner);
         dragonPixelAudio.playSfx("wave_clear", { volume: 0.85 });
-        const choices = rollWaveUpgradeChoices(this.waveNumber, this.waveUpgradeStacks, 3);
+        const choices = rollWaveUpgradeChoices(
+          this.waveNumber,
+          this.waveUpgradeStacks,
+          3,
+          this.player.hp / Math.max(1, this.player.maxHp),
+        );
         if (choices.length > 0) {
           this.wavePendingChoices = choices;
           this.clearAllInputs();
@@ -3214,12 +3229,51 @@ export class RyokiCombatEngine {
     bot.downHeld = false;
 
     const isRageBoss = Boolean(bot.isBoss && bot.bossPhase === 2);
+    const isBerserkRage = bot.mobId === "zberserk" && bot.hp < bot.maxHp * 0.5;
     // Intelligence level 1..10 drives reaction speed, defense, combo length & platform awareness
     const iq = Math.max(1, Math.min(10, bot.aiLevel + (isRageBoss ? 2 : 0)));
     const dx = target.x - bot.x;
     const dy = target.y - bot.y;
     const dist = Math.hypot(dx, dy);
     bot.facing = dx >= 0 ? 1 : -1;
+
+    // Anti-pillar stuck detection: jump cleanly over blocking terrain
+    if (bot.aiAction === "approach" && Math.abs(dx) > 90 && Math.abs(bot.vx) < 18 && bot.onGround) {
+      bot.stuckTimer = (bot.stuckTimer ?? 0) + dt;
+      if (bot.stuckTimer >= 0.32) {
+        bot.stuckTimer = 0;
+        bot.vy = -660;
+        bot.onGround = false;
+        bot.jumpsLeft = 1;
+      }
+    } else {
+      bot.stuckTimer = 0;
+    }
+
+    // Reaper spectral short-blink behind player at mid range
+    if (bot.mobId === "reaper" && dist > 180 && dist < 380 && bot.aiTimer <= 0.04 && Math.random() < 0.25) {
+      bot.x = Math.max(64, Math.min(this.map.width - 64, target.x - target.facing * 72));
+      bot.y = target.y;
+      bot.facing = target.x >= bot.x ? 1 : -1;
+      this.addVfx("vanish", bot.x, bot.y - 44, 0.28, 1.0, bot.facing);
+      dragonPixelAudio.playSfx("teleport", { volume: 0.55 });
+    }
+
+    // Apply distinct AI personality bias (aggressive / zoner / counter / guardian / opportunist)
+    const pStyle = bot.personality;
+    if (pStyle === "zoner" && dist < 210 && bot.ki >= 10 && Math.random() < dt * 2.4) {
+      bot.aiAction = "retreat";
+      this.performSpecial(bot, bot.loadout.special1);
+      return;
+    }
+    if (pStyle === "guardian" && dist < 110 && (target.state === "light" || target.state === "medium" || target.state === "heavy") && Math.random() < dt * 5) {
+      bot.state = "guard";
+      bot.parryWindow = 0.22;
+      return;
+    }
+    if (isBerserkRage) {
+      bot.runSpeed = Math.max(bot.runSpeed, 390);
+    }
 
     // 1. Hazard Avoidance: never fall passively into lava/void!
     if (this.map.hazardType && this.map.hazardY && bot.y > this.map.hazardY - 125) {
@@ -4671,6 +4725,18 @@ export class RyokiCombatEngine {
               };
             })
         : [];
+    const waveBossEnt =
+      this.mode === "wave_survival" ? this.bots.find((b) => b.alive && b.isBoss) ?? null : null;
+    const waveSynergies =
+      this.mode === "wave_survival"
+        ? computeActiveWaveSynergies(this.waveUpgradeStacks).map((syn) => ({
+            id: syn.id,
+            name: syn.name,
+            desc: syn.desc,
+            accentColor: syn.accentColor,
+          }))
+        : [];
+    const waveMedal = this.mode === "wave_survival" ? resolveWaveMedal(this.waveNumber) : null;
     const waveState: WaveHudState | null =
       this.mode === "wave_survival"
         ? {
@@ -4678,12 +4744,26 @@ export class RyokiCombatEngine {
             enemiesRemaining: this.bots.filter((b) => b.alive).length,
             enemiesTotal: this.waveTotalEnemies,
             isBossWave: this.waveNumber % 5 === 0,
-            bossName: this.waveBossName,
+            bossName: waveBossEnt?.name ?? this.waveBossName,
+            bossHp: waveBossEnt ? Math.ceil(waveBossEnt.hp) : undefined,
+            bossMaxHp: waveBossEnt ? waveBossEnt.maxHp : undefined,
+            bossPortraitUrl: waveBossEnt?.portraitUrl,
             score: this.waveScore,
             zeniEarned: this.waveZeniEarned,
             rerollsLeft: this.waveRerollsLeft,
             pendingChoices: this.wavePendingChoices,
             activeUpgrades: activeWaveUpgrades,
+            activeSynergies: waveSynergies,
+            medalFrame: waveMedal?.frame,
+            medalLabel: waveMedal?.label,
+            runStats: waveMods
+              ? {
+                  meleePct: Math.round(waveMods.meleeDmgMul * 100),
+                  kiPct: Math.round(waveMods.kiDmgMul * 100),
+                  speedPct: Math.round(waveMods.speedMul * 100),
+                  lifestealPct: Math.round(waveMods.lifestealPct * 100),
+                }
+              : undefined,
           }
         : null;
     const ultCost = Math.max(10, Math.round(Math.max(15, this.player.maxKi * 0.45) * (waveMods ? waveMods.ultCostMul : 1)));

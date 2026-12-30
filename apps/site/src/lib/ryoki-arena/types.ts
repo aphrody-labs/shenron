@@ -141,11 +141,23 @@ export interface WaveHudState {
   enemiesTotal: number;
   isBossWave: boolean;
   bossName?: string;
+  bossHp?: number;
+  bossMaxHp?: number;
+  bossPortraitUrl?: string;
   score: number;
   zeniEarned: number;
   rerollsLeft: number;
   pendingChoices: WaveUpgradeChoice[] | null;
   activeUpgrades: ActiveWaveUpgrade[];
+  activeSynergies?: Array<{ id: string; name: string; desc: string; accentColor: string }>;
+  medalFrame?: number;
+  medalLabel?: string;
+  runStats?: {
+    meleePct: number;
+    kiPct: number;
+    speedPct: number;
+    lifestealPct: number;
+  };
 }
 
 export interface MovesetLoadout {
