@@ -2929,8 +2929,16 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                   >
                     <option value="dummy">{t("hudDojoAiDummy")}</option>
                     <option value="guard">{t("hudDojoAiGuard")}</option>
+                    <option value="counter">{t("hudDojoAiCounter")}</option>
                     <option value="fight">{t("hudDojoAiFight")}</option>
                   </select>
+                  <button
+                    type="button"
+                    onClick={() => engineRef.current?.trainingRefillKi()}
+                    className="inline-flex items-center gap-1 rounded border border-amber-400/60 bg-amber-950/60 px-2.5 py-1 text-[10px] font-black uppercase text-amber-200 hover:bg-amber-900"
+                  >
+                    <Zap className="h-3 w-3" /> {t("hudDojoRefillKiBtn")}
+                  </button>
                   <button
                     type="button"
                     onClick={() => engineRef.current?.trainingReset()}

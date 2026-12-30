@@ -20542,6 +20542,8 @@
     "statusBurn": "Brûlure",
     "statusSlow": "Gel",
     "statusShock": "Choc",
-    "hudFlyingBadge": "Vol"
+    "hudFlyingBadge": "Vol",
+    "hudDojoAiCounter": "IA : Contre après garde",
+    "hudDojoRefillKiBtn": "Ki 100%"
   }
 }

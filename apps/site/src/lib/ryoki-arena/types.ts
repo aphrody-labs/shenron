@@ -83,7 +83,7 @@ export type ChaosMutatorId =
 
 export type RankedTierId = "bronze" | "argent" | "or" | "platine" | "diamant" | "divin";
 
-export type TrainingAiMode = "dummy" | "guard" | "fight";
+export type TrainingAiMode = "dummy" | "guard" | "fight" | "counter";
 
 export type AssistId = "neff" | "bushido" | "inazuma" | "dark_neff" | "black_crystal" | "ray";
 

@@ -191,6 +191,7 @@ interface FighterEntity {
   hitFlash: number;
   invulnTimer: number;
   parryWindow: number;
+  counterWindow?: number;
   stunTimer: number;
   aiLevel: number;
   aiTimer: number;
@@ -513,6 +514,8 @@ export class RyokiCombatEngine {
   private nextCrateId = 1;
   private slowMoTimer = 0;
   private lightningArcs: Array<{ x1: number; y1: number; x2: number; y2: number; life: number }> = [];
+  private waveKillChain = 0;
+  private waveKillChainTimer = 0;
 
   constructor(opts: {
     map: ArenaMapDef;
@@ -1288,9 +1291,19 @@ export class RyokiCombatEngine {
       this.waveCrates.push({ id: this.nextCrateId++, x: sp.x, y: sp.y, hp: 2, loot });
     }
 
+    const specialWaveTitle =
+      wave === 3
+        ? "ASSAUT AÉRIEN !"
+        : wave === 7
+          ? "TEMPÊTE ÉLECTRIQUE !"
+          : wave === 9
+            ? "GARDE BLINDÉE !"
+            : null;
     this.worldAlertBanner = this.waveBossName
       ? `VAGUE ${wave} — BOSS : ${this.waveBossName.toUpperCase()} !`
-      : `VAGUE ${wave} — ${roster.length} ENNEMIS EN APPROCHE !`;
+      : specialWaveTitle
+        ? `VAGUE ${wave} — ${specialWaveTitle}`
+        : `VAGUE ${wave} — ${roster.length} ENNEMIS EN APPROCHE !`;
     this.worldAlertTimer = 3.6;
     this.pushFeed(this.worldAlertBanner);
     this.emitHud();
@@ -1452,6 +1465,16 @@ export class RyokiCombatEngine {
     this.emitHud();
   }
 
+  public trainingRefillKi(): void {
+    if (this.mode !== "training") return;
+    this.player.ki = this.player.maxKi;
+    this.player.hp = this.player.maxHp;
+    this.addVfx("electric_sparks", this.player.x, this.player.y - 44, 0.38, 1.15);
+    this.addFloat(this.player.x, this.player.y - 102, "KI & PV 100% !", "#38bdf8");
+    dragonPixelAudio.playSfx("charge_start", { volume: 0.65 });
+    this.emitHud();
+  }
+
   private spawnAfterimage(f: FighterEntity): void {
     this.afterimages.push({
       x: f.x,
@@ -1578,6 +1601,10 @@ export class RyokiCombatEngine {
     if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - dt);
     if (this.assistCooldown > 0) this.assistCooldown = Math.max(0, this.assistCooldown - dt);
     if (this.playerFuryTimer > 0) this.playerFuryTimer = Math.max(0, this.playerFuryTimer - dt);
+    if (this.waveKillChainTimer > 0) {
+      this.waveKillChainTimer = Math.max(0, this.waveKillChainTimer - dt);
+      if (this.waveKillChainTimer === 0) this.waveKillChain = 0;
+    }
     if (this.worldAlertTimer > 0) {
       this.worldAlertTimer = Math.max(0, this.worldAlertTimer - dt);
       if (this.worldAlertTimer === 0) this.worldAlertBanner = null;
@@ -2035,6 +2062,10 @@ export class RyokiCombatEngine {
     if (jp("vanish") || gp.vanishPressed) {
       if (this.tryPerformVanish(p, padSlot)) return;
     }
+    // Guard Cancel Vanish: spend 12 Ki while holding Guard + Super Dash to escape pressure!
+    if (p.state === "guard" && (jp("superDash") || gp.superDashPressed) && p.ki >= 12) {
+      if (this.tryPerformVanish(p, padSlot)) return;
+    }
     if (p.isPlayer) {
       this.aimX = gp.aimX;
       this.aimY = gp.aimY;
@@ -2443,8 +2474,14 @@ export class RyokiCombatEngine {
         }
         const waveCritBonus =
           attacker.isPlayer && this.mode === "wave_survival" ? this.getWaveMods().critChanceBonus : 0;
-        const isCrit = attacker.isPlayer && Math.random() < this.playerStats.critChance + waveCritBonus;
-        if (isCrit) rawDmg *= 1.45;
+        const isJustCounter = Boolean(attacker.counterWindow && attacker.counterWindow > 0);
+        if (isJustCounter) {
+          attacker.counterWindow = 0;
+          rawDmg *= 1.3;
+          this.addFloat(target.x, target.y - 128, "CONTRE ÉCLAIR !", "#fde047");
+        }
+        const isCrit = isJustCounter || (attacker.isPlayer && Math.random() < this.playerStats.critChance + waveCritBonus);
+        if (isCrit && !isJustCounter) rawDmg *= 1.45;
 
         // Scythe unique trait: medium pull keeps targets inside combo range
         const scythePull = attacker.weapon === "faux" && tier === "medium";
@@ -2750,6 +2787,7 @@ export class RyokiCombatEngine {
       const bonusKi = target.isPlayer ? this.playerStats.parryBonusKi : 12;
       target.ki = Math.min(target.maxKi, target.ki + bonusKi);
       target.parryWindow = 0;
+      target.counterWindow = 0.28;
       attacker.stunTimer = 0.65;
       attacker.state = "hit";
       attacker.stateTimer = 0.45;
@@ -2930,7 +2968,8 @@ export class RyokiCombatEngine {
             : tier === "medium"
               ? "hit_medium"
               : "hit_light";
-    dragonPixelAudio.playSfx(sfx, { volume: 0.72, pitchJitter: 0.08 });
+    const comboPitchBoost = 1 + Math.min(0.24, attacker.comboCount * 0.025);
+    dragonPixelAudio.playSfx(sfx, { volume: 0.72, pitchBase: comboPitchBoost, pitchJitter: 0.05 });
 
     if (attacker.isPlayer || target.isPlayer) {
       sharedGamepadManager.rumble(
@@ -3006,12 +3045,20 @@ export class RyokiCombatEngine {
 
     if (this.mode === "wave_survival") {
       const wMods = this.getWaveMods();
-      const killScore = victim.isBoss ? 500 * this.waveNumber : 100 * this.waveNumber;
-      const killZeni = Math.round((victim.isBoss ? 80 : 12) * wMods.zeniMul);
+      this.waveKillChain = this.waveKillChainTimer > 0 ? this.waveKillChain + 1 : 1;
+      this.waveKillChainTimer = 3.5;
+      const chainMul = this.waveKillChain >= 4 ? 2.0 : this.waveKillChain >= 2 ? 1.5 : 1.0;
+      const killScore = Math.round((victim.isBoss ? 500 * this.waveNumber : 100 * this.waveNumber) * chainMul);
+      const killZeni = Math.round((victim.isBoss ? 80 : 12) * wMods.zeniMul * chainMul);
       this.waveScore += killScore;
       this.waveZeniEarned += killZeni;
       this.zeniBalance += killZeni;
-      this.addFloat(victim.x, victim.y - 102, `+${killZeni} ZENI`, "#fde047");
+      this.addFloat(
+        victim.x,
+        victim.y - 102,
+        chainMul > 1 ? `CHAÎNE x${chainMul} · +${killZeni} ZENI` : `+${killZeni} ZENI`,
+        chainMul > 1 ? "#38bdf8" : "#fde047",
+      );
 
       const remaining = this.bots.filter((b) => b.alive).length;
       if (remaining === 0) {
@@ -3231,6 +3278,26 @@ export class RyokiCombatEngine {
         bot.state = "guard";
         return;
       }
+      if (this.trainingAiMode === "counter") {
+        bot.facing = this.player.x >= bot.x ? 1 : -1;
+        const distP = Math.hypot(this.player.x - bot.x, this.player.y - bot.y);
+        if (this.player.state === "light" || this.player.state === "medium" || this.player.state === "heavy") {
+          bot.state = "guard";
+          bot.vx *= 0.5;
+          bot.aiTimer = 0.22;
+          return;
+        }
+        if (bot.aiTimer > 0 && distP < 110) {
+          bot.aiTimer -= dt;
+          if (bot.aiTimer <= 0) {
+            this.performMelee(bot, "heavy");
+            return;
+          }
+        }
+        bot.vx *= 0.8;
+        if (bot.stateTimer <= 0) bot.state = "idle";
+        return;
+      }
     }
     if (bot.stunTimer > 0 || bot.stateTimer > 0) return;
 
@@ -3285,7 +3352,17 @@ export class RyokiCombatEngine {
       bot.runSpeed = Math.max(bot.runSpeed, 390);
     }
 
-    // 1. Hazard Avoidance: never fall passively into lava/void!
+    // 1. Hazard Avoidance & Battle Royale Storm Convergence
+    if (this.mode === "battle_royale") {
+      const halfSpan = (this.map.width * (this.stormRadiusPct / 100)) * 0.48;
+      const cx = this.map.width * 0.5;
+      if (Math.abs(bot.x - cx) > halfSpan) {
+        bot.facing = bot.x < cx ? 1 : -1;
+        bot.vx = bot.facing * bot.runSpeed * 1.15;
+        bot.state = bot.onGround ? "run" : "jump";
+        return;
+      }
+    }
     if (this.map.hazardType && this.map.hazardY && bot.y > this.map.hazardY - 125) {
       const centerDir: 1 | -1 = bot.x < this.map.width * 0.5 ? 1 : -1;
       bot.vx = centerDir * bot.runSpeed * 1.15;
@@ -3624,6 +3701,7 @@ export class RyokiCombatEngine {
     if (f.hitFlash > 0) f.hitFlash = Math.max(0, f.hitFlash - dt);
     if (f.invulnTimer > 0) f.invulnTimer = Math.max(0, f.invulnTimer - dt);
     if (f.parryWindow > 0) f.parryWindow = Math.max(0, f.parryWindow - dt);
+    if (f.counterWindow && f.counterWindow > 0) f.counterWindow = Math.max(0, f.counterWindow - dt);
     if (f.stunTimer > 0) f.stunTimer = Math.max(0, f.stunTimer - dt);
     if (f.comboWindow > 0) {
       f.comboWindow = Math.max(0, f.comboWindow - dt);
