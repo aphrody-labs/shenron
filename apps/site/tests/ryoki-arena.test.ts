@@ -118,6 +118,7 @@ import {
   KEYBOARD_CONTROL_PRESETS,
   detectGamepadFamily,
   gamepadButtonLabels,
+  sharedGamepadManager,
 } from "../src/lib/ryoki-arena/gamepad-manager";
 import {
   WAVE_SYNERGIES_CATALOG,
@@ -230,6 +231,24 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
       expect(m.width).toBeGreaterThanOrEqual(5200);
       expect(m.height).toBeGreaterThanOrEqual(1900);
       expect(m.platforms.length).toBeGreaterThanOrEqual(12);
+      // Geometric integrity audit: every platform inside bounds with positive dimensions & valid spawn ground
+      const hasSafeSpawn = m.platforms.some((p) => !p.isBounce && p.w >= 110);
+      expect(hasSafeSpawn, `map ${m.id} must have a safe spawn platform`).toBe(true);
+      const portalCounts = new Map<number, number>();
+      for (const p of m.platforms) {
+        expect(p.w, `${m.id} platform width`).toBeGreaterThan(0);
+        expect(p.h, `${m.id} platform height`).toBeGreaterThan(0);
+        expect(p.x, `${m.id} platform x`).toBeGreaterThanOrEqual(0);
+        expect(p.x + p.w, `${m.id} platform right edge`).toBeLessThanOrEqual(m.width + 20);
+        expect(p.y + p.h, `${m.id} platform bottom edge`).toBeLessThanOrEqual(m.height + 20);
+        if (p.isPortal) {
+          const grp = p.portalGroup ?? 1;
+          portalCounts.set(grp, (portalCounts.get(grp) ?? 0) + 1);
+        }
+      }
+      for (const [grp, cnt] of portalCounts) {
+        expect(cnt, `${m.id} portal group ${grp} must have a pair`).toBeGreaterThanOrEqual(2);
+      }
     }
     expect(ARENA_MAPS.some((m) => m.id === "space_arena")).toBe(true);
     expect(ARENA_MAPS.some((m) => m.id === "ruins_city")).toBe(true);
@@ -785,7 +804,16 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
   });
 
   it("ships V11 WOTU Wave Survival Roguelite upgrades, mob/boss rosters & progression settlement", () => {
-    expect(WAVE_UPGRADES_CATALOG.length).toBe(16);
+    expect(WAVE_UPGRADES_CATALOG.length).toBe(18);
+    // Verify all 8 icon frames (0..7) of wave_upgrades_strip8.png are actively used
+    expect(new Set(WAVE_UPGRADES_CATALOG.map((u) => u.iconFrame)).size).toBe(8);
+    // Verify adjustable gamepad deadzone clamping
+    sharedGamepadManager.setDeadzone(0.01);
+    expect(sharedGamepadManager.getDeadzone()).toBe(0.12);
+    sharedGamepadManager.setDeadzone(0.99);
+    expect(sharedGamepadManager.getDeadzone()).toBe(0.38);
+    sharedGamepadManager.setDeadzone(0.22);
+    expect(sharedGamepadManager.getDeadzone()).toBe(0.22);
     const choices = rollWaveUpgradeChoices(5, { melee_fury: 1 }, 3);
     expect(choices.length).toBe(3);
     expect(new Set(choices.map((c) => c.id)).size).toBe(3);

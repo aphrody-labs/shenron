@@ -397,6 +397,19 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
     return subscribeAssetLoad(paint);
   }, [screen, hud?.player.transformed, hud?.player.weapon, hud?.player.appearance]);
 
+  // Quick keyboard rematch shortcut (R) on Victory/Defeat overlay
+  useEffect(() => {
+    if (screen !== "fight" || (hud?.phase !== "victory" && hud?.phase !== "defeat")) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === "KeyR") {
+        e.preventDefault();
+        setRematchNonce((n) => n + 1);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [screen, hud?.phase]);
+
   // Keyboard 1/2/3 + R & Gamepad D-Pad + A/B shortcuts during WOTU Wave Upgrade Selection
   useEffect(() => {
     const choices = hud?.waveState?.pendingChoices;

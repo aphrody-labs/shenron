@@ -2855,6 +2855,9 @@ export class RyokiCombatEngine {
     }
     if (this.mode === "wave_survival") {
       const wMods = this.getWaveMods();
+      if (attacker.isPlayer && attacker.hp < attacker.maxHp * 0.5 && wMods.lowHpBerserkMul > 1) {
+        scaledAmount *= wMods.lowHpBerserkMul;
+      }
       if (attacker.isPlayer && (target.isBoss || target.superArmor)) {
         scaledAmount *= wMods.bossDmgMul;
       }
@@ -3376,6 +3379,21 @@ export class RyokiCombatEngine {
       }
       bot.state = bot.flying ? "fly" : "jump";
       return;
+    }
+
+    // 1b. Smart Bot Heal Pickup Priority when low HP (< 40%)
+    if (bot.hp < bot.maxHp * 0.4 && this.pickups.length > 0 && iq >= 5) {
+      const healPk = this.pickups.find((pk) => pk.kind === "heal");
+      if (healPk && Math.hypot(healPk.x - bot.x, healPk.y - bot.y) < 380) {
+        bot.facing = healPk.x >= bot.x ? 1 : -1;
+        bot.vx = bot.facing * bot.runSpeed * 1.1;
+        if (healPk.y < bot.y - 60 && bot.onGround) {
+          bot.vy = -650;
+          bot.onGround = false;
+        }
+        bot.state = bot.onGround ? "run" : "jump";
+        return;
+      }
     }
 
     // 2. Incoming Projectile Threat Reaction (scales with iq >= 4)

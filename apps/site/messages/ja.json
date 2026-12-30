@@ -20544,6 +20544,7 @@
     "statusShock": "感電",
     "hudFlyingBadge": "舞空術",
     "hudDojoAiCounter": "AI：ガード反撃",
-    "hudDojoRefillKiBtn": "気力MAX"
+    "hudDojoRefillKiBtn": "気力MAX",
+    "controlsDeadzoneLabel": "スティックのデッドゾーン ({pct}%)"
   }
 }

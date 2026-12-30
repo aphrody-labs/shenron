@@ -20544,6 +20544,7 @@
     "statusShock": "Choc",
     "hudFlyingBadge": "Vol",
     "hudDojoAiCounter": "IA : Contre après garde",
-    "hudDojoRefillKiBtn": "Ki 100%"
+    "hudDojoRefillKiBtn": "Ki 100%",
+    "controlsDeadzoneLabel": "Zone morte stick manette ({pct}%)"
   }
 }

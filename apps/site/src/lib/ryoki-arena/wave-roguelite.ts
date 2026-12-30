@@ -157,6 +157,24 @@ export const WAVE_UPGRADES_CATALOG: readonly WaveUpgradeDef[] = [
     accentColor: "#fbbf24",
     maxStacks: 2,
   },
+  {
+    id: "berserk_aura",
+    name: "Rage du Guerrier",
+    desc: "+28 % dégâts mêlée et Ki tant que vos PV sont sous 50 %.",
+    rarity: "epique",
+    iconFrame: 3,
+    accentColor: "#ef4444",
+    maxStacks: 2,
+  },
+  {
+    id: "cosmic_shield",
+    name: "Égide Cosmique",
+    desc: "+70 PV max permanents, -15 % dégâts subis et +10 % vitesse !",
+    rarity: "divin",
+    iconFrame: 1,
+    accentColor: "#38bdf8",
+    maxStacks: 2,
+  },
 ] as const;
 
 export const WAVE_UPGRADE_BY_ID = new Map(WAVE_UPGRADES_CATALOG.map((u) => [u.id, u]));
@@ -233,6 +251,7 @@ export interface WaveUpgradeModifiers {
   vanishCost: number;
   lightningPulseLevel: number;
   lightningIntervalSec: number;
+  lowHpBerserkMul: number;
 }
 
 export function computeWaveUpgradeModifiers(
@@ -240,6 +259,7 @@ export function computeWaveUpgradeModifiers(
 ): WaveUpgradeModifiers {
   const s = (id: string) => Math.max(0, Math.floor(stacks[id] ?? 0));
   const divine = s("divine_awakening");
+  const cosmic = s("cosmic_shield");
   const activeSyns = new Set(computeActiveWaveSynergies(stacks).map((syn) => syn.id));
   const hasBloodlust = activeSyns.has("syn_bloodlust");
   const hasKiStorm = activeSyns.has("syn_ki_storm");
@@ -252,11 +272,11 @@ export function computeWaveUpgradeModifiers(
     ultDmgMul: 1 + s("ult_overdrive") * 0.45 + divine * 0.25,
     ultCostMul: Math.max(0.45, 1 - s("ult_overdrive") * 0.25),
     kiRegenBonus: s("ki_mastery") * 3.5 + (hasKiStorm ? 2.5 : 0),
-    maxHpBonus: s("vital_boost") * 55 + divine * 40,
-    speedMul: 1 + s("swift_wind") * 0.16 + divine * 0.2 + (hasLivingThunder ? 0.12 : 0),
+    maxHpBonus: s("vital_boost") * 55 + divine * 40 + cosmic * 70,
+    speedMul: 1 + s("swift_wind") * 0.16 + divine * 0.2 + cosmic * 0.1 + (hasLivingThunder ? 0.12 : 0),
     critChanceBonus: s("crit_focus") * 0.12,
     lifestealPct: s("vampire_strike") * 0.08 + (hasBloodlust ? 0.04 : 0),
-    damageTakenMul: Math.max(0.38, 1 - s("guard_fortress") * 0.18 - (hasFortress ? 0.1 : 0)),
+    damageTakenMul: Math.max(0.35, 1 - s("guard_fortress") * 0.18 - cosmic * 0.15 - (hasFortress ? 0.1 : 0)),
     passiveHpRegen: s("regen_aura") * 4 + (hasFortress ? 3 : 0),
     bossDmgMul: 1 + s("giant_slayer") * 0.35,
     zeniMul: 1 + s("zeni_magnet") * 0.35,
@@ -264,6 +284,7 @@ export function computeWaveUpgradeModifiers(
     vanishCost: s("vanish_master") >= 2 ? 2 : s("vanish_master") === 1 ? 4 : 8,
     lightningPulseLevel: s("lightning_field"),
     lightningIntervalSec: hasLivingThunder ? 1.7 : 2.5,
+    lowHpBerserkMul: 1 + s("berserk_aura") * 0.28,
   };
 }
 

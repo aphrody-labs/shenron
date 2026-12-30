@@ -331,11 +331,23 @@ export function gamepadButtonLabels(
   };
 }
 
-const DEADZONE = 0.24;
+const DEADZONE_STORAGE_KEY = "dragon_pixel_pad_deadzone_v1";
+let currentDeadzone = 0.22;
+
+if (typeof window !== "undefined") {
+  try {
+    const savedDz = Number(window.localStorage.getItem(DEADZONE_STORAGE_KEY));
+    if (Number.isFinite(savedDz) && savedDz >= 0.12 && savedDz <= 0.38) {
+      currentDeadzone = savedDz;
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function applyDeadzone(v: number): number {
-  if (Math.abs(v) < DEADZONE) return 0;
-  return (v - Math.sign(v) * DEADZONE) / (1 - DEADZONE);
+  if (Math.abs(v) < currentDeadzone) return 0;
+  return (v - Math.sign(v) * currentDeadzone) / (1 - currentDeadzone);
 }
 
 export class GamepadManager {
@@ -344,6 +356,21 @@ export class GamepadManager {
   private activeSource: "keyboard" | "gamepad" | "touch" = "keyboard";
   private hapticsEnabled = true;
   private onConnectBound: ((e: GamepadEvent) => void) | null = null;
+
+  public getDeadzone(): number {
+    return currentDeadzone;
+  }
+
+  public setDeadzone(val: number): void {
+    currentDeadzone = Number(Math.max(0.12, Math.min(0.38, val)).toFixed(2));
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(DEADZONE_STORAGE_KEY, String(currentDeadzone));
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }
 
   public setHapticsEnabled(enabled: boolean): void {
     this.hapticsEnabled = enabled;

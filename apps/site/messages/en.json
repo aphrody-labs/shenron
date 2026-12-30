@@ -20544,6 +20544,7 @@
     "statusShock": "Shock",
     "hudFlyingBadge": "Flying",
     "hudDojoAiCounter": "AI: Counter after Guard",
-    "hudDojoRefillKiBtn": "Full Ki"
+    "hudDojoRefillKiBtn": "Full Ki",
+    "controlsDeadzoneLabel": "Gamepad Stick Deadzone ({pct}%)"
   }
 }

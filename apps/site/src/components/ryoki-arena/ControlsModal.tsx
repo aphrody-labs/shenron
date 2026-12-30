@@ -45,6 +45,7 @@ export function ControlsModal({
   const t = useTranslations("ryokiArena");
   const [listening, setListening] = useState<ListeningTarget>(null);
   const [prefs, setPrefs] = useState<PlayerPreferences>(preferences);
+  const [deadzone, setDeadzone] = useState<number>(() => sharedGamepadManager.getDeadzone());
 
   function patchPrefs(patch: Partial<PlayerPreferences>) {
     const next = { ...prefs, ...patch };
@@ -129,20 +130,28 @@ export function ControlsModal({
 
       {/* One-Click Keyboard Presets (AZERTY / Arrows / Classic) */}
       <div className="mb-4 grid gap-2 sm:grid-cols-3">
-        {KEYBOARD_CONTROL_PRESETS.map((preset) => (
-          <button
-            key={preset.id}
-            type="button"
-            onClick={() => {
-              dragonPixelAudio.playSfx("ui_select", { volume: 0.45 });
-              onChange({ ...bindings, keyboard: { ...preset.keyboard } });
-            }}
-            className="ra-tex-slot ra-card-interactive p-2.5 text-left"
-          >
-            <div className="text-xs font-black text-amber-300">{preset.label}</div>
-            <div className="mt-0.5 text-[10px] leading-snug text-slate-200">{preset.desc}</div>
-          </button>
-        ))}
+        {KEYBOARD_CONTROL_PRESETS.map((preset) => {
+          const isActive =
+            bindings.keyboard.light === preset.keyboard.light &&
+            bindings.keyboard.special === preset.keyboard.special &&
+            bindings.keyboard.vanish === preset.keyboard.vanish;
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              onClick={() => {
+                dragonPixelAudio.playSfx("ui_select", { volume: 0.45 });
+                onChange({ ...bindings, keyboard: { ...preset.keyboard } });
+              }}
+              className={`ra-card-interactive p-2.5 text-left ${
+                isActive ? "ra-tex-slot-active ring-2 ring-amber-300" : "ra-tex-slot"
+              }`}
+            >
+              <div className="text-xs font-black text-amber-300">{preset.label}</div>
+              <div className="mt-0.5 text-[10px] leading-snug text-slate-200">{preset.desc}</div>
+            </button>
+          );
+        })}
       </div>
 
       <div className="overflow-x-auto">
@@ -318,6 +327,24 @@ export function ControlsModal({
               </label>
             ))}
           </div>
+          <label className="block pt-1">
+            <span className="font-bold text-emerald-300">
+              {t("controlsDeadzoneLabel", { pct: Math.round(deadzone * 100) })}
+            </span>
+            <input
+              type="range"
+              min={0.12}
+              max={0.38}
+              step={0.02}
+              value={deadzone}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setDeadzone(v);
+                sharedGamepadManager.setDeadzone(v);
+              }}
+              className="mt-1 w-full accent-emerald-400"
+            />
+          </label>
           <label className="flex items-center justify-between gap-2 pt-1">
             <span className="flex items-center gap-1 font-bold text-amber-300">
               <Sliders className="h-3.5 w-3.5" /> {t("v10TouchControlsLabel")}
