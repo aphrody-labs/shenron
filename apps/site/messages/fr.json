@@ -20538,6 +20538,10 @@
     "mvTargetSwitch": "Changer de cible",
     "touchSpecial2": "Spé 2",
     "touchVanish": "Vanish",
-    "adminDpSizePresets": "Tailles rapides :"
+    "adminDpSizePresets": "Tailles rapides :",
+    "statusBurn": "Brûlure",
+    "statusSlow": "Gel",
+    "statusShock": "Choc",
+    "hudFlyingBadge": "Vol"
   }
 }

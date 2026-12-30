@@ -501,11 +501,21 @@ export function drawArenaWorldPlatforms(
   map: ArenaMapDef,
   time: number,
   brokenIndices?: ReadonlySet<number>,
+  viewBounds?: { left: number; right: number; top: number; bottom: number },
 ): void {
   const tileImg = map.tileAssetUrl ? getImage(map.tileAssetUrl) : null;
   for (let pIdx = 0; pIdx < map.platforms.length; pIdx++) {
     if (brokenIndices?.has(pIdx)) continue;
     const p = resolveRuntimePlatform(map.platforms[pIdx]!, time);
+    if (
+      viewBounds &&
+      (p.x + p.w < viewBounds.left - 80 ||
+        p.x > viewBounds.right + 80 ||
+        p.y + p.h < viewBounds.top - 120 ||
+        p.y > viewBounds.bottom + 80)
+    ) {
+      continue;
+    }
     if (p.isOneWay) {
       ctx.fillStyle = "rgba(2, 6, 23, 0.38)";
       ctx.fillRect(p.x + 6, p.y + p.h, p.w - 12, 8);
@@ -1596,6 +1606,51 @@ export function drawFighterIndicators(
     ctx.arc(rx + Math.cos(angle) * 28, ry - 42 + Math.sin(angle) * 18, 4, 0, Math.PI * 2);
     ctx.stroke();
   }
+  ctx.restore();
+}
+
+export function drawAltitudeShadow(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  groundY: number,
+  fighterY: number,
+): void {
+  const alt = Math.max(0, groundY - fighterY);
+  if (alt < 12 || alt > 520) return;
+  const factor = Math.max(0.28, 1 - alt / 520);
+  ctx.save();
+  ctx.fillStyle = `rgba(2, 6, 23, ${(0.42 * factor).toFixed(2)})`;
+  ctx.beginPath();
+  ctx.ellipse(Math.round(x), Math.round(groundY + 2), 26 * factor, 7 * factor, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+export function drawLightningArc(
+  ctx: CanvasRenderingContext2D,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  alpha: number,
+): void {
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  ctx.strokeStyle = "#fef08a";
+  ctx.lineWidth = 3;
+  ctx.shadowColor = "#38bdf8";
+  ctx.shadowBlur = 10;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  const segs = 5;
+  for (let i = 1; i < segs; i++) {
+    const t = i / segs;
+    const jx = (Math.sin(i * 19.3 + x1) * 14);
+    const jy = (Math.cos(i * 13.7 + y2) * 14);
+    ctx.lineTo(x1 + (x2 - x1) * t + jx, y1 + (y2 - y1) * t + jy);
+  }
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
   ctx.restore();
 }
 

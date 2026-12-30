@@ -19,10 +19,12 @@ import {
 } from "./catalog";
 import { DEFAULT_CONTROL_BINDINGS, sharedGamepadManager } from "./gamepad-manager";
 import {
+  drawAltitudeShadow,
   drawArenaBackdrop,
   drawArenaWorldPlatforms,
   drawFighterIndicators,
   drawKiBlastSprite,
+  drawLightningArc,
   drawPixelFighter,
   drawVfxSprite,
   drawWaveCrateSprite,
@@ -510,6 +512,7 @@ export class RyokiCombatEngine {
   private waveCrates: Array<{ id: number; x: number; y: number; hp: number; loot: "senzu" | "ki" | "zeni" }> = [];
   private nextCrateId = 1;
   private slowMoTimer = 0;
+  private lightningArcs: Array<{ x1: number; y1: number; x2: number; y2: number; life: number }> = [];
 
   constructor(opts: {
     map: ArenaMapDef;
@@ -1626,6 +1629,13 @@ export class RyokiCombatEngine {
             if (near && Math.hypot(near.x - this.player.x, near.y - this.player.y) <= 360) {
               const dmg = this.player.force * (2.6 + wMods.lightningPulseLevel * 1.6);
               this.addVfx("electric_sparks", near.x, near.y - 46, 0.42, 1.35);
+              this.lightningArcs.push({
+                x1: this.player.x,
+                y1: this.player.y - 44,
+                x2: near.x,
+                y2: near.y - 44,
+                life: 0.22,
+              });
               this.applyDamage(this.player, near, dmg, (near.x >= this.player.x ? 1 : -1) * 180, -140, false, false, "special");
             }
           }
@@ -4203,6 +4213,23 @@ export class RyokiCombatEngine {
     this.afterimages = this.afterimages
       .map((g) => ({ ...g, alpha: g.alpha - dt * 2.1 }))
       .filter((g) => g.alpha > 0.04);
+    if (this.lightningArcs.length > 0) {
+      this.lightningArcs = this.lightningArcs
+        .map((arc) => ({ ...arc, life: arc.life - dt }))
+        .filter((arc) => arc.life > 0);
+    }
+  }
+
+  private findGroundYBelow(x: number, y: number): number | null {
+    let bestY: number | null = null;
+    for (let i = 0; i < this.map.platforms.length; i++) {
+      if (this.brokenPlatforms.has(i)) continue;
+      const p = resolveRuntimePlatform(this.map.platforms[i]!, this.elapsed);
+      if (x >= p.x && x <= p.x + p.w && p.y >= y - 4) {
+        if (bestY === null || p.y < bestY) bestY = p.y;
+      }
+    }
+    return bestY;
   }
 
   private render(): void {
@@ -4210,17 +4237,18 @@ export class RyokiCombatEngine {
     const canvas = this.canvas;
     if (!ctx || !canvas) return;
 
-    // Smooth dynamic camera tracking across large multi-tier arenas
+    // Smooth predictive look-ahead camera tracking across giant multi-tier arenas
+    const lookAheadX = Math.max(-130, Math.min(130, this.player.vx * 0.16));
     const focusTarget =
       this.mode === "battle_royale" || this.mode === "wave_survival"
-        ? { x: this.player.x + this.player.facing * 95, y: this.player.y - 60 }
+        ? { x: this.player.x + this.player.facing * 85 + lookAheadX, y: this.player.y - 60 }
         : (() => {
             const opp = this.getTargetForPlayer();
-            if (!opp) return { x: this.player.x, y: this.player.y - 60 };
+            if (!opp) return { x: this.player.x + lookAheadX, y: this.player.y - 60 };
             const dist = Math.abs(opp.x - this.player.x);
             const wOpp = dist > this.viewW * 0.72 ? 0.25 : 0.45;
             return {
-              x: this.player.x * (1 - wOpp) + opp.x * wOpp,
+              x: this.player.x * (1 - wOpp) + opp.x * wOpp + lookAheadX * 0.35,
               y: this.player.y * 0.6 + opp.y * 0.4 - 60,
             };
           })();
@@ -4253,13 +4281,35 @@ export class RyokiCombatEngine {
     // 1. Screen-space parallax backdrop
     drawArenaBackdrop(ctx, this.map, this.elapsed, camX, camY, this.viewW, this.viewH);
 
-    // 2. World-space camera transform
+    // 2. World-space camera transform with viewport frustum culling for 60 FPS on giant 6400px maps
     ctx.save();
     ctx.translate(this.viewW * 0.5, this.viewH * 0.5);
     ctx.scale(this.cameraZoom, this.cameraZoom);
     ctx.translate(-this.viewW * 0.5 - camX, -this.viewH * 0.5 - camY);
 
-    drawArenaWorldPlatforms(ctx, this.map, this.elapsed, this.brokenPlatforms);
+    const invZoom = 1 / Math.max(0.5, this.cameraZoom);
+    const halfSpanW = this.viewW * 0.5 * invZoom;
+    const halfSpanH = this.viewH * 0.5 * invZoom;
+    const centerCamX = camX + this.viewW * 0.5;
+    const centerCamY = camY + this.viewH * 0.5;
+    drawArenaWorldPlatforms(ctx, this.map, this.elapsed, this.brokenPlatforms, {
+      left: centerCamX - halfSpanW,
+      right: centerCamX + halfSpanW,
+      top: centerCamY - halfSpanH,
+      bottom: centerCamY + halfSpanH,
+    });
+
+    // Dynamic altitude drop shadows projected directly onto the platform below airborne fighters
+    if (this.player.alive && !this.player.onGround) {
+      const gy = this.findGroundYBelow(this.player.x, this.player.y);
+      if (gy !== null) drawAltitudeShadow(ctx, this.player.x, gy, this.player.y);
+    }
+    for (const b of this.bots) {
+      if (b.alive && !b.onGround) {
+        const gy = this.findGroundYBelow(b.x, b.y);
+        if (gy !== null) drawAltitudeShadow(ctx, b.x, gy, b.y);
+      }
+    }
 
     // #41 BR Storm Ring walls
     if (this.mode === "battle_royale") {
@@ -4515,6 +4565,10 @@ export class RyokiCombatEngine {
 
     for (const v of this.vfxBursts) {
       drawVfxSprite(ctx, v.kind, v.x, v.y, v.age / v.duration, v.scale, v.facing);
+    }
+
+    for (const arc of this.lightningArcs) {
+      drawLightningArc(ctx, arc.x1, arc.y1, arc.x2, arc.y2, arc.life / 0.22);
     }
 
     for (const fl of this.floats) {

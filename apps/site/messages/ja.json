@@ -20538,6 +20538,10 @@
     "mvTargetSwitch": "ターゲット切替",
     "touchSpecial2": "技2",
     "touchVanish": "回避",
-    "adminDpSizePresets": "サイズプリセット："
+    "adminDpSizePresets": "サイズプリセット：",
+    "statusBurn": "炎上",
+    "statusSlow": "凍結",
+    "statusShock": "感電",
+    "hudFlyingBadge": "舞空術"
   }
 }

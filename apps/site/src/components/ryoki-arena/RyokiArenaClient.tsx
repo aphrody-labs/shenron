@@ -2151,6 +2151,20 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                           {hud.activeBuffLabel}
                         </span>
                       )}
+                      {hud.playerStatus && (
+                        <span className="rounded border border-amber-300/70 bg-amber-950/85 px-1.5 py-0.5 text-[9px] font-black uppercase text-amber-200">
+                          {hud.playerStatus === "burn"
+                            ? t("statusBurn")
+                            : hud.playerStatus === "slow"
+                              ? t("statusSlow")
+                              : t("statusShock")}
+                        </span>
+                      )}
+                      {hud.player.flying && (
+                        <span className="rounded border border-sky-400/60 bg-sky-950/80 px-1.5 py-0.5 text-[9px] font-black uppercase text-sky-200">
+                          {t("hudFlyingBadge")}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -2250,6 +2264,15 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                       />
                     </div>
                     <div className="mt-1 flex items-center justify-end gap-2 text-[10px] font-bold text-slate-400">
+                      {hud.oppStatus && (
+                        <span className="rounded border border-rose-400/70 bg-rose-950/85 px-1.5 py-0.5 text-[9px] font-black uppercase text-rose-200">
+                          {hud.oppStatus === "burn"
+                            ? t("statusBurn")
+                            : hud.oppStatus === "slow"
+                              ? t("statusSlow")
+                              : t("statusShock")}
+                        </span>
+                      )}
                       <span>{t("hudKiVal", { ki: hud.opponent.ki, max: hud.opponent.maxKi })}</span>
                       {hud.mode === "battle_royale" && (
                         <span>{t("hudAliveBots", { count: hud.aliveBots })}</span>
@@ -2814,7 +2837,9 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                   key={sk.key}
                   className={`flex items-center justify-between gap-1.5 rounded-lg border px-2.5 py-1.5 text-[10px] font-black transition ${
                     sk.ready
-                      ? "border-amber-400/70 bg-slate-900/95 text-white shadow"
+                      ? sk.key === "ult"
+                        ? "border-amber-300 bg-rose-950/80 text-white ring-2 ring-amber-300/75 shadow-lg shadow-amber-500/20"
+                        : "border-amber-400/70 bg-slate-900/95 text-white shadow"
                       : "border-slate-800 bg-slate-950/75 text-slate-500"
                   }`}
                 >
