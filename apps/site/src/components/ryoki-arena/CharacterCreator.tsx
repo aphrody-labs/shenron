@@ -198,6 +198,59 @@ export function CharacterCreator({
     const server = profile.v10?.outfitPresets ?? [];
     return Array.from({ length: 6 }, (_, i) => server[i] ?? null);
   });
+  const [buildPresets, setBuildPresets] = useState<
+    Array<{
+      name: string;
+      appearance: AppearanceConfig;
+      transformation: TransformationConfig;
+      loadout: MovesetLoadout;
+    } | null>
+  >(() => {
+    if (typeof window === "undefined") return [null, null, null, null, null];
+    try {
+      const raw = window.localStorage.getItem("dragon_pixel_build_presets_v1");
+      if (raw) {
+        const parsed = JSON.parse(raw) as unknown;
+        if (Array.isArray(parsed)) {
+          return Array.from({ length: 5 }, (_, i) => parsed[i] ?? null);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return [null, null, null, null, null];
+  });
+  const [activePresetIdx, setActivePresetIdx] = useState<number>(0);
+
+  function saveBuildPreset(idx: number) {
+    const next = [...buildPresets];
+    next[idx] = {
+      name: appearance.fighterName || `#${idx + 1}`,
+      appearance: { ...appearance },
+      transformation: { ...transformation },
+      loadout: { ...loadout },
+    };
+    setBuildPresets(next);
+    setActivePresetIdx(idx);
+    try {
+      window.localStorage.setItem("dragon_pixel_build_presets_v1", JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+    dragonPixelAudio.playSfx("ui_select", { volume: 0.55 });
+    setFeedback(t("creatorQuickBuildSaved", { slot: idx + 1 }));
+  }
+
+  function loadBuildPreset(idx: number) {
+    const pr = buildPresets[idx];
+    if (!pr) return;
+    setAppearance({ ...pr.appearance });
+    setTransformation({ ...pr.transformation });
+    setLoadout({ ...pr.loadout });
+    setActivePresetIdx(idx);
+    dragonPixelAudio.playSfx("ui_select", { volume: 0.55 });
+    setFeedback(t("creatorQuickBuildLoaded", { slot: idx + 1 }));
+  }
   const [saving, setSaving] = useState(false);
   const [savingStages, setSavingStages] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -1048,6 +1101,42 @@ export function CharacterCreator({
             <Sparkles className="h-4 w-4" />
             {previewTransformed ? t("creatorPreviewTx") : t("creatorPreviewBase")}
           </button>
+
+          {/* 5-Slot Complete Fighter Build Presets (Appearance + Transformation + Moveset) */}
+          <div className="mt-3 rounded-lg border border-slate-800 bg-slate-950/85 p-2">
+            <div className="mb-1.5 flex items-center justify-between gap-2 text-[10px] font-black uppercase text-amber-300">
+              <span>{t("creatorQuickBuildsTitle")}</span>
+              <button
+                type="button"
+                onClick={() => saveBuildPreset(activePresetIdx)}
+                className="rounded border border-emerald-400/60 bg-emerald-950/60 px-2 py-0.5 text-[9px] font-black text-emerald-200 hover:bg-emerald-900"
+              >
+                {t("creatorQuickBuildSave", { slot: activePresetIdx + 1 })}
+              </button>
+            </div>
+            <div className="grid grid-cols-5 gap-1">
+              {buildPresets.map((pr, idx) => (
+                <button
+                  key={`preset-slot-${idx}`}
+                  type="button"
+                  onClick={() => {
+                    setActivePresetIdx(idx);
+                    if (pr) loadBuildPreset(idx);
+                  }}
+                  className={`truncate rounded border px-1 py-1 text-center text-[10px] font-black transition ${
+                    activePresetIdx === idx
+                      ? "border-amber-300 bg-amber-400 text-slate-950"
+                      : pr
+                        ? "border-sky-400/50 bg-sky-950/60 text-sky-200 hover:border-amber-300"
+                        : "border-slate-700 bg-slate-900 text-slate-400 hover:border-slate-500"
+                  }`}
+                  title={pr?.name ?? `#${idx + 1}`}
+                >
+                  {`#${idx + 1}`}
+                </button>
+              ))}
+            </div>
+          </div>
 
           {feedback && (
             <div className="mt-3 rounded-lg border border-emerald-400/70 bg-emerald-950/60 px-3 py-1.5 text-center text-xs font-bold text-emerald-200">

@@ -159,12 +159,68 @@ export function MapSelectModal({
           </span>
         </div>
 
-        <div className="relative h-60 w-full overflow-hidden rounded-lg border-2 border-amber-400/50 bg-slate-900">
+        <div className="relative h-64 w-full overflow-hidden rounded-lg border-2 border-amber-400/50 bg-slate-900">
           <img
             src={current.bgAssetUrl}
             alt={current.name}
             className="ra-pixel-canvas h-full w-full object-cover"
           />
+
+          {/* Interactive Level-Design Blueprint Minimap showing exact platforms, bounce pads, portals & hazards */}
+          <div
+            className="absolute top-2 right-2 w-44 rounded-lg border border-amber-300/70 bg-slate-950/82 p-1.5 shadow-xl backdrop-blur-xs"
+            title={t("mapSchemaTitle")}
+          >
+            <div className="mb-1 flex items-center justify-between text-[9px] font-black uppercase text-amber-300">
+              <span>{t("mapSchemaTitle")}</span>
+              <span className="text-slate-300">
+                {t("mapPlatformsCount", { count: current.platforms.length })}
+              </span>
+            </div>
+            <svg
+              viewBox={`0 0 ${current.width} ${current.height}`}
+              className="h-14 w-full rounded bg-slate-900/90"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              {current.hazardType && current.hazardY && (
+                <rect
+                  x={0}
+                  y={current.hazardY}
+                  width={current.width}
+                  height={Math.max(40, current.height - current.hazardY)}
+                  fill={current.hazardType === "lava" ? "#f97316" : "#7e22ce"}
+                  fillOpacity={0.65}
+                />
+              )}
+              {current.platforms.map((p, idx) => (
+                <rect
+                  key={`${current.id}-${idx}`}
+                  x={p.x}
+                  y={p.y}
+                  width={p.w}
+                  height={Math.max(p.h, 38)}
+                  fill={
+                    p.isBounce
+                      ? "#22d3ee"
+                      : p.isPortal
+                        ? "#e879f9"
+                        : p.isWindZone
+                          ? "#38bdf8"
+                          : p.isDestructible
+                            ? "#fb923c"
+                            : p.isMoving
+                              ? "#fde047"
+                              : p.isOneWay
+                                ? "#94a3b8"
+                                : "#f8fafc"
+                  }
+                  rx={12}
+                />
+              ))}
+            </svg>
+          </div>
+
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/95 via-slate-950/55 to-transparent p-3.5 text-center">
             <div className="text-xl font-black uppercase" style={{ color: current.accentColor }}>
               {current.name}

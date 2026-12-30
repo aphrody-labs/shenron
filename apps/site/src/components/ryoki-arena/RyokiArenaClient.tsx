@@ -2589,6 +2589,21 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                       <span className="rounded-lg border border-emerald-400/50 bg-slate-900 px-2.5 py-1 text-emerald-300">
                         {t("hudSummaryParry", { count: hud.perfectParries })}
                       </span>
+                      {hud.phase === "victory" && (
+                        <span className="rounded-lg border border-sky-400/50 bg-slate-900 px-2.5 py-1 text-sky-300">
+                          {t("hudSummaryHpLeft", {
+                            pct: Math.round((hud.player.hp / Math.max(1, hud.player.maxHp)) * 100),
+                          })}
+                        </span>
+                      )}
+                      {hud.waveState && (
+                        <span className="rounded-lg border border-purple-400/50 bg-purple-950/60 px-2.5 py-1 text-purple-200">
+                          {t("hudSummaryWave", {
+                            wave: hud.waveState.wave,
+                            score: hud.waveState.score,
+                          })}
+                        </span>
+                      )}
                       {lastMatchZeniDelta !== null && (
                         <span className="rounded-lg border border-amber-400/60 bg-amber-950/50 px-2.5 py-1 text-amber-300">
                           {t("hudSummaryZeni", {
