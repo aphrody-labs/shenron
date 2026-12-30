@@ -309,13 +309,18 @@ export function ShopPanel({
     [baseSet],
   );
   const items = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const fold = (s: string) =>
+      s
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+    const q = fold(searchQuery.trim());
     return COSMETIC_CATALOG.filter((item) => {
       if (baseSet.has(item.id)) return false;
       if (filter !== "all" && item.rarity !== filter) return false;
       if (slotFilter !== "all" && item.slot !== slotFilter) return false;
       if (onlyUnowned && ownedSet.has(item.id)) return false;
-      if (q && !item.name.toLowerCase().includes(q) && !item.id.toLowerCase().includes(q)) {
+      if (q && !fold(item.name).includes(q) && !fold(item.id).includes(q)) {
         return false;
       }
       return true;
@@ -324,6 +329,7 @@ export function ShopPanel({
 
   async function handleRedeemPromo(e: React.FormEvent) {
     e.preventDefault();
+    if (busyId !== null) return;
     const clean = promoCodeInput.trim();
     if (!clean) return;
     setBusyId("promo_code");
@@ -341,6 +347,7 @@ export function ShopPanel({
   }
 
   async function handleBuy(item: CosmeticItem) {
+    if (busyId !== null) return;
     setBusyId(item.id);
     setMessage(null);
     try {

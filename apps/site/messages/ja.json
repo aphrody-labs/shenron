@@ -20521,6 +20521,23 @@
     "waveRunStatKi": "気 {pct}%",
     "waveRunStatSpeed": "速度 {pct}%",
     "waveRunStatVamp": "吸収 {pct}%",
-    "waveMedalEarned": "{medal}メダル"
+    "waveMedalEarned": "{medal}メダル",
+    "mapFilterAll": "すべて",
+    "mapFilterNew": "新マップ",
+    "mapFilterSafe": "安全",
+    "mapFilterHazard": "危険地帯",
+    "mapBadgeNew": "NEW",
+    "mapMetaSize": "{w}×{h} px",
+    "mapMetaGravity": "重力 x{g}",
+    "mapHazardLava": "溶岩",
+    "mapHazardVoid": "虚空",
+    "hudBackCreator": "キャラ作成へ戻る",
+    "hudMinimalToggle": "簡易HUD",
+    "mvSpecial2": "必殺技2",
+    "mvVanish": "Zバニッシュ",
+    "mvTargetSwitch": "ターゲット切替",
+    "touchSpecial2": "技2",
+    "touchVanish": "回避",
+    "adminDpSizePresets": "サイズプリセット："
   }
 }

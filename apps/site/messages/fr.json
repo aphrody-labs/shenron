@@ -20521,6 +20521,23 @@
     "waveRunStatKi": "Ki {pct}%",
     "waveRunStatSpeed": "Vitesse {pct}%",
     "waveRunStatVamp": "Vol PV {pct}%",
-    "waveMedalEarned": "Médaille {medal}"
+    "waveMedalEarned": "Médaille {medal}",
+    "mapFilterAll": "Toutes",
+    "mapFilterNew": "Nouvelles",
+    "mapFilterSafe": "Sans danger",
+    "mapFilterHazard": "Extrêmes",
+    "mapBadgeNew": "NOUVEAU",
+    "mapMetaSize": "{w}×{h} px",
+    "mapMetaGravity": "Gravité x{g}",
+    "mapHazardLava": "Lave",
+    "mapHazardVoid": "Vide",
+    "hudBackCreator": "Retour Créateur",
+    "hudMinimalToggle": "HUD Compact",
+    "mvSpecial2": "Spéciale 2",
+    "mvVanish": "Z-Vanish (Téléportation)",
+    "mvTargetSwitch": "Changer de cible",
+    "touchSpecial2": "Spé 2",
+    "touchVanish": "Vanish",
+    "adminDpSizePresets": "Tailles rapides :"
   }
 }

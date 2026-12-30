@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, Flame, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { dragonPixelAudio } from "@/lib/ryoki-arena/audio-engine";
 import { ARENA_MAPS } from "@/lib/ryoki-arena/catalog";
+import { sharedGamepadManager } from "@/lib/ryoki-arena/gamepad-manager";
 import type { ArenaMapDef, MapId } from "@/lib/ryoki-arena/types";
 
 interface MapSelectModalProps {
@@ -15,6 +17,15 @@ interface MapSelectModalProps {
   onBack: () => void;
 }
 
+const NEW_GIANT_MAP_IDS = new Set([
+  "afterlife_realm",
+  "imperial_palace",
+  "antarctica_glacier",
+  "burning_lakecity",
+]);
+
+type MapFilter = "all" | "new" | "safe" | "hazard";
+
 export function MapSelectModal({
   maps,
   selectedMapId,
@@ -23,12 +34,24 @@ export function MapSelectModal({
   onBack,
 }: MapSelectModalProps) {
   const t = useTranslations("ryokiArena");
-  const list = maps && maps.length > 0 ? maps : ARENA_MAPS;
+  const [filter, setFilter] = useState<MapFilter>("all");
+  const fullList = maps && maps.length > 0 ? maps : ARENA_MAPS;
+
+  const list = useMemo(() => {
+    const filtered = fullList.filter((m) => {
+      if (filter === "new") return NEW_GIANT_MAP_IDS.has(m.id);
+      if (filter === "safe") return !m.hazardType;
+      if (filter === "hazard") return Boolean(m.hazardType);
+      return true;
+    });
+    return filtered.length > 0 ? filtered : fullList;
+  }, [fullList, filter]);
+
   const index = Math.max(
     0,
     list.findIndex((m) => m.id === selectedMapId),
   );
-  const current = list[index]!;
+  const current = list[index] ?? list[0]!;
 
   function cycle(delta: number) {
     dragonPixelAudio.playSfx("ui_select", { volume: 0.45 });
@@ -36,32 +59,114 @@ export function MapSelectModal({
     onSelect(list[nextIdx]!.id);
   }
 
+  // Keyboard & Gamepad navigation inside Map Select
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === "ArrowLeft" || e.code === "KeyA" || e.code === "KeyQ") {
+        e.preventDefault();
+        cycle(-1);
+      } else if (e.code === "ArrowRight" || e.code === "KeyD") {
+        e.preventDefault();
+        cycle(1);
+      } else if (e.code === "Enter" || e.code === "Space") {
+        e.preventDefault();
+        dragonPixelAudio.playSfx("ui_select", { volume: 0.6 });
+        onConfirm();
+      } else if (e.code === "Escape") {
+        e.preventDefault();
+        onBack();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    const padId = window.setInterval(() => {
+      if (!sharedGamepadManager.getSnapshot().connected) return;
+      const nav = sharedGamepadManager.pollMenuNav();
+      if (nav.left) cycle(-1);
+      else if (nav.right) cycle(1);
+      else if (nav.confirm) {
+        dragonPixelAudio.playSfx("ui_select", { volume: 0.6 });
+        onConfirm();
+      } else if (nav.cancel) {
+        onBack();
+      }
+    }, 95);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.clearInterval(padId);
+    };
+  });
+
   return (
-    <div className="mx-auto max-w-2xl rounded-xl border-4 border-red-700 bg-[#fde6c4] p-5 text-slate-900 shadow-2xl">
-      <div className="mb-3 flex items-center justify-center">
-        <div className="rounded-lg border-4 border-red-800 bg-white px-6 py-1.5 text-lg font-black uppercase tracking-wider text-slate-900 shadow">
+    <div className="ra-gold-frame mx-auto max-w-3xl rounded-2xl p-5 shadow-2xl">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="ra-gold-text text-xl font-black uppercase tracking-wider">
           {`${t("mapTitle")} (${index + 1}/${list.length})`}
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              ["all", t("mapFilterAll")],
+              ["new", t("mapFilterNew")],
+              ["safe", t("mapFilterSafe")],
+              ["hazard", t("mapFilterHazard")],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                dragonPixelAudio.playSfx("ui_select", { volume: 0.35 });
+                setFilter(id);
+              }}
+              className={`rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase transition ${
+                filter === id
+                  ? "border-amber-300 bg-amber-400 text-slate-950"
+                  : "border-slate-600 bg-slate-900 text-slate-300 hover:border-amber-400"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       </div>
 
-      <div className="relative rounded-xl border-4 border-red-800 bg-slate-950 p-3">
-        <div className="mb-2 flex items-center justify-between text-xs font-black uppercase text-white">
-          <span>
-            {t("mapMaxPlayers")} {current.maxPlayers}
-          </span>
+      <div className="ra-tex-panel relative rounded-xl p-3">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-black uppercase text-white">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded border border-sky-400/50 bg-sky-950/70 px-2 py-0.5 text-sky-200">
+              {t("mapMetaSize", { w: current.width, h: current.height })}
+            </span>
+            {current.gravityScale && current.gravityScale !== 1 && (
+              <span className="rounded border border-purple-400/50 bg-purple-950/70 px-2 py-0.5 text-purple-200">
+                {t("mapMetaGravity", { g: current.gravityScale })}
+              </span>
+            )}
+            {current.hazardType && (
+              <span className="inline-flex items-center gap-1 rounded border border-rose-400/60 bg-rose-950/75 px-2 py-0.5 text-rose-200">
+                <Flame className="h-3 w-3" />
+                {current.hazardType === "lava" ? t("mapHazardLava") : t("mapHazardVoid")}
+              </span>
+            )}
+            {NEW_GIANT_MAP_IDS.has(current.id) && (
+              <span className="inline-flex items-center gap-1 rounded border border-amber-300 bg-amber-500/20 px-2 py-0.5 text-amber-200">
+                <Sparkles className="h-3 w-3" />
+                {t("mapBadgeNew")}
+              </span>
+            )}
+          </div>
           <span className="text-amber-300">
-            {t("mapReward")} {current.rewardLabel}
+            {`${t("mapReward")} ${current.rewardLabel}`}
           </span>
         </div>
 
-        <div className="relative h-56 w-full overflow-hidden rounded border-2 border-slate-700 bg-slate-900">
+        <div className="relative h-60 w-full overflow-hidden rounded-lg border-2 border-amber-400/50 bg-slate-900">
           <img
             src={current.bgAssetUrl}
             alt={current.name}
             className="ra-pixel-canvas h-full w-full object-cover"
           />
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/95 via-slate-950/45 to-transparent p-3 text-center">
-            <div className="text-lg font-black uppercase" style={{ color: current.accentColor }}>
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/95 via-slate-950/55 to-transparent p-3.5 text-center">
+            <div className="text-xl font-black uppercase" style={{ color: current.accentColor }}>
               {current.name}
             </div>
             <div className="text-xs text-slate-200">{current.subtitle}</div>
@@ -86,7 +191,7 @@ export function MapSelectModal({
         </button>
       </div>
 
-      {/* Quick map dots */}
+      {/* Quick map pills */}
       <div className="mt-3 flex flex-wrap justify-center gap-1.5">
         {list.map((m) => (
           <button
@@ -96,10 +201,10 @@ export function MapSelectModal({
               dragonPixelAudio.playSfx("ui_select", { volume: 0.4 });
               onSelect(m.id);
             }}
-            className={`rounded-full border-2 px-2.5 py-0.5 text-[10px] font-black uppercase ${
+            className={`rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase transition ${
               m.id === current.id
-                ? "border-red-800 bg-amber-400 text-slate-950"
-                : "border-slate-500 bg-white/80 text-slate-700"
+                ? "border-amber-300 bg-amber-400 text-slate-950 shadow"
+                : "border-slate-600 bg-slate-900/90 text-slate-300 hover:border-amber-400"
             }`}
           >
             {m.name}

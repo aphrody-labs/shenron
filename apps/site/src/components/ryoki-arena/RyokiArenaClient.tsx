@@ -173,6 +173,8 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
   const [bannerMsg, setBannerMsg] = useState<string | null>(null);
   const [showTouch, setShowTouch] = useState(false);
   const [showMoveset, setShowMoveset] = useState(false);
+  const [returnToCreator, setReturnToCreator] = useState(false);
+  const [minimalHud, setMinimalHud] = useState(false);
   const [gamepadSnap, setGamepadSnap] = useState<GamepadSnapshot>(() =>
     sharedGamepadManager.getSnapshot(),
   );
@@ -1254,6 +1256,11 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
               kb={formatKeyCodeLabel(bindings.keyboard.special)}
             />
             <MoveRow
+              label={t("mvSpecial2")}
+              pad={gpLabels.special2}
+              kb={formatKeyCodeLabel(bindings.keyboard.special2)}
+            />
+            <MoveRow
               label={t("mvUltimate")}
               pad={gpLabels.ultimate}
               kb={formatKeyCodeLabel(bindings.keyboard.ultimate)}
@@ -1267,6 +1274,16 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
               label={t("mvDash")}
               pad={gpLabels.dash}
               kb={formatKeyCodeLabel(bindings.keyboard.superDash)}
+            />
+            <MoveRow
+              label={t("mvVanish")}
+              pad={gpLabels.vanish}
+              kb={formatKeyCodeLabel(bindings.keyboard.vanish)}
+            />
+            <MoveRow
+              label={t("mvTargetSwitch")}
+              pad={gpLabels.targetSwitch}
+              kb={formatKeyCodeLabel(bindings.keyboard.targetSwitch)}
             />
             <MoveRow
               label={t("mvAssist")}
@@ -1936,6 +1953,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
           onSave={handleSaveCustomization}
           onProfileUpdate={setProfile}
           onTestInDojo={() => {
+            setReturnToCreator(true);
             setSelectedMode("training");
             setScreen("fight");
           }}
@@ -2601,9 +2619,24 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                         </button>
                       </>
                     )}
+                    {returnToCreator && selectedMode === "training" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReturnToCreator(false);
+                          setScreen("creator");
+                        }}
+                        className="ra-btn-pill ra-btn-gold px-4 py-2 text-xs"
+                      >
+                        {t("hudBackCreator")}
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() => setScreen("hub")}
+                      onClick={() => {
+                        setReturnToCreator(false);
+                        setScreen("hub");
+                      }}
                       className="ra-btn-pill ra-btn-silver px-4 py-2 text-xs"
                     >
                       {t("hudBackHub")}
@@ -2722,7 +2755,7 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
           )}
 
           {/* Live Techniques & Ki Readiness Strip */}
-          {hud && (
+          {hud && !minimalHud && (
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               {[
                 {
@@ -2899,6 +2932,13 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
               </button>
               <button
                 type="button"
+                onClick={() => setMinimalHud((v) => !v)}
+                className="rounded border border-slate-600 bg-slate-900 px-2.5 py-1 text-[10px] font-bold uppercase text-slate-200 hover:border-amber-400"
+              >
+                {t("hudMinimalToggle")}
+              </button>
+              <button
+                type="button"
                 onClick={() => setShowTouch((v) => !v)}
                 className="rounded border border-slate-600 bg-slate-900 px-2.5 py-1 text-[10px] font-bold uppercase text-slate-200"
               >
@@ -2956,9 +2996,17 @@ export function RyokiArenaClient({ username }: RyokiArenaClientProps) {
                   onHold={(v) => engineRef.current?.setKey("special", v, true)}
                 />
                 <TouchHoldBtn
+                  label={t("touchSpecial2")}
+                  onHold={(v) => engineRef.current?.setKey("special2", v, true)}
+                />
+                <TouchHoldBtn
                   label={t("touchUlt")}
                   amber
                   onHold={(v) => engineRef.current?.setKey("ultimate", v, true)}
+                />
+                <TouchHoldBtn
+                  label={t("touchVanish")}
+                  onHold={(v) => engineRef.current?.setKey("vanish", v, true)}
                 />
                 <TouchHoldBtn
                   label={t("touchParry")}

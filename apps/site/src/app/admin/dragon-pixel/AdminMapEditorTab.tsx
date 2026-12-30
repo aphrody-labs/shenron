@@ -619,6 +619,26 @@ export function AdminMapEditorTab({ maps, onMapsChange, onToast }: AdminMapEdito
             />
           </label>
 
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[10px] font-black uppercase text-amber-300">
+              {t("adminDpSizePresets")}
+            </span>
+            {[
+              { w: 3200, h: 1200 },
+              { w: 5600, h: 2000 },
+              { w: 6400, h: 2200 },
+            ].map((sz) => (
+              <button
+                key={`${sz.w}x${sz.h}`}
+                type="button"
+                onClick={() => setDraft((d) => ({ ...d, width: sz.w, height: sz.h }))}
+                className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-sky-200 hover:border-amber-400"
+              >
+                {`${sz.w}×${sz.h}`}
+              </button>
+            ))}
+          </div>
+
           <div className="grid grid-cols-2 gap-2.5">
             <label className="block">
               <span className="text-[10px] font-black uppercase text-sky-300">

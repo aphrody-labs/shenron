@@ -307,6 +307,7 @@ export function gamepadButtonLabels(
   ultimate: string;
   transform: string;
   fly: string;
+  targetSwitch: string;
   pause: string;
 } {
   const ch = formatGamepadButtonIndex(bindings.charge, family);
@@ -325,6 +326,7 @@ export function gamepadButtonLabels(
     ultimate: `${formatGamepadButtonIndex(bindings.guard, family)}+${formatGamepadButtonIndex(bindings.special, family)} / ${ch}+${formatGamepadButtonIndex(bindings.heavy, family)}`,
     transform: formatGamepadButtonIndex(bindings.transform, family),
     fly: `${formatGamepadButtonIndex(0, family)}×2`,
+    targetSwitch: formatGamepadButtonIndex(bindings.targetSwitch, family),
     pause: formatGamepadButtonIndex(9, family),
   };
 }
