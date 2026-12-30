@@ -514,12 +514,21 @@ export const VFX_ASSETS = {
   },
 } as const;
 
+export interface WaveMobSheetSpec {
+  url: string;
+  frames: number;
+  w: number;
+  h: number;
+  /** Exact transparent pixels below the mob's feet inside the cell so feet always sit flush on platforms. */
+  footPad?: number;
+}
+
 export interface WaveMobSpriteSpec {
-  stand: { url: string; frames: number; w: number; h: number };
-  move: { url: string; frames: number; w: number; h: number };
-  atk: { url: string; frames: number; w: number; h: number };
-  hurt: { url: string; frames: number; w: number; h: number };
-  dead: { url: string; frames: number; w: number; h: number };
+  stand: WaveMobSheetSpec;
+  move: WaveMobSheetSpec;
+  atk: WaveMobSheetSpec;
+  hurt: WaveMobSheetSpec;
+  dead: WaveMobSheetSpec;
   faceUrl: string;
 }
 
@@ -537,103 +546,344 @@ export const WAVE_MOB_SPRITES: Record<
   WaveMobSpriteSpec
 > = {
   zombie: {
-    stand: { url: "/dragon-pixel/mobs/zombie_stand.png", frames: 5, w: 64, h: 64 },
-    move: { url: "/dragon-pixel/mobs/zombie_move.png", frames: 4, w: 64, h: 64 },
-    atk: { url: "/dragon-pixel/mobs/zombie_atk.png", frames: 5, w: 64, h: 64 },
-    hurt: { url: "/dragon-pixel/mobs/zombie_hurt.png", frames: 1, w: 64, h: 64 },
-    dead: { url: "/dragon-pixel/mobs/zombie_dead.png", frames: 1, w: 64, h: 64 },
+    stand: { url: "/dragon-pixel/mobs/zombie_stand.png", frames: 5, w: 64, h: 64, footPad: 0 },
+    move: { url: "/dragon-pixel/mobs/zombie_move.png", frames: 4, w: 64, h: 64, footPad: 0 },
+    atk: { url: "/dragon-pixel/mobs/zombie_atk.png", frames: 5, w: 64, h: 64, footPad: 0 },
+    hurt: { url: "/dragon-pixel/mobs/zombie_hurt.png", frames: 1, w: 64, h: 64, footPad: 0 },
+    dead: { url: "/dragon-pixel/mobs/zombie_dead.png", frames: 1, w: 64, h: 64, footPad: 4 },
     faceUrl: "/dragon-pixel/mobs/zombie_face.png",
   },
   zjumper: {
-    stand: { url: "/dragon-pixel/mobs/zjumper_stand.png", frames: 4, w: 64, h: 64 },
-    move: { url: "/dragon-pixel/mobs/zjumper_move.png", frames: 6, w: 64, h: 64 },
-    atk: { url: "/dragon-pixel/mobs/zjumper_atk.png", frames: 5, w: 64, h: 64 },
-    hurt: { url: "/dragon-pixel/mobs/zjumper_hurt.png", frames: 1, w: 64, h: 64 },
-    dead: { url: "/dragon-pixel/mobs/zjumper_dead.png", frames: 1, w: 64, h: 64 },
+    stand: { url: "/dragon-pixel/mobs/zjumper_stand.png", frames: 4, w: 64, h: 64, footPad: 0 },
+    move: { url: "/dragon-pixel/mobs/zjumper_move.png", frames: 6, w: 64, h: 64, footPad: 0 },
+    atk: { url: "/dragon-pixel/mobs/zjumper_atk.png", frames: 5, w: 64, h: 64, footPad: 0 },
+    hurt: { url: "/dragon-pixel/mobs/zjumper_hurt.png", frames: 1, w: 64, h: 64, footPad: 0 },
+    dead: { url: "/dragon-pixel/mobs/zjumper_dead.png", frames: 1, w: 64, h: 64, footPad: 4 },
     faceUrl: "/dragon-pixel/mobs/zjumper_face.png",
   },
   ztank: {
-    stand: { url: "/dragon-pixel/mobs/ztank_stand.png", frames: 6, w: 64, h: 64 },
-    move: { url: "/dragon-pixel/mobs/ztank_move.png", frames: 4, w: 64, h: 64 },
-    atk: { url: "/dragon-pixel/mobs/ztank_atk.png", frames: 8, w: 64, h: 64 },
-    hurt: { url: "/dragon-pixel/mobs/ztank_hurt.png", frames: 1, w: 64, h: 64 },
-    dead: { url: "/dragon-pixel/mobs/ztank_dead.png", frames: 1, w: 64, h: 64 },
+    stand: { url: "/dragon-pixel/mobs/ztank_stand.png", frames: 6, w: 64, h: 64, footPad: 0 },
+    move: { url: "/dragon-pixel/mobs/ztank_move.png", frames: 4, w: 64, h: 64, footPad: 0 },
+    atk: { url: "/dragon-pixel/mobs/ztank_atk.png", frames: 8, w: 64, h: 64, footPad: 0 },
+    hurt: { url: "/dragon-pixel/mobs/ztank_hurt.png", frames: 1, w: 64, h: 64, footPad: 0 },
+    dead: { url: "/dragon-pixel/mobs/ztank_dead.png", frames: 1, w: 64, h: 64, footPad: 4 },
     faceUrl: "/dragon-pixel/mobs/ztank_face.png",
   },
   zombietoxic: {
-    stand: { url: "/dragon-pixel/mobs/zombietoxic_stand.png", frames: 7, w: 64, h: 64 },
-    move: { url: "/dragon-pixel/mobs/zombietoxic_move.png", frames: 5, w: 64, h: 64 },
-    atk: { url: "/dragon-pixel/mobs/zombietoxic_atk.png", frames: 5, w: 64, h: 64 },
-    hurt: { url: "/dragon-pixel/mobs/zombietoxic_hurt.png", frames: 1, w: 64, h: 64 },
-    dead: { url: "/dragon-pixel/mobs/zombietoxic_dead.png", frames: 1, w: 64, h: 64 },
+    stand: { url: "/dragon-pixel/mobs/zombietoxic_stand.png", frames: 7, w: 64, h: 64, footPad: 0 },
+    move: { url: "/dragon-pixel/mobs/zombietoxic_move.png", frames: 5, w: 64, h: 64, footPad: 0 },
+    atk: { url: "/dragon-pixel/mobs/zombietoxic_atk.png", frames: 5, w: 64, h: 64, footPad: 0 },
+    hurt: { url: "/dragon-pixel/mobs/zombietoxic_hurt.png", frames: 1, w: 64, h: 64, footPad: 0 },
+    dead: { url: "/dragon-pixel/mobs/zombietoxic_dead.png", frames: 1, w: 64, h: 64, footPad: 4 },
     faceUrl: "/dragon-pixel/mobs/zombietoxic_face.png",
   },
   zberserk: {
-    stand: { url: "/dragon-pixel/mobs/zberserk_stand.png", frames: 1, w: 64, h: 64 },
-    move: { url: "/dragon-pixel/mobs/zberserk_move.png", frames: 4, w: 64, h: 64 },
-    atk: { url: "/dragon-pixel/mobs/zberserk_atk.png", frames: 6, w: 64, h: 64 },
-    hurt: { url: "/dragon-pixel/mobs/zberserk_hurt.png", frames: 1, w: 64, h: 64 },
-    dead: { url: "/dragon-pixel/mobs/zberserk_dead.png", frames: 1, w: 64, h: 64 },
+    stand: { url: "/dragon-pixel/mobs/zberserk_stand.png", frames: 1, w: 64, h: 64, footPad: 0 },
+    move: { url: "/dragon-pixel/mobs/zberserk_move.png", frames: 4, w: 64, h: 64, footPad: 0 },
+    atk: { url: "/dragon-pixel/mobs/zberserk_atk.png", frames: 6, w: 64, h: 64, footPad: 0 },
+    hurt: { url: "/dragon-pixel/mobs/zberserk_hurt.png", frames: 1, w: 64, h: 64, footPad: 0 },
+    dead: { url: "/dragon-pixel/mobs/zberserk_dead.png", frames: 1, w: 64, h: 64, footPad: 3 },
     faceUrl: "/dragon-pixel/mobs/zberserk_face.png",
   },
   zvoltz: {
-    stand: { url: "/dragon-pixel/mobs/zvoltz_stand.png", frames: 4, w: 64, h: 64 },
-    move: { url: "/dragon-pixel/mobs/zvoltz_move.png", frames: 3, w: 64, h: 64 },
-    atk: { url: "/dragon-pixel/mobs/zvoltz_atk.png", frames: 3, w: 64, h: 64 },
-    hurt: { url: "/dragon-pixel/mobs/zvoltz_hurt.png", frames: 1, w: 64, h: 64 },
-    dead: { url: "/dragon-pixel/mobs/zvoltz_dead.png", frames: 1, w: 64, h: 64 },
+    stand: { url: "/dragon-pixel/mobs/zvoltz_stand.png", frames: 4, w: 64, h: 64, footPad: 0 },
+    move: { url: "/dragon-pixel/mobs/zvoltz_move.png", frames: 3, w: 64, h: 64, footPad: 0 },
+    atk: { url: "/dragon-pixel/mobs/zvoltz_atk.png", frames: 3, w: 64, h: 64, footPad: 0 },
+    hurt: { url: "/dragon-pixel/mobs/zvoltz_hurt.png", frames: 1, w: 64, h: 64, footPad: 0 },
+    dead: { url: "/dragon-pixel/mobs/zvoltz_dead.png", frames: 1, w: 64, h: 64, footPad: 0 },
     faceUrl: "/dragon-pixel/mobs/zvoltz_face.png",
   },
   minion: {
-    stand: { url: "/dragon-pixel/mobs/minion_stand.png", frames: 4, w: 80, h: 64 },
-    move: { url: "/dragon-pixel/mobs/minion_move.png", frames: 4, w: 80, h: 64 },
-    atk: { url: "/dragon-pixel/mobs/minion_atk.png", frames: 7, w: 80, h: 64 },
-    hurt: { url: "/dragon-pixel/mobs/minion_hurt.png", frames: 1, w: 64, h: 64 },
-    dead: { url: "/dragon-pixel/mobs/minion_dead.png", frames: 1, w: 64, h: 64 },
+    stand: { url: "/dragon-pixel/mobs/minion_stand.png", frames: 4, w: 80, h: 64, footPad: 15 },
+    move: { url: "/dragon-pixel/mobs/minion_move.png", frames: 4, w: 80, h: 64, footPad: 15 },
+    atk: { url: "/dragon-pixel/mobs/minion_atk.png", frames: 7, w: 80, h: 64, footPad: 14 },
+    hurt: { url: "/dragon-pixel/mobs/minion_hurt.png", frames: 1, w: 64, h: 64, footPad: 15 },
+    dead: { url: "/dragon-pixel/mobs/minion_dead.png", frames: 1, w: 64, h: 64, footPad: 14 },
     faceUrl: "/dragon-pixel/mobs/minion_face.png",
   },
   reaper: {
-    stand: { url: "/dragon-pixel/mobs/reaper_stand.png", frames: 4, w: 96, h: 96 },
-    move: { url: "/dragon-pixel/mobs/reaper_move.png", frames: 4, w: 96, h: 96 },
-    atk: { url: "/dragon-pixel/mobs/reaper_atk.png", frames: 8, w: 160, h: 120 },
-    hurt: { url: "/dragon-pixel/mobs/reaper_hurt.png", frames: 2, w: 96, h: 96 },
-    dead: { url: "/dragon-pixel/mobs/reaper_dead.png", frames: 1, w: 96, h: 96 },
+    stand: { url: "/dragon-pixel/mobs/reaper_stand.png", frames: 4, w: 96, h: 96, footPad: 0 },
+    move: { url: "/dragon-pixel/mobs/reaper_move.png", frames: 4, w: 96, h: 96, footPad: 0 },
+    atk: { url: "/dragon-pixel/mobs/reaper_atk.png", frames: 8, w: 160, h: 120, footPad: 12 },
+    hurt: { url: "/dragon-pixel/mobs/reaper_hurt.png", frames: 2, w: 96, h: 96, footPad: 0 },
+    dead: { url: "/dragon-pixel/mobs/reaper_dead.png", frames: 1, w: 96, h: 96, footPad: 0 },
     faceUrl: "/dragon-pixel/mobs/reaper_face.png",
   },
   kashiw: {
-    stand: { url: "/dragon-pixel/mobs/kashiw_stand.png", frames: 4, w: 64, h: 64 },
-    move: { url: "/dragon-pixel/mobs/kashiw_move.png", frames: 4, w: 64, h: 64 },
-    atk: { url: "/dragon-pixel/mobs/kashiw_atk.png", frames: 5, w: 80, h: 64 },
-    hurt: { url: "/dragon-pixel/mobs/kashiw_hurt.png", frames: 1, w: 64, h: 64 },
-    dead: { url: "/dragon-pixel/mobs/kashiw_dead.png", frames: 1, w: 64, h: 64 },
+    stand: { url: "/dragon-pixel/mobs/kashiw_stand.png", frames: 4, w: 64, h: 64, footPad: 0 },
+    move: { url: "/dragon-pixel/mobs/kashiw_move.png", frames: 4, w: 64, h: 64, footPad: 0 },
+    atk: { url: "/dragon-pixel/mobs/kashiw_atk.png", frames: 5, w: 80, h: 64, footPad: 0 },
+    hurt: { url: "/dragon-pixel/mobs/kashiw_hurt.png", frames: 1, w: 64, h: 64, footPad: 0 },
+    dead: { url: "/dragon-pixel/mobs/kashiw_dead.png", frames: 1, w: 64, h: 64, footPad: 0 },
     faceUrl: "/dragon-pixel/mobs/kashiw_face.png",
   },
   zakius: {
-    stand: { url: "/dragon-pixel/mobs/zakius_stand.png", frames: 1, w: 64, h: 64 },
-    move: { url: "/dragon-pixel/mobs/zakius_move.png", frames: 4, w: 64, h: 64 },
-    atk: { url: "/dragon-pixel/mobs/zakius_atk.png", frames: 7, w: 128, h: 96 },
-    hurt: { url: "/dragon-pixel/mobs/zakius_hurt.png", frames: 1, w: 64, h: 64 },
-    dead: { url: "/dragon-pixel/mobs/zakius_dead.png", frames: 1, w: 64, h: 64 },
+    stand: { url: "/dragon-pixel/mobs/zakius_stand.png", frames: 1, w: 64, h: 64, footPad: 0 },
+    move: { url: "/dragon-pixel/mobs/zakius_move.png", frames: 4, w: 64, h: 64, footPad: 0 },
+    atk: { url: "/dragon-pixel/mobs/zakius_atk.png", frames: 7, w: 128, h: 96, footPad: 11 },
+    hurt: { url: "/dragon-pixel/mobs/zakius_hurt.png", frames: 1, w: 64, h: 64, footPad: 0 },
+    dead: { url: "/dragon-pixel/mobs/zakius_dead.png", frames: 1, w: 64, h: 64, footPad: 0 },
     faceUrl: "/dragon-pixel/mobs/zakius_face.png",
   },
 };
 
+export interface TileCropRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface ScenicPropSpec {
+  /** Optional alternate sheet URL when props live in a companion tileset (e.g. tile_hills_props.png). */
+  sheetUrl?: string;
+  src: TileCropRect;
+  scale: number;
+  /** Spacing in world pixels between repeating scenic props along wide ground floors. */
+  spacing: number;
+  /** Horizontal phase offset in world pixels. */
+  offsetX?: number;
+  /** Vertical sink into floor top in world pixels (default 2). */
+  sinkY?: number;
+  /** Alpha opacity (0..1) so distant props stay crisp without distracting from fighters. */
+  alpha?: number;
+}
+
+export interface TileAtlasSpec {
+  /** 100%-opaque checkerboard-free top surface cap (grass, snow crust, stone trim, metal deck). */
+  top: TileCropRect;
+  /** 100%-opaque checkerboard-free body fill texture tiled inside platforms. */
+  fill: TileCropRect;
+  /** Target rendered height of the top cap on platforms (default 24px). */
+  topDrawH?: number;
+  /** Scale applied to fill tiling (default 1). */
+  tileScale?: number;
+  /** Optional dark tint overlay alpha (0..0.35) to keep fighters super legible against platforms. */
+  shadeAlpha?: number;
+  /** Authentic scenic props cropped from the real tileset and anchored along ground floors. */
+  props?: readonly ScenicPropSpec[];
+}
+
+/**
+ * Pixel-verified, 100%-opaque, checkerboard-free source rectangles for every real tileset.
+ * Prevents GameMaker empty-tile checkerboards at (0,0) and transparent cutout gaps on every platform.
+ */
+export const TILE_ATLAS_SPECS: Record<string, TileAtlasSpec> = {
+  "/dragon-pixel/maps/tile_cavern_purple.png": {
+    top: { x: 92, y: 32, w: 80, h: 24 },
+    fill: { x: 72, y: 64, w: 100, h: 96 },
+    topDrawH: 22,
+    shadeAlpha: 0.12,
+    props: [
+      { src: { x: 834, y: 14, w: 100, h: 28 }, scale: 1.55, spacing: 780, offsetX: 260, sinkY: 6, alpha: 0.92 },
+    ],
+  },
+  "/dragon-pixel/maps/lava_tile.png": {
+    top: { x: 288, y: 192, w: 64, h: 32 },
+    fill: { x: 128, y: 448, w: 32, h: 64 },
+    topDrawH: 24,
+    tileScale: 1.5,
+    shadeAlpha: 0.16,
+  },
+  "/dragon-pixel/maps/tile_wolfforest.png": {
+    top: { x: 216, y: 36, w: 144, h: 36 },
+    fill: { x: 0, y: 108, w: 36, h: 36 },
+    topDrawH: 26,
+    tileScale: 1.35,
+    shadeAlpha: 0.12,
+    props: [
+      { src: { x: 264, y: 360, w: 48, h: 36 }, scale: 1.9, spacing: 980, offsetX: 420, sinkY: 2, alpha: 0.9 },
+    ],
+  },
+  "/dragon-pixel/maps/bamboo_tiles.png": {
+    top: { x: 20, y: 8, w: 148, h: 28 },
+    fill: { x: 28, y: 44, w: 132, h: 112 },
+    topDrawH: 24,
+    shadeAlpha: 0.1,
+    props: [
+      { src: { x: 1, y: 284, w: 194, h: 228 }, scale: 1.15, spacing: 960, offsetX: 180, sinkY: 4, alpha: 0.82 },
+      { src: { x: 412, y: 344, w: 73, h: 116 }, scale: 1.15, spacing: 960, offsetX: 540, sinkY: 3, alpha: 0.94 },
+      { src: { x: 195, y: 325, w: 190, h: 187 }, scale: 1.1, spacing: 960, offsetX: 740, sinkY: 4, alpha: 0.8 },
+      { src: { x: 125, y: 223, w: 195, h: 37 }, scale: 1.2, spacing: 680, offsetX: 380, sinkY: 4, alpha: 0.88 },
+    ],
+  },
+  "/dragon-pixel/maps/tile_snow_cliff.png": {
+    top: { x: 68, y: 36, w: 120, h: 28 },
+    fill: { x: 72, y: 68, w: 100, h: 96 },
+    topDrawH: 26,
+    shadeAlpha: 0.1,
+    props: [
+      { src: { x: 834, y: 12, w: 100, h: 30 }, scale: 1.5, spacing: 840, offsetX: 300, sinkY: 6, alpha: 0.92 },
+    ],
+  },
+  "/dragon-pixel/maps/tile_emerald.png": {
+    top: { x: 4, y: 36, w: 56, h: 34 },
+    fill: { x: 122, y: 40, w: 48, h: 56 },
+    topDrawH: 26,
+    tileScale: 1.25,
+    shadeAlpha: 0.08,
+    props: [
+      {
+        sheetUrl: "/dragon-pixel/maps/tile_hills_props.png",
+        src: { x: 510, y: 0, w: 205, h: 200 },
+        scale: 1.15,
+        spacing: 1100,
+        offsetX: 240,
+        sinkY: 6,
+        alpha: 0.84,
+      },
+      {
+        sheetUrl: "/dragon-pixel/maps/tile_hills_props.png",
+        src: { x: 0, y: 342, w: 195, h: 42 },
+        scale: 1.1,
+        spacing: 740,
+        offsetX: 560,
+        sinkY: 4,
+        alpha: 0.88,
+      },
+    ],
+  },
+  "/dragon-pixel/maps/tile_forest_cliff.png": {
+    top: { x: 92, y: 32, w: 80, h: 24 },
+    fill: { x: 72, y: 64, w: 100, h: 96 },
+    topDrawH: 24,
+    shadeAlpha: 0.1,
+  },
+  "/dragon-pixel/maps/tile_space.png": {
+    top: { x: 72, y: 0, w: 36, h: 36 },
+    fill: { x: 36, y: 0, w: 36, h: 36 },
+    topDrawH: 24,
+    tileScale: 1.35,
+    shadeAlpha: 0.14,
+    props: [
+      { src: { x: 108, y: 36, w: 36, h: 72 }, scale: 1.85, spacing: 960, offsetX: 280, sinkY: 2, alpha: 0.88 },
+      { src: { x: 0, y: 180, w: 144, h: 72 }, scale: 1.35, spacing: 960, offsetX: 660, sinkY: 2, alpha: 0.88 },
+    ],
+  },
+  "/dragon-pixel/maps/tile_city.png": {
+    top: { x: 0, y: 36, w: 72, h: 36 },
+    fill: { x: 108, y: 108, w: 72, h: 36 },
+    topDrawH: 24,
+    tileScale: 1.25,
+    shadeAlpha: 0.14,
+  },
+  "/dragon-pixel/maps/tile_desert.png": {
+    top: { x: 68, y: 30, w: 120, h: 24 },
+    fill: { x: 68, y: 56, w: 120, h: 96 },
+    topDrawH: 24,
+    shadeAlpha: 0.08,
+  },
+  "/dragon-pixel/maps/tile_tenkaichi.png": {
+    top: { x: 36, y: 0, w: 72, h: 36 },
+    fill: { x: 108, y: 108, w: 36, h: 36 },
+    topDrawH: 26,
+    tileScale: 1.25,
+    shadeAlpha: 0.08,
+    props: [
+      { src: { x: 0, y: 180, w: 216, h: 36 }, scale: 1.65, spacing: 920, offsetX: 80, sinkY: 2, alpha: 0.82 },
+      { src: { x: 36, y: 75, w: 72, h: 33 }, scale: 1.85, spacing: 920, offsetX: 510, sinkY: 2, alpha: 0.88 },
+      { src: { x: 12, y: 231, w: 14, h: 21 }, scale: 2.3, spacing: 920, offsetX: 720, sinkY: 2, alpha: 0.96 },
+    ],
+  },
+  "/dragon-pixel/maps/tile_training.png": {
+    top: { x: 108, y: 0, w: 36, h: 36 },
+    fill: { x: 72, y: 36, w: 36, h: 36 },
+    topDrawH: 24,
+    tileScale: 1.35,
+    shadeAlpha: 0.14,
+  },
+  "/dragon-pixel/maps/tile_underworld.png": {
+    top: { x: 0, y: 72, w: 108, h: 36 },
+    fill: { x: 144, y: 0, w: 36, h: 36 },
+    topDrawH: 24,
+    tileScale: 1.3,
+    shadeAlpha: 0.16,
+    props: [
+      { src: { x: 144, y: 144, w: 72, h: 36 }, scale: 2.1, spacing: 1180, offsetX: 320, sinkY: 2, alpha: 0.86 },
+      { src: { x: 296, y: 149, w: 21, h: 31 }, scale: 2.0, spacing: 740, offsetX: 640, sinkY: 2, alpha: 0.9 },
+      { src: { x: 257, y: 252, w: 64, h: 36 }, scale: 1.8, spacing: 860, offsetX: 160, sinkY: 3, alpha: 0.9 },
+    ],
+  },
+  "/dragon-pixel/maps/tile_china.png": {
+    top: { x: 120, y: 290, w: 256, h: 36 },
+    fill: { x: 120, y: 330, w: 256, h: 128 },
+    topDrawH: 26,
+    shadeAlpha: 0.12,
+    props: [
+      { src: { x: 0, y: 0, w: 1500, h: 290 }, scale: 1.0, spacing: 1850, offsetX: 280, sinkY: 10, alpha: 0.88 },
+    ],
+  },
+  "/dragon-pixel/maps/tile_floors_strip.png": {
+    top: { x: 544, y: 0, w: 32, h: 32 },
+    fill: { x: 576, y: 0, w: 32, h: 32 },
+    topDrawH: 24,
+    tileScale: 1.5,
+    shadeAlpha: 0.1,
+    props: [
+      {
+        sheetUrl: "/dragon-pixel/maps/tile_snow_cliff.png",
+        src: { x: 834, y: 12, w: 100, h: 30 },
+        scale: 1.5,
+        spacing: 920,
+        offsetX: 340,
+        sinkY: 6,
+        alpha: 0.9,
+      },
+    ],
+  },
+  "/dragon-pixel/maps/tile_lakecity_fire.png": {
+    top: { x: 288, y: 0, w: 72, h: 36 },
+    fill: { x: 180, y: 36, w: 72, h: 36 },
+    topDrawH: 24,
+    tileScale: 1.3,
+    shadeAlpha: 0.14,
+    props: [
+      { src: { x: 0, y: 154, w: 396, h: 98 }, scale: 1.65, spacing: 1250, offsetX: 240, sinkY: 2, alpha: 0.86 },
+      { src: { x: 117, y: 42, w: 56, h: 30 }, scale: 1.9, spacing: 940, offsetX: 760, sinkY: 2, alpha: 0.94 },
+    ],
+  },
+  // Legacy aliases kept safe for any previously saved custom Admin maps in DB
+  "/dragon-pixel/maps/tile_snow.png": {
+    top: { x: 72, y: 36, w: 36, h: 36 },
+    fill: { x: 72, y: 72, w: 36, h: 36 },
+    topDrawH: 22,
+    tileScale: 1.4,
+    shadeAlpha: 0.08,
+  },
+  "/dragon-pixel/maps/tile_antarctica.png": {
+    top: { x: 72, y: 36, w: 36, h: 36 },
+    fill: { x: 72, y: 72, w: 36, h: 36 },
+    topDrawH: 22,
+    tileScale: 1.4,
+    shadeAlpha: 0.08,
+  },
+};
+
 export const MAP_ASSET_URLS: Record<string, { bg: string; tile?: string }> = {
-  namek_violet: { bg: "/dragon-pixel/maps/namek_violet.png" },
+  namek_violet: {
+    bg: "/dragon-pixel/maps/namek_violet.png",
+    tile: "/dragon-pixel/maps/tile_cavern_purple.png",
+  },
   lava_cave: {
     bg: "/dragon-pixel/maps/lava_cave.png",
     tile: "/dragon-pixel/maps/lava_tile.png",
   },
-  dojo_celeste: { bg: "/dragon-pixel/maps/dojo_celeste.png" },
+  dojo_celeste: {
+    bg: "/dragon-pixel/maps/dojo_celeste.png",
+    tile: "/dragon-pixel/maps/tile_wolfforest.png",
+  },
   bamboo_forest: {
     bg: "/dragon-pixel/maps/bamboo_forest.png",
     tile: "/dragon-pixel/maps/bamboo_tiles.png",
   },
   snow_peak: {
     bg: "/dragon-pixel/maps/snow_peak.png",
-    tile: "/dragon-pixel/maps/tile_snow.png",
+    tile: "/dragon-pixel/maps/tile_snow_cliff.png",
   },
-  emerald_forest: { bg: "/dragon-pixel/maps/emerald_forest.png" },
+  emerald_forest: {
+    bg: "/dragon-pixel/maps/emerald_forest.png",
+    tile: "/dragon-pixel/maps/tile_emerald.png",
+  },
   space_arena: {
     bg: "/dragon-pixel/maps/space_arena.png",
     tile: "/dragon-pixel/maps/tile_space.png",
@@ -642,10 +892,13 @@ export const MAP_ASSET_URLS: Record<string, { bg: string; tile?: string }> = {
     bg: "/dragon-pixel/maps/ruins_city.png",
     tile: "/dragon-pixel/maps/tile_city.png",
   },
-  desert_dunes: { bg: "/dragon-pixel/maps/desert_dunes.png" },
+  desert_dunes: {
+    bg: "/dragon-pixel/maps/desert_dunes.png",
+    tile: "/dragon-pixel/maps/tile_desert.png",
+  },
   martial_temple: {
     bg: "/dragon-pixel/maps/martial_temple.png",
-    tile: "/dragon-pixel/maps/tile_training.png",
+    tile: "/dragon-pixel/maps/tile_tenkaichi.png",
   },
   afterlife_realm: {
     bg: "/dragon-pixel/maps/afterlife_realm.png",
@@ -657,7 +910,7 @@ export const MAP_ASSET_URLS: Record<string, { bg: string; tile?: string }> = {
   },
   antarctica_glacier: {
     bg: "/dragon-pixel/maps/antarctica_glacier.png",
-    tile: "/dragon-pixel/maps/tile_antarctica.png",
+    tile: "/dragon-pixel/maps/tile_floors_strip.png",
   },
   burning_lakecity: {
     bg: "/dragon-pixel/maps/burning_lakecity.png",
@@ -665,40 +918,49 @@ export const MAP_ASSET_URLS: Record<string, { bg: string; tile?: string }> = {
   },
 };
 
-/** All selectable real map backgrounds & tile textures for the Admin Map Editor. */
+/** All selectable real full-screen map backgrounds for the Admin Map Editor (100% opaque, zero tilesets). */
 export const MAP_BACKGROUND_GALLERY: readonly { label: string; url: string }[] = [
   { label: "Namek Violet", url: "/dragon-pixel/maps/namek_violet.png" },
   { label: "Caverne de Lave", url: "/dragon-pixel/maps/lava_cave.png" },
   { label: "Forêt Crépuscule", url: "/dragon-pixel/maps/dojo_celeste.png" },
   { label: "Forêt de Bambou", url: "/dragon-pixel/maps/bamboo_forest.png" },
-  { label: "Pic Glacé", url: "/dragon-pixel/maps/snow_peak.png" },
+  { label: "Pic Glacé (Nuit)", url: "/dragon-pixel/maps/snow_peak.png" },
   { label: "Vallée Émeraude", url: "/dragon-pixel/maps/emerald_forest.png" },
   { label: "Espace Cosmique", url: "/dragon-pixel/maps/space_arena.png" },
   { label: "Cité en Ruines", url: "/dragon-pixel/maps/ruins_city.png" },
   { label: "Désert Aride", url: "/dragon-pixel/maps/desert_dunes.png" },
   { label: "Temple Martial", url: "/dragon-pixel/maps/martial_temple.png" },
-  { label: "Salle d'Entraînement", url: "/dragon-pixel/maps/training_room.png" },
-  { label: "Ville du Lac", url: "/dragon-pixel/maps/lake_city.png" },
-  { label: "Île Tropicale", url: "/dragon-pixel/maps/beach_island.png" },
-  { label: "Planète Umak", url: "/dragon-pixel/maps/planet_umak.png" },
-  { label: "Super Monde", url: "/dragon-pixel/maps/super_world.png" },
   { label: "Royaume de l'Au-Delà", url: "/dragon-pixel/maps/afterlife_realm.png" },
   { label: "Palais Impérial", url: "/dragon-pixel/maps/imperial_palace.png" },
   { label: "Glacier Antarctique", url: "/dragon-pixel/maps/antarctica_glacier.png" },
   { label: "Cité du Lac en Flammes", url: "/dragon-pixel/maps/burning_lakecity.png" },
+  { label: "Canyon Crépuscule", url: "/dragon-pixel/maps/canyon_sunset.png" },
+  { label: "Ciel Céleste", url: "/dragon-pixel/maps/sky_clouds.png" },
+  { label: "Cité Gothique", url: "/dragon-pixel/maps/goth_city.png" },
+  { label: "Nuit Pourpre", url: "/dragon-pixel/maps/halloween_moon.png" },
+  { label: "Métropole Nocturne", url: "/dragon-pixel/maps/night_metropolis.png" },
+  { label: "Salle d'Entraînement", url: "/dragon-pixel/maps/training_room.png" },
+  { label: "Ville du Lac", url: "/dragon-pixel/maps/lake_city.png" },
+  { label: "Île Tropicale", url: "/dragon-pixel/maps/beach_island.png" },
+  { label: "Planète Umak", url: "/dragon-pixel/maps/planet_umak.png" },
 ] as const;
 
 export const MAP_TILE_GALLERY: readonly { label: string; url: string }[] = [
   { label: "Aucune (Bloc dégradé)", url: "" },
+  { label: "Roche Namek Violet", url: "/dragon-pixel/maps/tile_cavern_purple.png" },
   { label: "Roche Volcanique", url: "/dragon-pixel/maps/lava_tile.png" },
+  { label: "Forêt Crépuscule", url: "/dragon-pixel/maps/tile_wolfforest.png" },
   { label: "Pierre & Bambou", url: "/dragon-pixel/maps/bamboo_tiles.png" },
-  { label: "Glace Polaire", url: "/dragon-pixel/maps/tile_snow.png" },
+  { label: "Falaise Enneigée", url: "/dragon-pixel/maps/tile_snow_cliff.png" },
+  { label: "Herbe & Falaise DBZ", url: "/dragon-pixel/maps/tile_emerald.png" },
   { label: "Métal Spatial", url: "/dragon-pixel/maps/tile_space.png" },
   { label: "Béton Ruines", url: "/dragon-pixel/maps/tile_city.png" },
+  { label: "Grès du Désert", url: "/dragon-pixel/maps/tile_desert.png" },
+  { label: "Arène Tenkaichi", url: "/dragon-pixel/maps/tile_tenkaichi.png" },
   { label: "Dalles Dojo", url: "/dragon-pixel/maps/tile_training.png" },
   { label: "Pierre des Enfers", url: "/dragon-pixel/maps/tile_underworld.png" },
-  { label: "Dalles Impériales", url: "/dragon-pixel/maps/tile_china.png" },
-  { label: "Banquise Bleue", url: "/dragon-pixel/maps/tile_antarctica.png" },
+  { label: "Sanctuaire Impérial", url: "/dragon-pixel/maps/tile_china.png" },
+  { label: "Banquise Polaire", url: "/dragon-pixel/maps/tile_floors_strip.png" },
   { label: "Quai Incendié", url: "/dragon-pixel/maps/tile_lakecity_fire.png" },
 ] as const;
 

@@ -2535,4 +2535,66 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(dbCore).toContain("ensureRequiredBaseIds");
     expect(dbCore).toContain("flashSaleItemIds");
   });
+
+  it("keeps Dragon Pixel arenas checkerboard-free, properly grounded, zoom-clamped, and handcrafted (no blind expandToGrandBattlefield)", () => {
+    const renderer = readFileSync(
+      join(SITE_SRC, "lib", "ryoki-arena", "pixel-renderer.ts"),
+      "utf8",
+    );
+    expect(renderer).toContain("TILE_ATLAS_SPECS");
+    expect(renderer).not.toContain("ctx.drawImage(tileImg, 0, 0, tileW, tileH");
+    expect(renderer).not.toContain("const dy = -spriteH + 6 * scale;");
+    expect(renderer).toContain("sheet.footPad ?? 0");
+
+    const engine = readFileSync(
+      join(SITE_SRC, "lib", "ryoki-arena", "combat-engine.ts"),
+      "utf8",
+    );
+    expect(engine).toContain("const halfVisW = (this.viewW * 0.5) / zoom;");
+    expect(engine).toContain("const halfVisH = (this.viewH * 0.5) / zoom;");
+
+    const catalog = readFileSync(join(SITE_SRC, "lib", "ryoki-arena", "catalog.ts"), "utf8");
+    expect(catalog).not.toContain("expandToGrandBattlefield");
+  });
+
+  it("keeps bot staff hierarchy color-role safe, 100-level XP curve active, and mini-game rewards unified through GameRewardService.grantWin", () => {
+    const hierarchy = readFileSync(
+      join(REPO_ROOT, "apps", "bot", "src", "lib", "hierarchy.ts"),
+      "utf8",
+    );
+    expect(hierarchy).toContain("requireBotHierarchy");
+    expect(hierarchy).toContain("memberHierarchyLevel");
+    expect(hierarchy).toContain("roleHierarchyLevel");
+    // Configured moderation.hierarchy must be evaluated before the raw Discord position fallback.
+    expect(hierarchy.indexOf("if (hierarchy.length > 0)")).toBeLessThan(
+      hierarchy.indexOf("mod.roles.highest.position <= target.roles.highest.position"),
+    );
+
+    const jailCmd = readFileSync(
+      join(REPO_ROOT, "apps", "bot", "src", "commands", "moderation", "Jail.ts"),
+      "utf8",
+    );
+    expect(jailCmd).toContain("requireBotHierarchy: false");
+    expect(jailCmd).not.toContain("!member.manageable");
+
+    const xpConfig = readFileSync(join(REPO_ROOT, "packages", "config", "src", "xp.ts"), "utf8");
+    expect(xpConfig).toContain("LEVEL_CURVE_MAX_LEVEL = 100");
+    expect(xpConfig).toContain("extendExponentialThresholds");
+    expect(xpConfig).toContain("totalLevelUpRewards");
+    expect(xpConfig).toContain("levelGameZeniMultiplier");
+
+    const dbGames = readFileSync(
+      join(REPO_ROOT, "apps", "bot", "src", "commands", "games", "DragonBallGames.ts"),
+      "utf8",
+    );
+    expect(dbGames).toContain(".grantWin(");
+    expect(dbGames).not.toContain(".creditZeni(");
+
+    const arena = readFileSync(
+      join(REPO_ROOT, "apps", "bot", "src", "commands", "games", "Arena.ts"),
+      "utf8",
+    );
+    expect(arena).toContain(".grantWin(");
+    expect(arena).not.toContain(".creditZeni(");
+  });
 });

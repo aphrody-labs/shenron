@@ -11,6 +11,7 @@ import {
   MASK_FRAME_INDEX,
   SPRITE_CELL_SIZE,
   STANCE_STYLE_OPTIONS,
+  TILE_ATLAS_SPECS,
   TOP_FRAME_MAP,
   UI_ASSETS,
   VFX_ASSETS,
@@ -162,7 +163,15 @@ export function preloadDragonPixelAssets(map?: ArenaMapDef): void {
   }
   if (map) {
     getImage(map.bgAssetUrl);
-    if (map.tileAssetUrl) getImage(map.tileAssetUrl);
+    if (map.tileAssetUrl) {
+      getImage(map.tileAssetUrl);
+      const spec = TILE_ATLAS_SPECS[map.tileAssetUrl];
+      if (spec?.props) {
+        for (const pr of spec.props) {
+          if (pr.sheetUrl) getImage(pr.sheetUrl);
+        }
+      }
+    }
   }
 }
 
@@ -349,6 +358,14 @@ export function drawArenaBackdrop(
   const parallaxX = (normX - 0.5) * -96;
   const parallaxY = (normY - 0.5) * -42;
 
+  // Always paint the sky gradient behind bgImg so there is never a black flash or transparent edge bleed
+  const grad = ctx.createLinearGradient(0, 0, 0, viewH);
+  grad.addColorStop(0, map.skyTop);
+  grad.addColorStop(0.6, map.skyMid);
+  grad.addColorStop(1, map.skyBottom);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, viewW, viewH);
+
   if (bgImg) {
     const imgRatio = bgImg.naturalWidth / bgImg.naturalHeight;
     const viewRatio = viewW / viewH;
@@ -367,17 +384,10 @@ export function drawArenaBackdrop(
     ctx.drawImage(bgImg, drawX, drawY, drawW, drawH);
 
     const veil = ctx.createLinearGradient(0, 0, 0, viewH);
-    veil.addColorStop(0, "rgba(8, 12, 26, 0.26)");
-    veil.addColorStop(0.55, "rgba(8, 12, 26, 0.06)");
-    veil.addColorStop(1, "rgba(8, 12, 26, 0.42)");
+    veil.addColorStop(0, "rgba(8, 12, 26, 0.22)");
+    veil.addColorStop(0.55, "rgba(8, 12, 26, 0.04)");
+    veil.addColorStop(1, "rgba(8, 12, 26, 0.34)");
     ctx.fillStyle = veil;
-    ctx.fillRect(0, 0, viewW, viewH);
-  } else {
-    const grad = ctx.createLinearGradient(0, 0, 0, viewH);
-    grad.addColorStop(0, map.skyTop);
-    grad.addColorStop(0.6, map.skyMid);
-    grad.addColorStop(1, map.skyBottom);
-    ctx.fillStyle = grad;
     ctx.fillRect(0, 0, viewW, viewH);
   }
 
@@ -503,7 +513,59 @@ export function drawArenaWorldPlatforms(
   brokenIndices?: ReadonlySet<number>,
   viewBounds?: { left: number; right: number; top: number; bottom: number },
 ): void {
-  const tileImg = map.tileAssetUrl ? getImage(map.tileAssetUrl) : null;
+  ctx.imageSmoothingEnabled = false;
+  const tileUrl = map.tileAssetUrl ?? "";
+  const tileImg = tileUrl ? getImage(tileUrl) : null;
+  const tileSpec = tileUrl ? TILE_ATLAS_SPECS[tileUrl] : undefined;
+
+  // Pass 1: Authentic scenic ground props cropped from real tilesets (behind fighters & ledges)
+  if (tileSpec?.props && tileSpec.props.length > 0) {
+    // Anchor scenic props onto wide solid base floors (not thin floating ledges or bounce pads)
+    const groundFloors = map.platforms.filter(
+      (p, idx) => !brokenIndices?.has(idx) && !p.isOneWay && !p.isBounce && !p.isMoving && p.w >= 480 && p.h >= 70,
+    );
+    for (const floor of groundFloors) {
+      for (const prop of tileSpec.props) {
+        const sheetImg = prop.sheetUrl ? getImage(prop.sheetUrl) : tileImg;
+        if (!sheetImg) continue;
+        const dw = Math.round(prop.src.w * prop.scale);
+        const dh = Math.round(prop.src.h * prop.scale);
+        const sinkY = prop.sinkY ?? 2;
+        const startOffset = prop.offsetX ?? 180;
+        const spacing = Math.max(dw + 120, prop.spacing);
+        // Compute first prop X inside this floor segment
+        const firstX = floor.x + (startOffset % spacing);
+        for (let px = firstX; px + dw <= floor.x + floor.w - 40; px += spacing) {
+          const py = floor.y - dh + sinkY;
+          if (
+            viewBounds &&
+            (px + dw < viewBounds.left - 80 ||
+              px > viewBounds.right + 80 ||
+              py + dh < viewBounds.top - 80 ||
+              py > viewBounds.bottom + 80)
+          ) {
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = prop.alpha ?? 0.9;
+          ctx.drawImage(
+            sheetImg,
+            prop.src.x,
+            prop.src.y,
+            prop.src.w,
+            prop.src.h,
+            Math.round(px),
+            Math.round(py),
+            dw,
+            dh,
+          );
+          ctx.restore();
+        }
+      }
+    }
+  }
+
+  // Pass 2: Platforms with verified 100%-opaque checkerboard-free top cap + body fill tiling
   for (let pIdx = 0; pIdx < map.platforms.length; pIdx++) {
     if (brokenIndices?.has(pIdx)) continue;
     const p = resolveRuntimePlatform(map.platforms[pIdx]!, time);
@@ -516,9 +578,11 @@ export function drawArenaWorldPlatforms(
     ) {
       continue;
     }
+
+    // Crisp drop shadow beneath floating one-way fighting ledges
     if (p.isOneWay) {
-      ctx.fillStyle = "rgba(2, 6, 23, 0.38)";
-      ctx.fillRect(p.x + 6, p.y + p.h, p.w - 12, 8);
+      ctx.fillStyle = "rgba(2, 6, 23, 0.44)";
+      ctx.fillRect(p.x + 8, p.y + p.h, Math.max(0, p.w - 16), 9);
     }
 
     ctx.save();
@@ -526,15 +590,55 @@ export function drawArenaWorldPlatforms(
     ctx.rect(p.x, p.y, p.w, p.h);
     ctx.clip();
 
-    if (tileImg) {
-      const tileW = Math.min(128, tileImg.naturalWidth);
-      const tileH = Math.min(96, tileImg.naturalHeight);
-      for (let tx = p.x; tx < p.x + p.w; tx += tileW) {
-        for (let ty = p.y; ty < p.y + p.h; ty += tileH) {
-          ctx.drawImage(tileImg, 0, 0, tileW, tileH, tx, ty, tileW, tileH);
+    if (tileImg && tileSpec) {
+      const scale = tileSpec.tileScale ?? 1;
+      const topSrc = tileSpec.top;
+      const fillSrc = tileSpec.fill;
+      const topCapH = Math.min(p.h, tileSpec.topDrawH ?? 24);
+      const topDrawW = Math.max(16, Math.round(topSrc.w * scale));
+      const fillDrawW = Math.max(16, Math.round(fillSrc.w * scale));
+      const fillDrawH = Math.max(16, Math.round(fillSrc.h * scale));
+
+      // Solid body fill beneath the top cap
+      if (p.h > topCapH) {
+        for (let tx = p.x; tx < p.x + p.w; tx += fillDrawW) {
+          for (let ty = p.y + topCapH; ty < p.y + p.h; ty += fillDrawH) {
+            ctx.drawImage(
+              tileImg,
+              fillSrc.x,
+              fillSrc.y,
+              fillSrc.w,
+              fillSrc.h,
+              Math.round(tx),
+              Math.round(ty),
+              fillDrawW,
+              fillDrawH,
+            );
+          }
         }
       }
-      ctx.fillStyle = "rgba(10, 15, 28, 0.25)";
+
+      // Seamless top surface cap (grass, snow, sandstone, metal deck, Tenkaichi tiles, magma)
+      for (let tx = p.x; tx < p.x + p.w; tx += topDrawW) {
+        ctx.drawImage(
+          tileImg,
+          topSrc.x,
+          topSrc.y,
+          topSrc.w,
+          topSrc.h,
+          Math.round(tx),
+          Math.round(p.y),
+          topDrawW,
+          topCapH,
+        );
+      }
+
+      // Subtle depth gradient so bottom of deep floors grounds naturally & fighters remain super readable
+      const shadeA = tileSpec.shadeAlpha ?? 0.12;
+      const depthGrad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+      depthGrad.addColorStop(0, `rgba(2, 6, 23, ${(shadeA * 0.4).toFixed(2)})`);
+      depthGrad.addColorStop(1, `rgba(2, 6, 23, ${Math.min(0.45, shadeA + 0.18).toFixed(2)})`);
+      ctx.fillStyle = depthGrad;
       ctx.fillRect(p.x, p.y, p.w, p.h);
     } else {
       const pGrad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
@@ -544,43 +648,47 @@ export function drawArenaWorldPlatforms(
       ctx.fillRect(p.x, p.y, p.w, p.h);
     }
 
-    // Top trim: Bounce pads glow bright cyan/gold!
+    // Top trim: Bounce pads glow bright cyan/gold; standard platforms get a crisp readable rim highlight
     if (p.isBounce) {
-      const pulse = 0.72 + Math.sin(time * 9) * 0.28;
+      const pulse = 0.78 + Math.sin(time * 9) * 0.22;
       ctx.fillStyle = `rgba(34, 211, 238, ${pulse})`;
       ctx.fillRect(p.x, p.y, p.w, 8);
       ctx.fillStyle = "#fef08a";
-      for (let bx = p.x + 12; bx < p.x + p.w - 12; bx += 20) {
-        ctx.fillRect(bx, p.y + 2, 10, 3);
+      for (let bx = p.x + 12; bx < p.x + p.w - 12; bx += 22) {
+        ctx.fillRect(bx, p.y + 2, 12, 3);
       }
     } else {
       ctx.fillStyle = map.platformEdge;
-      ctx.fillRect(p.x, p.y, p.w, 6);
-      ctx.fillStyle = map.accentColor;
-      ctx.fillRect(p.x, p.y, p.w, 2);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.38)";
-      ctx.fillRect(p.x + 2, p.y + 1, p.w - 4, 1);
+      ctx.fillRect(p.x, p.y, p.w, 3);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.32)";
+      ctx.fillRect(p.x + 2, p.y, Math.max(0, p.w - 4), 1);
     }
 
+    // Subtle pass-through notches on thin one-way ledges
     if (p.isOneWay) {
+      ctx.fillStyle = "rgba(2, 6, 23, 0.55)";
+      ctx.fillRect(p.x, p.y + p.h - 4, p.w, 4);
       ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
-      for (let dx = p.x + 14; dx < p.x + p.w - 14; dx += 22) {
-        ctx.fillRect(dx, p.y + p.h - 4, 10, 2);
+      for (let dx = p.x + 16; dx < p.x + p.w - 16; dx += 26) {
+        ctx.fillRect(dx, p.y + p.h - 3, 12, 2);
       }
     }
 
-    ctx.strokeStyle = p.isDestructible ? "rgba(251, 146, 60, 0.85)" : "rgba(0,0,0,0.75)";
+    ctx.strokeStyle = p.isDestructible ? "rgba(251, 146, 60, 0.9)" : "rgba(2, 6, 23, 0.72)";
     ctx.lineWidth = 2;
-    ctx.strokeRect(p.x + 1, p.y + 1, p.w - 2, p.h - 2);
+    ctx.strokeRect(p.x + 1, p.y + 1, Math.max(0, p.w - 2), Math.max(0, p.h - 2));
 
     // Cracks on destructible platforms (#21)
     if (p.isDestructible) {
-      ctx.strokeStyle = "rgba(254, 215, 170, 0.65)";
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "rgba(254, 215, 170, 0.75)";
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(p.x + p.w * 0.35, p.y + 2);
-      ctx.lineTo(p.x + p.w * 0.42, p.y + p.h * 0.55);
-      ctx.lineTo(p.x + p.w * 0.38, p.y + p.h - 2);
+      ctx.moveTo(p.x + p.w * 0.32, p.y + 2);
+      ctx.lineTo(p.x + p.w * 0.4, p.y + p.h * 0.52);
+      ctx.lineTo(p.x + p.w * 0.35, p.y + p.h - 2);
+      ctx.moveTo(p.x + p.w * 0.68, p.y + 2);
+      ctx.lineTo(p.x + p.w * 0.62, p.y + p.h * 0.48);
+      ctx.lineTo(p.x + p.w * 0.66, p.y + p.h - 2);
       ctx.stroke();
     }
     ctx.restore();
@@ -766,7 +874,7 @@ export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighte
       ctx.globalAlpha = Math.min(0.96, 0.48 + activeAura * 0.48);
       const ah = 78 * scale * bodyDef.scaleY;
       const aw = ah * (auraDef.w / auraDef.h) * (bodyDef.scaleX / bodyDef.scaleY);
-      ctx.drawImage(auraCell, -aw / 2, -ah + 12 * scale, aw, ah);
+      ctx.drawImage(auraCell, -aw / 2, -ah + 6 * scale, aw, ah);
       if (auraDef.lightningOverlay) {
         const rays = VFX_ASSETS.kiRays;
         const rf1 = Math.floor(time * 16) % rays.frames;
@@ -791,7 +899,7 @@ export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighte
       ctx.globalAlpha = 0.72;
       const dw = dust.w * scale * 0.48;
       const dh = dust.h * scale * 0.48;
-      ctx.drawImage(dustImg, df * dust.w, 0, dust.w, dust.h, -dw / 2, -dh + 18 * scale, dw, dh);
+      ctx.drawImage(dustImg, df * dust.w, 0, dust.w, dust.h, -dw / 2, -dh + 10 * scale, dw, dh);
       ctx.restore();
     }
   }
@@ -803,7 +911,8 @@ export function drawPixelFighter(ctx: CanvasRenderingContext2D, opts: DrawFighte
   const spriteW = SPRITE_CELL_SIZE * scale;
   const spriteH = SPRITE_CELL_SIZE * scale;
   const dx = -spriteW / 2;
-  const dy = -spriteH + 6 * scale;
+  // Fighter sprites have feet at row 63 (bottomPad = 0px), so -spriteH grounds boots flush on y = 0!
+  const dy = -spriteH;
 
   // 100% WYSIWYG independent layers: every slot renders strictly its own sheet!
   const topSpec =
@@ -1538,16 +1647,18 @@ export function drawWaveMobSprite(
   ctx.scale(opts.facing, 1);
   const dw = sheet.w * scale;
   const dh = sheet.h * scale;
+  // Exact per-sheet footPad ensures every mob (including minion, reaper.atk & zakius.atk) stands flush on platforms
+  const mobDy = -dh + (sheet.footPad ?? 0) * scale;
   if (opts.hitFlash) {
     // Cached white-flash offscreen sprite instead of slow ctx.filter
     const flashCell = getTintedCell(sheet.url, frame, sheet.w, sheet.h, null, true);
     if (flashCell) {
-      ctx.drawImage(flashCell, -dw / 2, -dh + 6 * scale, dw, dh);
+      ctx.drawImage(flashCell, -dw / 2, mobDy, dw, dh);
     } else {
-      ctx.drawImage(img, frame * sheet.w, 0, sheet.w, sheet.h, -dw / 2, -dh + 6 * scale, dw, dh);
+      ctx.drawImage(img, frame * sheet.w, 0, sheet.w, sheet.h, -dw / 2, mobDy, dw, dh);
     }
   } else {
-    ctx.drawImage(img, frame * sheet.w, 0, sheet.w, sheet.h, -dw / 2, -dh + 6 * scale, dw, dh);
+    ctx.drawImage(img, frame * sheet.w, 0, sheet.w, sheet.h, -dw / 2, mobDy, dw, dh);
   }
   ctx.restore();
 }
@@ -1670,7 +1781,7 @@ export function drawWaveCrateSprite(
   const dh = cellH * scale;
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(img, frame * cellW, 0, cellW, cellH, Math.round(x - dw / 2), Math.round(y - dh + 6), dw, dh);
+  ctx.drawImage(img, frame * cellW, 0, cellW, cellH, Math.round(x - dw / 2), Math.round(y - dh + 7 * scale), dw, dh);
   ctx.restore();
 }
 
@@ -1699,7 +1810,7 @@ export function drawFighterPortrait(
 
   drawPixelFighter(ctx, {
     x: size / 2,
-    y: size * 1.08,
+    y: size * 0.98,
     facing: 1,
     state: transformed ? "charge" : "idle",
     time,

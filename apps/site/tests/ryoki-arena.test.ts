@@ -17,6 +17,7 @@ import {
   SFX_URLS,
   SPRITE_POSES,
   STANCE_STYLE_OPTIONS,
+  TILE_ATLAS_SPECS,
   UI_ASSETS,
   VFX_ASSETS,
   WAVE_MOB_SPRITES,
@@ -224,32 +225,87 @@ describe("Ryoki Arena — economy, progression, daily shop, pass & real assets",
     expect(TORI_KYO_MIN_LEVEL).toBe(80);
   });
 
-  it("includes all 6 weapon families and all 14 giant multi-tier real-asset arena maps (5400-6400px)", () => {
+  it("includes all 6 weapon families and all 14 handcrafted giant real-asset arena maps (5400-5800px) with physics-verified level design", () => {
     expect(WEAPON_ORDER).toEqual(["epee", "katana", "pistolet", "faux", "lance", "gants"]);
     expect(ARENA_MAPS.length).toBe(14);
+    const seenBgs = new Set<string>();
+    const publicDir = join(import.meta.dir, "..", "public");
+
     for (const m of ARENA_MAPS) {
       expect(m.width).toBeGreaterThanOrEqual(5200);
       expect(m.height).toBeGreaterThanOrEqual(1900);
-      expect(m.platforms.length).toBeGreaterThanOrEqual(12);
-      // Geometric integrity audit: every platform inside bounds with positive dimensions & valid spawn ground
+      expect(m.platforms.length).toBeGreaterThanOrEqual(16);
+
+      // Every arena must have a unique background and a verified checkerboard-free TILE_ATLAS_SPECS entry
+      expect(seenBgs.has(m.bgAssetUrl), `duplicate bgAssetUrl ${m.bgAssetUrl} on ${m.id}`).toBe(false);
+      seenBgs.add(m.bgAssetUrl);
+      expect(m.tileAssetUrl && m.tileAssetUrl in TILE_ATLAS_SPECS, `map ${m.id} tileAssetUrl must exist in TILE_ATLAS_SPECS`).toBe(true);
+
+      // Geometric & vertical climbability audit: every platform inside bounds, smooth tier steps, valid spawn ground
       const hasSafeSpawn = m.platforms.some((p) => !p.isBounce && p.w >= 110);
       expect(hasSafeSpawn, `map ${m.id} must have a safe spawn platform`).toBe(true);
+
       const portalCounts = new Map<number, number>();
+      const nonBounceYs: number[] = [];
       for (const p of m.platforms) {
         expect(p.w, `${m.id} platform width`).toBeGreaterThan(0);
         expect(p.h, `${m.id} platform height`).toBeGreaterThan(0);
         expect(p.x, `${m.id} platform x`).toBeGreaterThanOrEqual(0);
         expect(p.x + p.w, `${m.id} platform right edge`).toBeLessThanOrEqual(m.width + 20);
         expect(p.y + p.h, `${m.id} platform bottom edge`).toBeLessThanOrEqual(m.height + 20);
+        if (p.isMoving && p.moveRange) {
+          if (p.moveAxis === "y") {
+            expect(p.y - p.moveRange, `${m.id} moving platform top bound`).toBeGreaterThanOrEqual(100);
+          } else {
+            expect(p.x - p.moveRange, `${m.id} moving platform left bound`).toBeGreaterThanOrEqual(0);
+            expect(p.x + p.w + p.moveRange, `${m.id} moving platform right bound`).toBeLessThanOrEqual(m.width);
+          }
+        }
         if (p.isPortal) {
           const grp = p.portalGroup ?? 1;
           portalCounts.set(grp, (portalCounts.get(grp) ?? 0) + 1);
         }
+        if (!p.isBounce) nonBounceYs.push(p.y);
       }
+
+      // Verify smooth vertical connectivity between tiers (no unjumpable 400px+ voids!)
+      const sortedYs = [...new Set(nonBounceYs)].sort((a, b) => b - a);
+      for (let i = 1; i < sortedYs.length; i++) {
+        const step = sortedYs[i - 1]! - sortedYs[i]!;
+        expect(step, `${m.id} vertical tier gap ${sortedYs[i - 1]}->${sortedYs[i]}`).toBeLessThanOrEqual(260);
+      }
+
       for (const [grp, cnt] of portalCounts) {
         expect(cnt, `${m.id} portal group ${grp} must have a pair`).toBeGreaterThanOrEqual(2);
       }
     }
+
+    // Verify every TILE_ATLAS_SPECS crop rect fits inside its actual PNG file dimensions
+    for (const [url, spec] of Object.entries(TILE_ATLAS_SPECS)) {
+      const fp = join(publicDir, url.replace(/^\//, ""));
+      expect(existsSync(fp), `tile atlas missing: ${url}`).toBe(true);
+      const buf = readFileSync(fp);
+      const pngW = buf.readUInt32BE(16);
+      const pngH = buf.readUInt32BE(20);
+      for (const r of [spec.top, spec.fill]) {
+        expect(r.x + r.w, `${url} rect right edge`).toBeLessThanOrEqual(pngW);
+        expect(r.y + r.h, `${url} rect bottom edge`).toBeLessThanOrEqual(pngH);
+      }
+      for (const prop of spec.props ?? []) {
+        const pUrl = prop.sheetUrl ?? url;
+        const pBuf = readFileSync(join(publicDir, pUrl.replace(/^\//, "")));
+        const pw = pBuf.readUInt32BE(16);
+        const ph = pBuf.readUInt32BE(20);
+        expect(prop.src.x + prop.src.w, `${pUrl} prop right edge`).toBeLessThanOrEqual(pw);
+        expect(prop.src.y + prop.src.h, `${pUrl} prop bottom edge`).toBeLessThanOrEqual(ph);
+      }
+    }
+
+    // Verify exact mob footPad calibration so zero mobs float or jump vertically on attack
+    expect(WAVE_MOB_SPRITES.minion.stand.footPad).toBe(15);
+    expect(WAVE_MOB_SPRITES.reaper.atk.footPad).toBe(12);
+    expect(WAVE_MOB_SPRITES.zakius.atk.footPad).toBe(11);
+
     expect(ARENA_MAPS.some((m) => m.id === "space_arena")).toBe(true);
     expect(ARENA_MAPS.some((m) => m.id === "ruins_city")).toBe(true);
     expect(ARENA_MAPS.some((m) => m.id === "desert_dunes")).toBe(true);

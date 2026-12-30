@@ -4357,12 +4357,20 @@ export class RyokiCombatEngine {
         : Math.max(0.84, Math.min(1.06, 1.08 - Math.hypot(oppForZoom.x - this.player.x, oppForZoom.y - this.player.y) / 3600));
     this.cameraZoom += (targetZoom - this.cameraZoom) * 0.08;
 
-    const maxCamX = Math.max(0, this.map.width - this.viewW);
-    const maxCamY = Math.max(0, this.map.height - this.viewH);
-    const desiredCamX = Math.max(0, Math.min(maxCamX, focusTarget.x + this.aimX * 140 - this.viewW * 0.5));
-    const desiredCamY = Math.max(0, Math.min(maxCamY, focusTarget.y + this.aimY * 90 - this.viewH * 0.54));
+    // Zoom-aware camera clamping so zooming out NEVER exposes empty space below the arena floor or past outer walls
+    const zoom = Math.max(0.5, this.cameraZoom);
+    const halfVisW = (this.viewW * 0.5) / zoom;
+    const halfVisH = (this.viewH * 0.5) / zoom;
+    const minCamX = halfVisW - this.viewW * 0.5;
+    const maxCamX = Math.max(minCamX, this.map.width - halfVisW - this.viewW * 0.5);
+    const minCamY = halfVisH - this.viewH * 0.5;
+    const maxCamY = Math.max(minCamY, this.map.height - halfVisH - this.viewH * 0.5);
+    const desiredCamX = Math.max(minCamX, Math.min(maxCamX, focusTarget.x + this.aimX * 140 - this.viewW * 0.5));
+    const desiredCamY = Math.max(minCamY, Math.min(maxCamY, focusTarget.y + this.aimY * 90 - this.viewH * 0.54));
     this.cameraX += (desiredCamX - this.cameraX) * 0.14;
     this.cameraY += (desiredCamY - this.cameraY) * 0.14;
+    this.cameraX = Math.max(minCamX, Math.min(maxCamX, this.cameraX));
+    this.cameraY = Math.max(minCamY, Math.min(maxCamY, this.cameraY));
 
     const camX = Math.round(this.cameraX);
     const camY = Math.round(this.cameraY);
@@ -4725,11 +4733,13 @@ export class RyokiCombatEngine {
       ctx.restore();
     }
 
-    // #94 Off-screen Directional Target Arrows for large 3000px+ maps
+    // #94 Off-screen Directional Target Arrows (zoom-accurate screen projection!)
+    const camCenterX = camX + this.viewW * 0.5;
+    const camCenterY = camY + this.viewH * 0.5;
     for (const b of this.bots) {
       if (!b.alive) continue;
-      const sx = b.x - camX;
-      const sy = b.y - 44 - camY;
+      const sx = (b.x - camCenterX) * zoom + this.viewW * 0.5;
+      const sy = (b.y - 44 - camCenterY) * zoom + this.viewH * 0.5;
       if (sx < 16 || sx > this.viewW - 16 || sy < 16 || sy > this.viewH - 16) {
         const ax = Math.max(26, Math.min(this.viewW - 26, sx));
         const ay = Math.max(76, Math.min(this.viewH - 36, sy));
@@ -4770,10 +4780,14 @@ export class RyokiCombatEngine {
         ctx.fillRect(mx + p.x * sx, my + p.y * sy, Math.max(2, p.w * sx), Math.max(2, p.h * sy));
       }
 
-      // Camera viewport box
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+      // Zoom-accurate camera viewport box
+      const visLeft = Math.max(0, camCenterX - halfVisW);
+      const visTop = Math.max(0, camCenterY - halfVisH);
+      const visW = Math.min(this.map.width - visLeft, halfVisW * 2);
+      const visH = Math.min(this.map.height - visTop, halfVisH * 2);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.42)";
       ctx.lineWidth = 1;
-      ctx.strokeRect(mx + camX * sx, my + camY * sy, this.viewW * sx, this.viewH * sy);
+      ctx.strokeRect(mx + visLeft * sx, my + visTop * sy, visW * sx, visH * sy);
 
       // Supply Crates on Mini-Map
       for (const cr of this.waveCrates) {
