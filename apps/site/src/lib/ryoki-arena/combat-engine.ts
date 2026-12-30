@@ -207,6 +207,7 @@ interface FighterEntity {
   introDialogue?: string;
   transformDialogue?: string;
   reviveProgress?: number;
+  groundBounce?: boolean;
   // V11 WOTU Wave Mob properties
   mobId?: WaveMobId;
   mobScale?: number;
@@ -503,7 +504,7 @@ export class RyokiCombatEngine {
   private wavePendingChoices: WaveUpgradeChoice[] | null = null;
   private waveBossName: string | undefined = undefined;
   private waveLightningTimer = 2.5;
-  private waveCrates: Array<{ id: number; x: number; y: number; hp: number }> = [];
+  private waveCrates: Array<{ id: number; x: number; y: number; hp: number; loot: "senzu" | "ki" | "zeni" }> = [];
   private nextCrateId = 1;
   private slowMoTimer = 0;
 
@@ -1272,11 +1273,13 @@ export class RyokiCombatEngine {
       this.addVfx("vanish", sp.x, sp.y - 45, 0.32, 1.05);
     }
 
-    // Spawn 1-2 WOTU Supply Crates on elevated platforms
+    // Spawn 1-2 WOTU Supply Crates on elevated platforms with varied loot
     const crateCount = wave % 5 === 0 ? 2 : 1;
+    const lootPool: Array<"senzu" | "ki" | "zeni"> = ["senzu", "ki", "zeni"];
     for (let c = 0; c < crateCount; c++) {
       const sp = this.findSafeSpawn(0.28 + c * 0.42 + Math.random() * 0.08);
-      this.waveCrates.push({ id: this.nextCrateId++, x: sp.x, y: sp.y, hp: 2 });
+      const loot = lootPool[(wave + c) % lootPool.length]!;
+      this.waveCrates.push({ id: this.nextCrateId++, x: sp.x, y: sp.y, hp: 2, loot });
     }
 
     this.worldAlertBanner = this.waveBossName
@@ -1364,9 +1367,35 @@ export class RyokiCombatEngine {
     return m;
   }
 
+  private breakWaveCrate(crateId: number): void {
+    const idx = this.waveCrates.findIndex((c) => c.id === crateId);
+    if (idx < 0) return;
+    const cr = this.waveCrates[idx]!;
+    this.waveCrates.splice(idx, 1);
+    const wMods = this.getWaveMods();
+    this.addVfx("dust_smoke", cr.x, cr.y - 24, 0.4, 1.25);
+    dragonPixelAudio.playSfx("buy", { volume: 0.72 });
+    if (cr.loot === "senzu") {
+      const heal = Math.round(this.player.maxHp * 0.35);
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + heal);
+      this.addFloat(cr.x, cr.y - 68, `SENZU ! +${heal} PV`, "#4ade80");
+    } else if (cr.loot === "ki") {
+      this.player.ki = this.player.maxKi;
+      this.addFloat(cr.x, cr.y - 68, "ORBE KI 100% !", "#38bdf8");
+    } else {
+      const bonusZeni = Math.round(45 * wMods.zeniMul);
+      this.waveZeniEarned += bonusZeni;
+      this.zeniBalance += bonusZeni;
+      this.addFloat(cr.x, cr.y - 68, `COFFRE +${bonusZeni} ZENI !`, "#fde047");
+    }
+  }
+
   public togglePause(): void {
     if (this.phase === "fighting") {
       this.phase = "paused";
+      this.player.heavyChargeTime = 0;
+      this.player.bufferedAttack = null;
+      this.clearAllInputs();
       dragonPixelAudio.setChargeLoop(false);
       this.emitHud();
     } else if (this.phase === "paused") {
@@ -1593,26 +1622,13 @@ export class RyokiCombatEngine {
             }
           }
         }
-        // Supply Crate pickup by contact or attack proximity
+        // Supply Crate pickup by contact proximity (also breakable by melee/projectiles!)
         if (this.waveCrates.length > 0) {
-          const keepCrates: typeof this.waveCrates = [];
-          for (const cr of this.waveCrates) {
-            const dist = Math.hypot(this.player.x - cr.x, this.player.y - cr.y);
-            if (dist <= 56) {
-              const heal = Math.round(this.player.maxHp * 0.35);
-              this.player.hp = Math.min(this.player.maxHp, this.player.hp + heal);
-              this.player.ki = Math.min(this.player.maxKi, this.player.ki + 25);
-              const bonusZeni = Math.round(25 * wMods.zeniMul);
-              this.waveZeniEarned += bonusZeni;
-              this.zeniBalance += bonusZeni;
-              this.addVfx("dust_smoke", cr.x, cr.y - 24, 0.4, 1.2);
-              this.addFloat(cr.x, cr.y - 68, `CAISSE ! +${heal} PV · +${bonusZeni} ZENI`, "#4ade80");
-              dragonPixelAudio.playSfx("buy", { volume: 0.7 });
-            } else {
-              keepCrates.push(cr);
+          for (const cr of this.waveCrates.slice()) {
+            if (Math.hypot(this.player.x - cr.x, this.player.y - cr.y) <= 52) {
+              this.breakWaveCrate(cr.id);
             }
           }
-          this.waveCrates = keepCrates;
         }
       }
 
@@ -1828,6 +1844,22 @@ export class RyokiCombatEngine {
       this.updateFighterTimers(bot, dt);
       this.updatePhysics(bot, dt);
     }
+    // Gentle anti-stacking separation between overlapping alive fighters
+    const allAlive = [this.player, ...this.bots].filter((f) => f.alive);
+    for (let i = 0; i < allAlive.length; i++) {
+      const a = allAlive[i]!;
+      for (let j = i + 1; j < allAlive.length; j++) {
+        const b = allAlive[j]!;
+        const dx = b.x - a.x;
+        const dy = Math.abs(b.y - a.y);
+        if (Math.abs(dx) < 26 && dy < 54) {
+          const push = (26 - Math.abs(dx)) * 0.32;
+          const dir = dx >= 0 ? 1 : -1;
+          a.x = Math.max(36, Math.min(this.map.width - 36, a.x - dir * push));
+          b.x = Math.max(36, Math.min(this.map.width - 36, b.x + dir * push));
+        }
+      }
+    }
     this.updateProjectiles(dt);
     this.updateAssist(dt);
     this.updatePickups(dt);
@@ -1908,9 +1940,15 @@ export class RyokiCombatEngine {
     p.ki -= cost;
     p.stunTimer = 0;
     p.stateTimer = 0;
+    p.heavyChargeTime = 0;
+    p.bufferedAttack = null;
     p.state = "idle";
     this.addVfx("vanish", p.x, p.y - 45, 0.3, 1.1, p.facing);
-    p.x = Math.max(60, Math.min(this.map.width - 60, target.x - target.facing * 74));
+    let vanishX = Math.max(64, Math.min(this.map.width - 64, target.x - target.facing * 74));
+    if (Math.abs(vanishX - target.x) < 40) {
+      vanishX = Math.max(64, Math.min(this.map.width - 64, target.x + target.facing * 74));
+    }
+    p.x = vanishX;
     p.y = target.y;
     p.facing = target.x >= p.x ? 1 : -1;
     p.vx = p.facing * 120;
@@ -1959,6 +1997,16 @@ export class RyokiCombatEngine {
         p.vx = dir * 480;
         p.invulnTimer = 0.35;
         this.addFloat(p.x, p.y - 95, "ROULADE !", "#38bdf8");
+      } else if (p.alive && p.state === "hit" && !p.onGround && p.stateTimer <= 0.12 && ((inp.up && !prevInp.up) || gp.jumpPressed)) {
+        // Air Recovery tech out of aerial hitstun
+        p.stunTimer = 0;
+        p.stateTimer = 0;
+        p.state = "jump";
+        p.vy = -340;
+        p.invulnTimer = 0.24;
+        this.addVfx("dash", p.x, p.y - 42, 0.22, 0.9, p.facing);
+        this.addFloat(p.x, p.y - 98, "RÉTABLI !", "#38bdf8");
+        dragonPixelAudio.playSfx("dash", { volume: 0.55 });
       }
       return;
     }
@@ -2064,7 +2112,17 @@ export class RyokiCombatEngine {
           p.transformed = true;
           p.transformStage = 1;
           p.ki = Math.max(0, p.ki - p.maxKi * 0.15);
+          p.invulnTimer = Math.max(p.invulnTimer, 0.4);
           this.addVfx("explosion", p.x, p.y - 52, 0.45, 1.1);
+          this.addVfx("block_ring", p.x, p.y - 44, 0.35, 1.55);
+          // Defensive awakening shockwave pushes back crowding enemies
+          for (const foe of this.opponentsOf(p)) {
+            if (foe.alive && Math.hypot(foe.x - p.x, foe.y - p.y) <= 130) {
+              const dir = foe.x >= p.x ? 1 : -1;
+              foe.vx = dir * 360;
+              foe.vy = -180;
+            }
+          }
           this.addFloat(p.x, p.y - 115, p.transformation.name.toUpperCase(), p.transformation.auraColor);
           this.shake(8, 0.22);
           dragonPixelAudio.playVoiceSfx("transform", { volume: 0.85, tone: p.appearance.voiceTone });
@@ -2239,7 +2297,13 @@ export class RyokiCombatEngine {
       else p.vy *= 0.82;
     } else {
       const canGroundJump = p.onGround || p.coyoteTimer > 0;
-      if (p.jumpBufferTimer > 0 && (canGroundJump || p.jumpsLeft > 0)) {
+      if (p.jumpBufferTimer > 0 && down && p.onGround) {
+        // Intuitive Down + Jump drops cleanly through one-way platforms
+        p.y += 6;
+        p.onGround = false;
+        p.vy = 120;
+        p.jumpBufferTimer = 0;
+      } else if (p.jumpBufferTimer > 0 && (canGroundJump || p.jumpsLeft > 0)) {
         p.vy = canGroundJump ? -660 : -590;
         p.onGround = false;
         p.coyoteTimer = 0;
@@ -2275,10 +2339,13 @@ export class RyokiCombatEngine {
     forwardHeld = false,
   ): void {
     const isDragonRush = tier === "heavy" && forwardHeld;
+    const isMeteorSpike = tier === "heavy" && downHeld && !attacker.onGround;
+    const isAirLauncher = tier === "medium" && upHeld;
     const wp = attacker.weapon !== "none" ? WEAPONS[attacker.weapon] : null;
     const range =
       (wp ? wp.range : 58) + (isDragonRush ? 34 : tier === "heavy" ? 18 : tier === "medium" ? 10 : 0);
-    const duration = tier === "light" ? 0.17 : tier === "medium" ? 0.24 : 0.34;
+    const speedFactor = attacker.weapon === "gants" ? 0.85 : 1;
+    const duration = (tier === "light" ? 0.17 : tier === "medium" ? 0.24 : 0.34) * speedFactor;
     attacker.state = tier;
     attacker.stateTimer = duration;
     attacker.stateDuration = duration;
@@ -2286,6 +2353,31 @@ export class RyokiCombatEngine {
     if (tier === "light") {
       attacker.comboStep = attacker.comboWindow > 0 ? (attacker.comboStep + 1) % 3 : 0;
       attacker.comboWindow = 0.55;
+      // Pistol unique trait: 3rd light hit fires a fast free micro-blast!
+      if (attacker.weapon === "pistolet" && attacker.comboStep === 2) {
+        this.projectiles.push({
+          x: attacker.x + attacker.facing * 36,
+          y: attacker.y - 44,
+          vx: attacker.facing * 920,
+          vy: 0,
+          ownerId: attacker.id,
+          color: attacker.appearance.kiBlastColor,
+          radius: 10,
+          damage: attacker.force * 2.2,
+          life: 0.75,
+          kind: "blast",
+        });
+        dragonPixelAudio.playSfx("kiblast", { volume: 0.45, pitchJitter: 0.12 });
+      }
+    }
+
+    // Smash nearby WOTU Supply Crates with melee attacks!
+    if (attacker.isPlayer && this.waveCrates.length > 0) {
+      for (const cr of this.waveCrates.slice()) {
+        if (Math.hypot(cr.x - (attacker.x + attacker.facing * 42), cr.y - attacker.y) <= range + 32) {
+          this.breakWaveCrate(cr.id);
+        }
+      }
     }
 
     attacker.vx =
@@ -2311,6 +2403,22 @@ export class RyokiCombatEngine {
       const dy = Math.abs(target.y - attacker.y);
       if (Math.sign(dx || attacker.facing) !== attacker.facing && Math.abs(dx) > 22) continue;
       if (Math.abs(dx) <= range && dy <= 76) {
+        // Melee Heavy Clash when two heavies collide simultaneously!
+        if (tier === "heavy" && target.state === "heavy" && target.stateTimer > 0.12) {
+          attacker.vx = -attacker.facing * 320;
+          target.vx = -target.facing * 320;
+          attacker.ki = Math.min(attacker.maxKi, attacker.ki + 6);
+          target.ki = Math.min(target.maxKi, target.ki + 6);
+          this.hitstopTimer = 0.08;
+          const mx = (attacker.x + target.x) * 0.5;
+          const my = target.y - 48;
+          this.addVfx("block_ring", mx, my, 0.34, 1.5);
+          this.addFloat(mx, my - 56, "CLASH ! +6 KI", "#fde047");
+          this.shake(8, 0.18);
+          dragonPixelAudio.playSfx("block_strong", { volume: 0.85 });
+          return;
+        }
+
         let rawDmg = (attacker.force * 3.4 + wpDmg * 2.6) * tierMul * mult * masteryBonus;
         if (attacker.isPlayer && attacker.comboCount >= 2 && this.playerStats.comboDamageBonusPct > 0) {
           rawDmg *= 1 + this.playerStats.comboDamageBonusPct / 100;
@@ -2320,19 +2428,29 @@ export class RyokiCombatEngine {
         const isCrit = attacker.isPlayer && Math.random() < this.playerStats.critChance + waveCritBonus;
         if (isCrit) rawDmg *= 1.45;
 
-        const knockX =
-          attacker.facing * (isDragonRush ? 320 : tier === "heavy" ? 410 : tier === "medium" ? 240 : 120);
-        const knockY = isDragonRush
-          ? -490
-          : tier === "medium" && upHeld
-            ? -440
-            : tier === "medium" && downHeld
-              ? 60
-              : tier === "heavy"
-                ? -240
-                : -95;
+        // Scythe unique trait: medium pull keeps targets inside combo range
+        const scythePull = attacker.weapon === "faux" && tier === "medium";
+        const knockX = scythePull
+          ? -attacker.facing * 90
+          : attacker.facing * (isDragonRush ? 320 : tier === "heavy" ? 410 : tier === "medium" ? 240 : 120);
+        const knockY = isMeteorSpike
+          ? 640
+          : isDragonRush
+            ? -490
+            : isAirLauncher
+              ? -510
+              : tier === "medium" && downHeld
+                ? 60
+                : tier === "heavy"
+                  ? -240
+                  : -95;
 
-        if (isDragonRush) {
+        if (isMeteorSpike) {
+          target.groundBounce = true;
+          this.addFloat(target.x, target.y - 122, "MÉTÉORE !", "#fb923c");
+        } else if (isAirLauncher) {
+          this.addFloat(target.x, target.y - 118, "ENVOL !", "#38bdf8");
+        } else if (isDragonRush) {
           this.addFloat(target.x, target.y - 122, "DRAGON RUSH !", "#facc15");
         }
         this.applyDamage(attacker, target, rawDmg, knockX, knockY, tier === "heavy", isCrit, tier);
@@ -2671,6 +2789,14 @@ export class RyokiCombatEngine {
     }
 
     let scaledAmount = amount * this.damageScale;
+    // Progressive combo proration in competitive duels so long combos stay fair & dynamic
+    if (
+      (this.mode === "pvp" || this.mode === "local_2p" || this.mode === "tournament" || this.mode === "balanced_pvp") &&
+      attacker.comboCount >= 2 &&
+      tier !== "ultimate"
+    ) {
+      scaledAmount *= Math.max(0.38, 1 - (attacker.comboCount - 1) * 0.08);
+    }
     if (this.mode === "wave_survival") {
       const wMods = this.getWaveMods();
       if (attacker.isPlayer && (target.isBoss || target.superArmor)) {
@@ -2693,6 +2819,8 @@ export class RyokiCombatEngine {
     if (!resistsFlinch) {
       target.state = target.hp <= 0 ? "ko" : "hit";
       target.stateTimer = target.hp <= 0 ? 1.5 : 0.24;
+      target.heavyChargeTime = 0;
+      target.bufferedAttack = null;
       target.vx = knockX;
       target.vy = knockY;
       target.onGround = false;
@@ -3492,13 +3620,21 @@ export class RyokiCombatEngine {
         f.ki = Math.min(f.maxKi, f.ki + baseRegen * dt);
       }
       if (f.flying) {
-        f.ki = Math.max(0, f.ki - 1.1 * dt);
+        f.ki = Math.max(0, f.ki - 0.8 * dt);
         if (f.ki <= 0.2) f.flying = false;
       }
     }
   }
 
   private updatePhysics(f: FighterEntity, dt: number): void {
+    // Absolute NaN / out-of-bounds safety net
+    if (!Number.isFinite(f.x) || !Number.isFinite(f.y) || f.y > this.map.height + 320 || f.y < -320) {
+      const sp = this.findSafeSpawn(0.5);
+      f.x = sp.x;
+      f.y = sp.y;
+      f.vx = 0;
+      f.vy = 0;
+    }
     const halfW = 18;
     const bodyH = 74;
     const prevX = f.x;
@@ -3553,10 +3689,15 @@ export class RyokiCombatEngine {
       f.x = Math.max(36, Math.min(this.map.width - 36, f.x));
     }
 
-    // #5 Wall Jump near arena walls
-    if (!f.onGround && f.isPlayer && (f.x <= 48 || f.x >= this.map.width - 48) && this.input.up && !this.prevInput.up) {
+    // #5 Wall Slide + Wall Jump near arena walls
+    const nearWall = !f.onGround && !f.flying && (f.x <= 48 || f.x >= this.map.width - 48);
+    if (nearWall && f.vy > 180) {
+      f.vy = Math.min(f.vy, 220);
+    }
+    if (nearWall && f.isPlayer && this.input.up && !this.prevInput.up) {
       f.vy = -660;
       f.vx = f.x <= 48 ? 360 : -360;
+      this.addVfx("dust_smoke", f.x, f.y - 36, 0.28, 0.8, f.facing);
       this.addFloat(f.x, f.y - 80, "SAUT MURAL !", "#38bdf8");
     }
 
@@ -3644,11 +3785,30 @@ export class RyokiCombatEngine {
           this.addFloat(f.x, plat.y - 54, "PROPULSEUR !", "#22d3ee");
           dragonPixelAudio.playSfx("fly", { volume: 0.5 });
         } else {
-          f.y = plat.y;
-          f.vy = 0;
-          f.onGround = true;
-          f.jumpsLeft = 2;
-          f.coyoteTimer = 0.12;
+          if (f.groundBounce && f.vy > 360) {
+            f.y = plat.y - 2;
+            f.vy = -380;
+            f.groundBounce = false;
+            f.onGround = false;
+            this.addVfx("dust_smoke", f.x, plat.y - 4, 0.34, 1.15, f.facing);
+            this.addVfx("block_ring", f.x, plat.y - 6, 0.28, 1.1);
+            this.shake(7, 0.16);
+            dragonPixelAudio.playSfx("hit_heavy", { volume: 0.72 });
+          } else {
+            if (!wasOnGround && f.vy > 520) {
+              this.addVfx("dust_smoke", f.x, plat.y - 4, 0.26, 0.75, f.facing);
+            }
+            f.y = plat.y;
+            f.vy = 0;
+            f.onGround = true;
+            f.jumpsLeft = 2;
+            f.coyoteTimer = 0.12;
+            // Carry fighter smoothly with horizontal moving platforms
+            if (plat.isMoving && plat.moveAxis !== "y") {
+              const prevPlat = resolveRuntimePlatform(this.map.platforms[pIdx]!, Math.max(0, this.elapsed - dt));
+              f.x = Math.max(36, Math.min(this.map.width - 36, f.x + (plat.x - prevPlat.x)));
+            }
+          }
         }
         break;
       }
@@ -3789,6 +3949,15 @@ export class RyokiCombatEngine {
                 f.vy = -340;
               }
             }
+          }
+        }
+      }
+
+      // Smash WOTU Supply Crates with player projectiles too!
+      if (pr.ownerId === "player" && this.waveCrates.length > 0) {
+        for (const cr of this.waveCrates.slice()) {
+          if (Math.hypot(pr.x - cr.x, pr.y - (cr.y - 26)) <= pr.radius + 32) {
+            this.breakWaveCrate(cr.id);
           }
         }
       }
